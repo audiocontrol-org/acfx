@@ -3,8 +3,9 @@
 > **Provenance:** operator-supplied input spec, recorded verbatim (markdown
 > formatting only). It was written as a standalone-project spec; the decision
 > to build it inside acfx (C++/JUCE, GPL-3.0) rather than a new Rust repo
-> means §8 and §10 need amending when this is carried into a Spec Kit spec via
-> `/stack-control:define`. Those amendments are not applied here.
+> means §8 and §10 need amending when this is carried into the design record and
+> plan via the superpowers workflow (brainstorming → writing-plans). Those
+> amendments are not applied here.
 
 **Status:** Proposed
 **Project type:** Open-source audio DSP and plugin

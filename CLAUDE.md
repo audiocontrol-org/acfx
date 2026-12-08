@@ -69,6 +69,26 @@
   compiler is a first-class rules-checker.
 - Full project principles live in `.specify/memory/constitution.md`.
 
+## Development Discipline: superpowers (not stack-control)
+
+New work follows the **superpowers** workflow, not the stack-control front door:
+
+1. **Design** — `superpowers:brainstorming` → design record in `docs/superpowers/specs/`.
+2. **Plan** — `superpowers:writing-plans` → plan in `docs/superpowers/plans/`.
+3. **Execute** — `superpowers:subagent-driven-development` (or `superpowers:executing-plans`),
+   with `superpowers:test-driven-development` for the code itself.
+4. **Review & finish** — `superpowers:requesting-code-review`,
+   `superpowers:verification-before-completion`, `superpowers:finishing-a-development-branch`.
+
+- The `stack-control@deskwork` plugin is **disabled for this repo** in `.claude/settings.json`.
+  Do not use `/stack-control:*` skills or `stackctl` verbs, and do not route work through
+  define / execute / govern / ship.
+- **New features do not use Spec Kit.** The design record and plan in `docs/superpowers/`
+  are the spec; no `specs/<feature>/` directory and no `/speckit-*` chain.
+- `.stack-control/`, `ROADMAP.md`, `DESIGN-INBOX.md`, `.specify/` and the existing `specs/`
+  directories are kept as history for features built under the earlier discipline. The
+  constitution still lives at `.specify/memory/constitution.md` and still governs.
+
 <!-- SPECKIT START -->
 Active Spec Kit feature: **synchronous-usb-audio-transport**.
 For technologies, project structure, and the implementation approach, read the
