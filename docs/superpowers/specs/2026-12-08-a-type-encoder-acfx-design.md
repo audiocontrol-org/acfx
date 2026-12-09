@@ -97,29 +97,31 @@ prerequisite for the reference-curve work.
 
   Agents propose these; the operator decides.
 
-**Publication is held until the operator clears it** (operator decision).
+**Copyrighted material vs. the circuit** (operator decision). The line is between the
+documents and the circuit:
 
-- audio-circuits is public and has no licence.
-- A CAT22 transcription is a redrawing of copyrighted service schematics.
+- **Copyrighted material is kept in a private repository and never published.** That
+  means the source documents (service-manual scans and pages) and anything that copies
+  their expression, such as a page-faithful redraw of Dolby's drawing.
+- **The circuit itself is not subject to copyright and is public as normal work.** That
+  covers:
+  - the topology, the component values and the netlist;
+  - the audio-circuits electrical model and the simulations;
+  - the reference curves;
+  - the acfx DSP code and its circuit-derived parameters.
 
-So the CAT22 work and the reference curves are kept out of every public repository until
-the operator has cleared publication. That clearance goes alongside the "Dolby" naming
-review (§8). The licence for the audio-circuits CAT22 material and the vendored curves is
-decided at clearance. *Where they are held meanwhile (a local unpushed branch, or a private
-repository) is pending an operator decision; see the review response.*
+**How the transcription works.** The CAT22 transcription is done in the private
+repository, working from the source documents. Its output is the circuit as data: parts,
+values and connections, each tied to its evidence. The public audio-circuits
+`circuits/cat22/` holds that circuit as its model. Any schematic there is drawn fresh from
+the model in audio-circuits' own layout, never traced from Dolby's page.
 
-**Clearance gates publishing, not the prototype** (from the third-party review).
+Provenance records in public repos **cite** the source documents (title, revision, page)
+without reproducing them. Patent figures are public documents and may be cited and
+reproduced normally.
 
-- **Before clearance:**
-  - Operator-approved reference curves are available to acfx from a configured path
-    outside the public tree.
-  - acfx's reference-comparison tests carry their own test label.
-  - **If the fixtures are missing, those tests fail loudly with a message saying what is
-    missing.** They never skip silently, and they never fall back to a substitute.
-  - Public CI does not run that label. Milestone 2 validates against the approved local
-    fixtures.
-- **After clearance:** the fixtures are vendored into
-  `tests/fixtures/a-type-encoder/reference/`, and public CI runs the label.
+**Reference curves go straight into acfx.** They are vendored into
+`tests/fixtures/a-type-encoder/reference/` and run in public CI.
 
 **What each fixture records** (from the third-party review). The file format is still the
 builder's call (§11). Every reference fixture records:
@@ -182,9 +184,10 @@ Nothing after Milestone 1 starts on a reconstruction without that decision.
 **More than one revision** *(my call)*. If the search finds more than one CAT22 or
 host-unit revision, the decision record lists each one and what differs. The operator picks
 the reference revision. Supporting several revisions is a separate scope question for the
-operator. **Copyright (§10):** service documentation is used as
-evidence to transcribe from. Scanned pages are not committed unless the licence allows it.
-Provenance records cite them.
+operator.
+
+**Copyright (§10):** service documentation is evidence to transcribe from. It lives only
+in the private repository (§4).
 
 ## 5a. What "band off" means (amends §6.5, §7.3, §9.3)
 
@@ -332,11 +335,9 @@ The five milestones in §11 stand. What changes is where the work happens:
    - Plus the acfx research write-up: block diagram, maths, parameter provenance table,
      validation method.
    - The §11 "framework and licensing decision" is already settled by this record.
-   - *Exit:* §11 M1 criteria, plus operator-approved reference curves available to acfx's
-    reference tests (§4). They are vendored publicly only after clearance.
+   - *Exit:* §11 M1 criteria, plus operator-approved reference curves vendored into acfx.
 2. **DSP prototype** (acfx): labs → primitives → effect; the `atype` CLI; automated static
-   and dynamic tests against the approved reference curves (local until clearance, §4);
-   response plots.
+   and dynamic tests against the vendored reference curves; response plots.
 3. **Functional plugin** (acfx): the plugin target, presets (§7.3, with Classic Studio
    Trick as the default), metering, and the `/frontend-design` UI.
 4. **Fidelity validation:** simulation-referenced (§9.6). A validation report that states

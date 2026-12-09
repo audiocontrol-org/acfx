@@ -50,6 +50,16 @@ this review can settle it. It goes to the operator, not into an engineering defa
 hold ("a local branch, not pushed") leaves the only copy of the CAT22 work on one machine.
 I propose a private repository instead. That is an operator decision.
 
+**Update (operator decision, after this response).** This finding is now moot:
+
+- **Copyrighted material** (source documents, and anything copying their expression) lives
+  in a private repository.
+- **The circuit itself is not subject to copyright and is public:** topology, values,
+  model, curves, and the DSP code.
+
+The curves are vendored into acfx normally, so the local-fixture mechanism above was
+removed from the record.
+
 ### Reconstruction default — accepted; severity disputed
 
 **Accepted:**
