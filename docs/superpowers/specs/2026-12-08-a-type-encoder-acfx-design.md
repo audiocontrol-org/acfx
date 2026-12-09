@@ -1,6 +1,6 @@
 # A-Type Encoder in acfx — design record
 
-**Status:** Draft for operator review
+**Status:** Draft for operator review (builder check done; operator answers folded in)
 **Requirements baseline:** [`2026-12-08-dolby-a-encoder-design.md`](2026-12-08-dolby-a-encoder-design.md)
 (the operator's input spec, kept verbatim). Everything in that spec stands unless this
 record amends it. Section numbers below (§n) refer to it.
@@ -83,6 +83,32 @@ first plan that produces curves.
 This capability is planned and built in audio-circuits under that repo's own rules, as a
 prerequisite for the reference-curve work.
 
+**Who plans what, and who approves what.**
+
+- **Each repo plans its own share.** audio-circuits work (simulation capability, schematic
+  search, transcription or synthesis, reference curves) is planned and run in audio-circuits
+  under its own rules. acfx plans cover only acfx work.
+- **audio-circuits' rule applies: an agent may never write the acceptance criteria for the
+  artifact it produces.** So the operator approves:
+  - the §9.7 fidelity tolerances;
+  - the set of reference curves the DSP is tested against;
+  - the CAT22 transcription drawing. That repo's rules make the operator the reviewer of
+    drawings.
+
+  Agents propose these; the operator decides.
+
+**Publication is held until the operator clears it** (operator decision).
+
+- audio-circuits is public and has no licence.
+- A CAT22 transcription is a redrawing of copyrighted service schematics.
+
+So the CAT22 work is committed only to a local branch that is **not pushed**, and the
+reference curves are not vendored into public acfx, until the operator has cleared
+publication. That clearance goes alongside the "Dolby" naming review (§8). The licence for
+the audio-circuits CAT22 material and the vendored curves is decided at clearance. This is a
+deliberate, operator-decided exception to the commit-and-push-promptly rule, for this
+material only.
+
 ## 5. Approaches to the reference circuit
 
 | | Approach | Trade-off |
@@ -103,9 +129,46 @@ authority. It then says either:
   search produced, and each element is classified Derived or Estimated.
 
 A partial result (for example, the patent figures plus a manual block diagram) can mix the
-two, classified element by element. **Copyright (§10):** service documentation is used as
+two, classified element by element.
+
+**Go/no-go after a Synthesize outcome** (operator decision). If the decision record says
+Synthesize, wholly or for the parts that matter to the studio trick, **the project stops
+there** for an operator decision:
+
+- **Go:** continue on the reconstruction. The release may then claim only that it matches
+  published curves, not that it is faithful to the CAT22.
+- **Keep searching.**
+
+Nothing after Milestone 1 starts on a reconstruction without that decision.
+
+**More than one revision** *(my call)*. If the search finds more than one CAT22 or
+host-unit revision, the decision record lists each one and what differs. The operator picks
+the reference revision. Supporting several revisions is a separate scope question for the
+operator. **Copyright (§10):** service documentation is used as
 evidence to transcribe from. Scanned pages are not committed unless the licence allows it.
 Provenance records cite them.
+
+## 5a. What "band off" means (amends §6.5, §7.3, §9.3)
+
+Operator decision: a hybrid. Combinations fall into two kinds.
+
+**Reference combinations.** A band combination with a documented historical modification
+(the research establishes which ones) is modelled by the actual circuit change, traced
+through any shared circuitry. Presets built on these are hardware-reference presets.
+
+**Non-reference combinations.** All other combinations of the 16 (§9.3), including the
+Presence and Air presets, use **one documented "off" rule**:
+
+- The rule is defined in the research, labelled **Estimated**, and applied the same way
+  everywhere.
+- These combinations and presets are kept visibly separate from the hardware-reference
+  ones (§7.3).
+- They are validated for internal correctness, not for fidelity.
+
+**The research defines the Classic Studio Trick.** If the evidence shows the historical
+trick was not "bands 1–2 disabled", or that several variants existed, the research outcome
+defines the preset. The input spec's preset table is not binding on this point. Variants
+are reported to the operator.
 
 ## 6. How the input spec maps onto acfx (amends §8)
 
@@ -126,6 +189,25 @@ builds only on macOS and has no release job. **Windows and Linux CI builds and d
 release artifacts are new acfx-wide work**, planned within Milestone 5 and useful to every
 acfx plugin. Microcontroller targets (Daisy/Teensy) are **not** required. The constitution
 keeps the core portable, so they may come almost for free later, but nothing is promised.
+
+**Oversampling vs. latency.** §6.7 makes zero intentional latency a requirement;
+oversampling is only a "may". If measurements show oversampling is needed, it must be
+realised without added latency. If accuracy can't be met without latency, that goes back to
+the operator as a decision. The builder does not resolve it unilaterally.
+
+## 6a. Advanced controls (§7.2)
+
+**In scope, delivered in Milestone 3** (operator decision):
+
+- per-band correction gain;
+- detector-timing adjustment;
+- reference calibration;
+- stereo-link options.
+
+Each control has a **locked reference position** that reproduces the modelled hardware
+exactly. Hardware-reference presets always use those positions. The parameters go in the
+effect's parameter table, so the plugin and the CLI expose them both; the CLI gets matching
+flags. Tests cover the reference positions and the extremes.
 
 ## 7. UI (§7.5)
 
@@ -180,6 +262,8 @@ Unresolved technical questions stay visible throughout, in `docs/cat22/unresolve
 - Cross-platform CI and release work is acfx-wide, not specific to this effect.
 - Prototype calibration default is −18 dBFS RMS (§6.4). The final default is justified
   in the research.
+- If several CAT22 or host-unit revisions are found, the decision record lists them and the
+  operator picks the reference revision.
 
 ## 11. Left to the builder
 
