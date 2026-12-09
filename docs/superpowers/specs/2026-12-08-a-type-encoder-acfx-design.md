@@ -102,12 +102,50 @@ prerequisite for the reference-curve work.
 - audio-circuits is public and has no licence.
 - A CAT22 transcription is a redrawing of copyrighted service schematics.
 
-So the CAT22 work is committed only to a local branch that is **not pushed**, and the
-reference curves are not vendored into public acfx, until the operator has cleared
-publication. That clearance goes alongside the "Dolby" naming review (§8). The licence for
-the audio-circuits CAT22 material and the vendored curves is decided at clearance. This is a
-deliberate, operator-decided exception to the commit-and-push-promptly rule, for this
-material only.
+So the CAT22 work and the reference curves are kept out of every public repository until
+the operator has cleared publication. That clearance goes alongside the "Dolby" naming
+review (§8). The licence for the audio-circuits CAT22 material and the vendored curves is
+decided at clearance. *Where they are held meanwhile (a local unpushed branch, or a private
+repository) is pending an operator decision; see the review response.*
+
+**Clearance gates publishing, not the prototype** (from the third-party review).
+
+- **Before clearance:**
+  - Operator-approved reference curves are available to acfx from a configured path
+    outside the public tree.
+  - acfx's reference-comparison tests carry their own test label.
+  - **If the fixtures are missing, those tests fail loudly with a message saying what is
+    missing.** They never skip silently, and they never fall back to a substitute.
+  - Public CI does not run that label. Milestone 2 validates against the approved local
+    fixtures.
+- **After clearance:** the fixtures are vendored into
+  `tests/fixtures/a-type-encoder/reference/`, and public CI runs the label.
+
+**What each fixture records** (from the third-party review). The file format is still the
+builder's call (§11). Every reference fixture records:
+
+1. **Where it came from:** the audio-circuits commit, plus the schematic source and its
+   revision.
+2. **The simulation method:** analysis type, solver settings, stimulus.
+3. **Model inputs:** the provenance and §5.3 evidence class of every model input that
+   materially affects the result, such as the gain-element model and the detector parts.
+   An Estimated input makes the fixture's own claim Estimated, even if the schematic is
+   Documented.
+4. **Its validation class.** One of:
+   - **Circuit fidelity:** every material input is Documented, Derived, or from a
+     simulation with provenance. Only these fixtures support fidelity claims.
+   - **Reconstruction agreement:** shows the DSP matches a reconstructed or partly
+     Estimated circuit. It supports no fidelity claim.
+   - **Held-out published measurement:** published curves (for example, from the 1967 AES
+     paper) kept out of any fitting, to check a reconstruction independently. Where the
+     published data is too sparse to hold any out, the validation report says no
+     independent check exists.
+
+**Phase is an acceptance criterion** (from the third-party review). §6.2 requires the
+phase relationships between the direct and correction paths to be correct. The dB and
+timing targets in §9.7 do not test that. The research proposes a tolerance for
+direct-path vs. correction-path relative phase over the characterised range, and the
+operator approves it, alongside the other §9.7 targets.
 
 ## 5. Approaches to the reference circuit
 
@@ -170,6 +208,23 @@ trick was not "bands 1–2 disabled", or that several variants existed, the rese
 defines the preset. The input spec's preset table is not binding on this point. Variants
 are reported to the operator.
 
+**The all-on encoder is the baseline configuration.** "Original encoder" (all four bands
+on) is the unmodified circuit and the anchor for every other configuration. Its validation
+class follows the fixtures it is checked against (see §4).
+
+**If the modification can't be verified** (from the third-party review). The research may
+fail to establish the historical modification, for instance after a "go" on a
+reconstruction. In that case:
+
+- **The default is still the bands 1–2 off configuration**, realised with the Estimated
+  "off" rule.
+- **Its label says so:** "Studio trick (estimated)". It is not presented as a
+  hardware-reference preset.
+- **The §7.3 requirement that it use reference parameters is not met,** and the release
+  says so.
+
+The operator can change this default at the go/no-go decision.
+
 ## 6. How the input spec maps onto acfx (amends §8)
 
 | §8 item | In acfx |
@@ -209,13 +264,50 @@ exactly. Hardware-reference presets always use those positions. The parameters g
 effect's parameter table, so the plugin and the CLI expose them both; the CLI gets matching
 flags. Tests cover the reference positions and the extremes.
 
-## 7. UI (§7.5)
+## 6b. Real-time configuration changes (from the third-party review)
 
-- **Up to Milestone 3:** the automatically generated acfx plugin editor is acceptable for
-  development builds.
-- **Milestone 3:** the dedicated interface (four-band layout, per-band enhancement meters,
-  input/output meters, reference indication) is designed and built through
-  `/frontend-design`, per constitution IV. No hand-rolled UI.
+The plugin adapter applies host parameters one at a time at each block boundary. A preset
+recall or automation can therefore land a partial configuration. Because band switching can
+change shared circuitry, the effect must handle this:
+
+- **Atomic configuration.** The band mask and every topology-affecting or
+  reference-defining parameter take effect together, as one configuration latched at a
+  block boundary. A partial mix of old and new is never processed.
+- **No discontinuities.** A topology change has a defined transition. The filter and
+  detector state are carried over, or crossfaded, so that ordinary preset changes and
+  automation produce no clicks (§9.4).
+- **An honest reference indicator.** It reports the configuration currently latched, and
+  shows "reference" only when every parameter that defines it is at its reference position.
+- **Tested.** Tests cover preset recall, automation sweeps across band toggles, and the
+  indicator during transitions.
+
+The mechanism (double-buffered configuration, crossfade length, state-mapping rules) is the
+builder's call.
+
+## 7. UI and plugin adapter (§7.4, §7.5)
+
+**What the factory does today** (corrected after the third-party review):
+
+- `acfx_add_effect_plugin` builds a processor that always opens the **harmonic-readout
+  editor**, not a generic one.
+- It captures only post-effect audio from channel 0.
+- The `acfx::Effect` contract exposes no metering data.
+
+**Changes needed in Milestone 3:**
+
+- **An editor selection point in the plugin factory,** so an effect can supply its own
+  editor while the existing plugins keep the harmonic readout.
+- **A real-time-safe metering handoff, in core and with no JUCE dependency.** It carries
+  input level, output level and per-band correction activity (enhancement, not gain
+  reduction, §7.4) from `process()` to the editor. It is bounded and lock-free, with no
+  allocation on the audio thread. It is an optional capability alongside `acfx::Effect`,
+  so existing effects are unaffected.
+- **The dedicated interface,** designed and built through `/frontend-design` per
+  constitution IV: four-band layout, meters, reference indication, and the advanced panel
+  (§6a). No hand-rolled UI.
+
+**Up to Milestone 3:** development builds use the existing harmonic-readout editor. All
+parameters are still reachable through the host's own parameter list.
 
 ## 8. Licensing (amends §10)
 
@@ -240,9 +332,11 @@ The five milestones in §11 stand. What changes is where the work happens:
    - Plus the acfx research write-up: block diagram, maths, parameter provenance table,
      validation method.
    - The §11 "framework and licensing decision" is already settled by this record.
-   - *Exit:* §11 M1 criteria, plus reference curves vendored into acfx.
+   - *Exit:* §11 M1 criteria, plus operator-approved reference curves available to acfx's
+    reference tests (§4). They are vendored publicly only after clearance.
 2. **DSP prototype** (acfx): labs → primitives → effect; the `atype` CLI; automated static
-   and dynamic tests against the vendored curves; response plots.
+   and dynamic tests against the approved reference curves (local until clearance, §4);
+   response plots.
 3. **Functional plugin** (acfx): the plugin target, presets (§7.3, with Classic Studio
    Trick as the default), metering, and the `/frontend-design` UI.
 4. **Fidelity validation:** simulation-referenced (§9.6). A validation report that states
@@ -257,7 +351,10 @@ Unresolved technical questions stay visible throughout, in `docs/cat22/unresolve
 
 - The CLI is a new adapter at `adapters/cli/`.
 - Reference curves are vendored with provenance, never fetched at build time.
-- Up to Milestone 3, the generated editor is acceptable for development builds.
+- Up to Milestone 3, development builds use the existing harmonic-readout editor plus the
+  host's parameter list.
+- Metering is an optional capability alongside `acfx::Effect`. The contract itself is not
+  widened.
 - Microcontroller targets are not required.
 - Cross-platform CI and release work is acfx-wide, not specific to this effect.
 - Prototype calibration default is −18 dBFS RMS (§6.4). The final default is justified

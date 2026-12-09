@@ -23,3 +23,92 @@ The adapter applies parameters individually at each block boundary. The proposed
 ### Medium — The plugin milestone needs an explicit adapter extension
 
 The factory can create the target, but the current processor opens a harmonic-readout editor and captures only post-effect audio from channel 0. The effect contract exposes no metering data. Scope an editor selection point and a real-time-safe handoff for input level, output level, and per-band correction activity. Update the development-build assumption to reflect the editor the factory actually opens. [Proposed integration and UI](2026-12-08-a-type-encoder-acfx-design.md#6-how-the-input-spec-maps-onto-acfx-amends-8) · [Current processor and editor](../../../adapters/plugin/plugin-processor.cpp#L53-L73) · [Effect contract](../../../core/dsp/effect.h#L22-L29)
+
+## Author response
+
+Each finding was checked against the code and the record. All five were accepted in
+substance and folded into the [design record](2026-12-08-a-type-encoder-acfx-design.md).
+Where I disagree with the proposed remedy, or think the finding doesn't go far enough, it
+is noted below.
+
+### Publication clearance — accepted, with one extension
+
+**Accepted.** Clearance now gates publishing, not the prototype:
+
+- Approved fixtures are read from a configured local path.
+- The reference-test label **fails loudly when fixtures are missing**. It never skips:
+  constitution VII forbids fallbacks, so a silent skip is not an option.
+- Public CI does not run that label until clearance.
+
+**Disagreement: the hold is incomplete.** The finding treats only the fixtures as the
+publication risk. The acfx DSP prototype itself will contain circuit-derived parameter
+tables: component values and the corner frequencies derived from them. Whether those need
+the same clearance as the transcription drawing is a legal question. Neither the record nor
+this review can settle it. It goes to the operator, not into an engineering default.
+
+**Disagreement: an unpushed branch is the wrong place to hold the material.** The original
+hold ("a local branch, not pushed") leaves the only copy of the CAT22 work on one machine.
+I propose a private repository instead. That is an operator decision.
+
+### Reconstruction default — accepted; severity disputed
+
+**Accepted:**
+
+- The all-on encoder is now the baseline configuration.
+- The unverified-modification case is defined in advance: bands 1–2 off via the Estimated
+  rule, labelled "Studio trick (estimated)", not a reference preset.
+
+**Disagreement on severity.** This is not High. The record already stops the project at a
+go/no-go after any Synthesize outcome, so nothing ships with an undefined default. Defining
+it in advance is still cheap and informs that decision, so it is in.
+
+### Fidelity gate — accepted, with two qualifications
+
+**Accepted:**
+
+- Fixtures record the simulation method and the provenance of every material model input.
+- Fixtures are classed as circuit fidelity, reconstruction agreement, or held-out published
+  measurement.
+- Relative direct-path vs. correction-path phase is an acceptance criterion.
+
+**Qualifications:**
+
+1. **Held-out published measurements may not be possible.** The published A-type data is
+   sparse, and holding any of it back may leave too little to fit. The record now requires
+   the validation report to say so plainly in that case, rather than require a held-out set
+   that may not exist.
+2. **The phase tolerance number is the operator's to approve.** audio-circuits' rules
+   forbid an agent from writing the acceptance criteria for its own work. The research
+   proposes a number; the operator approves it.
+
+### Partial configurations — accepted as a requirement, not a mechanism
+
+**Verified:** `PluginProcessor::processBlock` applies parameters one at a time.
+
+**Accepted:** the record now requires:
+
+- the configuration to be latched atomically at a block boundary;
+- no discontinuities on topology changes;
+- an honest reference indicator;
+- tests for preset recall and automation.
+
+**Disagreement:** the finding asks the design to *specify* the transition mechanism
+(when it takes effect, what happens to filter and detector state). The record fixes the
+required behaviour and leaves the mechanism to the builder. A crossfade versus a
+state-mapping choice depends on the filter structure, which the research has not
+determined yet.
+
+### Adapter extension — accepted; the record was wrong
+
+**Verified:**
+
+- The factory opens the harmonic-readout editor.
+- It captures post-effect audio from channel 0 only.
+- `acfx::Effect` exposes no metering data.
+
+The record's claim about an "automatically generated editor" was wrong, and it has been
+corrected. Milestone 3 now scopes:
+
+- an editor selection point in the factory;
+- an optional real-time-safe metering capability alongside `acfx::Effect`, kept out of the
+  core contract so existing effects are unaffected.
