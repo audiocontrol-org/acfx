@@ -1,6 +1,6 @@
 # A-Type Encoder in acfx — design record
 
-**Status:** Draft for operator review (builder check done; operator answers folded in)
+**Status:** Approved by operator, 2026-12-08 (after builder check and third-party review)
 **Requirements baseline:** [`2026-12-08-dolby-a-encoder-design.md`](2026-12-08-dolby-a-encoder-design.md)
 (the operator's input spec, kept verbatim). Everything in that spec stands unless this
 record amends it. Section numbers below (§n) refer to it.
