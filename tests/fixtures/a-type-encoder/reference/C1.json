@@ -3,8 +3,8 @@
   "curve": "C1",
   "quantity": "Pin 4 / pin 10: magnitude (dB) and phase (deg, unwrapped from the principal value at 20 Hz)",
   "provenance": {
-    "measurementCommit": "a2e04006ea593a87865943fb4562368b6d312706",
-    "writerCommit": "a2e04006ea593a87865943fb4562368b6d312706",
+    "measurementCommit": "e68f27db6e417988b16824f732639ae9a555f772",
+    "writerCommit": "e68f27db6e417988b16824f732639ae9a555f772",
     "runtime": {
       "engine": "1.5.8",
       "bun": "1.3.8"
@@ -53,15 +53,15 @@
       }
     ],
     "validationClass": "Reconstruction agreement",
-    "cardState": "Refitted card, encoder composition, record mode: Law 1 for bands 1, 3 and 4 sits near the 65 mV edge, outside p. 68's 55-63 mV (docs/cat22/refit.md).",
-    "levelReference": "0 dB reference level at pin 10 (ideal source, 0 ohm) with pin 4 read at 1e12 ohm; level read at the U37 output."
+    "cardState": "All four bands are inside the Cat. 35 ranges. Refitted card, encoder composition, record mode: Law 1 for bands 1, 3 and 4 sits near the 65 mV edge, outside p. 68's 55-63 mV (docs/cat22/refit.md).",
+    "levelReference": "Levels are volts RMS of a sine at pin 10 (the card input), driven by an ideal source (series 0 ohm), also given in dBV (dB re 1 V RMS). Pin 4 is read at 1e12 ohm. The relation to Dolby Level is open (U37, docs/cat22/unresolved-card-model.md); no level here is dB re Dolby Level."
   },
   "tolerances": [
     {
       "quantity": "Frequency response, pin 4 / pin 10 magnitude",
       "plusMinus": 0.5,
       "unit": "dB",
-      "appliesTo": "20 Hz-20 kHz; stock, studio trick, and the direct-path variant",
+      "appliesTo": "all grid points, 20 Hz to the 20 kHz grid point inclusive; stock, studio trick, and the direct-path variant",
       "status": "approved",
       "note": "Reconstruction agreement; not fidelity to hardware."
     },

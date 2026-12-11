@@ -17,15 +17,16 @@ For C3, C4 and C6, `measurementCommit` is the launch commit of the large-signal 
 
 | Fixture | Curve | Analysis | Series | Tolerance | Status | measurementCommit | writerCommit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `C1.json` | Pin 4 / pin 10 magnitude and phase | small-signal AC | 7 (every variant) | ±0.5 dB magnitude, 20 Hz-20 kHz; stock, studio trick and the direct path. No tolerance on pin 4's own phase | approved | a2e04006 | a2e04006 |
-| `C2.json` | Relative phase | small-signal AC | 2 (stock, studio trick) | ±3 deg stock, 20 Hz-20 kHz; ±2 deg studio trick, 252 Hz-20 kHz | approved | a2e04006 | a2e04006 |
-| `C3.json` | Static gain and boost against level | transient, settled | 24 (3 variants × 8 frequencies) | ±0.5 dB, every level and frequency; stock, studio trick and the direct path | approved | 98fa6eba | b9b1d818 |
-| `C4.json` | Frequency response at level | transient, settled | 15 (3 variants × 5 levels) | ±0.5 dB, 20 Hz-20 kHz; stock and studio trick | approved | 98fa6eba | b9b1d818 |
-| `C5.json` | Maximum enhancement (boost against frequency), with its C3 check | derived from C1 | 2 (stock, studio trick) | ±0.5 dB; stock and studio trick | approved | a2e04006 | a2e04006 |
-| `C6.json` | Detector timing after a level step | transient, level step | 4 (2 variants × 2 frequencies) | 10%, raw t10 and t90 where valid; stock and studio trick | **provisional** | 98fa6eba | b9b1d818 |
+| `C1.json` | Pin 4 / pin 10 magnitude and phase | small-signal AC | 7 (every variant) | ±0.5 dB magnitude, all grid points 20 Hz to the 20 kHz grid point inclusive; stock, studio trick and the direct path. No tolerance on pin 4's own phase | approved | e68f27db | e68f27db |
+| `C2.json` | Relative phase | small-signal AC | 2 (stock, studio trick) | ±3 deg stock, all grid points 20 Hz to the 20 kHz grid point inclusive; ±2 deg studio trick, grid points from 251.785 Hz (labelled 252 Hz) to the 20 kHz grid point inclusive | approved | e68f27db | e68f27db |
+| `C3.json` | Static gain and boost against level | transient, settled | 24 (3 variants × 8 frequencies) | ±0.5 dB, every level and frequency; stock, studio trick and the direct path | approved | 98fa6eba | e68f27db |
+| `C4.json` | Frequency response at level | transient, settled | 15 (3 variants × 5 levels) | ±0.5 dB, all grid points 20 Hz to the 20 kHz grid point inclusive; stock and studio trick | approved | 98fa6eba | e68f27db |
+| `C5.json` | Maximum enhancement (boost against frequency), with its C3 check | derived from C1 | 2 (stock, studio trick) | ±0.5 dB; stock and studio trick | approved | e68f27db | e68f27db |
+| `C6.json` | Detector timing after a level step | transient, level step | 4 (2 variants × 2 frequencies) | 10%, raw t10 and t90 where valid; stock and studio trick | **provisional** | 98fa6eba | e68f27db |
 
-The full commits: a2e04006ea593a87865943fb4562368b6d312706,
-b9b1d81849765952c83eb71ee1409648fade46fc and 98fa6eba2085f4224e50449ffa2fef5b3e5276f0.
+The full commits: e68f27db6e417988b16824f732639ae9a555f772 (writer for every fixture, and the
+measurement commit of C1, C2 and C5) and 98fa6eba2085f4224e50449ffa2fef5b3e5276f0 (launch commit
+of the large-signal run).
 
 Notes on reading them:
 

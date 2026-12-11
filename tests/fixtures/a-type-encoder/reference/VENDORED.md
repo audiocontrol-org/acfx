@@ -2,23 +2,23 @@
 
 These files are copied byte for byte from the audio-circuits repository (oletizi/audio-circuits, branch feature/cat22), directory `circuits/cat22/reference/fixtures/`.
 
-Source commit: `013aa723d4822280d19488b9ca3a3b2006c5424b`
+Source commit: `c4f03090eeaf7b641624a871d2ec0e168112db2e`
 
 Each fixture also carries its own measurement and writer commits in its `provenance` block.
 
 ## Files and sha256
 
-Each sha256 equals `git show 013aa723d4822280d19488b9ca3a3b2006c5424b:circuits/cat22/reference/fixtures/<file> | shasum -a 256` in audio-circuits.
+Each sha256 equals `git show c4f03090eeaf7b641624a871d2ec0e168112db2e:circuits/cat22/reference/fixtures/<file> | shasum -a 256` in audio-circuits.
 
 | File | sha256 |
 | --- | --- |
-| C1.json | 86c86fe353f8f7cb80a8c03dc488421879f61f79c0c3bbb31caa1baae950dc7a |
-| C2.json | 3a9f9022d9e7402791498a123b10614c48fffdbc13b414d3bea38da7668ae856 |
-| C3.json | 8de7eece64ce148403d0c4d0f13ad557581a21fa9783522b56fe8507a324c760 |
-| C4.json | 07219f4590eab7a8637a3171d2b35114848af983835df9bbd51504adaabf6065 |
-| C5.json | 160681fff0a22b8bea27deb9e58f7e541056001b18fadca9895f566ee968cbea |
-| C6.json | e1b66f8f2d3247291676bf89ada4cb1acb14a64d8b58f05889dbb8960e7ce6eb |
-| README.md | 207292fe0a6c9e74e33709e8e849294b68dfdfb13c59bd700dfe3467292050d8 |
+| C1.json | 8d033a2eebc27a5134d87856d99b752a3260866f255da158997bb4a56659570c |
+| C2.json | 44e993ce0d53433ce292e1194d0ed8830079da875c2808c023d831ceb780ec57 |
+| C3.json | 78e2985b8f0b437fde026bf93f137c91729892be3d5325dd600bad11feb4a038 |
+| C4.json | 15303676eeaddeef48f65454ac4d730398f13d6c6998738c803980b8d0eb627e |
+| C5.json | 35e8b00c68df7548ae0c3d9a90f470fe8ce6c0c099054ec1c9c05080c38fa335 |
+| C6.json | 7290d46c6a9106a9670a666a262e9596f71380ed938a7415e86bd79b37d7204c |
+| README.md | c28eb1dd29cc63b8781b4f6f1d29b9bf402f3d3607ab64a678efe02540466b56 |
 
 ## Refresh policy
 
@@ -26,7 +26,7 @@ Refreshing these files is an explicit, committed step. The build never fetches t
 
 ## Validation class
 
-Every curve is Reconstruction agreement: agreement with a reconstruction of the circuit from its schematic and fitted values, not fidelity to hardware. Estimated inputs: fitted AOT values, SPF321_SHUNT (fitted FET), SFD108, U33 leakage additions, R502, ?M9-1. Fixtures state the level reference as pin 10 volts; U37 (the level reference) remains open.
+Every curve is Reconstruction agreement: agreement with a reconstruction of the circuit from its schematic and fitted values, not fidelity to hardware. Estimated inputs: fitted AOT values, SPF321_SHUNT (fitted FET), SFD108, U33 leakage additions, R502, ?M9-1. Fixtures state levels as volts RMS (also dBV) of a sine at pin 10 driven by an ideal source; the relation to Dolby Level is open (U37), and no level is dB re Dolby Level.
 
 ## Tolerances
 
@@ -34,12 +34,12 @@ Taken from each fixture's own `tolerances` array.
 
 | Curve | Quantity | Tolerance | Applies to | Status |
 | --- | --- | --- | --- | --- |
-| C1 | Frequency response, pin 4 / pin 10 magnitude | 0.5 dB | 20 Hz-20 kHz; stock, studio trick, and the direct-path variant | approved |
+| C1 | Frequency response, pin 4 / pin 10 magnitude | 0.5 dB | all grid points, 20 Hz to the 20 kHz grid point inclusive; stock, studio trick, and the direct-path variant | approved |
 | C1 | Pin 4 own phase | none | all variants (a phase common to both paths does not change the sum; the criterion is the relative phase, C2) | approved |
-| C2 | Relative phase | 3 deg | stock; 20 Hz-20 kHz; small signal | approved |
-| C2 | Relative phase | 2 deg | studio trick; 252 Hz-20 kHz; none at or below 200 Hz; small signal | approved |
+| C2 | Relative phase | 3 deg | stock; all grid points, 20 Hz to the 20 kHz grid point inclusive; small signal | approved |
+| C2 | Relative phase | 2 deg | studio trick; grid points from 251.785 Hz (labelled 252 Hz) to the 20 kHz grid point inclusive; none at or below 200 Hz; small signal | approved |
 | C3 | Static gain and boost against level | 0.5 dB | every level and frequency of C3; stock, studio trick, and the direct-path variant | approved |
-| C4 | Frequency response at level, pin 4 / pin 10 magnitude | 0.5 dB | 20 Hz-20 kHz; stock and studio trick only | approved |
+| C4 | Frequency response at level, pin 4 / pin 10 magnitude | 0.5 dB | all grid points, 20 Hz to the 20 kHz grid point inclusive; stock and studio trick only | approved |
 | C5 | Maximum enhancement (boost at the lowest level) | 0.5 dB | all of C5; stock and studio trick | approved |
 | C6 | Detector timing: t10 and t90 of the raw pin 4 envelope after a level step | 10 percent | raw t10 and t90 where valid; 1000 and 5000 Hz; stock and studio trick | provisional |
 
