@@ -107,6 +107,25 @@ The write-up proposes; the operator approves (audio-circuits rule, design record
 - the direct/correction-path relative phase tolerance, if C2 does not already cover what
   §4 asks for. The write-up says whether it does.
 
+## 5a. Calls made after the builder check (operator may override)
+
+- **Computation is allowed.** "No code" means no product code. The write-up may rest on
+  analysis scripts (filter derivation, phase check against C2, gain-law derivation, a
+  plausibility check of the block gain law against C3-C6). They are TypeScript in strict
+  mode (acfx rule for JS-runtime code), committed under `tools/a-type-encoder-research/`,
+  and each result the write-up quotes names the script and commit that produced it. If
+  the plausibility check shows the block gain law cannot meet C3-C6, the write-up says
+  so and the hybrid fallback goes to the operator now, not after Milestone 2.
+- **A check against data the DSP was fitted to is a "fit residual".** All fixtures are
+  already Reconstruction agreement (§4 of the design record), so a downgrade within that
+  class needs its own name. A fit residual is reported, but it counts toward no
+  agreement claim in the Milestone 4 report and does not satisfy a §9.7 target by
+  itself.
+- **Test level scale is separate from plugin calibration.** The tests drive the DSP at a
+  fixed, declared scale (one stated full-scale value in volts at pin 10), so C1-C6 can be
+  checked whether or not U37 closes. The plugin's default reference level in dBFS is the
+  calibration question (§4 item 5), and only it waits on U37.
+
 ## 6. Left to the builder of the write-up
 
 - File split inside `docs/a-type-encoder/research/` and diagram format.
