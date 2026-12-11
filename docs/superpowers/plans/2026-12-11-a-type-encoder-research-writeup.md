@@ -28,7 +28,7 @@
   - each value placed at its cycle midpoint;
   - crossings interpolated linearly, with times counted from the step;
   - the afterDrive reference at the first whole cycle after the step, and the final value as the mean of the last 20 cycles;
-  - 64 points per cycle;
+  - "64 points per cycle" is the reference solver's step density, not an acfx sample rate. acfx measures at its own sample rate with window boundaries at exact multiples of the period, which may fall between samples (Task 7). An analysis render may instead use a rate of exactly 64 samples per cycle, which matches the reference;
   - the partner rule: when a time's partner crossing is not `resolved`, that time is invalid if `seconds * frequencyHz < 3`;
   - the missing-result rule (spec §4 item 4);
   - errors reported in percent and in cycles.
@@ -45,6 +45,10 @@
 3. **A sub-cycle afterDrive time** (about 0.74 cycles is in C6). The error in cycles must be reported beside the percent. *Test in Task 7.*
 4. **Card values drifting from audio-circuits.** A value in `card-values.json` that differs from the audio-circuits sheet at the cited commit must fail the verifier, not pass silently. *Test in Task 2.*
 5. **A bilinear-transform phase error near Nyquist at 44.1 kHz.** The realisation check must cover 20 Hz-20 kHz at 44.1, 48 and 96 kHz, not just 1 kHz. *Test in Task 3.*
+6. **C6 at 5 kHz and 48 kHz**, where a cycle is 9.6 samples. The fractional-window envelope must agree with the exact-cycle method. *Test in Task 7.*
+7. **An audit against the wrong audio-circuits revision.** A checkout whose HEAD is not `auditCommit`, or that has local changes under `circuits/cat22`, must fail the verifier. *Test in Task 2.*
+
+Third-party review of this plan at b2f81e7 (`2026-12-11-a-type-encoder-research-writeup-review.md`): all five findings are accepted and amended in place (Tasks 2, 5, 6, 7 and 9, plus Global Constraints).
 
 ---
 
@@ -84,22 +88,24 @@
 - Create: `docs/a-type-encoder/research/data/card-values.json`. It holds:
   - every part of the input stages, filter driver, the four band filters, the four compressors, the summation and the output stage that the write-up uses;
   - the refit's fitted values: `CAT22_FITTED_VALUES` and `CAT22_FITTED_FET` from audio-circuits `circuits/cat22/fitted-values.ts`;
-  - the SPF321 model used there.
+  - the SPF321 model used there;
+  - the output stage parts that carry both branches to pin 4: the addition stage (Q530, Q531, R535), pin 8 to pin 7, and the Output 2 amplifier (R540-R549, C540, C541, R541 the direct input).
 
-  Each entry is `{ designator, value, unit, tolerance | null, evidenceClass, source }`, where `source` is an audio-circuits path. The top level records `auditCommit`, the audio-circuits commit it was read at (the current `feature/cat22` head).
+  Each entry is `{ designator, value, unit, tolerance | null, evidenceClass, method, source }`, where `source` is an audio-circuits path. The top level records `auditCommit`, the audio-circuits commit it was read at (the current `feature/cat22` head).
 - Create: `tools/a-type-encoder-research/src/card-values.ts` and `tools/a-type-encoder-research/scripts/verify-card-values.ts`.
 - Test: `tools/a-type-encoder-research/test/card-values.test.ts`.
 
 **Interfaces:**
 - Produces:
-  - `interface CardValue { designator: string; value: number; unit: "ohm" | "F" | "V" | "A/V^2" | "none"; tolerance: number | null; evidenceClass: "Documented" | "Derived" | "Simulated" | "Estimated" | "Fitted"; source: string }`;
+  - `interface CardValue { designator: string; value: number; unit: "ohm" | "F" | "V" | "A/V^2" | "none"; tolerance: number | null; evidenceClass: "Documented" | "Derived" | "Simulated" | "Estimated"; method: "printed" | "derived" | "fitted" | "supplied"; source: string }`;
   - `loadCardValues(): ReadonlyMap<string, CardValue>`;
   - `cardValue(designator: string): number`, which throws if the designator is absent.
 
-  Values are in SI units: "4.75K" becomes 4750, "2200pF" becomes 2.2e-9. "Fitted" names the refit's Cat. 35 fit (Simulated from a fit to Documented levels). The write-up explains this class.
+  Values are in SI units: "4.75K" becomes 4750, "2200pF" becomes 2.2e-9. The evidence class is always the upstream class. The refit's AOT and FET values stay **Estimated** (as `fitted-values.ts` records them), with `method: "fitted"`. There is no "Fitted" class.
 - `scripts/verify-card-values.ts <audio-circuits-checkout>`:
-  - imports the audio-circuits sheet and fitted-value modules from the given path;
-  - compares every entry;
+  - refuses (exit 2, with the reason) unless `git -C <checkout> rev-parse HEAD` equals `auditCommit` and `git -C <checkout> status --porcelain -- circuits/cat22` is empty;
+  - imports the audio-circuits sheet and fitted-value modules from that checkout;
+  - compares every entry's value, unit, tolerance and evidence class;
   - prints one line per mismatch;
   - exits 1 on any mismatch or any designator it cannot find.
 
@@ -111,7 +117,11 @@
   - `every band has Rn09 and Cn06` (with the values from the transcription's "What differs between bands" table: R109 11.0K, R209 11.3K, R309 8.87K, R409 9.53K; C106 and C206 2.2µF, C306 and C406 1.0µF);
   - `unknown designator throws`.
 - [ ] **Step 2: Run `bun test`.** Expected: FAIL.
-- [ ] **Step 3: Write `card-values.json`, `card-values.ts` and the verifier.** Add the verifier comparison as a pure function `compareValues(ours, theirs): string[]`, which returns mismatch lines, and test it: `a changed value produces one mismatch line` (Review Focus 4).
+- [ ] **Step 3: Write `card-values.json`, `card-values.ts` and the verifier.** Add the verifier comparison as a pure function `compareValues(ours, theirs): string[]`, which returns mismatch lines, and a pure `checkRevision(head: string, dirty: string, auditCommit: string): string | null`, which returns the refusal reason. Tests:
+  - `a changed value produces one mismatch line` (Review Focus 4);
+  - `a changed tolerance or evidence class produces one mismatch line`;
+  - `a fitted AOT value is Estimated with method fitted`;
+  - `a HEAD other than auditCommit is refused`, and `local changes under circuits/cat22 are refused` (Review Focus 7).
 - [ ] **Step 4: Run `bun test`, then `bun scripts/verify-card-values.ts /Users/orion/work/audio-circuits-work/cat22 > ../../docs/a-type-encoder/research/data/card-values-verify.txt`.** Expected: the tests pass, the verifier exits 0, and the file lists the number of entries checked with 0 mismatches.
 - [ ] **Step 5: Commit and push.** Message: "Research: CAT22 card values for the analysis, verified against audio-circuits".
 
@@ -190,13 +200,21 @@ The realisation technique is the builder's call (spec §6). It must keep `maxPha
 - Create: `docs/a-type-encoder/research/gain-stage-sweep-request.md`.
 
 There is no code and no test; the reviewer checks the request against spec §5b. The request states:
-- **What.** For each band n = 1-4, the "gain element" vocabulary block alone (as in `docs/cat22/transcription.md`, "Vocabulary blocks"), with the refit's fitted AOT values and SPF321 model. The control line (tp75/48/29/11) is driven by an ideal DC source, which opens the loop: Rn04, Rn11 and Rn12 are fed from that source, and the rectifier is disconnected. A sine drives the compressor input node from an ideal source.
-- **Measured.** The output at the compressor output node (Qn05 emitter) as AC RMS gain in dB relative to the input, and the DC operating point of the control line at zero signal.
+- **What.** For each band n = 1-4, the "gain element" vocabulary block (as in `docs/cat22/transcription.md`, "Vocabulary blocks"), with the refit's fitted AOT values and SPF321 model.
+- **Bias and load contract.** The sweep runs inside the whole refit card (stock), so every bias network and load is the card's own:
+  - the compressor input keeps its DC bias from the Qn00 reference network (the sine is AC-coupled through Cn00/Cn01 as drawn);
+  - the output keeps its in-card load (the limiter, and Rn09 into the summing common line);
+  - pin 4 is read at 1e12 ohm, as for C1-C6.
+
+  Only band n's control line (tp75/48/29/11) is forced, by an ideal DC source, which opens that band's loop. The other bands run normally with no signal.
+- **Baseline run.** First, an unforced run with no signal gives each band's zero-signal control-line operating point; the forced sweep starts there. This baseline is recorded in the fixture.
+- **Stimulus.** A sine from an ideal source drives band n's compressor input node (the band filter output: tp78/51/32/14), with the band filter's output stage left connected.
+- **Measured.** The AC RMS at the compressor output (test point 57/56/54/55), reported as gain in dB relative to the input; the attenuation reached; and the settling flag (C3's settling rule).
 - **Grid (proposed; the operator approves it in audio-circuits):**
-  - control voltage from the zero-signal operating point to the voltage giving 30 dB attenuation, in 0.05 V steps;
+  - control voltage from the zero-signal operating point toward the voltage giving 30 dB attenuation, in 0.05 V steps. If 30 dB is unreachable before the FET gates leave their valid range (gate-channel forward bias, or a rail), the sweep stops there and the fixture records the maximum attenuation reached and the reason. The fit then covers only that range, and `gain-law.md` says so;
   - input level -60 to -10 dBV in 5 dB steps;
   - frequency per band: band 1 100 Hz, band 2 1 kHz, band 3 5 kHz, band 4 15 kHz, plus 1 kHz for every band.
-- **Format.** The same provenance fields as C1-C6 (`provenance.{measurementCommit, writerCommit, schematic, method, modelInputs, validationClass, cardState, levelReference, runtime}`). `validationClass` is "fitting data (not an acceptance curve)". The settling rule is stated.
+- **Format.** The same provenance fields as C1-C6 (`provenance.{measurementCommit, writerCommit, schematic, method, modelInputs, validationClass, cardState, levelReference, runtime}`). `validationClass` is "fitting data (not an acceptance curve)". The fixture states the settling rule, the baseline operating points, the forced node, the stimulus node and its coupling, the measured node and the termination, so the fitted gain law stays tied to its conditions.
 - **Who decides.** audio-circuits plans and runs it under its own rules; the operator approves its acceptance criteria there. acfx vendors it to `tests/fixtures/a-type-encoder/gain-stage/`.
 - **Why.** The anti-goal; spec §5b.
 
@@ -212,9 +230,14 @@ There is no code and no test; the reviewer checks the request against spec §5b.
 There are no scripts; the numbers it cites come from Tasks 2-4, plus the audio-circuits figures cited by path (for example, the lift at the summing node in `transcription-simulated.md`, "Card model").
 
 - `block-model.md` covers:
-  - **The diagram.** A Mermaid diagram running pin 10 → input low-pass → filter driver → {direct path; band 1-4 filters → gain element → limiter → Rn09} → summing node at Q530's base → output. Each band's detector loop is drawn. Each block is labelled with its CAT22 vocabulary block and the acfx lab from design record §6.
+  - **The diagram.** A Mermaid diagram with two branches that recombine only at the Output 2 amplifier (audio-circuits `circuits/cat22/sheet/summation-and-outputs.ts`):
+    - **Correction branch:** pin 10 → input low-pass → filter driver (tp33) → band 1-4 filters → gain element → limiter → Rn09 → common line → the addition stage (Q530 follower, Q531, R535) → pin 8 → the record-mode link → pin 7 → the Output 2 amplifier's record input (C540, R542, R544).
+    - **Direct branch:** tp33 → R541 → the Output 2 amplifier's sum node.
+    - **Recombination:** the Output 2 amplifier → C541 → pin 4.
+    - Each band's detector loop is drawn. Each block is labelled with its CAT22 vocabulary block and the acfx lab from design record §6. The loads each branch sees (the common line's load on the Rn09s; R541 and the record input's impedances at the sum) are stated, with their values.
+    - The C2 taps are marked on the diagram: tp33 and pin 8 for `relDeg`, and pin 4 for `argNOverDDeg`, where D is pin 4 with every band off.
   - **The limiter** (Dn00, Dn01, Rn19, Cn04, Cn05). Its maths is a static clipper with a stated knee (Estimated diode model).
-  - **The summing node.** Its weights come from Rn09 and the common-line load. The summing-node rise when a band is off is kept.
+  - **The two sums.** The correction sum is at Q530's base: its weights come from Rn09 and the common-line load, and the summing-node rise when a band is off is kept. The output sum is in the Output 2 amplifier: its weights come from R541 against the record input path, derived from card values, with the derivation shown.
   - **The band-off rule.** Remove Rn09, and the band's compressor still runs. This is decision record operator decision 5, class Estimated.
   - **The studio trick.** The off rule applied to bands 1 and 2, labelled "Studio trick (estimated)" (operator decision 4).
 - `README.md` indexes every file in `docs/a-type-encoder/research/` and states the audio-circuits commit everything cites (`auditCommit` from Task 2). It also states the §11 Milestone 1 exit criteria and where each is met. Fill in that section in Task 10.
@@ -232,7 +255,10 @@ There are no scripts; the numbers it cites come from Tasks 2-4, plus the audio-c
 
 **Interfaces:**
 - Produces:
-  - `perCycleEnvelope(samples: Float64Array, sampleRateHz: number, frequencyHz: number, stepIndex: number): { times: Float64Array; rms: Float64Array }`. Times are cycle midpoints relative to the step. It throws if the step is not on a cycle boundary.
+  - `perCycleEnvelope(samples: Float64Array, sampleRateHz: number, frequencyHz: number, stepSeconds: number): { times: Float64Array; rms: Float64Array }`. Times are cycle midpoints relative to the step.
+    - Window boundaries are at exact times k·T (T = 1/frequencyHz), in continuous time. They need not fall on samples.
+    - Each window is resampled to 64 points at phases (j + 0.5)·T/64, using 4-point cubic (Catmull-Rom) interpolation of the samples, and its RMS is taken over those 64 values. This keeps the reference's 64-points-per-cycle density while the acfx sample rate is free.
+    - It throws if `stepSeconds` is not a multiple of T within 1e-9 s, or if any window needs samples outside the array.
   - `type CrossingStatus = "resolved" | "instantaneous" | "multiple" | "none"`.
   - `afterDriveTimes(env, frequencyHz): { t10: { seconds: number | null; status: CrossingStatus }; t90: { seconds: number | null; status: CrossingStatus } }`.
   - `validTime(times, which: "t10" | "t90", frequencyHz): { valid: true; seconds: number } | { valid: false; reason: string }`. This applies the partner rule, with `RESOLUTION_CYCLES = 3`.
@@ -247,7 +273,8 @@ There are no scripts; the numbers it cites come from Tasks 2-4, plus the audio-c
   - `missing acfx result is a mismatch` (Review Focus 2): a non-null fixture cell with an acfx `none` appears in `mismatches` and is not in `errors`;
   - `null fixture cell is excluded, not a mismatch`;
   - `sub-cycle time reports cycles` (Review Focus 3): a fixture of 0.74 ms at 1 kHz against an acfx result of 0.80 ms gives `percent` ≈ 8.11 and `cycles` ≈ 0.06;
-  - `step off a cycle boundary throws`.
+  - `step off a cycle boundary throws`;
+  - `fractional cycles at 5 kHz and 48 kHz` (Review Focus 6). A 5 kHz sine whose amplitude follows an exponential (tau 5 ms) after a step at 2 s is rendered at 48 kHz (9.6 samples per cycle) and at 320 kHz (exactly 64 per cycle). The afterDrive t10 and t90 from the two renders agree within 1% and within 0.05 cycles, and the 320 kHz result is within one cycle of the analytic times.
 - [ ] **Step 2: Run `bun test`.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run `bun test`.** Expected: PASS.
@@ -301,12 +328,23 @@ There are no scripts; the numbers it cites come from Tasks 2-4, plus the audio-c
   - `fitGainLaw(sweep, band): GainLaw`.
 - **Default form.** The two shunt FETs act as voltage-controlled resistors, Rds = r0 / (1 − Vgs/Vp), clamped at pinch-off. They sit in the Rn06/Rn07/Rn08 divider, with the Rn11/Rn12 gate scaling and the make-up gain from Rn16/Rn17/Rn18 taken from the card values. Least squares runs on dB.
 - If the max residual exceeds 0.5 dB, the implementer may use another form. It must be justified in `gain-law.md`, and the default form's residual must be reported too.
-- `block-sim.ts` produces `simulate(config: { bandsOn: readonly boolean[] }, input: Float64Array, sampleRateHz: number): Float64Array`.
+- `block-sim.ts` keeps the two branches of Task 6 separate until the Output 2 sum, and exposes the taps C2 needs:
+  - `type Taps = { tp33: Float64Array; pin8: Float64Array; pin4: Float64Array }`;
+  - `simulate(config: { bandsOn: readonly boolean[] }, input: Float64Array, sampleRateHz: number): Taps`, in the time domain, for C3, C4 and C6;
+  - `smallSignal(config: { bandsOn: readonly boolean[] }, frequenciesHz: readonly number[]): { tp33: Complex[]; pin8: Complex[]; pin4: Complex[] }`, in the analog domain. It is linearised at the zero-signal bias (each band's control line at its baseline operating point from the sweep fixture) and is used for C1, C2 and C5, which are small-signal AC in the fixtures. `type Complex = { re: number; im: number }`, in `src/analog.ts`.
+- **Per-curve methods** (each copied from the fixture's `quantity` and `provenance.method`):
+  - **C1:** `smallSignal` pin4 over the fixture's 31 frequencies, for every C1 variant.
+  - **C2:** `relDeg = arg(tp33 / pin8)` and `argNOverDDeg = arg(N / D)`, where N = T − D, T is pin4 for the variant and D is pin4 with every band off; then `nOverTDb`, unwrapped along the sweep as the fixture does.
+  - **C5:** boost = |pin4 of the variant| − |pin4 of the direct path (all bands off)| in dB.
+  - **C3 and C4:** settled `simulate` runs at the fixture's levels and frequencies, using C3's settling rule. Boost always uses a matched all-off run, computed even though only stock and studio trick are scored.
+  - **C6:** `simulate` runs of the fixture's step sequences, measured with `perCycleEnvelope` at the render rate. The render rate is 48 kHz, and C6 is also run at exactly 64 samples per cycle; the report gives both.
 
 - [ ] **Step 1: Write the failing tests:**
   - `fit recovers known parameters`: synthetic sweep data generated from `gainDb` with r0 = 2000 and Vp = -3 is fitted back within 1%;
-  - `block-sim at low level is linear`: at -80 dBV and 1 kHz, the output equals direct plus the sum over bands of (band filter × `gainDb` at the zero-signal control voltage × Rn09 weight), within 0.05 dB;
-  - `bands off removes the band`: with all bands off, the output equals the direct path within 1e-9.
+  - `block-sim at low level is linear`: at -80 dBV and 1 kHz, `simulate`'s pin4 RMS matches `|smallSignal(...).pin4|` at 1 kHz within 0.05 dB;
+  - `bands off leaves only the direct branch`: with every band off, pin8 is zero within 1e-12, and pin4 equals the direct branch through R541 and the Output 2 amplifier within 1e-9;
+  - `C2 taps are separate`: with every band on, `smallSignal`'s tp33/pin8 phase at 1 kHz differs from the tp33/pin4 phase (the branches are not merged before the Output 2 sum);
+  - `all-off baseline is generated`: the plausibility C3 routine for stock returns a boost computed from a matched all-off run, and throws if that run is missing.
 - [ ] **Step 2: Run `bun test`.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run `bun test`, then `bun scripts/fit-gain-law.ts`, then `bun scripts/plausibility.ts`.**
