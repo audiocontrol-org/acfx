@@ -107,6 +107,27 @@ The write-up proposes; the operator approves (audio-circuits rule, design record
 - the direct/correction-path relative phase tolerance, if C2 does not already cover what
   §4 asks for. The write-up says whether it does.
 
+## 5b. Where the gain law comes from (operator decision, 2026-12-11)
+
+**From a new audio-circuits simulation of the gain stage alone.** A static sweep of each
+band's FET gain stage (the "gain element" vocabulary block, with the refit's fitted AOT
+values and SPF321 model), driven open-loop: control-line voltage against attenuation, at
+the levels and frequencies the block model needs. The block model's gain law is fitted to
+that sweep and to nothing else.
+
+- **Why independent.** C3-C6 then test what the fit did not touch: the detector and
+  rectifier loop, the integrator timing, the band filters, the limiter and the summing.
+  They stay agreement checks, not fit residuals.
+- **Who does what.** audio-circuits plans and runs the sweep under its own rules
+  (operator approves its acceptance criteria there) and generates it as a fixture with
+  the same provenance fields as C1-C6. acfx vendors it beside them, marked as fitting
+  data, never as an acceptance curve.
+- **Order.** The write-up's other sections do not wait. The gain-law section and the
+  C3-C6 plausibility check wait on the vendored sweep.
+
+Rejected: a hand-derived formula (independent, but error-prone for a non-linear stage
+inside a capacitor network); fitting to C3 (C3-C5 become fit residuals).
+
 ## 5a. Calls made after the builder check (operator may override)
 
 - **Computation is allowed.** "No code" means no product code. The write-up may rest on
