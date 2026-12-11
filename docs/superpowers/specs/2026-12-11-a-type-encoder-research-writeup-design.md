@@ -1,6 +1,6 @@
 # A-type encoder: the acfx research write-up — design
 
-Status: draft for operator approval.
+Status: approved by the operator (2026-12-11).
 Parent: `2026-12-08-a-type-encoder-acfx-design.md` (the design record), §9 Milestone 1.
 
 ## 1. Intent
