@@ -1,0 +1,245 @@
+# Band filters: maths and realisation
+
+This section covers the CAT22 input low-pass and the four band paths: the circuit of each block, its continuous-time transfer function and the assumptions behind it, the discrete realisation and why it was chosen, and the realisation's error at each sample rate.
+
+Sources and provenance:
+
+- Circuit topology comes from audio-circuits `docs/cat22/transcription.md`, "Input stages and band filters", at audio-circuits commit a53fdee. The part connections come from `circuits/cat22/sheet/io-and-filters.ts` at the same commit.
+- Values are read through `cardValue` from `docs/a-type-encoder/research/data/card-values.json`, which was audited against that commit (Task 2).
+- Results come from `tools/a-type-encoder-research/scripts/filters-report.ts`, written to [`data/filters-report.txt`](data/filters-report.txt).
+- The feasibility bound comes from `scripts/realisation-feasibility.ts`, written to [`data/realisation-feasibility.txt`](data/realisation-feasibility.txt).
+- Code is in `tools/a-type-encoder-research/src/`: `band-filters.ts`, `sos-design.ts`, `realisation.ts`, `band-limit.ts` and `feasibility.ts`.
+- Each figure quoted here names the script that produced it. The commit is the one that adds this file.
+
+No fixture (C1-C6) was used to derive or tune anything here. The whole-path check against C1/C2 is in Task 9.
+
+## Common assumptions
+
+- **Ideal buffers.** Every emitter follower, JFET follower and output buffer is taken as an ideal unity-gain buffer: infinite input impedance, zero output impedance, gain exactly 1. That covers Q502, Q503, Q180/Q181, Q182, Q380, Q381, Q480, Q481 and Q282. Base and gate stoppers (R508, R512, R182, R185, R381, R481, R383, R483) then carry no signal current and drop out.
+- **Rails.** The 10 V rail (the return of R380 and R480) is AC ground.
+- **Evidence classes.**
+  - R482 (4.75K) is **Estimated**: it was printed "4 75K" across a fold. It sets band 4's corner and Q, so band 4's transfer function is Estimated through it.
+  - R502 is **Estimated** at 22K, on the basis of ADC 441's print. It sits upstream of tp35, in the input amplifier's base network, so it does not enter any transfer function here. Its RF pole with C501 (about 268 kHz at 22K) belongs to the card-input-referred path. A model referred to pin 10 would need it, and would carry R502's Estimated class.
+  - Every other value is Documented (printed). Transfer functions built from them are **Derived**.
+- **Reference points.** The input low-pass is referred from tp35 to tp34. The filter driver (tp34 to tp33) is a unity-gain feedback pair and is taken as ideal. The band filters are referred to tp33.
+
+## Blocks
+
+### Input low-pass (tp35 to tp34)
+
+**Circuit.** Two passive RC sections: R506 1K with C503 1500 pF to ground, then R507 6.65K with C504 220 pF to ground. These feed the follower Q502 through R508. A unity-gain Sallen-Key low-pass follows: R510 4.75K, then R511 4.22K, with C505 2700 pF from the R510/R511 junction to the output and C506 390 pF from the follower input to ground. The output follower is Q503, fed through R512, and drives tp34.
+
+**Transfer function.**
+
+- The ladder, unloaded by Q502, is
+
+  H_L(s) = 1 / (1 + s(R506·C503 + R507·C504 + R506·C504) + s²·R506·C503·R507·C504).
+
+  It has two real poles; its combined natural frequency is 107.4 kHz, with Q 0.465.
+- The Sallen-Key stage is
+
+  H_SK(s) = 1 / (1 + s·C506·(R510 + R511) + s²·R510·R511·C505·C506),
+
+  with f0 = 34.6 kHz and Q = 1.31.
+- The block is H = H_L·H_SK: fourth order, flat to within 0.001 dB at 20 Hz. It rises gently toward the Sallen-Key's peak above the audio band.
+
+### Band 1 (tp33 to tp78)
+
+**Circuit.** A unity-gain Sallen-Key low-pass: R180 301K from tp33 to the junction, then R181 274K to the follower input. C180 (0.01 µF, 2%) runs from the junction to the output, and C181 (4700 pF, 2%) from the follower input to ground. The follower is the JFET compound Q180/Q181 (through R182), then Q182 (through R185) to tp78.
+
+**Transfer function.**
+
+H_1(s) = 1 / (1 + s·C181·(R180 + R181) + s²·R180·R181·C180·C181)
+
+This gives f0 = 80.84 Hz and Q = 0.7285. Because Q is above 1/√2, the response peaks slightly below f0. It reads **+0.0145 dB at 20 Hz**. The plan's test said "within 0.01 dB"; that was a plan error, and the controller ruled the limit to be 0.02 dB.
+
+### Band 3 (tp33 to tp32) and band 4 (tp33 to tp14)
+
+**Circuit.** Each is a unity-gain Sallen-Key high-pass:
+
+- C380 then C381 (band 3, 6800 pF each, 1%), or C480 then C481 (band 4, 2200 pF each, 1%), in series from tp33.
+- R380 11K (band 3) or R480 12K (band 4) from the follower input to the 10 V rail.
+- R382 5.62K (band 3) or R482 4.75K (band 4, Estimated) from the capacitor junction to the follower's emitter.
+- The follower Q380 or Q480 (through R381 or R481), then the buffer Q381 or Q481 (through R383 or R483) to the test point.
+
+**Transfer function.** C_I is the input capacitor, C_O the output capacitor, R_F the feedback resistor and R_G the resistor to the rail:
+
+H(s) = s²·R_F·R_G·C_I·C_O / (1 + s·R_F·(C_I + C_O) + s²·R_F·R_G·C_I·C_O)
+
+ω0 = 1/√(R_F·R_G·C_I·C_O), and with equal capacitors Q = ½·√(R_G/R_F).
+
+- Band 3: f0 = 2976.8 Hz, Q = 0.6995.
+- Band 4: f0 = 9582.1 Hz, Q = 0.7947. Both are Estimated through R482.
+
+### Band 2 (tp33 to pin J / tp51)
+
+**Circuit.**
+
+- R280 (2.21K, 1%) feeds the summing node (pin J, Q283's base) from tp33.
+- Q281 draws current from the node through its collector, with R282 (1.07K, 1%) as its emitter resistor.
+- Q281's base is driven by the follower Q282. Q282's base is the junction of R288 10K (from tp78, band 1's output) and R287 10K (from tp32, band 3's output), and C281 (10 µF) couples Q282's emitter to Q281's base.
+- Q280 is a DC current source into the node. Q283 follows the node to tp51.
+
+**Derivation.** Let v33, v78 and v32 be the AC voltages at the test points, and vJ the voltage at the node.
+
+1. R287/R288 is a two-resistor mix into a high-impedance base: vB = (R287·v78 + R288·v32)/(R287 + R288).
+2. Q282 (ideal follower) and C281 (a short at audio frequencies) put vB on Q281's base.
+3. Q281 is ideal (alpha 1, no emitter resistance re), so its emitter follows its base. Its collector current is vB/R282.
+4. No other AC current enters the node: Q280 is an AC-ideal current source, and Q283 and the compressor input on pin J do not load it. Kirchhoff's current law at the node gives (v33 − vJ)/R280 = vB/R282.
+5. Hence vJ = v33 − (R280/R282)·vB. With v78 = H_1·v33 and v32 = H_3·v33:
+
+H_2(s) = 1 − w1·H_1(s) − w3·H_3(s), where
+
+w1 = (R280/R282)·R287/(R287 + R288) and w3 = (R280/R282)·R288/(R287 + R288).
+
+With the card values, w1 = w3 = 1.03271. Over the common denominator D1·D3, H_2 is fourth order. Its numerator is D1·D3 − w1·N1·D3 − w3·N3·D1.
+
+**Assumptions specific to band 2.**
+
+- C281 is a short. Its corner with R284 ∥ R285 (65.7K) is 0.24 Hz; Q281's base impedance in parallel raises that corner. It is far below 20 Hz but not modelled.
+- Q281 has alpha 1 and no re. See the open question below.
+- The compressor input on pin J does not load the node.
+
+> **Open question (for `open-questions.md`): band 2's subtraction weight.** With ideal transistors the weight is 1.0327, not 1. That leaves a floor of 1 − w = **−0.0327 (−29.7 dB, inverted)** below band 1 and above band 3. A complete subtraction would have no floor. An emitter resistance of about **35 ohm** in Q281 (about 0.74 mA of collector current) added to R282 would make the weight exactly 1. Whether that is the designers' intent, and what Q281's operating point actually gives, is not derived here. Task 9's whole-path check against C1/C2 is the first data that can show whether the floor is real. Until then H_2 uses the ideal weight, labelled Derived (ideal transistor).
+
+## Error budget (proposal)
+
+C2 allows ±3 deg of phase (stock configuration) and ±2 deg (studio trick); C1 allows ±0.5 dB. **Proposed:** the band filters take **1 deg and 0.1 dB**, from 20 Hz to 20 kHz. That is a third of C2's stock allowance and a fifth of C1's, and it leaves the rest for the other blocks (detector, gain law, summing). This split is a proposal for the operator; it is not decided.
+
+For a single block, the realisation is also reported against a **conservative block allowance of ±2 deg and ±0.5 dB**. That is C2's studio-trick figure (stricter than the stock ±3 deg) and C1's whole figure, each given to one block. It is an upper bound on what one block could take, not a budget split.
+
+Errors are measured as the complex ratio H_digital/H_analog: |20·log10|ratio|| in dB and |arg ratio| in degrees. They are checked on two grids:
+
+- the 200-point log grid of the plan;
+- a dense grid of 400 log-spaced plus 400 linearly spaced points.
+
+The dense grid is needed because a 200-point log grid is about 700 Hz apart near 20 kHz. While the bound below was being built, a 128-tap FIR fitted to those 200 points alone matched them almost exactly yet was wrong between them. A check on the 200 points alone can be passed by a filter that is wrong between them.
+
+## Realisation
+
+**Requirement.** Zero added latency (dolby-a-encoder design §6.7; acfx design record §6, "Oversampling vs. latency"). The operator has confirmed this for now: no oversampling.
+
+**Method** (`sos-design.ts`, `iir-optimise.ts`).
+
+- Each block is realised as a cascade of second-order sections: the analog order's sections plus two more.
+- The start is the matched-Z poles (z = e^{s/fs} for each analog pole) and the bilinear transform's zeros, with the gain matched at 1 kHz. A high-pass keeps a fixed double zero at z = 1, so its response near DC is exact in form.
+- The sections are optimised by Levenberg-Marquardt against the analog response:
+  - in band (10 Hz up to the fit top), on magnitude and phase scaled by the 0.1 dB / 1 deg budget;
+  - from the fit top to 0.999 of Nyquist, on magnitude only, loosely (3 dB or 1 dB scale), so the response above the band stays near the analog one.
+- Each section's denominator is parametrised so that both poles lie inside radius √0.9995 for every parameter value. Every design is stable by construction, and stability is checked again per section.
+
+**Selection** (`realisation.ts`).
+
+1. The full-band design (fit top 20.5 kHz) is tried first, with each above-band weight. It is chosen if it meets the budget on the dense grid and its gain above 20 kHz stays within +10 dB of the analog response.
+2. Otherwise, designs fitted to lower band tops (19 kHz down to 12 kHz) are tried as well. Among those within the +10 dB above-band limit, the one with the highest filter-share band limit is kept (ties go to the higher allowance limit).
+
+**Why this method.**
+
+- A plain bilinear transform warps frequency. Even at 96 kHz it misses the phase budget for band 4 by 6.4 deg; at 44.1 kHz it misses by 31 deg. Prewarping fixes only one frequency.
+- Matched-Z alone gets the poles right but not the response near Nyquist.
+- Matched-response biquads (for example Vicanek's) match magnitude well but still leave several degrees of phase error near Nyquist for a high-pass.
+- Optimising directly against the analog complex response puts the error where the budget is measured. The extra sections absorb the warping, and a stable parametrisation keeps every candidate usable.
+- At 88.2 and 96 kHz the result meets the budget with a large margin (below). At 44.1 and 48 kHz no stable causal filter can meet it, as the next section shows, so there the method maximises the band over which it holds.
+
+## Why 44.1 and 48 kHz cannot meet the budget: the lower bound
+
+`feasibility.ts` bounds what any stable, causal, non-oversampled filter can do; it does not depend on the optimiser.
+
+**Candidates.** H = F·P/A, where:
+
+- F is the fixed DC zeros (high-passes only);
+- A is a fixed stable denominator (the bilinear one, which only speeds convergence);
+- P is a causal FIR.
+
+Every stable causal filter is the limit of such candidates as the FIR grows, because H·A/F is itself stable and causal.
+
+**Fit.** Over the candidates, minimise E + μ·G, where:
+
+- E is the in-band mean square of |H/T − 1| on the dense grid;
+- G is the mean square of |H|/|T(20 kHz)| from 20 kHz to Nyquist.
+
+This is linear least squares, so each μ gives the global optimum (E*, G*). Every candidate with above-band gain at most G* then has in-band error at least E*. The curves agree at 64 and 128 taps, so they have converged.
+
+**Threshold.** The budget (0.1 dB and 1 deg at every point) implies |H/T − 1| ≤ 0.0209 at every point. An in-band RMS above 0.0209 therefore breaks it; an RMS below it is necessary but not sufficient.
+
+Converged results ([`data/realisation-feasibility.txt`](data/realisation-feasibility.txt), 128 taps):
+
+| block | rate | in-band RMS at above-band RMS gain |
+| --- | --- | --- |
+| band 4 | 44.1 kHz | 0.0294 at +41.7 dB; 0.0422 at +26.1 dB: **impossible** |
+| input low-pass | 44.1 kHz | 0.0244 at +40.8 dB: **impossible** |
+| band 2 | 44.1 kHz | 0.0193 at +38.8 dB; 0.0292 at +24.1 dB: needs about +35 dB above 20 kHz just for the necessary condition |
+| band 1 / band 3 | 44.1 kHz | 0.0137 at +2.7 dB / 0.0191 at +5.0 dB: not ruled out by the bound |
+| band 4 / input LP / band 2 | 48 kHz | 0.0169 at +20.7 dB / 0.0151 at +20.5 dB / 0.0119 at +18.6 dB: the necessary condition alone needs roughly +15 to +20 dB above 20 kHz |
+| every block | 88.2, 96 kHz | 0.004 or less at about 0 dB |
+
+The physical reason is the Hilbert relation. A causal filter's phase in band is fixed by its magnitude everywhere, including above the band. The analog filter has an unbounded frequency axis above 20 kHz; the digital filter has only 20 kHz to Nyquist (2.05 kHz at 44.1 kHz). To reproduce the analog phase near 20 kHz, that short stretch must carry a large magnitude excursion.
+
+## Results
+
+From [`data/filters-report.txt`](data/filters-report.txt) (`scripts/filters-report.ts`). Errors are worst-case over 20 Hz-20 kHz.
+
+**88.2 and 96 kHz: the full band, within the filter budget.**
+
+| block | 88.2 kHz, 200-pt grid | 88.2 kHz, dense grid | 96 kHz, 200-pt grid | 96 kHz, dense grid | peak |H|/|T| above 20 kHz (88.2 / 96) |
+| --- | --- | --- | --- | --- | --- |
+| input low-pass | 0.038 dB, 0.27 deg | 0.038 dB, 0.27 deg | 0.030 dB, 0.14 deg | 0.030 dB, 0.14 deg | 1.8 / 1.0 dB |
+| band 1 | 0.008 dB, 0.18 deg | 0.008 dB, 0.18 deg | 0.006 dB, 0.13 deg | 0.006 dB, 0.13 deg | 1.2 / 1.1 dB |
+| band 2 | 0.031 dB, 0.64 deg | 0.031 dB, 0.64 deg | 0.023 dB, 0.52 deg | 0.023 dB, 0.52 deg | 1.8 / 1.5 dB |
+| band 3 | 0.006 dB, 0.10 deg | 0.006 dB, 0.11 deg | 0.005 dB, 0.07 deg | 0.005 dB, 0.07 deg | 0.8 / 0.7 dB |
+| band 4 | 0.021 dB, 0.32 deg | 0.021 dB, 0.32 deg | 0.017 dB, 0.29 deg | 0.017 dB, 0.29 deg | 2.3 / 1.8 dB |
+
+**44.1 and 48 kHz: band limits.** A band limit is the highest frequency f such that the error stays inside the allowance everywhere from 20 Hz to f (`bandLimitHz`, `band-limit.ts`). The "worst above" figure is the largest error between f and 20 kHz.
+
+| block | rate | limit, filter share (0.1 dB / 1 deg) | limit, block allowance (0.5 dB / 2 deg) | worst above the limit, up to 20 kHz | peak |H|/|T| above 20 kHz |
+| --- | --- | --- | --- | --- | --- |
+| input low-pass | 44.1 kHz | 13.03 kHz | 13.17 kHz | 30.9 dB, 179.9 deg | 0.9 dB |
+| band 1 | 44.1 kHz | 16.93 kHz | 17.18 kHz | 2.7 dB, 18.8 deg | 3.7 dB |
+| band 2 | 44.1 kHz | 12.92 kHz | 13.08 kHz | 5.4 dB, 69.0 deg | 0.9 dB |
+| band 3 | 44.1 kHz | 16.92 kHz | 17.27 kHz | 3.2 dB, 31.0 deg | 5.5 dB |
+| band 4 | 44.1 kHz | 12.74 kHz | 14.02 kHz | 7.7 dB, 179.0 deg | 7.5 dB |
+| input low-pass | 48 kHz | 12.20 kHz | 13.25 kHz | 3.9 dB, 46.2 deg | 4.2 dB |
+| band 1 | 48 kHz | 19.02 kHz | 19.26 kHz | 2.2 dB, 22.9 deg | 4.1 dB |
+| band 2 | 48 kHz | 13.92 kHz | 14.09 kHz | 5.3 dB, 52.8 deg | 1.7 dB |
+| band 3 | 48 kHz | 17.14 kHz | 17.93 kHz | 0.5 dB, 6.5 deg | 6.8 dB |
+| band 4 | 48 kHz | 13.98 kHz | 14.06 kHz | 5.7 dB, 178.9 deg | 5.8 dB |
+
+How to read the 44.1 and 48 kHz figures:
+
+- Each design is chosen to maximise the filter-share limit. The allowance limit is measured on that same design, which is why the two limits sit close together: above its fit top a design departs from the analog response quickly.
+- The "worst above" errors, up to 180 deg, show that above the limit the realisation does not track the analog response at all.
+- At these rates the realisation reproduces the card to about 12-19 kHz. Above that it is a different filter.
+
+Coefficients for every block and rate are at the end of [`data/filters-report.txt`](data/filters-report.txt), in ascending powers of z^-1.
+
+## Operator proposal: oversampling at 44.1/48 kHz
+
+*Proposed, not decided.* The operator's present decision is zero latency, with no oversampling, and the realisation above follows it.
+
+**What oversampling would buy.** Running the band filters 2x oversampled (88.2/96 kHz internally) gives the full 20 Hz-20 kHz band within the filter budget, by the 88.2/96 kHz results above: worst 0.038 dB and 0.64 deg across blocks.
+
+**What it costs.** It costs either latency or phase error from the resampler:
+
+- **Linear-phase resamplers** add latency. By Kaiser's length estimate for a half-band filter that passes 20 kHz and stops from fs − 20 kHz ([`data/oversampling-latency.txt`](data/oversampling-latency.txt), `scripts/oversampling-latency.ts`; an estimate, not a designed filter), the up-and-down round trip is:
+  - at 44.1 kHz: about 54 samples (1.22 ms) for 80 dB, and 69 samples (1.56 ms) for 100 dB;
+  - at 48 kHz: about 31 samples (0.64 ms) for 80 dB, and 39 samples (0.80 ms) for 100 dB.
+
+  The 44.1 kHz case is the expensive one because its transition band is only 20-24.1 kHz.
+- **Minimum-phase (IIR) resamplers** add no latency, but their phase response falls inside the audio band near 20 kHz. That phase error lands on the same frequencies this realisation struggles with. It is not computed here; a design would need its own check against the 1 deg share.
+
+The design record (§6, "Oversampling vs. latency") says that if accuracy cannot be met without latency, the decision goes to the operator. These figures are for that decision.
+
+## Tests
+
+`tools/a-type-encoder-research/test/` covers the following:
+
+- `band-filters.test.ts`:
+  - the Sallen-Key f0/Q identity;
+  - each formula against an independent nodal solution;
+  - band 1 at 20 Hz within 0.02 dB, and its derived +0.0145 dB;
+  - band 2's weights, identity and floors.
+- `band-limit.test.ts`: band limits on cases with closed-form answers (a one-sample delay; a two-tap magnitude ramp).
+- `realisation.test.ts`:
+  - every block at 88.2 and 96 kHz within budget on both grids;
+  - at 44.1 and 48 kHz, the band limits' properties: inside the allowance up to the limit, outside just past it, and consistent with `bandLimitHz`;
+  - the lower bound.

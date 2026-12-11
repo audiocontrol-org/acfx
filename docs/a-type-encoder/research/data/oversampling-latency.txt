@@ -1,0 +1,4 @@
+44100 Hz: transition 20-24.1 kHz at 88200 Hz, 80 dB: N ≈ 109, round trip 54.0 samples at 44100 Hz = 1.22 ms
+44100 Hz: transition 20-24.1 kHz at 88200 Hz, 100 dB: N ≈ 139, round trip 69.0 samples at 44100 Hz = 1.56 ms
+48000 Hz: transition 20-28 kHz at 96000 Hz, 80 dB: N ≈ 62, round trip 30.5 samples at 48000 Hz = 0.64 ms
+48000 Hz: transition 20-28 kHz at 96000 Hz, 100 dB: N ≈ 78, round trip 38.5 samples at 48000 Hz = 0.80 ms

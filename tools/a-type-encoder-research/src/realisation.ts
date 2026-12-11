@@ -1,168 +1,42 @@
-// The discrete realisation of an analog block, and its error against the analog response.
-// Method (filters.md, "Realisation"): start from matched-Z poles and the bilinear
-// transform's zeros, as second-order sections, add extra sections, then optimise all
-// sections (each stable, poles inside a bounded radius, by construction) against the
-// analog response: magnitude and phase over the audio band, scaled by the error budget,
-// and magnitude only, loosely, from the band top to near Nyquist. Runs at whatever rate
-// it is given; at 44.1 and 48 kHz the budget cannot be met (src/feasibility.ts).
-import { abs, logGrid, polyMul, response, type TransferFunction } from "@/analog";
-import { bilinear, quadraticFactors } from "@/bilinear";
-import { fromRoots, roots } from "@/poly-roots";
-import { digitalResponse, isStable, type DigitalFilter } from "@/digital";
-import {
-  optimiseSections,
-  sectionDenominator,
-  sectionFromDenominator,
-  sectionsToFilter,
-  type SectionParameters,
-} from "@/iir-optimise";
+// The chosen zero-latency realisation of an analog block, and its error and band limits.
+//
+// Selection (filters.md, "Realisation"): first the full-band designs (src/sos-design.ts,
+// fitted to 20.5 kHz, with each above-band weight in LOOSE_MAGNITUDE_DB). The first that
+// meets the filter budget on the dense grid with the gain above 20 kHz within
+// ABOVE_BAND_LIMIT_DB of the analog response is the realisation (at 88.2 and 96 kHz this
+// holds for every block). Otherwise (44.1 and 48 kHz, where the budget cannot be met:
+// src/feasibility.ts) designs fitted to lower band tops are tried too, and the one with the
+// highest filter-share band limit (ties: the higher allowance band limit) among those within
+// the above-band limit is chosen.
+import { abs, logGrid, response, type TransferFunction } from "@/analog";
+import { BAND_TOP_HZ, bandLimitOfFilter, type BandLimit } from "@/band-limit";
+import { digitalResponse, type DigitalFilter } from "@/digital";
+import { DEFAULT_DESIGN, designSections, ERROR_BUDGET } from "@/sos-design";
 
-export interface RealisationOptions {
-  /** Sections beyond those the analog order needs. */
-  extraSections: number;
-  /** In-band optimisation grid: fitPoints log-spaced plus fitPoints/2 linear from 1 kHz. */
-  fitLoHz: number;
-  fitHiHz: number;
-  fitPoints: number;
-  /** Above-band points, linear from fitHiHz to looseTopFraction of Nyquist, magnitude only. */
-  loosePoints: number;
-  looseTopFraction: number;
-  looseMagnitudeDb: number;
-  iterations: number;
-  /** Squared bound on every pole radius. */
-  maxA2: number;
-}
+export { ERROR_BUDGET, fixedNumeratorFor } from "@/sos-design";
 
-export const DEFAULT_REALISATION: RealisationOptions = {
-  extraSections: 2,
-  fitLoHz: 10,
-  fitHiHz: 20500,
-  fitPoints: 240,
-  loosePoints: 60,
-  looseTopFraction: 0.98,
-  looseMagnitudeDb: 3,
-  iterations: 200,
-  maxA2: 0.9995,
-};
+/**
+ * The conservative per-block allowance: C1's ±0.5 dB and the studio-trick ±2 deg of C2
+ * (stricter than the stock ±3 deg), each taken whole for a single block.
+ */
+export const BLOCK_ALLOWANCE = { maxMagDb: 0.5, maxPhaseDeg: 2 } as const;
 
-function fitGrids(options: RealisationOptions, sampleRateHz: number): { inBand: number[]; loose: number[] } {
-  const top = Math.min(options.fitHiHz, 0.99 * (sampleRateHz / 2));
-  const linear = Math.floor(options.fitPoints / 2);
-  const inBand = [...logGrid(options.fitLoHz, top, options.fitPoints)];
-  for (let i = 0; i < linear; i++) inBand.push(1000 + ((top - 1000) * i) / (linear - 1));
-  const looseTop = options.looseTopFraction * (sampleRateHz / 2);
-  const loose: number[] = [];
-  if (looseTop > top) {
-    for (let i = 1; i <= options.loosePoints; i++) loose.push(top + ((looseTop - top) * i) / options.loosePoints);
-  }
-  return { inBand, loose };
-}
+/** Most the realisation may exceed the analog magnitude anywhere from 20 kHz to Nyquist. */
+export const ABOVE_BAND_LIMIT_DB = 10;
 
-/** The audio-band error budget proposed in filters.md. */
-export const ERROR_BUDGET = { maxMagDb: 0.1, maxPhaseDeg: 1 } as const;
+/** Fit-band tops tried, in order, when the full-band design misses the budget. */
+export const LOWER_FIT_TOPS_HZ: readonly number[] = [19000, 18000, 17000, 16000, 15000, 14000, 13000, 12000];
 
 /** The check grid: 200 log-spaced points, 20 Hz to 20 kHz. */
 export function checkGrid(): number[] {
   return logGrid(20, 20000, 200);
 }
 
-/** A double zero at z = 1 when the analog numerator has a double zero at s = 0 (a high-pass). */
-export function fixedNumeratorFor(tf: TransferFunction): number[] {
-  return tf.num[0] === 0 && tf.num[1] === 0 ? [1, -2, 1] : [1];
-}
-
-/** Exact division of b by f (both ascending in z^-1); throws if f does not divide b. */
-export function deflate(b: readonly number[], f: readonly number[]): number[] {
-  const f0 = f[0];
-  if (f0 === undefined || f0 === 0) throw new Error("deflate: divisor must have a non-zero constant term");
-  const n = b.length - f.length + 1;
-  if (n < 1) throw new Error("deflate: divisor degree exceeds dividend degree");
-  const q: number[] = [];
-  for (let i = 0; i < n; i++) {
-    let acc = b[i] ?? 0;
-    for (let j = 1; j < f.length && j <= i; j++) acc -= (f[j] ?? 0) * (q[i - j] ?? 0);
-    q.push(acc / f0);
-  }
-  const scale = Math.max(...b.map((x) => Math.abs(x)));
-  for (let i = n; i < b.length; i++) {
-    let acc = b[i] ?? 0;
-    for (let j = 0; j < f.length; j++) if (i - j < n && i - j >= 0) acc -= (f[j] ?? 0) * (q[i - j] ?? 0);
-    if (Math.abs(acc) > 1e-9 * scale) throw new Error(`deflate: remainder ${acc} at power ${i}`);
-  }
-  return q;
-}
-
-/** Matched-Z poles: each analog pole s maps to z = e^{s/fs}. Returns A(z^-1), a[0] = 1. */
-export function matchedPoles(tf: TransferFunction, sampleRateHz: number): number[] {
-  const sRoots = roots([...tf.den].reverse());
-  return fromRoots(sRoots.map((s) => {
-    const m = Math.exp(s.re / sampleRateHz);
-    return { re: m * Math.cos(s.im / sampleRateHz), im: m * Math.sin(s.im / sampleRateHz) };
-  }));
-}
-
-/**
- * The optimiser's start, as second-order sections: matched-Z poles, the bilinear transform's
- * zeros, a real gain matching the analog response at 1 kHz, then identity sections.
- */
-export function startingSections(
-  tf: TransferFunction,
-  sampleRateHz: number,
-  extraSections: number,
-  maxA2: number,
-): SectionParameters[] {
-  const fixed = fixedNumeratorFor(tf);
-  const a = matchedPoles(tf, sampleRateHz);
-  const den = quadraticFactors(a);
-  const num = quadraticFactors(deflate(bilinear(tf, sampleRateHz).b, fixed));
-  const zeros = num.factors.reduce<number[]>((acc, f) => polyMul(acc, f), [1]);
-  const h = digitalResponse({ b: polyMul(fixed, zeros), a }, 1000, sampleRateHz);
-  const t = response(tf, 1000);
-  const sign = h.re * t.re + h.im * t.im < 0 ? -1 : 1;
-  const gain = (sign * abs(t)) / abs(h);
-  const count = Math.max(den.factors.length, num.factors.length) + extraSections;
-  const out: SectionParameters[] = [];
-  for (let i = 0; i < count; i++) {
-    const d = den.factors[i] ?? [1, 0, 0];
-    const nf = num.factors[i] ?? [1, 0, 0];
-    const g = i === 0 ? gain : 1;
-    const { u, v } = sectionFromDenominator(d[1], d[2], maxA2);
-    out.push({ u, v, b: [nf[0] * g, nf[1] * g, nf[2] * g] });
-  }
-  return out;
-}
-
-export function designRealisation(
-  tf: TransferFunction,
-  sampleRateHz: number,
-  options: RealisationOptions = DEFAULT_REALISATION,
-): DigitalFilter {
-  const fixedNumerator = fixedNumeratorFor(tf);
-  const grids = fitGrids(options, sampleRateHz);
-  const start = startingSections(tf, sampleRateHz, options.extraSections, options.maxA2);
-  const sections = optimiseSections((f) => response(tf, f), sampleRateHz, start, {
-    fixedNumerator,
-    frequenciesHz: grids.inBand,
-    looseFrequenciesHz: grids.loose,
-    looseMagnitudeDb: options.looseMagnitudeDb,
-    magnitudeBudgetDb: ERROR_BUDGET.maxMagDb,
-    phaseBudgetDeg: ERROR_BUDGET.maxPhaseDeg,
-    iterations: options.iterations,
-    maxA2: options.maxA2,
-  });
-  // Stability is checked per section: the expanded product's coefficients round badly when
-  // poles sit near the radius bound, while each section's check is exact to rounding.
-  for (const s of sections) {
-    const d = sectionDenominator(s, options.maxA2);
-    if (!isStable(d)) throw new Error(`designRealisation: section [${d.join(", ")}] is not stable`);
-  }
-  const filter = sectionsToFilter(sections, fixedNumerator, options.maxA2);
-  return filter;
-}
-
-/** The discrete realisation filters.md chooses: b, a in ascending powers of z^-1, a[0] = 1. */
-export function discretise(tf: TransferFunction, sampleRateHz: number): { b: number[]; a: number[] } {
-  return designRealisation(tf, sampleRateHz);
+/** 400 log-spaced plus 400 linearly spaced points, 20 Hz to 20 kHz: dense at the band top too. */
+export function denseAudioGrid(): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < 400; i++) out.push(20 * Math.pow(1000, i / 399), 20 + (19980 * i) / 399);
+  return out.sort((a, b) => a - b);
 }
 
 /** Worst-case magnitude (dB) and phase (deg) error of a filter against the analog response. */
@@ -187,10 +61,96 @@ export function filterError(
   return { maxMagDb, maxPhaseDeg };
 }
 
+/** Peak of |H|/|T| from 20 kHz to just below Nyquist, dB. */
+export function aboveBandExcessDb(tf: TransferFunction, filter: DigitalFilter, sampleRateHz: number): number {
+  const nyquist = sampleRateHz / 2;
+  let peak = 0;
+  for (let i = 0; i <= 800; i++) {
+    const f = Math.min(BAND_TOP_HZ + ((nyquist - BAND_TOP_HZ) * i) / 800, nyquist * 0.99999);
+    peak = Math.max(peak, abs(digitalResponse(filter, f, sampleRateHz)) / abs(response(tf, f)));
+  }
+  return 20 * Math.log10(peak);
+}
+
+export interface Realisation {
+  filter: DigitalFilter;
+  /** The fit-band top and above-band weight of the chosen design. */
+  fitTopHz: number;
+  looseMagnitudeDb: number;
+  filterShare: BandLimit;
+  allowance: BandLimit;
+  aboveBandExcessDb: number;
+}
+
+/** Above-band weights tried for each fit top (the optimiser is local; each finds different designs). */
+export const LOOSE_MAGNITUDE_DB: readonly number[] = [3, 1];
+
+function assess(tf: TransferFunction, sampleRateHz: number, fitTopHz: number, looseMagnitudeDb: number): Realisation {
+  const filter = designSections(tf, sampleRateHz, { ...DEFAULT_DESIGN, fitHiHz: fitTopHz, looseMagnitudeDb });
+  return {
+    filter,
+    fitTopHz,
+    looseMagnitudeDb,
+    filterShare: bandLimitOfFilter(tf, filter, sampleRateHz, ERROR_BUDGET.maxMagDb, ERROR_BUDGET.maxPhaseDeg),
+    allowance: bandLimitOfFilter(tf, filter, sampleRateHz, BLOCK_ALLOWANCE.maxMagDb, BLOCK_ALLOWANCE.maxPhaseDeg),
+    aboveBandExcessDb: aboveBandExcessDb(tf, filter, sampleRateHz),
+  };
+}
+
+const cache = new Map<string, Realisation>();
+
+export function realise(tf: TransferFunction, sampleRateHz: number): Realisation {
+  const key = `${sampleRateHz}|${tf.num.join(",")}|${tf.den.join(",")}`;
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  const full = LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, DEFAULT_DESIGN.fitHiHz, loose));
+  let chosen: Realisation | undefined = full.find((c) => {
+    const dense = filterError(tf, c.filter, sampleRateHz, denseAudioGrid());
+    return (
+      dense.maxMagDb < ERROR_BUDGET.maxMagDb &&
+      dense.maxPhaseDeg < ERROR_BUDGET.maxPhaseDeg &&
+      c.aboveBandExcessDb <= ABOVE_BAND_LIMIT_DB
+    );
+  });
+  if (chosen === undefined) {
+    const lower = LOWER_FIT_TOPS_HZ.flatMap((top) => LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, top, loose)));
+    const candidates = [...full, ...lower].filter((c) => c.aboveBandExcessDb <= ABOVE_BAND_LIMIT_DB);
+    for (const c of candidates) {
+      if (
+        chosen === undefined ||
+        c.filterShare.limitHz > chosen.filterShare.limitHz ||
+        (c.filterShare.limitHz === chosen.filterShare.limitHz && c.allowance.limitHz > chosen.allowance.limitHz)
+      ) {
+        chosen = c;
+      }
+    }
+  }
+  if (chosen === undefined) {
+    throw new Error(
+      `realise: no design at ${sampleRateHz} Hz keeps the gain above 20 kHz within ${ABOVE_BAND_LIMIT_DB} dB of the analog response`,
+    );
+  }
+  cache.set(key, chosen);
+  return chosen;
+}
+
+/** The chosen realisation: b, a in ascending powers of z^-1, a[0] = 1. */
+export function discretise(tf: TransferFunction, sampleRateHz: number): { b: number[]; a: number[] } {
+  return realise(tf, sampleRateHz).filter;
+}
+
 export function realisationError(
   tf: TransferFunction,
   sampleRateHz: number,
   frequenciesHz: readonly number[],
 ): { maxMagDb: number; maxPhaseDeg: number } {
   return filterError(tf, discretise(tf, sampleRateHz), sampleRateHz, frequenciesHz);
+}
+
+/**
+ * The highest frequency f such that the chosen realisation's error stays within magDb and
+ * phaseDeg everywhere from 20 Hz to f (20 kHz if never exceeded, 0 if exceeded at 20 Hz).
+ */
+export function bandLimitHz(tf: TransferFunction, sampleRateHz: number, magDb: number, phaseDeg: number): number {
+  return bandLimitOfFilter(tf, discretise(tf, sampleRateHz), sampleRateHz, magDb, phaseDeg).limitHz;
 }

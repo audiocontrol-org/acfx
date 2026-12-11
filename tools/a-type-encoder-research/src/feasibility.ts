@@ -18,7 +18,7 @@ import { abs, complex, div, mul, polyval, response, type Complex, type TransferF
 import { bilinear } from "@/bilinear";
 import { zInverse } from "@/digital";
 import { leastSquares } from "@/least-squares";
-import { fixedNumeratorFor } from "@/realisation";
+import { fixedNumeratorFor } from "@/sos-design";
 
 /** |r - 1| at |ln|r|| = 0.1 dB and |arg r| = 1 deg together (plus 0.1%): no in-budget point exceeds it. */
 export const BUDGET_RELATIVE: number = Math.hypot(0.1 / (20 / Math.LN10), Math.PI / 180) * 1.001;
@@ -39,12 +39,7 @@ export interface FeasibilityOptions {
   mus: readonly number[];
 }
 
-/** 400 log-spaced plus 400 linearly spaced points, 20 Hz to 20 kHz: dense at the band top too. */
-export function denseAudioGrid(): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < 400; i++) out.push(20 * Math.pow(1000, i / 399), 20 + (19980 * i) / 399);
-  return out.sort((a, b) => a - b);
-}
+export { denseAudioGrid } from "@/realisation";
 
 export function feasibilityCurve(
   tf: TransferFunction,

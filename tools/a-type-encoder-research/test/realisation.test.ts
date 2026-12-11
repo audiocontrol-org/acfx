@@ -1,60 +1,84 @@
 import { describe, expect, test } from "bun:test";
 import type { TransferFunction } from "@/analog";
 import { band1, band2, band3, band4, inputLowPass } from "@/band-filters";
+import { pointError } from "@/band-limit";
 import { bilinear } from "@/bilinear";
 import { isStable } from "@/digital";
-import { BUDGET_RELATIVE, denseAudioGrid, feasibilityCurve } from "@/feasibility";
-import { checkGrid, discretise, ERROR_BUDGET, filterError, realisationError } from "@/realisation";
+import { BUDGET_RELATIVE, feasibilityCurve } from "@/feasibility";
+import {
+  ABOVE_BAND_LIMIT_DB,
+  bandLimitHz,
+  BLOCK_ALLOWANCE,
+  checkGrid,
+  denseAudioGrid,
+  discretise,
+  ERROR_BUDGET,
+  filterError,
+  realisationError,
+  realise,
+} from "@/realisation";
 
-const SLOW = 60_000;
+const SLOW = 300_000;
+
+const BLOCKS: readonly [string, TransferFunction][] = [
+  ["input low-pass", inputLowPass()],
+  ["band 1", band1()],
+  ["band 2", band2()],
+  ["band 3", band3()],
+  ["band 4", band4()],
+];
 
 function expectWithinBudget(e: { maxMagDb: number; maxPhaseDeg: number }): void {
   expect(e.maxMagDb).toBeLessThan(ERROR_BUDGET.maxMagDb);
   expect(e.maxPhaseDeg).toBeLessThan(ERROR_BUDGET.maxPhaseDeg);
 }
 
-describe("realisation error, band 4 (Review Focus 5)", () => {
-  // The brief's requirement at 44.1 and 48 kHz cannot be met without oversampling: see the
-  // feasibility tests below and docs/a-type-encoder/research/data/realisation-feasibility.txt.
-  // These stay as test.failing so the suite records the unmet requirement; if either ever
-  // passes, bun reports it and the BLOCKED finding must be revisited.
-  test.failing(
-    "realisation error for band4 at 44.1 kHz stays under 1 deg and 0.1 dB from 20 Hz to 20 kHz",
-    () => expectWithinBudget(realisationError(band4(), 44100, checkGrid())),
-    SLOW,
-  );
-
-  test.failing(
-    "realisation error for band4 at 48 kHz stays under 1 deg and 0.1 dB from 20 Hz to 20 kHz",
-    () => expectWithinBudget(realisationError(band4(), 48000, checkGrid())),
-    SLOW,
-  );
-
-  test(
-    "realisation error for band4 at 96 kHz stays under 1 deg and 0.1 dB from 20 Hz to 20 kHz",
-    () => expectWithinBudget(realisationError(band4(), 96000, checkGrid())),
-    SLOW,
-  );
+describe("realisation at 88.2 and 96 kHz meets the filter budget (Review Focus 5)", () => {
+  for (const fs of [88200, 96000]) {
+    for (const [name, tf] of BLOCKS) {
+      test(
+        `${name} at ${fs} Hz: stable, under 1 deg and 0.1 dB from 20 Hz to 20 kHz on the 200- and 800-point grids`,
+        () => {
+          const filter = discretise(tf, fs);
+          expect(isStable(filter.a)).toBe(true);
+          expectWithinBudget(realisationError(tf, fs, checkGrid()));
+          expectWithinBudget(filterError(tf, filter, fs, denseAudioGrid()));
+          expect(realise(tf, fs).aboveBandExcessDb).toBeLessThanOrEqual(ABOVE_BAND_LIMIT_DB);
+        },
+        SLOW,
+      );
+    }
+  }
 });
 
-describe("realisation at 96 kHz, every block", () => {
-  const blocks: [string, TransferFunction][] = [
-    ["input low-pass", inputLowPass()],
-    ["band 1", band1()],
-    ["band 2", band2()],
-    ["band 3", band3()],
-  ];
-  for (const [name, tf] of blocks) {
-    test(
-      `${name}: stable, and within budget on the check grid and the dense grid`,
-      () => {
-        const filter = discretise(tf, 96000);
-        expect(isStable(filter.a)).toBe(true);
-        expectWithinBudget(filterError(tf, filter, 96000, checkGrid()));
-        expectWithinBudget(filterError(tf, filter, 96000, denseAudioGrid()));
-      },
-      SLOW,
-    );
+describe("band limits at 44.1 and 48 kHz (zero latency, no oversampling)", () => {
+  for (const fs of [44100, 48000]) {
+    for (const [name, tf] of BLOCKS) {
+      test(
+        `${name} at ${fs} Hz: band limits are consistent, and the error is inside each allowance up to its limit`,
+        () => {
+          const r = realise(tf, fs);
+          expect(isStable(r.filter.a)).toBe(true);
+          expect(r.aboveBandExcessDb).toBeLessThanOrEqual(ABOVE_BAND_LIMIT_DB);
+          // The filter share cannot be met over the whole band at these rates.
+          expect(r.filterShare.limitHz).toBeLessThan(20000);
+          expect(r.filterShare.limitHz).toBeGreaterThan(10000);
+          expect(r.allowance.limitHz).toBeGreaterThanOrEqual(r.filterShare.limitHz);
+          expect(bandLimitHz(tf, fs, ERROR_BUDGET.maxMagDb, ERROR_BUDGET.maxPhaseDeg)).toBe(r.filterShare.limitHz);
+          const upTo = denseAudioGrid().filter((f) => f <= r.filterShare.limitHz);
+          expectWithinBudget(filterError(tf, r.filter, fs, upTo));
+          const past = pointError(tf, r.filter, fs, r.filterShare.limitHz + 0.05);
+          expect(past.magDb > ERROR_BUDGET.maxMagDb || past.phaseDeg > ERROR_BUDGET.maxPhaseDeg).toBe(true);
+          const worst = r.filterShare.worstAbove;
+          expect(worst.magDb > ERROR_BUDGET.maxMagDb || worst.phaseDeg > ERROR_BUDGET.maxPhaseDeg).toBe(true);
+          if (r.allowance.limitHz < 20000) {
+            const pastA = pointError(tf, r.filter, fs, r.allowance.limitHz + 0.05);
+            expect(pastA.magDb > BLOCK_ALLOWANCE.maxMagDb || pastA.phaseDeg > BLOCK_ALLOWANCE.maxPhaseDeg).toBe(true);
+          }
+        },
+        SLOW,
+      );
+    }
   }
 });
 
@@ -73,7 +97,7 @@ describe("feasibility bound", () => {
     }
   });
 
-  test("band4 at 96 kHz: the bound is far inside the budget with no gain above 20 kHz", () => {
+  test("band4 at 96 kHz: the bound is far inside the budget", () => {
     const [p] = feasibilityCurve(band4(), 96000, {
       taps: 64,
       inBandFrequenciesHz: denseAudioGrid(),

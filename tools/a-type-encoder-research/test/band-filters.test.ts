@@ -90,11 +90,11 @@ describe("Sallen-Key and ladder transfer functions", () => {
 });
 
 describe("CAT22 blocks", () => {
-  // The brief's expectation. With the card values band 1's Q is 0.7285 (above 1/√2), so the
-  // response peaks slightly below f0 and reads +0.0145 dB at 20 Hz. The formula is confirmed
-  // by the nodal solution above; the brief's 0.01 dB tolerance is reported to the operator.
-  test.failing("band1 magnitude at 20 Hz is within 0.01 dB of 0", () => {
-    expect(Math.abs(evaluate(band1(), 20).magnitudeDb)).toBeLessThan(0.01);
+  // The brief said 0.01 dB; with the card values band 1's Q is 0.7285 (above 1/√2), so the
+  // response peaks slightly below f0 and reads +0.0145 dB at 20 Hz (the formula is confirmed
+  // by the nodal solution above). Controller ruling: the limit is 0.02 dB.
+  test("band1 magnitude at 20 Hz is within 0.02 dB of 0", () => {
+    expect(Math.abs(evaluate(band1(), 20).magnitudeDb)).toBeLessThan(0.02);
   });
 
   test("band1 magnitude at 20 Hz is +0.0145 dB (Q 0.7285 from R180, R181, C180, C181)", () => {

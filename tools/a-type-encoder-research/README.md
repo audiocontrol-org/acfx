@@ -14,8 +14,20 @@ Card values: `docs/a-type-encoder/research/data/card-values.json` holds the CAT2
 - `scripts/build-card-values.ts <checkout> <auditCommit>` regenerates the JSON (refuses unless HEAD is `auditCommit` and `circuits/cat22` is clean).
 - `scripts/verify-card-values.ts <checkout>` re-reads the checkout and compares every entry; exit 2 on a wrong revision or local changes, exit 1 on any mismatch. Its output is committed as `card-values-verify.txt`. Both import the audio-circuits modules directly from the checkout.
 
-Band filters (Task 3): `@/band-filters` gives the analog transfer functions of the input low-pass and bands 1-4 from card values (buffers taken as ideal); `@/realisation` the discrete realisation (optimised second-order sections) and its error; `@/feasibility` a convex lower bound on what any stable, causal, non-oversampled realisation can reach.
+Band filters (Task 3; write-up `docs/a-type-encoder/research/filters.md`). The modules:
 
-- `scripts/realisation-feasibility.ts` writes `docs/a-type-encoder/research/data/realisation-feasibility.txt`: per block and sample rate (44.1, 48, 88.2, 96 kHz), the bound, the bilinear transform's error and the optimised design's error.
+- `@/band-filters`: analog transfer functions of the input low-pass and bands 1-4, from card values (buffers taken as ideal).
+- `@/sos-design`: one optimised second-order-section design.
+- `@/realisation`: the chosen zero-latency realisation (`discretise`, `realise`), its error, and `bandLimitHz`.
+- `@/band-limit`: the band-limit scan.
+- `@/feasibility`: a convex lower bound on what any stable, causal, non-oversampled realisation can reach.
+
+The scripts (the first two take a few minutes each):
+
+- `scripts/filters-report.ts` writes `docs/a-type-encoder/research/data/filters-report.txt`. It gives each block's analog response, band 2's weights, and per sample rate (44.1, 48, 88.2, 96 kHz) the realisation's error, band limits and coefficients.
+- `scripts/realisation-feasibility.ts` writes `data/realisation-feasibility.txt`: per block and rate, the bound, the bilinear transform's error and the chosen realisation's error.
+- `scripts/oversampling-latency.ts` writes `data/oversampling-latency.txt`: Kaiser estimates of a 2x resampler's round-trip latency.
+
+`bun test` takes a few minutes: the 44.1/48 kHz realisation selection runs many designs.
 
 Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.
