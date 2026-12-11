@@ -18,6 +18,12 @@ const FITTED_FILE = `${CAT22}/fitted-values.ts`;
 const SUPPLIED_FILE = `${CAT22}/supplied-basis.ts`;
 const SPF321_FILE = "lib/sim/models/SPF321.spice";
 
+/** Every checkout path the reader reads; the revision check requires all of them clean. */
+export const AUDITED_PATHS: readonly string[] = [
+  CAT22,
+  SPF321_FILE,
+];
+
 export interface AuditExtract {
   entries: CardValue[];
   semiconductors: Semiconductor[];

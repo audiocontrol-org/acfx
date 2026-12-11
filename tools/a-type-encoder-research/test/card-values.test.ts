@@ -1,4 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkoutDirty, checkoutHead } from "@/audit-git";
 import { checkRevision, compareSemiconductors, compareValues } from "@/card-compare";
 import { cardValue, loadCardValues, loadCardValuesFile, type CardValue } from "@/card-values";
 import { parseSheetValue, parseTolerance } from "@/audit-source";
@@ -138,5 +143,38 @@ describe("revision check", () => {
 
   test("local changes under circuits/cat22 are refused", () => {
     expect(checkRevision(commit, " M circuits/cat22/sheet/compressors.ts\n", commit)).toContain("local changes");
+  });
+});
+
+describe("revision check on a real checkout", () => {
+  function run(dir: string, args: string[]): string {
+    const r = spawnSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+    return r.stdout;
+  }
+
+  function makeCheckout(): string {
+    const dir = mkdtempSync(join(tmpdir(), "ac-"));
+    mkdirSync(join(dir, "circuits/cat22"), { recursive: true });
+    mkdirSync(join(dir, "lib/sim/models"), { recursive: true });
+    writeFileSync(join(dir, "circuits/cat22/a.ts"), "x\n");
+    writeFileSync(join(dir, "lib/sim/models/SPF321.spice"), ".model SPF321 NJF(VTO=-3)\n");
+    run(dir, ["init", "-q"]);
+    run(dir, ["add", "."]);
+    run(dir, ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]);
+    return dir;
+  }
+
+  test("a clean checkout is accepted", () => {
+    const dir = makeCheckout();
+    const head = checkoutHead(dir);
+    expect(checkRevision(head, checkoutDirty(dir), head)).toBeNull();
+  });
+
+  test("local changes to the SPF321 model file are refused", () => {
+    const dir = makeCheckout();
+    const head = checkoutHead(dir);
+    writeFileSync(join(dir, "lib/sim/models/SPF321.spice"), ".model SPF321 NJF(VTO=-4)\n");
+    expect(checkRevision(head, checkoutDirty(dir), head)).toContain("local changes");
   });
 });
