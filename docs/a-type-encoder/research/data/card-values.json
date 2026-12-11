@@ -1,0 +1,3515 @@
+{
+  "auditCommit": "a53fdee55c0750528b93aba15ee6fc7ce9d9c344",
+  "toleranceDefaults": {
+    "resistor": 0.05,
+    "capacitor": 0.2
+  },
+  "entries": [
+    {
+      "designator": "R500",
+      "value": 2200000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C500",
+      "value": 4.7e-8,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R501",
+      "value": 1000000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R502",
+      "value": 22000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "supplied",
+      "source": "circuits/cat22/supplied-basis.ts"
+    },
+    {
+      "designator": "C501",
+      "value": 2.7e-11,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R503",
+      "value": 22000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C502",
+      "value": 2.7e-11,
+      "unit": "F",
+      "tolerance": 0.1,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R504",
+      "value": 82,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R505",
+      "value": 3300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R506",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C503",
+      "value": 1.5e-9,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R507",
+      "value": 6650,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C504",
+      "value": 2.2e-10,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R508",
+      "value": 100,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R509",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R510",
+      "value": 4750,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R511",
+      "value": 4220,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C505",
+      "value": 2.7e-9,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C506",
+      "value": 3.9e-10,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R512",
+      "value": 100,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R513",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R520",
+      "value": 4750,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R521",
+      "value": 68000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R522",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C520",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R523",
+      "value": 3400,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R524",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R525",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C521",
+      "value": 2.7e-11,
+      "unit": "F",
+      "tolerance": 0.1,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R526",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C522",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R527",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R180",
+      "value": 301000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R181",
+      "value": 274000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C180",
+      "value": 1e-8,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C181",
+      "value": 4.7e-9,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R182",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R183",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R184",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R185",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R186",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R280",
+      "value": 2210,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R281",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C280",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R283",
+      "value": 82000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R284",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R285",
+      "value": 82000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R282",
+      "value": 1070,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R287",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R288",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R286",
+      "value": 22000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C281",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R289",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C380",
+      "value": 6.8e-9,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C381",
+      "value": 6.8e-9,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R380",
+      "value": 11000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R381",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R382",
+      "value": 5620,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R384",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R383",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R385",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C480",
+      "value": 2.2e-9,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C481",
+      "value": 2.2e-9,
+      "unit": "F",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R480",
+      "value": 12000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R481",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R482",
+      "value": 4750,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Estimated",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R484",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R483",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "R485",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "C100",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C101",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R100",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R101",
+      "value": 83300,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R102",
+      "value": 163000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R103",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R105",
+      "value": 33000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R106",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R107",
+      "value": 3300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R104",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R108",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R113",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R110",
+      "value": 2700000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R111",
+      "value": 1910,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R112",
+      "value": 6720,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R114",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R115",
+      "value": 18200,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C102",
+      "value": 0.000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R116",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R117",
+      "value": 6300,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R118",
+      "value": 681,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R120",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R121",
+      "value": 470,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R122",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R123",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R124",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C105",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C104",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R119",
+      "value": 47500,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R109",
+      "value": 11000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R125",
+      "value": 4300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R126",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C107",
+      "value": 0.000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R127",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R128",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R129",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R130",
+      "value": 18000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R132",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R131",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C108",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C109",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R133",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R134",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R135",
+      "value": 560000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R136",
+      "value": 20000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R137",
+      "value": 20000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C110",
+      "value": 1e-7,
+      "unit": "F",
+      "tolerance": 0.1,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R138",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R139",
+      "value": 150000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R140",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C106",
+      "value": 0.0000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C200",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C201",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R200",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R201",
+      "value": 134000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R202",
+      "value": 83600,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R203",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R205",
+      "value": 33000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R206",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R207",
+      "value": 3300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R204",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R208",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R213",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R210",
+      "value": 2700000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R211",
+      "value": 1270,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R212",
+      "value": 8160000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R214",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R215",
+      "value": 18200,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C203",
+      "value": 3.3e-10,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C202",
+      "value": 0.000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R216",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R217",
+      "value": 14900,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R218",
+      "value": 681,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R220",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R221",
+      "value": 470,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R222",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R223",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R224",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C205",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C204",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R219",
+      "value": 47500,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R209",
+      "value": 11300,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R225",
+      "value": 4300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R226",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C207",
+      "value": 0.000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R227",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R228",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R229",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R230",
+      "value": 18000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R232",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R231",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C208",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C209",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R233",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R234",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R235",
+      "value": 560000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R236",
+      "value": 20000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R237",
+      "value": 20000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C210",
+      "value": 1e-7,
+      "unit": "F",
+      "tolerance": 0.1,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R238",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R239",
+      "value": 150000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R240",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C206",
+      "value": 0.0000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C300",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C301",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R300",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R301",
+      "value": 108000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R302",
+      "value": 107000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R303",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R305",
+      "value": 33000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R306",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R307",
+      "value": 3300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R304",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R308",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R313",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R310",
+      "value": 2700000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R311",
+      "value": 13400,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R312",
+      "value": 17700,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R314",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R315",
+      "value": 18200,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C303",
+      "value": 3.3e-10,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C302",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R316",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R317",
+      "value": 6420,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R318",
+      "value": 681,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R320",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R321",
+      "value": 470,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R322",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R323",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R324",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C305",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C304",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R319",
+      "value": 47500,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R309",
+      "value": 8870,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R325",
+      "value": 4300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R326",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C307",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R327",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R328",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R329",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R330",
+      "value": 18000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R332",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R331",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C308",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C309",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R333",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R334",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R335",
+      "value": 270000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R336",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R337",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C310",
+      "value": 1e-7,
+      "unit": "F",
+      "tolerance": 0.1,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R338",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R339",
+      "value": 150000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R340",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C306",
+      "value": 0.000001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C400",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C401",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R400",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R401",
+      "value": 84700,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R402",
+      "value": 147000,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R403",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R405",
+      "value": 33000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R406",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R407",
+      "value": 3300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R404",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R408",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R413",
+      "value": 330000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R410",
+      "value": 2700000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R411",
+      "value": 31300,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R412",
+      "value": 16200,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R414",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R415",
+      "value": 18200,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C403",
+      "value": 3.3e-10,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C402",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R416",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R417",
+      "value": 6580,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "R418",
+      "value": 681,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R420",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R421",
+      "value": 470,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R422",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R423",
+      "value": 2200,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R424",
+      "value": 5600,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C405",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C404",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R419",
+      "value": 47500,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R409",
+      "value": 9530,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R425",
+      "value": 4300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R426",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C407",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R427",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R428",
+      "value": 39000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R429",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R430",
+      "value": 18000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R432",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R431",
+      "value": 1000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C408",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C409",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R433",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R434",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R435",
+      "value": 270000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R436",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R437",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C410",
+      "value": 1e-7,
+      "unit": "F",
+      "tolerance": 0.1,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R438",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R439",
+      "value": 150000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "R440",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C406",
+      "value": 0.000001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "C530",
+      "value": 1.5e-9,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C532",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C531",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R537",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R530",
+      "value": 3300,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R531",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R532",
+      "value": 15000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R533",
+      "value": 909,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C533",
+      "value": 0.000033,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R534",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R535",
+      "value": 100,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C534",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R536",
+      "value": 4700,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R830",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R541",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R544",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C540",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R542",
+      "value": 6810,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R543",
+      "value": 12000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R540",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R545",
+      "value": 10000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R546",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R548",
+      "value": 2210,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R547",
+      "value": 3240,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C541",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R549",
+      "value": 47000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C580",
+      "value": 0.00001,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R580",
+      "value": 68000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R582",
+      "value": 22000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R581",
+      "value": 4700,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R584",
+      "value": 6800,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "C582",
+      "value": 2.7e-11,
+      "unit": "F",
+      "tolerance": 0.02,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R585",
+      "value": 825,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R586",
+      "value": 287,
+      "unit": "ohm",
+      "tolerance": 0.01,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R583",
+      "value": 344,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Derived",
+      "method": "derived",
+      "source": "circuits/cat22/supplied-basis.ts"
+    },
+    {
+      "designator": "C581",
+      "value": 0.000022,
+      "unit": "F",
+      "tolerance": 0.2,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "R587",
+      "value": 100000,
+      "unit": "ohm",
+      "tolerance": 0.05,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "SPF321_SHUNT.VTO",
+      "value": -3,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "SPF321_SHUNT.BETA",
+      "value": 0.000167,
+      "unit": "A/V^2",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "fitted",
+      "source": "circuits/cat22/fitted-values.ts"
+    },
+    {
+      "designator": "SPF321.VTO",
+      "value": -3.058,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SPF321.spice"
+    },
+    {
+      "designator": "SPF321.BETA",
+      "value": 0.0003207,
+      "unit": "A/V^2",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SPF321.spice"
+    },
+    {
+      "designator": "SPF321.LAMBDA",
+      "value": 0.00333,
+      "unit": "1/V",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SPF321.spice"
+    },
+    {
+      "designator": "SPF321.CGS",
+      "value": 3e-12,
+      "unit": "F",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SPF321.spice"
+    },
+    {
+      "designator": "SPF321.CGD",
+      "value": 1.5e-12,
+      "unit": "F",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SPF321.spice"
+    }
+  ],
+  "semiconductors": [
+    {
+      "designator": "Q500",
+      "type": "BC169C",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q501",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q502",
+      "type": "BC214",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q503",
+      "type": "BC169C",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q520",
+      "type": "BC169C",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q521",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q522",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q180",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q181",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q182",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q280",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q281",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q282",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q283",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q380",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q381",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q480",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q481",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/io-and-filters.ts"
+    },
+    {
+      "designator": "Q100",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q101",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q102",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q103",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q104",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q105",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q106",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D100",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D101",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q107",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q108",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D102",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D103",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D104",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D105",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q109",
+      "type": "BC169C",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D106",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D107",
+      "type": "SFD108",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D108",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q200",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q201",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q202",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q203",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q204",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q205",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q206",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D200",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D201",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q207",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q208",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D202",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D203",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D204",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D205",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q209",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D206",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D207",
+      "type": "SFD108",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D208",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q300",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q301",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q302",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q303",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q304",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q305",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q306",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D300",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D301",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q307",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q308",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D302",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D303",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D304",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D305",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q309",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D306",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D307",
+      "type": "SFD108",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D308",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q400",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q401",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q402",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q403",
+      "type": "SPF321",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q404",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q405",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q406",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D400",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D401",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q407",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q408",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D402",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D403",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D404",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D405",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q409",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D406",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D407",
+      "type": "SFD108",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "D408",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/compressors.ts"
+    },
+    {
+      "designator": "Q530",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "D531",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "D532",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "Q531",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "D530",
+      "type": "1N914",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "Q540",
+      "type": "BC169C",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "Q541",
+      "type": "BC169",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "Q542",
+      "type": "2N4058",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "Q580",
+      "type": "BC168",
+      "evidenceClass": "Documented",
+      "source": "circuits/cat22/sheet/summation-and-outputs.ts"
+    },
+    {
+      "designator": "?M9-1",
+      "type": "2N4058",
+      "evidenceClass": "Estimated",
+      "source": "circuits/cat22/supplied-basis.ts"
+    }
+  ]
+}

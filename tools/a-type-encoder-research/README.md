@@ -9,4 +9,9 @@ Setup and tests:
 
 Running a script: `bun run scripts/<name>.ts`. Each script is listed here as it is added, with its inputs and outputs.
 
-Scripts: none yet. `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.
+Card values: `docs/a-type-encoder/research/data/card-values.json` holds the CAT22 card values the write-up cites, read from audio-circuits at the `auditCommit` it records (loader: `@/card-values`). Numeric parts are `entries` in SI units; transistors and diodes are `semiconductors` (`{designator, type, evidenceClass, source}`). A part with no tolerance mark on the sheet carries the sheet key's default explicitly (`toleranceDefaults`: resistor 0.05, capacitor 0.2), not null; fitted, supplied and model parameters carry `tolerance: null`. FET parameters use units "V", "A/V^2", "1/V" and "F".
+
+- `scripts/build-card-values.ts <checkout> <auditCommit>` regenerates the JSON (refuses unless HEAD is `auditCommit` and `circuits/cat22` is clean).
+- `scripts/verify-card-values.ts <checkout>` re-reads the checkout and compares every entry; exit 2 on a wrong revision or local changes, exit 1 on any mismatch. Its output is committed as `card-values-verify.txt`. Both import the audio-circuits modules directly from the checkout.
+
+Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.
