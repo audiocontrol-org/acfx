@@ -87,7 +87,22 @@ rule. A `README.md` indexes them and states the audio-circuits commit everything
    trick, other band combinations), the measured quantity, and the approved tolerance.
    C6 replicates the per-cycle envelope (one AC RMS value per whole cycle, cycles aligned
    to the step, t10/t90 from the first whole cycle after the step to the mean of the last
-   20 cycles, the partner rule). Also: the §9.7 targets the curves do not cover (direct
+   20 cycles, the partner rule). The write-up locks the same stimulus boundary (step on
+   a cycle boundary), the cycle-midpoint convention and the linear interpolation of
+   crossings. Two rules from the third-party re-review of the reference-curves plan
+   (audio-circuits `ec05f2e0`) are part of the C6 method:
+   - **Missing-result rule.** Every non-null nominal afterDrive cell in C6 is an
+     eligible target and must get an acfx result. An acfx run that yields no comparable
+     crossing (overshoot, no measurable final change, unresolved partner) is reported as
+     a mismatch, never dropped. Nominal cells that are null in the fixture are reported
+     separately as excluded, with their reason. The Milestone 2 plan includes a test of
+     this case on the reading side.
+   - **Coverage and errors in cycles.** The C6 report gives eligible-cell counts by step
+     direction (away, back) and each error both in percent and in cycles of the test
+     frequency. A sparse pass, or a pass on a crossing under one cycle (where ±10% is a
+     fraction of a cycle), is visible as such; the ±10% tolerance itself is unchanged.
+
+   Also: the §9.7 targets the curves do not cover (direct
    path unity, block-size independence) and how each is tested.
 5. **Calibration.** The default reference level, justified (§6.4 of the input spec; the
    design record's −18 dBFS RMS is the prototype default only). This depends on U37 (pin
