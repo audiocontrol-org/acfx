@@ -3,6 +3,7 @@ import { add, complex, div, evaluate, mul, response, secondOrderParameters, sub,
 import {
   band1,
   band2,
+  band2CouplingResistance,
   band2Weights,
   band3,
   band4,
@@ -135,20 +136,42 @@ describe("CAT22 blocks", () => {
     relClose(w.band3, (g * cardValue("R288")) / sum, 1e-12);
   });
 
-  test("band2 equals 1 - w1·H1 - w3·H3 at every frequency", () => {
+  test("band2 equals 1 - Hc·(w1·H1 + w3·H3), Hc the C281 high-pass into R284 || R285", () => {
     const w = band2Weights();
-    for (const f of [20, 200, 1000, 3000, 20000]) {
-      const expected = sub(
-        sub(complex(1), mul(complex(w.band1), response(band1(), f))),
-        mul(complex(w.band3), response(band3(), f)),
-      );
-      complexClose(response(band2(), f), expected, 1e-9);
+    const r = (cardValue("R284") * cardValue("R285")) / (cardValue("R284") + cardValue("R285"));
+    relClose(band2CouplingResistance(), r, 1e-12);
+    const tau = cardValue("C281") * r;
+    for (const f of [5, 20, 200, 1000, 3000, 20000]) {
+      const st = mul(jw(f), complex(tau));
+      const hc = div(st, add(complex(1), st));
+      const mix = add(mul(complex(w.band1), response(band1(), f)), mul(complex(w.band3), response(band3(), f)));
+      complexClose(response(band2(), f), sub(complex(1), mul(hc, mix)), 1e-9);
     }
   });
 
-  test("band2 leaves a floor of 1 - w1 below band 1 and 1 - w3 above band 3", () => {
+  test("the C281 coupling corner is 0.242 Hz and changes band2 at 20 Hz by about -0.3 dB against a short", () => {
+    relClose(1 / (2 * Math.PI * cardValue("C281") * band2CouplingResistance()), 0.24232, 1e-4);
     const w = band2Weights();
-    expect(Math.abs(response(band2(), 0.01).re - (1 - w.band1))).toBeLessThan(1e-6);
+    const shortC281 = sub(
+      sub(complex(1), mul(complex(w.band1), response(band1(), 20))),
+      mul(complex(w.band3), response(band3(), 20)),
+    );
+    const ratio = div(response(band2(), 20), shortC281);
+    const ratioDb = 20 * Math.log10(Math.hypot(ratio.re, ratio.im));
+    expect(ratioDb).toBeLessThan(-0.25);
+    expect(ratioDb).toBeGreaterThan(-0.35);
+  });
+
+  test("band2 leaves a floor of 1 - w3 above band 3, and no subtraction far below the C281 corner", () => {
+    const w = band2Weights();
     expect(Math.abs(response(band2(), 1e7).re - (1 - w.band3))).toBeLessThan(1e-6);
+    expect(Math.abs(response(band2(), 1e-4).re - 1)).toBeLessThan(1e-3);
+  });
+
+  test("a Q281 base impedance in parallel (Estimated, beta·R282) lowers the coupling resistance", () => {
+    const zb = 100 * cardValue("R282");
+    expect(band2CouplingResistance(zb)).toBeLessThan(band2CouplingResistance());
+    const d = evaluate(band2(zb), 20).magnitudeDb - evaluate(band2(), 20).magnitudeDb;
+    expect(Math.abs(d)).toBeLessThan(0.3);
   });
 });

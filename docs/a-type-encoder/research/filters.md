@@ -83,24 +83,33 @@ H(s) = s²·R_F·R_G·C_I·C_O / (1 + s·R_F·(C_I + C_O) + s²·R_F·R_G·C_I·
 **Derivation.** Let v33, v78 and v32 be the AC voltages at the test points, and vJ the voltage at the node.
 
 1. R287/R288 is a two-resistor mix into a high-impedance base: vB = (R287·v78 + R288·v32)/(R287 + R288).
-2. Q282 (ideal follower) and C281 (a short at audio frequencies) put vB on Q281's base.
-3. Q281 is ideal (alpha 1, no emitter resistance re), so its emitter follows its base. Its collector current is vB/R282.
-4. No other AC current enters the node: Q280 is an AC-ideal current source, and Q283 and the compressor input on pin J do not load it. Kirchhoff's current law at the node gives (v33 − vJ)/R280 = vB/R282.
-5. Hence vJ = v33 − (R280/R282)·vB. With v78 = H_1·v33 and v32 = H_3·v33:
+2. Q282 is an ideal follower. C281 couples its emitter to Q281's base, which is biased by R284 (to Q280's base, AC-grounded by C280) and R285 (to ground). The coupling is a first-order high-pass, H_c(s) = sτ/(1 + sτ), with τ = C281·(R284 ∥ R285). Q281's base therefore sees H_c·vB.
+3. Q281 is ideal (alpha 1, no emitter resistance re), so its emitter follows its base. Its collector current is H_c·vB/R282.
+4. No other AC current enters the node: Q280 is an AC-ideal current source, and Q283 and the compressor input on pin J do not load it. Kirchhoff's current law at the node gives (v33 − vJ)/R280 = H_c·vB/R282.
+5. Hence vJ = v33 − (R280/R282)·H_c·vB. With v78 = H_1·v33 and v32 = H_3·v33:
 
-H_2(s) = 1 − w1·H_1(s) − w3·H_3(s), where
+H_2(s) = 1 − H_c(s)·(w1·H_1(s) + w3·H_3(s)), where
 
 w1 = (R280/R282)·R287/(R287 + R288) and w3 = (R280/R282)·R288/(R287 + R288).
 
-With the card values, w1 = w3 = 1.03271. Over the common denominator D1·D3, H_2 is fourth order. Its numerator is D1·D3 − w1·N1·D3 − w3·N3·D1.
+With the card values, w1 = w3 = 1.03271, R284 ∥ R285 = 65.68K and C281 = 10 µF, so H_c's corner is 0.2423 Hz. Over the common denominator Dc·D1·D3, H_2 is fifth order.
+
+**Why C281 matters.** Below band 1's corner, band 2 is the near-null difference 1 − 1.0327·H_1. A small phase rotation in the subtraction path therefore moves it noticeably, even though C281's corner is far below 20 Hz. Against a model with C281 taken as a short, including it changes band 2 by −0.30 dB and +0.54 deg at 20 Hz, −0.13 dB at 30 Hz and −0.04 dB at 50 Hz (figures in [`data/filters-report.txt`](data/filters-report.txt)). That is three times the 0.1 dB filter share at 20 Hz, so the model includes it.
+
+The coupling also gives H_2 a pair of right-half-plane zeros at 3.6 Hz. The realisation keeps the 0.24 Hz pole as a fixed matched-Z factor (see Realisation).
 
 **Assumptions specific to band 2.**
 
-- C281 is a short. Its corner with R284 ∥ R285 (65.7K) is 0.24 Hz; Q281's base impedance in parallel raises that corner. It is far below 20 Hz but not modelled.
+- **Q281's base input impedance**, about β·(R282 + re), lies in parallel with R284 ∥ R285 and raises the coupling corner. It is not a card value: the BC168's gain grade is not printed, so β is unknown. The model leaves it out. As an Estimated sensitivity, against the model:
+  - β = 100 (107K in parallel) moves band 2 by about −0.19 dB at 20 Hz;
+  - β = 400 moves it by about −0.05 dB.
+
+  Exact figures are in the report. If Q281's operating point is derived later, this term belongs in the model.
 - Q281 has alpha 1 and no re. See the open question below.
+- C280 makes Q280's base, and so R284's top, an AC ground.
 - The compressor input on pin J does not load the node.
 
-> **Open question (for `open-questions.md`): band 2's subtraction weight.** With ideal transistors the weight is 1.0327, not 1. That leaves a floor of 1 − w = **−0.0327 (−29.7 dB, inverted)** below band 1 and above band 3. A complete subtraction would have no floor. An emitter resistance of about **35 ohm** in Q281 (about 0.74 mA of collector current) added to R282 would make the weight exactly 1. Whether that is the designers' intent, and what Q281's operating point actually gives, is not derived here. Task 9's whole-path check against C1/C2 is the first data that can show whether the floor is real. Until then H_2 uses the ideal weight, labelled Derived (ideal transistor).
+> **Open question (for `open-questions.md`): band 2's subtraction weight.** With ideal transistors the weight is 1.0327, not 1. That leaves a floor of 1 − w = **−0.0327 (−29.7 dB, inverted)** above band 3, and likewise below band 1 down to the C281 corner. A complete subtraction would have no floor. An emitter resistance of about **35 ohm** in Q281 (about 0.74 mA of collector current) added to R282 would make the weight exactly 1. Whether that is the designers' intent, and what Q281's operating point actually gives, is not derived here. Task 9's whole-path check against C1/C2 is the first data that can show whether the floor is real. Until then H_2 uses the ideal weight, labelled Derived (ideal transistor).
 
 ## Error budget (proposal)
 
@@ -121,17 +130,27 @@ The dense grid is needed because a 200-point log grid is about 700 Hz apart near
 
 **Method** (`sos-design.ts`, `iir-optimise.ts`).
 
-- Each block is realised as a cascade of second-order sections: the analog order's sections plus two more.
-- The start is the matched-Z poles (z = e^{s/fs} for each analog pole) and the bilinear transform's zeros, with the gain matched at 1 kHz. A high-pass keeps a fixed double zero at z = 1, so its response near DC is exact in form.
+- Each block is realised as a cascade of second-order sections: the analog order's sections plus one or two more.
+- The start is the matched-Z poles (z = e^{s/fs} for each analog pole) and the bilinear transform's zeros, with the gain matched at 1 kHz.
+- Fixed factors are not optimised:
+  - A high-pass keeps a double zero at z = 1, so its response near DC is exact in form.
+  - An analog real pole below 1 Hz (band 2's C281 pole at 0.24 Hz) is realised by matched-Z and held fixed. Its radius (0.99997 at 44.1 kHz) lies outside the optimiser's radius bound.
 - The sections are optimised by Levenberg-Marquardt against the analog response:
   - in band (10 Hz up to the fit top), on magnitude and phase scaled by the 0.1 dB / 1 deg budget;
   - from the fit top to 0.999 of Nyquist, on magnitude only, loosely (3 dB or 1 dB scale), so the response above the band stays near the analog one.
 - Each section's denominator is parametrised so that both poles lie inside radius √0.9995 for every parameter value. Every design is stable by construction, and stability is checked again per section.
 
+**Feature screen** (`filter-features.ts`). Each pole and zero r = |r|·e^{jθ} is a feature at f = θ·fs/2π, with width |1 − |r||·fs/π Hz and sharpness Q = f/width. A candidate is rejected if it has either of the following:
+
+- **In band (20 Hz-20 kHz):** any pole or zero with Q above 5. The analog blocks' sharpest feature is the input low-pass pole pair (feature Q 1.21; Sallen-Key Q 1.31), and 5 is about four times that. A sharper in-band feature is an optimiser artefact, not the card's response. The case that prompted this was a deep notch next to a resonance on the radius bound with about 90 ms decay.
+- **Above the band (20 kHz to Nyquist):** any pole narrower than 500 Hz, which is a decay time constant 1/(π·width) above 0.64 ms. The optimiser uses broad poles there to shape the phase near 20 kHz; narrow ones would ring after transients. Zeros above the band are not screened, since they do not ring, and the above-band gain is capped separately.
+
 **Selection** (`realisation.ts`).
 
-1. The full-band design (fit top 20.5 kHz) is tried first, with each above-band weight. It is chosen if it meets the budget on the dense grid and its gain above 20 kHz stays within +10 dB of the analog response.
-2. Otherwise, designs fitted to lower band tops (19 kHz down to 12 kHz) are tried as well. Among those within the +10 dB above-band limit, the one with the highest filter-share band limit is kept (ties go to the higher allowance limit).
+1. Full-band designs (fit top 20.5 kHz) are tried first: two extra sections, then one, each with both above-band weights. The first is chosen that meets the budget on the dense grid, keeps its gain above 20 kHz within +10 dB of the analog response, and passes the feature screen.
+2. Otherwise, designs fitted to lower band tops (19 kHz down to 12 kHz, two extra sections) are tried as well. Among those that pass the above-band cap and the feature screen, the one with the highest filter-share band limit is kept (ties go to the higher allowance limit).
+
+**Band limits and worst-above errors** are measured on a scan grid refined around every pole and zero. The grid has points a twentieth of the root's width apart, so it is finer than the narrowest feature the filter has. A notch between grid points cannot be missed. On a known 0.14 Hz-wide notch, the earlier 1000-point log grid read 14.8 dB; the refined grid reads 40.0 dB.
 
 **Why this method.**
 

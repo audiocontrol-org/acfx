@@ -16,7 +16,9 @@ export interface SectionParameters {
 }
 
 export interface OptimiseOptions {
+  /** Fixed factors F_N(z)/F_D(z) multiplying the optimised sections (not optimised). */
   fixedNumerator: readonly number[];
+  fixedDenominator: readonly number[];
   /** In-band points: magnitude and phase, scaled by their budgets. */
   frequenciesHz: readonly number[];
   /** Above-band points: magnitude only, against the analog response, scaled by looseMagnitudeDb. */
@@ -120,7 +122,8 @@ export function optimiseSections(
 ): SectionParameters[] {
   const point = (f: number, loose: boolean): GridPoint => {
     const zi = zInverse(f, sampleRateHz);
-    return { zi, t: target(f), fixed: polyval(options.fixedNumerator, zi), loose };
+    const fixed = div(polyval(options.fixedNumerator, zi), polyval(options.fixedDenominator, zi));
+    return { zi, t: target(f), fixed, loose };
   };
   const grid: GridPoint[] = [
     ...options.frequenciesHz.map((f) => point(f, false)),

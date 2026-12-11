@@ -7,10 +7,20 @@
 // holds for every block). Otherwise (44.1 and 48 kHz, where the budget cannot be met:
 // src/feasibility.ts) designs fitted to lower band tops are tried too, and the one with the
 // highest filter-share band limit (ties: the higher allowance band limit) among those within
-// the above-band limit is chosen.
+// the above-band limit is chosen. Every candidate must also pass the feature screen
+// (filter-features.ts): no pole or zero in 20 Hz-20 kHz sharper than Q 5, and no pole above
+// 20 kHz narrower than 500 Hz. Such features are optimiser artefacts (for example a notch
+// beside a resonance at the radius bound), not the card's response.
 import { abs, logGrid, response, type TransferFunction } from "@/analog";
 import { BAND_TOP_HZ, bandLimitOfFilter, type BandLimit } from "@/band-limit";
 import { digitalResponse, type DigitalFilter } from "@/digital";
+import {
+  MAX_IN_BAND_Q,
+  MIN_ABOVE_BAND_POLE_WIDTH_HZ,
+  refinementFrequencies,
+  sharpFeatures,
+  type RootFeature,
+} from "@/filter-features";
 import { DEFAULT_DESIGN, designSections, ERROR_BUDGET } from "@/sos-design";
 
 export { ERROR_BUDGET, fixedNumeratorFor } from "@/sos-design";
@@ -61,39 +71,58 @@ export function filterError(
   return { maxMagDb, maxPhaseDeg };
 }
 
-/** Peak of |H|/|T| from 20 kHz to just below Nyquist, dB. */
+/** Peak of |H|/|T| from 20 kHz to just below Nyquist, dB (grid refined around every root). */
 export function aboveBandExcessDb(tf: TransferFunction, filter: DigitalFilter, sampleRateHz: number): number {
   const nyquist = sampleRateHz / 2;
+  const top = nyquist * 0.99999;
+  const grid: number[] = [...refinementFrequencies(filter, sampleRateHz, BAND_TOP_HZ, top)];
+  for (let i = 0; i <= 800; i++) grid.push(Math.min(BAND_TOP_HZ + ((nyquist - BAND_TOP_HZ) * i) / 800, top));
   let peak = 0;
-  for (let i = 0; i <= 800; i++) {
-    const f = Math.min(BAND_TOP_HZ + ((nyquist - BAND_TOP_HZ) * i) / 800, nyquist * 0.99999);
-    peak = Math.max(peak, abs(digitalResponse(filter, f, sampleRateHz)) / abs(response(tf, f)));
-  }
+  for (const f of grid) peak = Math.max(peak, abs(digitalResponse(filter, f, sampleRateHz)) / abs(response(tf, f)));
   return 20 * Math.log10(peak);
 }
 
 export interface Realisation {
   filter: DigitalFilter;
-  /** The fit-band top and above-band weight of the chosen design. */
+  /** The fit-band top, above-band weight and extra-section count of the chosen design. */
   fitTopHz: number;
   looseMagnitudeDb: number;
+  extraSections: number;
   filterShare: BandLimit;
   allowance: BandLimit;
   aboveBandExcessDb: number;
+  /** Poles or zeros sharper than the analog model allows (filter-features.ts); empty for an acceptable design. */
+  sharpFeatures: RootFeature[];
+}
+
+/** A candidate is acceptable when its gain above 20 kHz is within the limit and it has no sharp features. */
+export function acceptable(c: Realisation): boolean {
+  return c.aboveBandExcessDb <= ABOVE_BAND_LIMIT_DB && c.sharpFeatures.length === 0;
 }
 
 /** Above-band weights tried for each fit top (the optimiser is local; each finds different designs). */
 export const LOOSE_MAGNITUDE_DB: readonly number[] = [3, 1];
 
-function assess(tf: TransferFunction, sampleRateHz: number, fitTopHz: number, looseMagnitudeDb: number): Realisation {
-  const filter = designSections(tf, sampleRateHz, { ...DEFAULT_DESIGN, fitHiHz: fitTopHz, looseMagnitudeDb });
+/** Extra-section counts tried for the full-band design, in order (the lower tops use the first). */
+export const EXTRA_SECTIONS: readonly number[] = [2, 1];
+
+function assess(
+  tf: TransferFunction,
+  sampleRateHz: number,
+  fitTopHz: number,
+  looseMagnitudeDb: number,
+  extraSections: number,
+): Realisation {
+  const filter = designSections(tf, sampleRateHz, { ...DEFAULT_DESIGN, fitHiHz: fitTopHz, looseMagnitudeDb, extraSections });
   return {
     filter,
     fitTopHz,
     looseMagnitudeDb,
+    extraSections,
     filterShare: bandLimitOfFilter(tf, filter, sampleRateHz, ERROR_BUDGET.maxMagDb, ERROR_BUDGET.maxPhaseDeg),
     allowance: bandLimitOfFilter(tf, filter, sampleRateHz, BLOCK_ALLOWANCE.maxMagDb, BLOCK_ALLOWANCE.maxPhaseDeg),
     aboveBandExcessDb: aboveBandExcessDb(tf, filter, sampleRateHz),
+    sharpFeatures: sharpFeatures(filter, sampleRateHz),
   };
 }
 
@@ -103,18 +132,26 @@ export function realise(tf: TransferFunction, sampleRateHz: number): Realisation
   const key = `${sampleRateHz}|${tf.num.join(",")}|${tf.den.join(",")}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
-  const full = LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, DEFAULT_DESIGN.fitHiHz, loose));
-  let chosen: Realisation | undefined = full.find((c) => {
-    const dense = filterError(tf, c.filter, sampleRateHz, denseAudioGrid());
-    return (
-      dense.maxMagDb < ERROR_BUDGET.maxMagDb &&
-      dense.maxPhaseDeg < ERROR_BUDGET.maxPhaseDeg &&
-      c.aboveBandExcessDb <= ABOVE_BAND_LIMIT_DB
-    );
-  });
+  const full: Realisation[] = [];
+  let chosen: Realisation | undefined;
+  for (const extra of EXTRA_SECTIONS) {
+    for (const loose of LOOSE_MAGNITUDE_DB) {
+      if (chosen !== undefined) break;
+      const c = assess(tf, sampleRateHz, DEFAULT_DESIGN.fitHiHz, loose, extra);
+      full.push(c);
+      const dense = filterError(tf, c.filter, sampleRateHz, denseAudioGrid());
+      if (dense.maxMagDb < ERROR_BUDGET.maxMagDb && dense.maxPhaseDeg < ERROR_BUDGET.maxPhaseDeg && acceptable(c)) {
+        chosen = c;
+      }
+    }
+  }
   if (chosen === undefined) {
-    const lower = LOWER_FIT_TOPS_HZ.flatMap((top) => LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, top, loose)));
-    const candidates = [...full, ...lower].filter((c) => c.aboveBandExcessDb <= ABOVE_BAND_LIMIT_DB);
+    const extra = EXTRA_SECTIONS[0];
+    if (extra === undefined) throw new Error("realise: EXTRA_SECTIONS is empty");
+    const lower = LOWER_FIT_TOPS_HZ.flatMap((top) =>
+      LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, top, loose, extra)),
+    );
+    const candidates = [...full, ...lower].filter(acceptable);
     for (const c of candidates) {
       if (
         chosen === undefined ||
@@ -127,7 +164,8 @@ export function realise(tf: TransferFunction, sampleRateHz: number): Realisation
   }
   if (chosen === undefined) {
     throw new Error(
-      `realise: no design at ${sampleRateHz} Hz keeps the gain above 20 kHz within ${ABOVE_BAND_LIMIT_DB} dB of the analog response`,
+      `realise: no design at ${sampleRateHz} Hz keeps the gain above 20 kHz within ${ABOVE_BAND_LIMIT_DB} dB of the analog response ` +
+        `and has no in-band pole or zero sharper than Q ${MAX_IN_BAND_Q} nor an above-band pole narrower than ${MIN_ABOVE_BAND_POLE_WIDTH_HZ} Hz`,
     );
   }
   cache.set(key, chosen);

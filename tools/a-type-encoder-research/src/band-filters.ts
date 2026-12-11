@@ -65,9 +65,9 @@ export function band4(): TransferFunction {
 
 /**
  * Band 2 subtraction weights. The summing node (pin J) takes (v33 - vJ)/R280 from tp33 and
- * loses Q281's collector current vB/R282, where vB = (R287·v78 + R288·v32)/(R287 + R288) is
- * the R287/R288 mix through the follower Q282 and C281 (taken as a short). With no other
- * AC current into the node, vJ = v33 - (R280/R282)·vB.
+ * loses Q281's collector current vB/R282, where vB is the R287/R288 mix
+ * (R287·v78 + R288·v32)/(R287 + R288) through the follower Q282 and the C281 coupling
+ * (band2Coupling). With no other AC current into the node, vJ = v33 - (R280/R282)·vB.
  */
 export function band2Weights(): { band1: number; band3: number } {
   const r280 = cardValue("R280");
@@ -78,15 +78,37 @@ export function band2Weights(): { band1: number; band3: number } {
   return { band1: (gain * r287) / (r287 + r288), band3: (gain * r288) / (r287 + r288) };
 }
 
-/** Band 2, tp33 to pin J / tp51: 1 - w1·H1 - w3·H3 over the common denominator D1·D3. */
-export function band2(): TransferFunction {
+/**
+ * The resistance C281 works into at Q281's base: R284 ∥ R285 (R284's top is Q280's base,
+ * AC-grounded by C280), optionally with Q281's base input impedance in parallel. That
+ * impedance (about beta·R282) is not a card value; the model omits it (baseImpedanceOhm
+ * undefined) and filters.md gives its effect as a sensitivity.
+ */
+export function band2CouplingResistance(baseImpedanceOhm?: number): number {
+  const r284 = cardValue("R284");
+  const r285 = cardValue("R285");
+  const bias = (r284 * r285) / (r284 + r285);
+  return baseImpedanceOhm === undefined ? bias : (bias * baseImpedanceOhm) / (bias + baseImpedanceOhm);
+}
+
+/** The C281 coupling into Q281's base: a first-order high-pass s·τ/(1 + s·τ), τ = C281·R. */
+export function band2Coupling(baseImpedanceOhm?: number): TransferFunction {
+  const tau = cardValue("C281") * band2CouplingResistance(baseImpedanceOhm);
+  return { num: [0, tau], den: [1, tau] };
+}
+
+/**
+ * Band 2, tp33 to pin J / tp51: 1 - Hc·(w1·H1 + w3·H3), with Hc the C281 coupling, over the
+ * common denominator Dc·D1·D3.
+ */
+export function band2(baseImpedanceOhm?: number): TransferFunction {
   const w = band2Weights();
   const h1 = band1();
   const h3 = band3();
-  const den = polyMul(h1.den, h3.den);
-  const num = polyAdd(
-    den,
-    polyAdd(polyScale(polyMul(h1.num, h3.den), -w.band1), polyScale(polyMul(h3.num, h1.den), -w.band3)),
-  );
+  const hc = band2Coupling(baseImpedanceOhm);
+  const d13 = polyMul(h1.den, h3.den);
+  const mix = polyAdd(polyScale(polyMul(h1.num, h3.den), w.band1), polyScale(polyMul(h3.num, h1.den), w.band3));
+  const den = polyMul(hc.den, d13);
+  const num = polyAdd(den, polyScale(polyMul(hc.num, mix), -1));
   return { num, den };
 }

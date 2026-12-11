@@ -1,10 +1,23 @@
 // Usage: bun scripts/filters-report.ts > ../../docs/a-type-encoder/research/data/filters-report.txt
 // Each block's analog transfer function and response (from card values), band 2's weights,
 // and for each sample rate the chosen realisation's error, band limits and coefficients.
-import { evaluate, secondOrderParameters, type TransferFunction } from "@/analog";
+import {
+  complex,
+  div,
+  evaluate,
+  mul,
+  response,
+  secondOrderParameters,
+  sub,
+  toDbDeg,
+  type Complex,
+  type TransferFunction,
+} from "@/analog";
+import { rootFeatures, type RootFeature } from "@/filter-features";
 import {
   band1,
   band2,
+  band2CouplingResistance,
   band2Weights,
   band3,
   band4,
@@ -65,6 +78,26 @@ console.log(`input low-pass ladder alone: f0 ${ladderParams.f0Hz.toFixed(1)} Hz,
 const w = band2Weights();
 console.log(`band 2 weights: w1 (band 1) ${w.band1.toFixed(6)}, w3 (band 3) ${w.band3.toFixed(6)}`);
 console.log(`band 2 floor below band 1: 1 - w1 = ${(1 - w.band1).toFixed(6)} (${(20 * Math.log10(Math.abs(1 - w.band1))).toFixed(2)} dB, inverted)`);
+const rc = band2CouplingResistance();
+console.log(
+  `band 2 C281 coupling: R284 || R285 = ${rc.toFixed(0)} ohm, corner ${(1 / (2 * Math.PI * cardValue("C281") * rc)).toFixed(4)} Hz`,
+);
+console.log("band 2 against the model (C281 into R284 || R285), at 20 / 30 / 50 / 100 Hz:");
+const ideal = (f: number): Complex =>
+  sub(sub(complex(1), mul(complex(w.band1), response(band1(), f))), mul(complex(w.band3), response(band3(), f)));
+const deltaLine = (label: string, other: (f: number) => Complex): string =>
+  `  ${label}: ` +
+  [20, 30, 50, 100]
+    .map((f) => {
+      const e = toDbDeg(div(other(f), response(band2(), f)));
+      return `${f} Hz ${e.magnitudeDb.toFixed(3)} dB ${e.phaseDeg.toFixed(2)} deg`;
+    })
+    .join("; ");
+console.log(deltaLine("C281 as a short (ideal coupling)", ideal));
+for (const beta of [100, 400]) {
+  const zb = beta * cardValue("R282");
+  console.log(deltaLine(`Q281 base impedance beta·R282, beta ${beta} (${(zb / 1000).toFixed(0)}K, Estimated)`, (f) => response(band2(zb), f)));
+}
 
 console.log("\nREALISATION");
 console.log(`Filter share: ${ERROR_BUDGET.maxMagDb} dB / ${ERROR_BUDGET.maxPhaseDeg} deg. Block allowance (conservative): ${BLOCK_ALLOWANCE.maxMagDb} dB / ${BLOCK_ALLOWANCE.maxPhaseDeg} deg.`);
@@ -78,7 +111,16 @@ for (const fs of RATES) {
     const d = filterError(tf, r.filter, fs, denseAudioGrid());
     console.log(
       `  ${name}: fit top ${(r.fitTopHz / 1000).toFixed(1)} kHz, above-band weight ${r.looseMagnitudeDb} dB, ` +
-        `order ${r.filter.a.length - 1} (numerator ${r.filter.b.length - 1})`,
+        `${r.extraSections} extra sections, order ${r.filter.a.length - 1} (numerator ${r.filter.b.length - 1})`,
+    );
+    const feats = rootFeatures(r.filter, fs);
+    const inBand = feats.filter((x) => x.frequencyHz >= 20 && x.frequencyHz <= 20000);
+    const sharpest = inBand.reduce<RootFeature | undefined>((m, x) => (m === undefined || x.q > m.q ? x : m), undefined);
+    const above = feats.filter((x) => x.kind === "pole" && x.frequencyHz > 20000);
+    const narrowest = above.reduce<RootFeature | undefined>((m, x) => (m === undefined || x.widthHz < m.widthHz ? x : m), undefined);
+    console.log(
+      `    sharpest in-band root: ${sharpest === undefined ? "none" : `${sharpest.kind} ${sharpest.frequencyHz.toFixed(0)} Hz, r ${sharpest.radius.toFixed(5)}, Q ${sharpest.q.toFixed(2)}`}; ` +
+        `narrowest above-band pole: ${narrowest === undefined ? "none" : `${narrowest.frequencyHz.toFixed(0)} Hz, width ${narrowest.widthHz.toFixed(0)} Hz`}`,
     );
     console.log(`    check grid (200)  ${c.maxMagDb.toFixed(4)} dB  ${c.maxPhaseDeg.toFixed(3)} deg`);
     console.log(`    dense grid (800)  ${d.maxMagDb.toFixed(4)} dB  ${d.maxPhaseDeg.toFixed(3)} deg`);

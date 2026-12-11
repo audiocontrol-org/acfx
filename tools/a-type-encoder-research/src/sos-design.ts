@@ -3,8 +3,10 @@
 // add extra sections, then optimise all sections (each stable, every pole inside a bounded
 // radius, by construction) against the analog response: magnitude and phase from fitLoHz to
 // fitHiHz, scaled by the error budget, and magnitude only, loosely, from fitHiHz to near
-// Nyquist. src/realisation.ts chooses among such designs.
-import { abs, logGrid, polyMul, response, type TransferFunction } from "@/analog";
+// Nyquist. Fixed factors are not optimised: a double zero at z = 1 for a high-pass, and
+// matched-Z poles for analog real poles below 1 Hz (band 2's C281 coupling).
+// src/realisation.ts chooses among such designs.
+import { abs, logGrid, polyMul, response, type Complex, type TransferFunction } from "@/analog";
 import { bilinear, quadraticFactors } from "@/bilinear";
 import { digitalResponse, isStable, type DigitalFilter } from "@/digital";
 import {
@@ -44,8 +46,35 @@ export const DEFAULT_DESIGN: DesignOptions = {
   looseTopFraction: 0.999,
   looseMagnitudeDb: 3,
   iterations: 200,
+  // Pole radius bound √0.9995 = 0.99975 for the optimised sections. Sub-audio real poles
+  // (band 2's C281 pole at 0.24 Hz, radius 0.99997 at 44.1 kHz) lie outside it, so they are
+  // realised by matched-Z as a fixed factor (fixedDenominatorFor), not optimised.
   maxA2: 0.9995,
 };
+
+/** Analog real poles below this frequency are realised exactly by matched-Z and held fixed. */
+export const FIXED_POLE_BELOW_HZ = 1;
+
+function analogPoles(tf: TransferFunction): { fixed: Complex[]; free: Complex[] } {
+  const all = roots([...tf.den].reverse());
+  const isFixed = (s: Complex): boolean =>
+    Math.abs(s.im) <= 1e-9 * Math.max(1, abs(s)) && abs(s) < 2 * Math.PI * FIXED_POLE_BELOW_HZ;
+  return { fixed: all.filter(isFixed), free: all.filter((s) => !isFixed(s)) };
+}
+
+function matchedZ(poles: readonly Complex[], sampleRateHz: number): number[] {
+  return fromRoots(
+    poles.map((s) => {
+      const m = Math.exp(s.re / sampleRateHz);
+      return { re: m * Math.cos(s.im / sampleRateHz), im: m * Math.sin(s.im / sampleRateHz) };
+    }),
+  );
+}
+
+/** The fixed digital denominator factor: matched-Z of the analog real poles below FIXED_POLE_BELOW_HZ ([1] if none). */
+export function fixedDenominatorFor(tf: TransferFunction, sampleRateHz: number): number[] {
+  return matchedZ(analogPoles(tf).fixed, sampleRateHz);
+}
 
 function fitGrids(options: DesignOptions, sampleRateHz: number): { inBand: number[]; loose: number[] } {
   const top = Math.min(options.fitHiHz, 0.99 * (sampleRateHz / 2));
@@ -86,15 +115,9 @@ export function deflate(b: readonly number[], f: readonly number[]): number[] {
   return q;
 }
 
-/** Matched-Z poles: each analog pole s maps to z = e^{s/fs}. Returns A(z^-1), a[0] = 1. */
+/** Matched-Z poles (z = e^{s/fs}) of the analog poles that are not fixed. Returns A(z^-1), a[0] = 1. */
 export function matchedPoles(tf: TransferFunction, sampleRateHz: number): number[] {
-  const sRoots = roots([...tf.den].reverse());
-  return fromRoots(
-    sRoots.map((s) => {
-      const m = Math.exp(s.re / sampleRateHz);
-      return { re: m * Math.cos(s.im / sampleRateHz), im: m * Math.sin(s.im / sampleRateHz) };
-    }),
-  );
+  return matchedZ(analogPoles(tf).free, sampleRateHz);
 }
 
 /**
@@ -112,7 +135,8 @@ export function startingSections(
   const den = quadraticFactors(a);
   const num = quadraticFactors(deflate(bilinear(tf, sampleRateHz).b, fixed));
   const zeros = num.factors.reduce<number[]>((acc, f) => polyMul(acc, f), [1]);
-  const h = digitalResponse({ b: polyMul(fixed, zeros), a }, 1000, sampleRateHz);
+  const aTotal = polyMul(fixedDenominatorFor(tf, sampleRateHz), a);
+  const h = digitalResponse({ b: polyMul(fixed, zeros), a: aTotal }, 1000, sampleRateHz);
   const t = response(tf, 1000);
   const sign = h.re * t.re + h.im * t.im < 0 ? -1 : 1;
   const gain = (sign * abs(t)) / abs(h);
@@ -134,10 +158,12 @@ export function designSections(
   options: DesignOptions = DEFAULT_DESIGN,
 ): DigitalFilter {
   const fixedNumerator = fixedNumeratorFor(tf);
+  const fixedDenominator = fixedDenominatorFor(tf, sampleRateHz);
   const grids = fitGrids(options, sampleRateHz);
   const start = startingSections(tf, sampleRateHz, options.extraSections, options.maxA2);
   const sections = optimiseSections((f) => response(tf, f), sampleRateHz, start, {
     fixedNumerator,
+    fixedDenominator,
     frequenciesHz: grids.inBand,
     looseFrequenciesHz: grids.loose,
     looseMagnitudeDb: options.looseMagnitudeDb,
@@ -152,5 +178,6 @@ export function designSections(
     const d = sectionDenominator(s, options.maxA2);
     if (!isStable(d)) throw new Error(`designSections: section [${d.join(", ")}] is not stable`);
   }
-  return sectionsToFilter(sections, fixedNumerator, options.maxA2);
+  const filter = sectionsToFilter(sections, fixedNumerator, options.maxA2);
+  return { b: filter.b, a: polyMul(fixedDenominator, filter.a) };
 }
