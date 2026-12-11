@@ -139,6 +139,7 @@ Third-party review of this plan at b2f81e7 (`2026-12-11-a-type-encoder-research-
 **Interfaces:**
 - Produces:
   - `type TransferFunction = { num: readonly number[]; den: readonly number[] }`, with coefficients in ascending powers of s;
+  - `type Complex = { re: number; im: number }` and `response(tf, frequencyHz): Complex` in `src/analog.ts`;
   - `evaluate(tf, frequencyHz): { magnitudeDb: number; phaseDeg: number }`;
   - `inputLowPass(): TransferFunction` (R506-R512, C503-C506; the followers taken as ideal unity buffers, with that assumption stated);
   - `band1(): TransferFunction`, `band3(): TransferFunction`, `band4(): TransferFunction` (each a unity-gain Sallen-Key from its R and C values);
