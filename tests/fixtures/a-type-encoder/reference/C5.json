@@ -3,8 +3,8 @@
   "curve": "C5",
   "quantity": "Maximum enhancement: boost (dB) = C1 magnitude of the variant minus C1 magnitude of the direct path, against frequency",
   "provenance": {
-    "measurementCommit": "e68f27db6e417988b16824f732639ae9a555f772",
-    "writerCommit": "e68f27db6e417988b16824f732639ae9a555f772",
+    "measurementCommit": "9b8b286566ce41052b718b1725ff3f7fbf88e7e9",
+    "writerCommit": "9b8b286566ce41052b718b1725ff3f7fbf88e7e9",
     "runtime": {
       "engine": "1.5.8",
       "bun": "1.3.8"

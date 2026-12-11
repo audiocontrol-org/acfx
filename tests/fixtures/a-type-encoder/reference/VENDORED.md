@@ -2,23 +2,23 @@
 
 These files are copied byte for byte from the audio-circuits repository (oletizi/audio-circuits, branch feature/cat22), directory `circuits/cat22/reference/fixtures/`.
 
-Source commit: `c4f03090eeaf7b641624a871d2ec0e168112db2e`
+Source commit: `3c6bf874968224c89cb9554f710bed9095d9fd0d`
 
 Each fixture also carries its own measurement and writer commits in its `provenance` block.
 
 ## Files and sha256
 
-Each sha256 equals `git show c4f03090eeaf7b641624a871d2ec0e168112db2e:circuits/cat22/reference/fixtures/<file> | shasum -a 256` in audio-circuits.
+Each sha256 equals `git show 3c6bf874968224c89cb9554f710bed9095d9fd0d:circuits/cat22/reference/fixtures/<file> | shasum -a 256` in audio-circuits.
 
 | File | sha256 |
 | --- | --- |
-| C1.json | 8d033a2eebc27a5134d87856d99b752a3260866f255da158997bb4a56659570c |
-| C2.json | 44e993ce0d53433ce292e1194d0ed8830079da875c2808c023d831ceb780ec57 |
-| C3.json | 78e2985b8f0b437fde026bf93f137c91729892be3d5325dd600bad11feb4a038 |
-| C4.json | 15303676eeaddeef48f65454ac4d730398f13d6c6998738c803980b8d0eb627e |
-| C5.json | 35e8b00c68df7548ae0c3d9a90f470fe8ce6c0c099054ec1c9c05080c38fa335 |
-| C6.json | 7290d46c6a9106a9670a666a262e9596f71380ed938a7415e86bd79b37d7204c |
-| README.md | c28eb1dd29cc63b8781b4f6f1d29b9bf402f3d3607ab64a678efe02540466b56 |
+| C1.json | a1a9e421cdacef8004114b4d12361672137ce73766d539cbb883407088c2780d |
+| C2.json | 30876fd1d841d84d513cc9e8b2eaf3e735aa54d5e2dade0b768dee1b729962ce |
+| C3.json | 48711d4ab314945baef8c16a35417b80b8865e8337804f463e6a95f4697ba2b7 |
+| C4.json | 2144b8766b27a33f9e9a38ec70d3f960c54d1176900fcfe17e048e0c2e42ef6a |
+| C5.json | 048113e572ea7dd38fb6ad6a8fd06719289c764a65dd774e96ca813b205771eb |
+| C6.json | 4e08c7fedc8e2c82d9ca3a8ddda96e8ce73ccd9e2456f7f2e14e9d891d4b3fcd |
+| README.md | 9eba8b033b5bf4264605656b628d73da8bc8484686e7fda4909d603e4eca2d88 |
 
 ## Refresh policy
 
@@ -30,22 +30,22 @@ Every curve is Reconstruction agreement: agreement with a reconstruction of the 
 
 ## Tolerances
 
-Taken from each fixture's own `tolerances` array.
+Taken verbatim from each fixture's own `tolerances` array.
 
 | Curve | Quantity | Tolerance | Applies to | Status |
 | --- | --- | --- | --- | --- |
 | C1 | Frequency response, pin 4 / pin 10 magnitude | 0.5 dB | all grid points, 20 Hz to the 20 kHz grid point inclusive; stock, studio trick, and the direct-path variant | approved |
-| C1 | Pin 4 own phase | none | all variants (a phase common to both paths does not change the sum; the criterion is the relative phase, C2) | approved |
-| C2 | Relative phase | 3 deg | stock; all grid points, 20 Hz to the 20 kHz grid point inclusive; small signal | approved |
-| C2 | Relative phase | 2 deg | studio trick; grid points from 251.785 Hz (labelled 252 Hz) to the 20 kHz grid point inclusive; none at or below 200 Hz; small signal | approved |
+| C1 | Pin 4 own phase | none | all variants | approved |
+| C2 | Relative phase (rel, and arg(N / D) at pin 4) | 3 deg | stock; all grid points, 20 Hz to the 20 kHz grid point inclusive | approved |
+| C2 | Relative phase (rel, and arg(N / D) at pin 4) | 2 deg | studio trick; grid points from 251.785 Hz (labelled 252 Hz) to the 20 kHz grid point inclusive | approved |
 | C3 | Static gain and boost against level | 0.5 dB | every level and frequency of C3; stock, studio trick, and the direct-path variant | approved |
-| C4 | Frequency response at level, pin 4 / pin 10 magnitude | 0.5 dB | all grid points, 20 Hz to the 20 kHz grid point inclusive; stock and studio trick only | approved |
+| C4 | Frequency response at level, pin 4 / pin 10 magnitude | 0.5 dB | all grid points, 20 Hz to the 20 kHz grid point inclusive; stock and studio trick | approved |
 | C5 | Maximum enhancement (boost at the lowest level) | 0.5 dB | all of C5; stock and studio trick | approved |
-| C6 | Detector timing: t10 and t90 of the raw pin 4 envelope after a level step | 10 percent | raw t10 and t90 where valid; 1000 and 5000 Hz; stock and studio trick | provisional |
+| C6 | Detector timing: afterDrive t10 and t90, the detector's own response after the drive change | 10 percent | valid afterDrive t10/t90 times (non-null cells), stock and studio trick | approved |
 
 ## C6 status
 
-- The C6 tolerance of 10 percent is the section 9.7 figure and is provisional: the evidence gives no figure.
-- No raw detector time is valid at the run's per-cycle resolution, so no timing tolerance has been proposed.
-- Whether the afterDrive diagnostic, or a finer re-analysis of the stored envelopes, may stand in for the raw times is an open operator question.
+- C6's ±10% is approved by the operator (2026-12-11) as a model-agreement figure on the valid afterDrive t10 and t90 times, like C1-C5's ±0.5 dB: a C6 pass means the timing matches the nominal model, not a real CAT22.
+- C6 timing depends strongly on FET values that are Estimated (SPF321_SHUNT); the audio-circuits sensitivity record (`docs/cat22/reference-curves.md`, "Timing sensitivity and the C6 tolerance") shows that hardware uncertainty separately, and it is not part of the tolerance.
+- afterDrive is C6's timing basis; the raw columns are a reference measurement (they time the drive step) and every raw time cell is null.
 - C6 time cells that are null are invalid. The status and flag columns give the reason for each.

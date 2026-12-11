@@ -4,7 +4,7 @@
   "quantity": "Frequency response at level: pin 4 / pin 10 (dB), against frequency",
   "provenance": {
     "measurementCommit": "98fa6eba2085f4224e50449ffa2fef5b3e5276f0",
-    "writerCommit": "e68f27db6e417988b16824f732639ae9a555f772",
+    "writerCommit": "9b8b286566ce41052b718b1725ff3f7fbf88e7e9",
     "runtime": {
       "engine": "1.5.8",
       "bun": "1.3.8"
