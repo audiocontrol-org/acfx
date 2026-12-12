@@ -1,0 +1,61 @@
+block-model-report: card values at auditCommit a53fdee55c0750528b93aba15ee6fc7ce9d9c344
+thermal voltage VT = 25.865 mV (300.15 K, Estimated)
+
+== Correction sum: common line at Q530's base ==
+R109 = 11000 ohm, G = 90.909 uS
+R209 = 11300 ohm, G = 88.496 uS
+R309 = 8870 ohm, G = 112.740 uS
+R409 = 9530 ohm, G = 104.932 uS
+sum G, all bands = 0.39708 mS (2518.4 ohm)
+sum G, bands 3-4 = 0.21767 mS (4594.1 ohm)
+
+Resistive weights (line loaded by the Rn09 only; Derived):
+band | stock | bands 1-2 off | rise dB
+1 | 0.22895 | off | -
+2 | 0.22287 | off | -
+3 | 0.28392 | 0.51793 | 5.221
+4 | 0.26426 | 0.48207 | 5.221
+
+Line load implied by the Simulated full-node figures at 1 kHz (Derived from Simulated):
+band 3: stock 0.25133 -> G_L = 51.50 uS (19.42 kohm); predicted off 0.41885 vs Simulated 0.41875 (0.023%); rise 4.434 dB
+band 4: stock 0.23393 -> G_L = 51.48 uS (19.42 kohm); predicted off 0.38985 vs Simulated 0.38975 (0.027%); rise 4.434 dB
+mean G_L = 51.49 uS (19.42 kohm)
+band | stock weight | bands 1-2 off weight | rise dB (with mean G_L)
+1 | 0.20267 | off | -
+2 | 0.19729 | off | -
+3 | 0.25133 | 0.41885 | 4.436
+4 | 0.23393 | 0.38985 | 4.436
+C530 reactance at 1000 Hz = 106.10 kohm
+C530 reactance at 9000 Hz = 11.79 kohm
+C530 reactance at 20000 Hz = 5.31 kohm
+
+== Output sum: Output 2 amplifier summing node (Q541 base) ==
+R541 = 10000, R542 = 6810, R543 = 12000, R544 = 47000 ohm
+R548 = 2210, R547 = 3240 ohm; gain 1 + R548/R547 = 1.68210 (Derived)
+idealised record weight R541/R542 = 1.46843 (Derived; re = 0, alpha = 1)
+Q540 Ie = tp61 / R543 = 97.83 uA (tp61 1.174 V Simulated)
+re = VT / Ie = 264.4 ohm; alpha = BF/(1+BF) = 0.99751 (BC169.BF 400, Estimated)
+Q540 transconductance = 138.074 uS per volt at pin 7
+record weight at the sum (x R541) = 1.38074 (Derived from card values and the Simulated tp61)
+Simulated ratio (pin7->pin4)/(tp33->pin4) at 1 kHz = 2.2908/1.6739 = 1.36854; derived differs by 0.89%
+direct weight to pin 4: Simulated 1.6739 vs gain 1.68210 (-0.49%)
+record weight to pin 4 (derived x gain) = 2.32255 vs Simulated 2.2908
+pin 7 input impedance R544 || (R542 + re||R543) = 6144.6 ohm
+C540 with R542 + re: corner 2.250 Hz
+
+== Limiter: static clipper (Estimated 1N914 model) ==
+every band: Rn19 = 47500, Rn20 = 10000 ohm; divider = 0.82609; Rth = 8260.9 ohm
+1N914: IS = 4.352e-9 A, N = 1.906, RS = 0.6458 ohm
+knee (pair conductance = 1/Rth): node 0.3561 V, pair current 5.968 uA, amp output 0.4908 V
+knee as the Thevenin (diodes-absent) output Vth = amp x divider: 0.4054 V
+amp output V | Vth V | limiter node V | node / Vth
+0.10 | 0.0826 | 0.0824 | 0.9978
+0.20 | 0.1652 | 0.1642 | 0.9939
+0.40 | 0.3304 | 0.3108 | 0.9405
+0.60 | 0.4957 | 0.3925 | 0.7919
+0.80 | 0.6609 | 0.4318 | 0.6534
+1.00 | 0.8261 | 0.4556 | 0.5515
+1.50 | 1.2391 | 0.4903 | 0.3957
+2.00 | 1.6522 | 0.5111 | 0.3093
+3.00 | 2.4783 | 0.5373 | 0.2168
+5.00 | 4.1304 | 0.5674 | 0.1374
