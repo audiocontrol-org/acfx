@@ -17,8 +17,7 @@ import {
 } from "@/detector";
 import { amplifierOperatingPoint, couplingCorners, finiteAmplifierGain, rectifierRest } from "@/detector-amplifier";
 import {
-  ITERATION_TOLERANCE,
-  SINE_CREST_FACTOR,
+  SOLVER_RUN_SAMPLES,
   idealLimiterLoopGain,
   loopResolutionBound,
   type LoopCase,
@@ -151,60 +150,65 @@ for (const band of BANDS) {
 line();
 
 function caseFor(band: number, state: DetectorState, rate: number, t0: number): LoopCase {
-  return { loopGain: t0, chain: detectorChain(band, state), sampleRateHz: rate, crestFactor: SINE_CREST_FACTOR };
+  return { loopGain: t0, chain: detectorChain(band, state), sampleRateHz: rate };
 }
+
+const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 function cell(method: LoopMethod, c: LoopCase): string {
   try {
     const b = loopResolutionBound(method, c);
-    const it = b.iterations === null ? "" : ` it ${b.iterations}`;
+    const it = b.iterations === null ? "" : `, solver iterations ${b.iterations}`;
+    const total = b.errorDb === null ? `total e ${g(b.relativeError)} (>= 1, no dB)` : `total ${b.errorDb.toExponential(3)} dB`;
     return (
-      `total ${b.errorDb.toExponential(3)} dB @ ${g(b.worstFrequencyHz, 5)} Hz, resolution ${b.resolutionErrorDb.toExponential(3)} dB, ` +
-      `rho ${b.contraction.toExponential(2)}${it}`
+      `${total} @ ${g(b.worstFrequencyHz, 5)} Hz, resolution ${b.resolutionErrorDb.toExponential(3)} dB ` +
+      `(e ${b.resolutionRelativeError.toExponential(2)}), discretisation e ${b.discretisationRelativeError.toExponential(3)}${it}`
     );
   } catch (e) {
-    return `THROWS (${e instanceof Error ? e.message : String(e)})`;
+    return `THROWS (${message(e)})`;
   }
 }
 
-function firstFailure(method: LoopMethod, band: number, state: DetectorState, rate: number): number {
-  const fails = (t0: number): boolean => {
+/** The smallest T0 at which the delayed loop throws, and the criterion that fired. */
+function delayFailure(band: number, state: DetectorState, rate: number): { t0: number; criterion: string } {
+  const failure = (t0: number): string | null => {
     try {
-      loopResolutionBound(method, caseFor(band, state, rate, t0));
-      return false;
-    } catch {
-      return true;
+      loopResolutionBound("one-sample-delay", caseFor(band, state, rate, t0));
+      return null;
+    } catch (e) {
+      return message(e).includes("unstable") ? "unstable" : "resolution error >= DC level";
     }
   };
-  let lo = 0;
+  let lo = 1e-6;
   let hi = 1e5;
-  if (!fails(hi)) throw new Error(`${method} band ${band} ${state} ${rate}: no failure up to T0 ${hi}`);
+  if (failure(hi) === null) throw new Error(`delay band ${band} ${state} ${rate}: no failure up to T0 ${hi}`);
   for (let k = 0; k < 60; k++) {
-    const mid = Math.sqrt(Math.max(lo, 1e-6) * hi);
-    if (fails(mid)) hi = mid;
-    else lo = mid;
+    const mid = Math.sqrt(lo * hi);
+    if (failure(mid) === null) lo = mid;
+    else hi = mid;
   }
-  return hi;
+  const criterion = failure(hi);
+  if (criterion === null) throw new Error("delayFailure: bisection ended on a passing T0");
+  return { t0: hi, criterion };
 }
 
-line("== Loop resolution: limits in T0 (sine crest factor pi/2) ==");
-line("band state        rate   h0          inst. stops contracting at T0   delay fails at T0");
+line("== Loop resolution: where the one-sample delay fails (the instantaneous solve has no such limit) ==");
+line("band state        rate   h0          delay fails at T0  criterion");
 for (const band of BANDS) {
   for (const state of STATES) {
     for (const rate of RATES) {
       const h0 = bilinear(detectorChain(band, state), rate).b[0] ?? Number.NaN;
-      line(
-        `${band}    ${state.padEnd(12)} ${String(rate).padStart(5)}  ${h0.toExponential(3)}  ` +
-          `${g(firstFailure("instantaneous", band, state, rate)).padStart(12)}                  ` +
-          `${g(firstFailure("one-sample-delay", band, state, rate)).padStart(10)}`,
-      );
+      const d = delayFailure(band, state, rate);
+      line(`${band}    ${state.padEnd(12)} ${String(rate).padStart(5)}  ${h0.toExponential(3)}  ${g(d.t0).padStart(17)}  ${d.criterion}`);
     }
   }
 }
 line();
 
-line(`== Loop resolution error bound against the continuous loop (iteration tolerance ${ITERATION_TOLERANCE}) ==`);
-line("total: max over 0 < f < fs/2 of |C_d - C|/|C(0)| as -20log10(1 - e); resolution: the part due to the method alone");
+line(`== Loop resolution error bound against the continuous loop (solver run ${SOLVER_RUN_SAMPLES} samples) ==`);
+line("All errors are DC-referenced: fractions e of the closed loop's DC control level |C(0)| = 1/(1 + T0), dB as -20log10(1 - e).");
+line("total: max over 0 < f < fs/2 of |C_d - C|/|C(0)| (instantaneous: discretisation + measured resolution);");
+line("resolution: the method alone (instantaneous: measured against bilinear(C) over the run); discretisation: bilinear(C) against C.");
 for (const band of BANDS) {
   for (const state of STATES) {
     for (const rate of RATES) {

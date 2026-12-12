@@ -5,7 +5,7 @@ This section covers each band compressor's control path: the detector mix and am
 Sources and provenance:
 
 - Circuit topology comes from audio-circuits `docs/cat22/transcription.md`, "Compressors" (the band 1 reading and the vocabulary-block table), at audio-circuits commit a53fdee. Part connections come from `circuits/cat22/sheet/compressors.ts` at the same commit. The stage order (amplifier Qn07, phase splitter Qn08, full-wave rectifier, pre-integrator, follower Qn09, non-linear integrator) is the one audio-circuits `docs/cat22/manuals.md`, "Compressors", records from the AOB 441 block diagram [ed-361-manual-jl11201].
-- Values are read through `cardValue` from `docs/a-type-encoder/research/data/card-values.json`, audited against that commit. This task added the diode and transistor model parameters it uses (`1N914.*`, `SFD108.*`, `BC169.BF`, from audio-circuits `lib/sim/models/`) and the rails (`rail_18v`, `rail_9v1`, `rail_3v8`, `rail_3v2`, from `circuits/cat22/composition.ts`). The verifier reports 334 entries with 0 mismatches ([`data/card-values-verify.txt`](data/card-values-verify.txt)).
+- Values are read through `cardValue` from `docs/a-type-encoder/research/data/card-values.json`, audited against that commit. This task added the diode and transistor model parameters it uses (`1N914.*`, `SFD108.*`, `BC169.BF`, from audio-circuits `lib/sim/models/`) and the rails (`rail_18v`, `rail_10v`, `rail_9v1`, `rail_3v8`, `rail_3v2`, from `circuits/cat22/composition.ts`). The verifier reports 334 entries with 0 mismatches ([`data/card-values-verify.txt`](data/card-values-verify.txt)).
 - Every figure here comes from `tools/a-type-encoder-research/scripts/detector-report.ts`, written to [`data/detector-report.txt`](data/detector-report.txt).
 - Code is in `tools/a-type-encoder-research/src/`:
   - `detector.ts`: `DetectorBand`, `detectorBand`, the time constants and the linearised chain;
@@ -205,72 +205,92 @@ T0 ≤ β/(1 − β) = (Rn26/Rn25)·G = 2.326·G.
 The chain is discretised by the bilinear transform in both cases (the trapezoidal, zero-delay form).
 
 - **Instantaneous solve.**
-  - Each sample, the loop equation is solved for the current sample's control value. The scalar equation is solved by fixed-point iteration to a relative tolerance of 1e-9.
-  - The discrete closed loop is then exactly the bilinear transform of C(s). The only error the method adds is the iteration tolerance.
-  - The iteration contracts when the per-sample loop gain ρ = crest·T0·h0 is below 1. Here h0 is the discretised chain's direct feedthrough, and crest is the rectified detector signal's peak over its mean (π/2 for a sine).
+  - Each sample, the loop equation is solved for the current sample's control value (`src/loop-solver.ts`).
+  - The chain runs in transposed direct form II: c = h0·e + z1, where z1 holds the past and h0 is the chain's direct feedthrough. The loop closes with e = u − T0·c.
+  - The per-sample equation f(c) = c − h0·(u − T0·c) − z1 = 0 is increasing in c for every T0 ≥ 0. It is solved by a bracketed Newton solve (`solveIncreasing`) to a relative tolerance of 1e-12. That solve needs f only to be increasing, so it also takes a monotone non-linear gain law (Task 9).
+  - Solved exactly, the discrete closed loop is the bilinear transform of C(s).
+  - The solver's own error is **measured**, not assumed. The solver is run sample by sample over a 4096-sample drive (a step plus a pseudo-random part). Its output is compared with bilinear(C) run as a single filter on the same drive.
+  - There is no contraction limit. An earlier version gated this method on a fixed-point iteration's contraction condition, which was never implemented. That gate is gone.
 - **One-sample delay.** The detector reads the previous sample's output. The closed loop is H_d/(1 + T0·z⁻¹·H_d).
 
-`loopResolutionBound` returns, for 0 < f < fs/2:
+`loopResolutionBound` returns three parts.
 
-- **total:** e = max |C_d − C|/|C(0)|, reported as −20·log10(1 − e). This is a bound on the closed loop's magnitude error in dB, phase included.
-- **resolution:** the same measure against bilinear(C), the part that the method alone adds.
+All three are **DC-referenced**: e is an error in the control level, as a fraction of the closed loop's DC level |C(0)| = 1/(1 + T0), and its dB form is −20·log10(1 − e). This is not a relative error of |C(f)| at each frequency. Near Nyquist, where the continuous loop's response is small, the error relative to the response at that frequency is much larger.
 
-It throws in four cases:
+- **total:** max over 0 < f < fs/2 of |C_d − C|/|C(0)|. For the instantaneous solve it is the discretisation part plus the measured resolution part (triangle inequality). When e ≥ 1 there is no dB form: the bound object reports e, and `loopResolutionErrorDb` throws.
+- **resolution:** the part the method alone adds.
+  - For the delay, max over f of |C_d − bilinear(C)|/|C(0)|.
+  - For the instantaneous solve, the measured largest difference over the run, divided by |C(0)|·max|u|.
+- **discretisation:** bilinear(C) against C. It is common to both methods.
+
+It throws only:
 
 - on a negative T0 (positive feedback);
-- when ρ ≥ 1 (the instantaneous iteration does not contract, or the delayed loop's per-sample loop gain is at or above 1);
 - when the discrete closed loop is unstable;
-- when e reaches the whole DC control level, so that no dB bound exists.
+- when the resolution error reaches the whole DC control level;
+- when the per-sample solver fails, that is, when f is not increasing or has no root. This cannot happen for T0 ≥ 0. A test shows it happens once 1 + h0·T0 ≤ 0.
 
 ### The bound
 
 The figures below are from the report's tables. The worst state is fast-attack, in bands 3-4 at 44.1 kHz; the slow state is far smaller.
 
+All figures are DC-referenced dB (above). "Resolution" is measured for the instantaneous solve.
+
 | Case | T0 | Instantaneous: resolution | Instantaneous: total | Delay: resolution | Delay: total |
 |---|---|---|---|---|---|
-| band 3, fast-attack, 44.1 kHz | 0.1 | 8.7e-9 dB | 0.350 dB | 0.044 dB | 0.350 dB |
-| | 1 | 8.7e-9 dB | 0.647 dB | 0.504 dB | 0.647 dB |
-| | 2 | 8.7e-9 dB | 0.985 dB | 1.139 dB | 1.084 dB |
-| | 3 | 8.7e-9 dB | 1.334 dB | 1.944 dB | 1.829 dB |
-| | 10 | 8.7e-9 dB | 3.978 dB | throws | throws |
-| band 3, fast-attack, 96 kHz | 1 | 8.7e-9 dB | 0.292 dB | 0.221 dB | 0.292 dB |
-| | 3 | 8.7e-9 dB | 0.593 dB | 0.745 dB | 0.726 dB |
-| band 1, fast-attack, 44.1 kHz | 1 | 8.7e-9 dB | 0.307 dB | 0.240 dB | 0.307 dB |
-| | 3 | 8.7e-9 dB | 0.624 dB | 0.802 dB | 0.780 dB |
-| band 3, slow, 44.1 kHz | 1 | 8.7e-9 dB | 0.0013 dB | 0.0021 dB | 0.0021 dB |
-| | 3 | 8.7e-9 dB | 0.0026 dB | 0.0066 dB | 0.0066 dB |
+| band 3, fast-attack, 44.1 kHz | 0.1 | 1.3e-13 dB | 0.350 dB | 0.044 dB | 0.350 dB |
+| | 1 | 2.1e-13 dB | 0.647 dB | 0.504 dB | 0.647 dB |
+| | 2 | 1.4e-13 dB | 0.985 dB | 1.139 dB | 1.084 dB |
+| | 3 | 5.6e-14 dB | 1.334 dB | 1.944 dB | 1.829 dB |
+| | 10 | 5.6e-14 dB | 3.978 dB | throws (resolution e 1.42) | throws |
+| | 30 | 2.8e-14 dB | 11.80 dB | throws (unstable) | throws |
+| | 100 | 3.1e-14 dB | 28.67 dB | throws (unstable) | throws |
+| band 3, fast-attack, 96 kHz | 1 | 1.3e-12 dB | 0.292 dB | 0.221 dB | 0.292 dB |
+| | 3 | 1.8e-13 dB | 0.593 dB | 0.745 dB | 0.726 dB |
+| | 10 | 1.2e-13 dB | 1.711 dB | 3.909 dB | 3.647 dB |
+| | 100 | 2.4e-14 dB | 16.90 dB | throws (unstable) | throws |
+| band 1, fast-attack, 44.1 kHz | 1 | 2.1e-13 dB | 0.307 dB | 0.240 dB | 0.307 dB |
+| | 3 | 6.5e-13 dB | 0.624 dB | 0.802 dB | 0.780 dB |
+| | 100 | 4.1e-14 dB | 17.62 dB | throws (unstable) | throws |
+| band 3, slow, 44.1 kHz | 1 | 7.0e-11 dB | 0.0013 dB | 0.0021 dB | 0.0021 dB |
+| | 3 | 1.6e-11 dB | 0.0026 dB | 0.0066 dB | 0.0066 dB |
+| | 100 | 1.6e-12 dB | 0.066 dB | 0.184 dB | 0.184 dB |
 
 **Reading the figures.**
 
-- **The instantaneous solve's total is the chain's own discretisation.** Its worst frequency is Nyquist in every row. There the bilinear transform puts the chain's zero, while the continuous fast-attack chain (corner about 900 Hz in band 3) still passes a few percent.
-- **That part is the same for both methods.** At T0 = 0 they agree exactly. It belongs to the chain's realisation, which Task 9 chooses, not to the loop resolution.
-- **What the delay adds is its resolution column.** It grows with T0, about 0.5 dB at T0 = 1 in the fast-attack state at 44.1 kHz. From T0 = 2 it dominates the delay's total, whose worst frequency then moves from Nyquist down to the loop's crossover region (1.2-3.5 kHz in the fast-attack rows).
+- **The instantaneous solve has a bound at every tabulated T0, 0 to 100,** in every band, state and rate (352 rows; none throws).
+  - Its measured resolution error is at most 4.5e-10 dB over the whole table. That is the rounding difference between the per-sample solve and the single-filter reference.
+  - The solver used at most 2 Newton iterations on any sample, because the linearised equation is linear.
+- **The instantaneous total is the chain's own discretisation.** Its worst frequency is Nyquist in every row. There the bilinear transform puts the chain's zero, while the continuous fast-attack chain (corner about 900 Hz in band 3) still passes some of the signal.
+- **That part grows with T0 in DC-referenced terms.** The closed loop's DC level falls as 1/(1 + T0), but its high-frequency response stays near H. At T0 = 100, in the band 3 fast-attack state at 44.1 kHz, the discretisation error is e = 0.963 of the DC control level (28.7 dB). It is still below 1, so a dB figure exists.
+- **That part is the same for both methods.** At T0 = 0 they agree. It belongs to the chain's realisation, which Task 9 chooses, not to the loop resolution. A realisation that keeps the chain's high-frequency gain would reduce it; the loop method would not.
+- **What the delay adds is its resolution column.** It grows with T0, about 0.5 dB at T0 = 1 in the fast-attack state at 44.1 kHz. From T0 = 2 it dominates the delay's total, whose worst frequency then moves from Nyquist down to the loop's crossover region (1.2-10 kHz in the fast-attack rows).
 
-Limits in T0 (report, "limits in T0"):
+Where the one-sample delay fails (report, "where the one-sample delay fails"). In every case the first criterion to fire is its resolution error reaching the DC control level. At larger T0 it is also unstable.
 
-| State | Instantaneous iteration stops contracting | Delayed loop fails |
-|---|---|---|
-| Band 3 fast-attack, 44.1 kHz | T0 = 11.97 | T0 = 8.51 |
-| Band 3 fast-attack, 96 kHz | T0 = 25.2 | T0 = 18.1 |
-| Band 1 fast-attack, 44.1 kHz | T0 = 24.0 | T0 = 17.2 |
-| Slow state, all bands and rates | T0 ≥ 5379 | T0 ≥ 3889 |
+| State | Delayed loop fails at |
+|---|---|
+| Bands 3-4 fast-attack, 44.1 kHz | T0 = 8.51 |
+| Bands 3-4 fast-attack, 96 kHz | T0 = 18.1 |
+| Bands 1-2 fast-attack, 44.1 kHz | T0 = 17.2 |
+| Slow state, all bands and rates | T0 ≥ 3889 |
+
+The instantaneous solve has no such limit for T0 ≥ 0.
 
 **Choice: the instantaneous solve.**
 
-- It adds no error of its own beyond the iteration tolerance (8.7e-9 dB).
-- It needs at most 15 iterations per sample for T0 ≤ 3 in the worst state, and 3 in the slow state.
-- It contracts for every T0 up to 11.97, about 5 times the ideal-limiter limit at G0 = 1.
-- The one-sample delay adds up to 1.9 dB within T0 ≤ 3, and fails first.
-
-If Task 9's fitted law puts T0 beyond the contraction limit, the iteration throws (`loopResolutionBound`). Another solver would then be needed for that region, such as a Newton step on the monotone scalar equation. That is a Task 9 decision. It is not made here.
+- Its own error, measured, is at most 4.5e-10 dB over T0 = 0 to 100.
+- It needs at most 2 solver iterations per sample in the linearised loop.
+- It has a bound over the whole tabulated range, including the ideal-limiter range for any G0 up to 43.
+- The one-sample delay adds up to 1.9 dB within T0 ≤ 3, and has no bound above T0 = 8.51 in the worst state.
 
 **Limits of the bound.**
 
 - It is a small-signal bound in the envelope domain, per state.
+- The resolution figure for the instantaneous solve is measured on the linearised loop. With Task 9's non-linear gain law the per-sample equation stays monotone, so the same solver applies. Its iteration count and error there are Task 9's to measure.
 - It does not cover:
   - the switching between states;
-  - the rectifier's aliasing of high-frequency ripple;
-  - signals whose crest factor exceeds the one used (π/2). The contraction limit scales as 1/crest.
+  - the rectifier's aliasing of high-frequency ripple.
 - The chain discretisation part is reported to show what the realisation will need to improve, not as a property of the loop method.
 
 ## What C6 tests

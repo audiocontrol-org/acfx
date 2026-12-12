@@ -10,7 +10,9 @@ import {
   splitterGains,
 } from "@/detector";
 import { diodeCurrent, diodeModel, pwlDiode } from "@/diode";
-import { SINE_CREST_FACTOR, idealLimiterLoopGain, loopResolutionBound, loopResolutionErrorDb } from "@/detector-loop";
+import { bilinear } from "@/bilinear";
+import { runInstantaneousLoop, testSignal } from "@/loop-solver";
+import { idealLimiterLoopGain, loopResolutionBound, loopResolutionErrorDb } from "@/detector-loop";
 
 const par = (a: number, b: number): number => (a * b) / (a + b);
 
@@ -114,7 +116,7 @@ describe("loop resolution", () => {
   const chainSlow = detectorChain(1, "slow");
 
   test("the loop-resolution error bound is finite and reported in dB", () => {
-    const c = { loopGain: 1, chain: chainFast, sampleRateHz: 48000, crestFactor: SINE_CREST_FACTOR };
+    const c = { loopGain: 1, chain: chainFast, sampleRateHz: 48000 };
     const inst = loopResolutionErrorDb("instantaneous", c);
     const delayed = loopResolutionErrorDb("one-sample-delay", c);
     expect(Number.isFinite(inst)).toBe(true);
@@ -124,9 +126,9 @@ describe("loop resolution", () => {
     // a dB figure: the bound is -20·log10(1 - e) for the reported relative error e
     const b = loopResolutionBound("instantaneous", c);
     expect(b.errorDb).toBeCloseTo(-20 * Math.log10(1 - b.relativeError), 12);
-    // the resolution part: exact to the iteration tolerance for the solve, not for the delay
+    // the resolution part: measured for the solve (rounding only), large for the delay
     const d = loopResolutionBound("one-sample-delay", c);
-    expect(b.resolutionRelativeError).toBeLessThan(1e-8);
+    expect(b.resolutionRelativeError).toBeLessThan(1e-10);
     expect(d.resolutionRelativeError).toBeGreaterThan(1e-3);
     expect(d.resolutionErrorDb).toBeGreaterThan(b.resolutionErrorDb);
     // the discretisation part is common to both methods
@@ -134,25 +136,32 @@ describe("loop resolution", () => {
   });
 
   test("it throws on a non-convergent case", () => {
-    const big = { loopGain: 1e4, chain: chainFast, sampleRateHz: 44100, crestFactor: SINE_CREST_FACTOR };
-    expect(() => loopResolutionErrorDb("instantaneous", big)).toThrow(/contract/);
-    expect(() => loopResolutionErrorDb("one-sample-delay", big)).toThrow(/loop gain/);
-    const neg = { loopGain: -0.5, chain: chainSlow, sampleRateHz: 44100, crestFactor: SINE_CREST_FACTOR };
+    // the delayed loop goes unstable at a large loop gain
+    const big = { loopGain: 1e4, chain: chainFast, sampleRateHz: 44100 };
+    expect(() => loopResolutionErrorDb("one-sample-delay", big)).toThrow(/unstable/);
+    // a negative loop gain (positive feedback) is refused for both methods
+    const neg = { loopGain: -0.5, chain: chainSlow, sampleRateHz: 44100 };
     expect(() => loopResolutionErrorDb("instantaneous", neg)).toThrow(/loop gain/);
+    expect(() => loopResolutionErrorDb("one-sample-delay", neg)).toThrow(/loop gain/);
+    // the per-sample equation itself has no increasing root once 1 + h0·T0 <= 0
+    const hd = bilinear(chainFast, 44100);
+    const h0 = hd.b[0] ?? 0;
+    expect(() => runInstantaneousLoop(hd, -2 / h0, testSignal(8))).toThrow(/increasing/);
+  });
+
+  test("the instantaneous solve has a bound over the whole tabulated range, T0 up to 100", () => {
+    for (const rate of [44100, 48000]) {
+      const b = loopResolutionBound("instantaneous", { loopGain: 100, chain: chainFast, sampleRateHz: rate });
+      expect(b.resolutionRelativeError).toBeLessThan(1e-10);
+      expect(b.iterations).not.toBeNull();
+      expect(b.iterations ?? Infinity).toBeLessThanOrEqual(3);
+    }
   });
 
   test("with no loop the two methods agree: only the integrator discretisation is left", () => {
-    const c = { loopGain: 0, chain: chainFast, sampleRateHz: 44100, crestFactor: SINE_CREST_FACTOR };
-    expect(loopResolutionErrorDb("one-sample-delay", c)).toBeCloseTo(loopResolutionErrorDb("instantaneous", c), 6);
+    const c = { loopGain: 0, chain: chainFast, sampleRateHz: 44100 };
+    expect(loopResolutionErrorDb("one-sample-delay", c)).toBeCloseTo(loopResolutionErrorDb("instantaneous", c), 9);
     expect(loopResolutionBound("one-sample-delay", c).resolutionRelativeError).toBe(0);
-  });
-
-  test("the instantaneous solve's contraction is crest · T0 · h0, h0 the bilinear feedthrough", () => {
-    const c = { loopGain: 2, chain: chainSlow, sampleRateHz: 96000, crestFactor: SINE_CREST_FACTOR };
-    const b = loopResolutionBound("instantaneous", c);
-    expect(b.contraction).toBeGreaterThan(0);
-    expect(b.contraction).toBeLessThan(1);
-    expect(b.iterations).not.toBeNull();
   });
 
   test("the ideal-limiter loop gain is (Rn26/Rn25) times the compressor gain", () => {

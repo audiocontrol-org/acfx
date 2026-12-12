@@ -35,7 +35,8 @@ Detector, rectifier and integrator (Task 4; write-up `docs/a-type-encoder/resear
 - `@/detector`: `DetectorBand` and `detectorBand(band)` (weights, amplifier gain, attack, release, evidence), the time-constant breakdown and the linearised chain per state.
 - `@/diode`: piecewise-linear diodes (Estimated) as tangents to the 1N914 and SFD108 models at a stated current.
 - `@/detector-amplifier`: Estimated corrections (finite Qn07 gain, coupling corners, rectifier rest point).
-- `@/detector-loop`: the loop-resolution error bound against the continuous loop as a function of the loop gain T0, for the instantaneous solve and the one-sample delay; throws on a non-convergent case.
+- `@/detector-loop`: the loop-resolution error bound (DC-referenced) against the continuous loop as a function of the loop gain T0, for the instantaneous solve and the one-sample delay; throws only on a negative T0, an unstable loop, a resolution error of the whole DC level, or a failed solve.
+- `@/loop-solver`: the instantaneous per-sample solve (a bracketed Newton solve of the monotone loop equation), run sample by sample so its error is measured against the exact discrete closed loop.
 
 `scripts/detector-report.ts` writes `docs/a-type-encoder/research/data/detector-report.txt` (about 20 s).
 
