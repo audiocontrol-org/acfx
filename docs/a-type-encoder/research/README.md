@@ -15,7 +15,7 @@ The reference curves C1-C6 are vendored separately at `tests/fixtures/a-type-enc
 | File | What it covers |
 |---|---|
 | [`README.md`](README.md) | This index: the audit commit, the files and the Milestone 1 exit criteria. |
-| [`block-model.md`](block-model.md) | The block diagram (both branches, every detector loop, the C2 taps, the loads), the limiter as a static clipper with its knee, the correction sum and the output sum with their weights, the band-off rule and the studio trick. |
+| [`block-model.md`](block-model.md) | The block diagram (both branches, every detector loop, the C2 taps, the loads), the limiter as a static clipper with its knee, the correction sum, the addition stage and the output sum with their weights and transfers, the band-off rule and the studio trick. |
 | [`filters.md`](filters.md) | The input low-pass and the four band filters: their transfer functions from card values, and their zero-latency realisation. At 88.2/96 kHz the realisation meets 0.1 dB / 1 deg over 20 Hz-20 kHz. At 44.1/48 kHz it meets the filter share only up to band limits of 11.6-17.9 kHz. Also the oversampling proposal for the operator. |
 | [`detector.md`](detector.md) | The detector, rectifier and non-linear integrator of each band, its attack and release, and how the detector loop is resolved at zero latency: an instantaneous per-sample solve, with a measured error bound. |
 | [`gain-stage-sweep-request.md`](gain-stage-sweep-request.md) | The request to audio-circuits for the open-loop gain-stage sweep. The gain law is fitted to that sweep and to nothing else. |
@@ -30,7 +30,7 @@ The reference curves C1-C6 are vendored separately at `tests/fixtures/a-type-enc
 | [`data/realisation-feasibility.txt`](data/realisation-feasibility.txt) | The lower bound on realisation error with no oversampling. | `scripts/realisation-feasibility.ts` |
 | [`data/oversampling-latency.txt`](data/oversampling-latency.txt) | Resampler latency estimates for the oversampling proposal. | `scripts/oversampling-latency.ts` |
 | [`data/detector-report.txt`](data/detector-report.txt) | The detector records, attack and release figures and the loop-resolution bound. | `scripts/detector-report.ts` |
-| [`data/block-model-report.txt`](data/block-model-report.txt) | The correction-sum weights, the common-line load, the output-sum weights and the limiter knee. | `scripts/block-model-report.ts` |
+| [`data/block-model-report.txt`](data/block-model-report.txt) | The correction-sum weights, the common-line load, the addition stage from the common line to pin 8 / pin 7, the output-sum weights and the limiter knee. | `scripts/block-model-report.ts` |
 
 The scripts and their code live in `tools/a-type-encoder-research/` (Bun, strict TypeScript; `bun test`, `bunx tsc --noEmit`).
 

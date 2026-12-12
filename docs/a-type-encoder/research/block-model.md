@@ -12,8 +12,8 @@ Sources and provenance:
   - `docs/cat22/transcription-simulated.md`, "Card model" and "Output 2 amplifier": the Simulated figures quoted here;
   - `docs/cat22/decision.md`, "Operator decisions, as made", items 4 and 5: the studio trick and the off rule.
 - Values are read through `cardValue` from [`data/card-values.json`](data/card-values.json), audited against that commit (Task 2).
-- Every derived figure comes from `tools/a-type-encoder-research/scripts/block-model-report.ts`, written to [`data/block-model-report.txt`](data/block-model-report.txt). The code is `src/summation.ts` and `src/limiter.ts`, tested by `test/block-model.test.ts`.
-- Each figure names its evidence class: Documented (printed on the sheet), Derived (by formula from the stated inputs), Simulated (an audio-circuits ngspice run, cited by path) or Estimated.
+- Every derived figure comes from `tools/a-type-encoder-research/scripts/block-model-report.ts`, written to [`data/block-model-report.txt`](data/block-model-report.txt). The code is `src/summation.ts`, `src/addition-stage.ts`, `src/output-sum.ts`, `src/nodal.ts` and `src/limiter.ts`, tested by `test/block-model.test.ts`.
+- Each figure names its evidence class: Documented (printed on the sheet), Derived (by formula from the stated inputs), Simulated (an audio-circuits ngspice run, cited by path) or Estimated. A Derived figure whose formula takes a Simulated input (an operating-point voltage, or a load fitted to a Simulated response) names that input beside it.
 
 No fixture (C1-C6) was used to derive or tune anything here.
 
@@ -27,6 +27,8 @@ Labels: each block gives its sheet block (`sheet:`) or the vocabulary block of `
 - **detector**: the detector and rectifier;
 - **gain**: the gain element and static curve;
 - **summation**: the correction-path summation.
+
+§6 names no lab for the limiter. Putting it in **gain** is a proposal for the operator, not a decision: it is a static non-linearity in the same band path, ahead of the mixing resistor.
 
 C2 taps are drawn as hexagons. In the C2 fixture, `relDeg` is arg(V(tp33) / V(pin 8)), and `argNOverDDeg` is arg(N/D) at pin 4, with N = T − D and D = pin 4 with every band off.
 
@@ -71,7 +73,7 @@ flowchart LR
   BF4 -->|"R426, input"| DT4
   DT4 -->|"control line tp11"| GE4
 
-  MX1 --> CL["Common line<br/>load G_L 51.5 uS with C530 1500pF<br/>sheet: summation<br/>lab: summation"]
+  MX1 --> CL["Common line<br/>load G_L 51.4 uS with C530 1500pF<br/>sheet: summation<br/>lab: summation"]
   MX2 --> CL
   MX3 --> CL
   MX4 --> CL
@@ -89,11 +91,11 @@ flowchart LR
 | Where | Load | Values | Class |
 |---|---|---|---|
 | Each Rn09, at the common line | The other three Rn09 (their compressor outputs as voltage sources), plus the line load: Q530's input, C530, and C532-C531 to the clipper node, where D531, D532 and R537 return to Q531's collector (tp60) | R109 11.0K, R209 11.3K, R309 8.87K, R409 9.53K (1%); all four in parallel 2518.4 ohm; C530 1500pF (2%); R537 47K; C531, C532 10 µF | Documented |
-| The common line, as one admittance | G_L in parallel with C530. G_L = 51.49 µS (19.42 kohm), implied by the Simulated full-node figures at 1 kHz | see "The correction sum" | Derived from Simulated |
+| The common line, as one admittance | G_L in parallel with C530. G_L = 51.39 µS (19.46 kohm), fitted to the Simulated full-node figures at 1 kHz | see "The correction sum" | Derived (fitted to Simulated) |
 | Pin 8, the NR signal output | R535 100 ohm series, R534 47K shunt before it; in record mode it drives pin 7 | R535 100, R534 47K | Documented |
-| Pin 7, the record input | R544 ∥ (R542 + re ∥ R543) | 6144.6 ohm (re 264.4 ohm from the Simulated tp61) | Derived |
+| Pin 7, the record input | R544 ∥ (R542 + re' ∥ R543), with re' = re + (R540 ∥ R545)/(BF + 1) | 6159.4 ohm (re' 284.9 ohm, from the Simulated tp61) | Derived |
 | The summing node, direct branch | R541 from tp33, the filter driver's output | R541 10K (1%) | Documented |
-| The summing node, correction branch | Q540's collector: a current source, high impedance | Q540 BC169C; collector current 138.07 µS per volt at pin 7 | Derived |
+| The summing node, correction branch | Q540's collector: a current source, high impedance | Q540 BC169C; collector current 137.46 µS per volt at pin 7 | Derived |
 | The summing node itself | Q541's base: the input of a series-feedback pair, not a virtual earth | gain 1 + R548/R547 = 1.68210 (R548 2.21K, R547 3.24K, 1%) | Derived |
 
 The compressor outputs also carry the FET compensation (Rn22, Rn24) and the detector pick-off (Rn25). Those are inside each band's loop, and `detector.md` covers them.
@@ -111,7 +113,7 @@ Each claim above was read from the sheet files at the audit commit:
 
 ## The limiter
 
-**Circuit.** The make-up amplifier's output drives Qn05's base through Rn20 (10K, 1%). From that base, Cn05 and Cn04 (10 µF each, in series) couple to the limiter node. Rn19 (47.5K, 1%) returns that node to ground. Dn00 and Dn01 (1N914) clamp it in each direction. The values are the same in every band; the report script checks this and throws if not.
+**Circuit.** The make-up amplifier's output drives Qn05's base through Rn20 (10K, 1%). From that base, Cn05 and Cn04 (10 µF each, in series) couple to the limiter node. Rn19 (47.5K, 1%) returns that node to ground. Dn00 and Dn01 (1N914) clamp it in each direction. Rn19, Rn20, Cn04, Cn05 and the Dn00/Dn01 types are the same in every band; the report script checks all of them and throws if not.
 
 **Model: a static clipper.** In band, the capacitor pair is a short. The base node then sees a Thevenin source:
 
@@ -120,7 +122,7 @@ Each claim above was read from the sheet files at the audit commit:
 
 The node voltage v solves (Vth − v) / Rth = I_D(v) − I_D(−v), where I_D is the 1N914 stand-in's forward current with its series resistance (1N914.IS 4.352e-9 A, N 1.906, RS 0.6458 ohm; VT 25.865 mV at 300.15 K). Qn05 follows v, so the compressor output is v.
 
-**Knee.** The knee is where the diode pair's incremental conductance equals 1/Rth, so the incremental gain v/Vth has fallen to half. From the report:
+**Knee.** The knee is where the diode pair's incremental conductance equals 1/Rth, so the incremental gain dv/dVth has fallen to half its small-signal value. The large-signal ratio v/Vth there is still 0.878. From the report:
 
 | Quantity | Value |
 |---|---|
@@ -167,18 +169,31 @@ The sum runs over the bands that are on, and Y_L is the line's own load.
 
 The rise is 5.221 dB for bands 3 and 4. This matches the audio-circuits lift check, 5.22 dB (`transcription-simulated.md`, "Lift check").
 
-**The line load (Derived from Simulated).** audio-circuits simulated the full summing node: Q530, C530, C532-C531, the clipper, R537 and Q531 on the line, with every compressor output held by an ideal source (`transcription-simulated.md`, "Lift at the full summing node"). Inverting the formula on its 1 kHz stock figures gives G_L:
+**The line load (Derived, fitted to Simulated).** The line's own load is an aggregate: Q530's input, C530, and C532-C531 into the clipper node, where R537 returns to Q531's inverted collector signal. Q530's input impedance and the R537 return both depend on transistor gains that the card values carry only as stand-ins. So the load is not built up part by part here. One conductance G_L is fitted instead, to the audio-circuits full-node run. That run has Q530, C530, C532-C531, the clipper, R537 and Q531 on the line, with every compressor output held by an ideal source (`transcription-simulated.md`, "Lift at the full summing node").
 
-| Band | Simulated stock | Implied G_L | Predicted off | Simulated off |
-|---|---|---|---|---|
-| 3 | 0.25133 | 51.50 µS | 0.41885 | 0.41875 |
-| 4 | 0.23393 | 51.48 µS | 0.38985 | 0.38975 |
+G_L is fitted with C530 in the admittance, Y_L = G_L + jωC530, to each band's 1 kHz stock figure: |G_n / (Σ G + Y_L)| = the Simulated ratio.
 
-The two bands give the same G_L, 51.49 µS (19.42 kohm). That value predicts the band-off figure within 0.03%.
+| Band | Simulated stock, 1 kHz | Fitted G_L |
+|---|---|---|
+| 3 | 0.25133 | 51.397 µS |
+| 4 | 0.23393 | 51.386 µS |
 
-Adding C530 in parallel (Y_L = G_L + jωC530) reproduces the frequency dependence. At 9 and 20 kHz the model gives a rise of 4.178 and 3.409 dB, against Simulated 4.177 and 3.406 dB. Every weight in that table is within 0.0003 of the Simulated one (report, "Line admittance model").
+The two bands agree. The mean, **G_L = 51.391 µS (19.459 kohm)**, is used throughout.
 
-**Proposal for the summation lab.** Model the line as G_n weights over Σ_on G_n + G_L + sC530, with G_L = 51.49 µS. The C530 term is one first-order section per band-mask state.
+Against the rest of the Simulated table (report, "Model against the Simulated full-node table"):
+
+| Band | Hz | Model stock | Simulated stock | Model off | Simulated off | Model rise | Simulated rise |
+|---|---|---|---|---|---|---|---|
+| 3 | 1000 | 0.25133 (fit residual) | 0.25133 | 0.41875 | 0.41875 | 4.434 dB | 4.434 dB |
+| 3 | 9000 | 0.24701 | 0.24699 | 0.39962 | 0.39952 | 4.179 dB | 4.177 dB |
+| 3 | 20000 | 0.23175 | 0.23166 | 0.34317 | 0.34287 | 3.410 dB | 3.406 dB |
+| 4 | 1000 | 0.23393 (fit residual) | 0.23393 | 0.38975 | 0.38975 | 4.434 dB | 4.434 dB |
+| 4 | 9000 | 0.22990 | 0.22988 | 0.37195 | 0.37185 | 4.179 dB | 4.177 dB |
+| 4 | 20000 | 0.21570 | 0.21561 | 0.31941 | 0.31913 | 3.410 dB | 3.406 dB |
+
+The 1 kHz stock cells are fit residuals: G_L was fitted there, and they support no agreement claim. The band-off cells and the 9 and 20 kHz cells were not fitted. The band-off weights match to five places at 1 kHz, and the rise is within 0.004 dB at 20 kHz.
+
+**Proposal for the summation lab.** Model the line as G_n weights over Σ_on G_n + G_L + sC530, with G_L = 51.391 µS. The C530 term is one first-order section per band-mask state.
 
 What this rests on:
 
@@ -186,14 +201,84 @@ What this rests on:
 - It fits magnitude only. The phase of the line against the Simulated node was not compared here; C2 checks it whole-path in Task 9.
 - The addition stage's overshoot clipper (D531, D532) is small-signal here. Its large-signal action is not modelled in this section.
 
-The gain from the common line to pin 8 (Q530 follower, C533, R535) is not derived here. The encoder composition gives pin 8 / common line = 0.06325 / 0.06686 in record mode, with placeholder AOT values (`transcription-simulated.md`, "Encoder composition"). Task 9's whole-path check covers it.
+### The addition stage (common line to pin 8 and pin 7)
+
+**Circuit** (`SUMMATION`, `OUTPUT2_AMPLIFIER`):
+
+- Q530 (BC168) follows the common line, with its emitter at tp59. Its only DC emitter path is R531 (10K) into Q531's base network; C533 blocks DC to the output.
+- Q531 (BC168) is a shunt-feedback inverter:
+  - R531 runs from tp59 to its base;
+  - R532 (15K) runs from its collector (tp60) back to the base;
+  - R533 (909) runs from the base to ground;
+  - R530 (3.3K) is the collector load from 18 V.
+- R537 (47K) joins tp60 to the clipper node tp58, and C531 and C532 (10 µF each, in series) couple that node back to the common line. D531 and D532 sit across R537.
+- C533 (33 µF) couples tp59 to the output net. R534 (47K) shunts that net, and R535 (100) runs on to pin 8.
+- In record mode, S1 (an ideal closed contact) joins pin 8 to pin 7. There, R544 (47K) shunts the node, and C540 and R542 lead into Q540's emitter (tp61, R543 to ground), whose input resistance is re' (see "The output sum").
+
+**Bias** (Derived). Two KCL equations, at tp60 and at Q531's base, are linear in Q531's base voltage and collector current:
+
+- (18 V − tp60) / R530 = Ic + (tp60 − vb) / R532 + (tp60 − tp58) / R537;
+- (tp59 − vb) / R531 + (tp60 − vb) / R532 = vb / R533 + Ic / BF.
+
+The inputs are the Simulated tp59, tp60 and tp58 and BC168.BF = 400 (Estimated stand-in, added to the card values for this). The DC current in D531/D532 is neglected (13 mV across them).
+
+At the summing-fixture operating point, this gives Q531 base 0.6796 V, Ic 4.0927 mA, gm 158.23 mS and rπ 2527.9 ohm. It gives Q530 Ie = (tp59 − vb) / R531 = 0.5493 mA, so re = 47.08 ohm.
+
+**Transfer** (Derived). The small-signal network above is solved by nodal analysis with the common line as the driven node:
+
+- Q530 is a conductance 1/re from the line to tp59.
+- Q531 is rπ to ground plus a current source gm·v_b.
+- The capacitors are ideal.
+- Transistor capacitances and output resistances are neglected.
+- The common line's own load (C530, Q530's input, R537's return) is in G_L above, so it does not enter this transfer.
+
+Record mode, summing-fixture operating point (report, "Addition stage"):
+
+| Hz | tp59 / line | pin 8 / line | pin 8 phase | Correction branch at the sum | Its phase |
+|---|---|---|---|---|---|
+| 20 | −0.113 dB | 0.96707 (−0.291 dB) | +2.319 deg | 1.32105 | +8.724 deg |
+| 50 | −0.114 dB | 0.97052 | +0.938 deg | 1.33274 | +3.509 deg |
+| 100 | −0.114 dB | 0.97102 | +0.470 deg | 1.33444 | +1.756 deg |
+| 200 | −0.114 dB | 0.97115 | +0.235 deg | 1.33487 | +0.878 deg |
+| 1000 | −0.114 dB | 0.97119 (−0.254 dB) | +0.047 deg | 1.33500 | +0.176 deg |
+| 5000 | −0.114 dB | 0.97119 | +0.009 deg | 1.33501 | +0.035 deg |
+| 20000 | −0.114 dB | 0.97119 | +0.002 deg | 1.33501 | +0.009 deg |
+
+"Correction branch at the sum" is α · v(tp61)/re' · R541 per volt on the common line. That is the branch's weight at the Output 2 summing node against the direct branch's 1, and it includes C540's high-pass.
+
+The loss splits into two parts:
+
+- **Follower, 0.987.** Q530's re of 47 ohm works against an emitter load of R531 into Q531's shunt-feedback input, in parallel with the output network.
+- **Divider, 0.984.** R535 works against the 6159.4 ohm pin-7 load, with R534 across it.
+
+The phase lead below 100 Hz comes from C533 and C540. At the sum it reaches +8.7 deg at 20 Hz. C2's relDeg and argNOverDDeg see this lead at their low end.
+
+**Against Simulated** (1 kHz, record). The derivation was run at each operating point audio-circuits records:
+
+| Operating point | tp59 / tp60 / tp58 (V) | Derived pin 8 / line | Simulated pin 8 / line | Difference |
+|---|---|---|---|---|
+| Summing fixture (`transcription-simulated.md`, "Lift at the full summing node") | 6.173 / 3.807 / 3.82 | 0.97119 | none recorded | - |
+| Original fit (`encoder-bias-diagnostic.md`, "Fitted values", "Original fit") | 6.756 / 2.993 / 3.012 | 0.97240 | 1.4450 / 1.4867 = 0.97195 | +0.05% (0.004 dB) |
+| Refit card (`encoder-bias-diagnostic.md`, "Fitted values", "Refit card") | 6.948 / 2.725 / 2.746 | 0.97275 | none recorded | - |
+
+The original-fit row is a like-for-like check: the same network, its own operating point, and a Simulated routing figure the derivation was not fitted to. The derivation matches it within 0.004 dB.
+
+The earlier cited ratio, 0.06325 / 0.06686 = 0.946 (encoder composition, placeholder AOT values), is not comparable. In that network the common line sat at 3.06 V DC and tp60 at 8.90 V (`encoder-bias-diagnostic.md`, "Readings"), far from the card's operating point.
+
+**Proposal for the summation lab.** Use the derived transfer at the refit card's operating point (the card C1-C6 measure). That is 0.97275 in band, with the C533/C540 high-pass phase as tabulated. Classes:
+
+- Derived, from card values and the Simulated operating point;
+- BC168.BF, BC169.BF and VT are Estimated.
+
+The sensitivity to the operating point is small: the three rows span 0.17%.
 
 ### The output sum (Output 2 amplifier, Q541's base)
 
 **Circuit.**
 
 - The direct branch enters through R541 (10K, 1%) from tp33.
-- The correction branch enters as Q540's collector current. Q540 is common-base: R540 and R545 bias its base, and its emitter (tp61) has R543 (12K) to ground. Pin 7 drives the emitter through C540 and R542 (6.81K, 1%).
+- The correction branch enters as Q540's collector current. Q540 is common-base: R540 (47K, to the 10 V rail) and R545 (10K, to ground) bias its base, and its emitter (tp61) has R543 (12K) to ground. Pin 7 drives the emitter through C540 and R542 (6.81K, 1%).
+- Nothing bypasses Q540's base (`output2_amplifier_record_base` carries only R540, R545 and the base). So the base sees Rb = R540 ∥ R545 = 8245.6 ohm, and the emitter looks into re' = re + Rb / (BF + 1).
 - Q541-Q542 is a series-feedback pair, gain 1 + R548/R547. Its input, the summing node, is a voltage node, not a virtual earth.
 
 **Weights.** Let Z be the node's impedance to ground: R541 in parallel with Q541's base and Q540's collector, both high. Then
@@ -202,30 +287,34 @@ v_sum = Z · (v33 / R541 + g_rec · v7).
 
 Against the direct branch's 1, the record branch's weight is g_rec · R541, whatever Z is. In band C540 is a short, so
 
-g_rec = α · R543 / (R543 + re) / (R542 + re ∥ R543), with re = VT / Ie, Ie = V(tp61) / R543, α = BF / (1 + BF).
+g_rec = α · R543 / (R543 + re') / (R542 + re' ∥ R543), with re' = VT / Ie + Rb / (BF + 1), Ie = V(tp61) / R543, α = BF / (1 + BF).
 
 | Step | Value | Class |
 |---|---|---|
-| Idealised weight R541 / R542 (re = 0, α = 1, R543 open) | 1.46843 | Derived |
-| Ie = 1.174 V / 12K (tp61 from `transcription-simulated.md`, "Output 2 amplifier", "Operating point") | 97.83 µA | Derived from Simulated |
+| Idealised weight R541 / R542 (re' = 0, α = 1, R543 open) | 1.46843 | Derived |
+| Ie = 1.174 V / 12K (tp61 Simulated: `transcription-simulated.md`, "Output 2 amplifier", "Operating point") | 97.83 µA | Derived |
 | re = VT / Ie | 264.4 ohm | Derived (VT Estimated) |
+| Rb / (BF + 1) = 8245.6 / 401 | 20.56 ohm | Derived (BF Estimated) |
+| re' = re + Rb / (BF + 1) | 284.9 ohm | Derived |
 | α, from BC169.BF = 400 (the stand-in model's BF) | 0.99751 | Estimated |
-| g_rec | 138.074 µS | Derived |
-| **Record weight g_rec · R541** | **1.38074** | Derived |
+| g_rec | 137.461 µS | Derived |
+| **Record weight g_rec · R541** | **1.37461** | Derived |
 | Simulated weight: (pin 7 → pin 4) / (tp33 → pin 4) at 1 kHz = 2.2908 / 1.6739 | 1.36854 | Simulated |
 
-The derived weight is 0.89% above the Simulated one. Both branches then pass through the pair's gain:
+The derived weight is 0.44% above the Simulated one (0.038 dB). Both branches then pass through the pair's gain:
 
 - 1.68210 Derived for the direct branch, against 1.6739 Simulated (−0.49%);
 - C541 couples the result to pin 4.
 
-Both branches are in phase at the node. A rise at Q540's emitter lowers the current it sinks from the node, and the Simulated record path reads +0.11 deg at 1 kHz. C540 with R542 + re puts a 2.250 Hz high-pass corner on the record branch.
+Both branches are in phase at the node. A rise at Q540's emitter lowers the current it sinks from the node, and the Simulated record path reads +0.11 deg at 1 kHz. C540 against R542 + re' ∥ R543 alone has a 2.245 Hz corner. The phase it adds with its real source is in the addition-stage table above.
 
 **Proposal for the summation lab.** Use the output sum
 
-pin 4 = A · (v33 + w_rec · v7), with A = 1.68210 and w_rec = 1.38074.
+pin 4 = A · (v33 + w_rec · v7), with A = 1.68210 and w_rec = 1.37461.
 
-Then check both A and w_rec, whole-path, against C1/C2 in Task 9. The 0.89% gap to the Simulated weight is 0.077 dB on the correction branch. It is recorded here and not corrected: correcting it would mean fitting to a Simulated figure.
+v7 comes from the common line through the addition stage above. Check both A and w_rec, whole-path, against C1/C2 in Task 9.
+
+The 0.44% gap to the Simulated weight is recorded here and not corrected. Unlike G_L, w_rec is fully derivable from card values and one operating-point voltage. Fitting it to the Simulated figure would replace a derivation with a fit. G_L is fitted only because the line's aggregate load is not derivable from card values without the transistor models the card does not carry.
 
 ## The band-off rule
 
@@ -243,7 +332,7 @@ In the block model:
 | Model | 1 kHz | 9 kHz | 20 kHz |
 |---|---|---|---|
 | Resistive, Rn09 only (Derived) | 5.221 dB | 5.221 dB | 5.221 dB |
-| G_L + sC530 (Derived from Simulated) | 4.433 dB | 4.178 dB | 3.409 dB |
+| G_L + sC530 (Derived, G_L fitted to Simulated) | 4.434 dB | 4.179 dB | 3.410 dB |
 | Full summing node (Simulated) | 4.434 dB | 4.177 dB | 3.406 dB |
 
 The block model uses the second row.
@@ -256,6 +345,6 @@ The block model uses the second row.
 
 - It is modelled as the traced circuit change of the R109/R209 lift, with the band 3/4 rise at the shared summing node kept.
 - The band 1 and band 2 compressors still run, with their outputs only on pins B and H.
-- The rise is the "G_L + sC530" row above: 4.433 dB at 1 kHz, falling to 3.409 dB at 20 kHz.
+- The rise is the "G_L + sC530" row above: 4.434 dB at 1 kHz, falling to 3.410 dB at 20 kHz.
 - Class: **Estimated**. The historical modification is not established. The best-supported variant is the lift of one lead of R109 and R209 with no links (`docs/cat22/modification.md`, at the audit commit). Its label is "Studio trick (estimated)", and it is not a hardware-reference preset (design record §5a).
 - C2's studio-trick row (±2 deg, from 252 Hz) and the other curves' studio-trick configurations are this rule.

@@ -16,46 +16,75 @@ band | stock | bands 1-2 off | rise dB
 3 | 0.28392 | 0.51793 | 5.221
 4 | 0.26426 | 0.48207 | 5.221
 
-Line load implied by the Simulated full-node figures at 1 kHz (Derived from Simulated):
-band 3: stock 0.25133 -> G_L = 51.50 uS (19.42 kohm); predicted off 0.41885 vs Simulated 0.41875 (0.023%); rise 4.434 dB
-band 4: stock 0.23393 -> G_L = 51.48 uS (19.42 kohm); predicted off 0.38985 vs Simulated 0.38975 (0.027%); rise 4.434 dB
-mean G_L = 51.49 uS (19.42 kohm)
-band | stock weight | bands 1-2 off weight | rise dB (with mean G_L)
-1 | 0.20267 | off | -
-2 | 0.19729 | off | -
-3 | 0.25133 | 0.41885 | 4.436
-4 | 0.23393 | 0.38985 | 4.436
+Line load G_L, fitted to the Simulated 1 kHz stock figure with C530 in parallel (Y_L = G_L + j w C530):
+band 3: stock 0.25133 at 1 kHz -> G_L = 51.397 uS (19.456 kohm)
+band 4: stock 0.23393 at 1 kHz -> G_L = 51.386 uS (19.461 kohm)
+mean G_L = 51.391 uS (19.459 kohm)
 C530 reactance at 1000 Hz = 106.10 kohm
 C530 reactance at 9000 Hz = 11.79 kohm
 C530 reactance at 20000 Hz = 5.31 kohm
 
-Line admittance model Y_L = G_L + j w C530 against the Simulated full-node table (Derived):
+Model against the Simulated full-node table. The 1 kHz stock cells are fit residuals (G_L was fitted there).
 band | Hz | model stock | Simulated stock | model off | Simulated off | model rise dB | Simulated rise dB
-3 | 1000 | 0.25128 | 0.25133 | 0.41860 | 0.41875 | 4.433 | 4.434
-3 | 9000 | 0.24696 | 0.24699 | 0.39949 | 0.39952 | 4.178 | 4.177
-3 | 20000 | 0.23171 | 0.23166 | 0.34309 | 0.34287 | 3.409 | 3.406
-4 | 1000 | 0.23388 | 0.23393 | 0.38961 | 0.38975 | 4.433 | 4.434
-4 | 9000 | 0.22985 | 0.22988 | 0.37182 | 0.37185 | 4.178 | 4.177
-4 | 20000 | 0.21566 | 0.21561 | 0.31933 | 0.31913 | 3.409 | 3.406
+3 | 1000 | 0.25133 | 0.25133 | 0.41875 | 0.41875 | 4.434 | 4.434
+3 | 9000 | 0.24701 | 0.24699 | 0.39962 | 0.39952 | 4.179 | 4.177
+3 | 20000 | 0.23175 | 0.23166 | 0.34317 | 0.34287 | 3.410 | 3.406
+4 | 1000 | 0.23393 | 0.23393 | 0.38975 | 0.38975 | 4.434 | 4.434
+4 | 9000 | 0.22990 | 0.22988 | 0.37195 | 0.37185 | 4.179 | 4.177
+4 | 20000 | 0.21570 | 0.21561 | 0.31941 | 0.31913 | 3.410 | 3.406
+band | stock weight | bands 1-2 off weight (G_L + j w C530, 1 kHz)
+1 | 0.20267 | off
+2 | 0.19729 | off
+3 | 0.25133 | 0.41875
+4 | 0.23393 | 0.38975
 
 == Output sum: Output 2 amplifier summing node (Q541 base) ==
 R541 = 10000, R542 = 6810, R543 = 12000, R544 = 47000 ohm
+R540 = 47000, R545 = 10000 ohm (Q540 base, no bypass)
 R548 = 2210, R547 = 3240 ohm; gain 1 + R548/R547 = 1.68210 (Derived)
-idealised record weight R541/R542 = 1.46843 (Derived; re = 0, alpha = 1)
+idealised record weight R541/R542 = 1.46843 (Derived; re' = 0, alpha = 1)
 Q540 Ie = tp61 / R543 = 97.83 uA (tp61 1.174 V Simulated)
-re = VT / Ie = 264.4 ohm; alpha = BF/(1+BF) = 0.99751 (BC169.BF 400, Estimated)
-Q540 transconductance = 138.074 uS per volt at pin 7
-record weight at the sum (x R541) = 1.38074 (Derived from card values and the Simulated tp61)
-Simulated ratio (pin7->pin4)/(tp33->pin4) at 1 kHz = 2.2908/1.6739 = 1.36854; derived differs by 0.89%
+re = VT / Ie = 264.4 ohm
+Rb = R540 || R545 = 8245.6 ohm; Rb/(BF+1) = 20.56 ohm
+re' = re + Rb/(BF+1) = 284.9 ohm
+alpha = BF/(1+BF) = 0.99751 (BC169.BF 400, Estimated)
+Q540 transconductance = 137.461 uS per volt at pin 7
+record weight at the sum (x R541) = 1.37461 (Derived)
+Simulated ratio (pin7->pin4)/(tp33->pin4) at 1 kHz = 2.2908/1.6739 = 1.36854; derived differs by 0.44% (0.038 dB)
 direct weight to pin 4: Simulated 1.6739 vs gain 1.68210 (-0.49%)
-record weight to pin 4 (derived x gain) = 2.32255 vs Simulated 2.2908
-pin 7 input impedance R544 || (R542 + re||R543) = 6144.6 ohm
-C540 with R542 + re: corner 2.250 Hz
+record weight to pin 4 (derived x gain) = 2.31223 vs Simulated 2.2908
+pin 7 input impedance R544 || (R542 + re'||R543) = 6159.4 ohm
+C540 against R542 + re'||R543: corner 2.245 Hz
+
+== Addition stage: common line to pin 8 / pin 7 (record mode), Derived ==
+operating point (Simulated, summing fixture): tp59 6.173 V, tp60 3.807 V, tp58 3.82 V
+BC168.BF = 400 (Estimated stand-in, Q530 and Q531)
+Q531 base 0.6796 V, Ic 4.0927 mA, gm 158.23 mS, rpi 2527.9 ohm
+Q530 Ie = (tp59 - Q531 base)/R531 = 0.5493 mA, re = 47.08 ohm
+Hz | tp59/line dB | deg | pin8/line | dB | deg | at sum (x R541) | dB | deg
+20 | -0.1127 | -0.061 | 0.96707 | -0.2908 | 2.319 | 1.32105 | 2.4184 | 8.724
+50 | -0.1138 | -0.025 | 0.97052 | -0.2599 | 0.938 | 1.33274 | 2.4949 | 3.509
+100 | -0.1140 | -0.012 | 0.97102 | -0.2554 | 0.470 | 1.33444 | 2.5060 | 1.756
+200 | -0.1140 | -0.006 | 0.97115 | -0.2543 | 0.235 | 1.33487 | 2.5088 | 0.878
+500 | -0.1140 | -0.002 | 0.97118 | -0.2540 | 0.094 | 1.33499 | 2.5095 | 0.351
+1000 | -0.1140 | -0.001 | 0.97119 | -0.2539 | 0.047 | 1.33500 | 2.5096 | 0.176
+2000 | -0.1140 | -0.001 | 0.97119 | -0.2539 | 0.024 | 1.33501 | 2.5097 | 0.088
+5000 | -0.1140 | -0.000 | 0.97119 | -0.2539 | 0.009 | 1.33501 | 2.5097 | 0.035
+10000 | -0.1140 | -0.000 | 0.97119 | -0.2539 | 0.005 | 1.33501 | 2.5097 | 0.018
+20000 | -0.1140 | -0.000 | 0.97119 | -0.2539 | 0.002 | 1.33501 | 2.5097 | 0.009
+
+pin 8 / common line at 1 kHz, record, at each recorded operating point:
+operating point | tp59 | tp60 | tp58 | Q530 re ohm | Q531 Ic mA | derived | Simulated | derived - Simulated
+summing fixture | 6.173 | 3.807 | 3.82 | 47.08 | 4.0927 | 0.97119 | none recorded | -
+original fit | 6.756 | 2.993 | 3.012 | 42.58 | 4.3939 | 0.97240 | 0.97195 | 0.05% (0.004 dB)
+refit card | 6.948 | 2.725 | 2.746 | 41.28 | 4.4931 | 0.97275 | none recorded | -
+placeholder encoder composition (not comparable: tp60 8.90 V, common line 3.06 V DC): 0.06325/0.06686 = 0.94601 (-0.482 dB)
 
 == Limiter: static clipper (Estimated 1N914 model) ==
-every band: Rn19 = 47500, Rn20 = 10000 ohm; divider = 0.82609; Rth = 8260.9 ohm
+every band: Rn19 = 47500, Rn20 = 10000 ohm, Cn04 = Cn05 = 0.00001 F, Dn00 = Dn01 = 1N914 (checked)
+divider = 0.82609; Rth = 8260.9 ohm
 1N914: IS = 4.352e-9 A, N = 1.906, RS = 0.6458 ohm
-knee (pair conductance = 1/Rth): node 0.3561 V, pair current 5.968 uA, amp output 0.4908 V
+knee (pair conductance = 1/Rth, incremental gain dv/dVth halved): node 0.3561 V, pair current 5.968 uA, amp output 0.4908 V
 knee as the Thevenin (diodes-absent) output Vth = amp x divider: 0.4054 V
 amp output V | Vth V | limiter node V | node / Vth
 0.10 | 0.0826 | 0.0824 | 0.9978

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { CardValuesFile } from "@/card-values";
@@ -56,6 +56,7 @@ describe("check-designators script", () => {
     const doc = join(dir, "doc.md");
     writeFileSync(doc, "R109 and R999 and Rn09.\n");
     const run = spawnSync("bun", [SCRIPT, doc], { encoding: "utf8" });
+    rmSync(dir, { recursive: true, force: true });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain("R999");
     expect(run.stdout).not.toContain("R109");
@@ -66,6 +67,7 @@ describe("check-designators script", () => {
     const doc = join(dir, "doc.md");
     writeFileSync(doc, "R109, Q530, D531 and Rn09.\n");
     const run = spawnSync("bun", [SCRIPT, doc], { encoding: "utf8" });
+    rmSync(dir, { recursive: true, force: true });
     expect(run.status).toBe(0);
   });
 });
