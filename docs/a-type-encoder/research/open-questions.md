@@ -4,7 +4,7 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
 
 - Circuit questions stay in audio-circuits and are cited by their ids there (U1-U37), at the audit commit `a53fdee55c0750528b93aba15ee6fc7ce9d9c344` unless another commit is named.
 - Each entry names the task whose ledger "carry" item it records, and the section where the evidence is.
-- The operator decisions these questions wait on are listed in [`README.md`](README.md), "Operator proposals pending".
+- The operator decisions these questions wait on are listed in [`README.md`](README.md), "Operator proposals", and the decisions in its "Operator decisions".
 - Every figure is quoted from the section and data file named beside it. No figure here is new.
 
 ## The control path: the C3, C4 and C6 failures
@@ -17,7 +17,7 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
   - the exponential rectifier (A3) moves the −40 dBV stock mean error from −2.29 to −1.37 dB (190 of 568 stock cells fail, against 232);
   - the amplifier-gain correction (A2) moves it to −1.75 dB (209 of 568).
 
-  Neither closes A1 alone; their combination, and exponential pre-integrator and integrator diodes, have not been run. Or the operator chooses the hybrid without these. That choice is pending with the operator ([`README.md`](README.md), proposal P8).
+  Neither closes A1 alone; their combination, and exponential pre-integrator and integrator diodes, have not been run. The operator decided (2026-12-12, [`README.md`](README.md), proposal P8) to run that combination first, as option (c), and to make the audio-circuits request only if a gap remains.
 - **Source.** Task 9 (plausibility.md, "What this means").
 
 ### A2. The detector amplifier's finite gain: ideal or corrected
@@ -145,8 +145,8 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
 ### A18. Above the band limit at 44.1 and 48 kHz
 
 - **Question.** At 44.1 and 48 kHz no stable causal zero-latency filter meets the filter budget to 20 kHz; each block meets its 0.1 dB / 1 deg share only up to 11.6-17.9 kHz ([`filters.md`](filters.md), "Results"). Oversampling 2x gives the full band within the share, at a resampler round trip of about 54 samples (1.22 ms) at 44.1 kHz or 31 samples (0.64 ms) at 48 kHz for 80 dB, or a minimum-phase resampler's in-band phase error, not computed ([`data/oversampling-latency.txt`](data/oversampling-latency.txt)). The design record keeps zero latency until the operator decides.
-- **Blocks.** C1-C5 cells above the band limit at 44.1/48 kHz (reported, not judged, under the pending proposal); A6.
-- **Would close it.** The operator's decision on oversampling and on the band-limit handling ([`README.md`](README.md), proposals P7 and P9).
+- **Blocks.** C1-C5 cells above the band limit at 44.1/48 kHz (reported, not judged, P9, decided 2026-12-12); A6.
+- **Would close it.** The operator decided (2026-12-12) zero latency at every rate (P7) and reported-not-judged for the cells above the limit (P9). The limit itself stands; P7 is taken up again once C2-C4 and C6 agree ([`README.md`](README.md), "P7: oversampling").
 - **Source.** Task 3; operator decision of 2026-12-11 (taken up at Task 10).
 
 ### A19. Direct-path unity needs an acfx state the card does not have
