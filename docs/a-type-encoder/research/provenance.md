@@ -13,6 +13,7 @@ One row per DSP parameter of the block model: its value, unit, the card values i
 - Where a section of the write-up gives a value a stronger label (for example "Derived, BF Estimated", or "Derived: fitted to Simulated data"), **this table's class is the one that binds**.
 - **Method** says how the value was obtained: card value, formula, numerical realisation (an optimised digital filter against a formula, not against data), fit, simulation or engineering estimate.
 - No parameter is fitted to C1-C6. The fits are the gain law (to the vendored gain-stage sweep only) and the common-line load G_L (to one audio-circuits Simulated run).
+- **Not in this table:** the plugin calibration relation (U37, Dolby Level ≈ 300 mV RMS at pin 10 at 850 Hz; [`calibration.md`](calibration.md)) and the test level scale (1.0 V RMS at pin 10 = 0 dBFS RMS; [`validation-method.md`](validation-method.md)). Both carry numeric values the operator decided on 2026-12-11, but neither is a parameter of the block model: one sets the plugin's level reference, the other the level at which the tests drive the model. Their classes are stated where they are defined.
 
 89 rows: Documented 1, Derived 31, Measured 0, Simulated 8, Estimated 49. Fits: 13.
 

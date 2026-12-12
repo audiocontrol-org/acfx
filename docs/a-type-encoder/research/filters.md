@@ -113,7 +113,14 @@ The coupling also gives H_2 a pair of right-half-plane zeros at 3.6 Hz. The real
 
 ## Error budget (proposal)
 
-C2 allows ±3 deg of phase (stock configuration) and ±2 deg (studio trick); C1 allows ±0.5 dB. **Proposed:** the band filters take **1 deg and 0.1 dB**, from 20 Hz to 20 kHz. That is a third of C2's stock allowance and a fifth of C1's, and it leaves the rest for the other blocks (detector, gain law, summing). This split is a proposal for the operator; it is not decided.
+C2 allows ±3 deg of phase (stock configuration) and ±2 deg (studio trick); C1 allows ±0.5 dB. **Proposed:** the band filters take **1 deg and 0.1 dB**, from 20 Hz to 20 kHz. That is a third of C2's stock allowance and a fifth of C1's. This split is a proposal for the operator; it is not decided.
+
+What is left of C1 for the realisation is smaller than that split suggests:
+
+- Task 9's C1 check ([`plausibility.md`](plausibility.md)) was computed with `smallSignal`, in the analog domain. No digital realisation is in it.
+- In that analog check the model already uses **0.357 dB of C1's 0.5 dB** at 20 kHz (studio trick). Only **0.143 dB** is left there for the realisation and any rendering error, not the four fifths the split would leave the other blocks.
+- **No rendered C1** (the run P10 defines) has been made at any rate. So whether analog model plus realisation together meet C1 at 20 kHz is not yet shown.
+- At 88.2/96 kHz the realisation's worst error is 0.038 dB, inside the 0.143 dB left. At 44.1/48 kHz it misses by up to 6.4 dB above the band limit (below).
 
 For a single block, the realisation is also reported against a **conservative block allowance of ±2 deg and ±0.5 dB**. That is C2's studio-trick figure (stricter than the stock ±3 deg) and C1's whole figure, each given to one block. It is an upper bound on what one block could take, not a budget split.
 
@@ -126,7 +133,7 @@ The dense grid is needed because a 200-point log grid is about 700 Hz apart near
 
 ## Realisation
 
-**Requirement.** Zero added latency (dolby-a-encoder design §6.7; acfx design record §6, "Oversampling vs. latency"). The operator has confirmed this for now: no oversampling.
+**Requirement.** Zero added latency (dolby-a-encoder design §6.7; acfx design record §6, "Oversampling vs. latency"). The operator's decision of 2026-12-11 stands: zero latency, no oversampling (P7 is pending).
 
 **Method** (`sos-design.ts`, `iir-optimise.ts`).
 

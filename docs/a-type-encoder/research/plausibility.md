@@ -26,7 +26,7 @@ Sources:
 - **C3 and C4: settled runs** of `simulate` at 48 kHz (`src/settled-run.ts`).
   - The settling rule matches the fixture's: stops at 0.5, 1, 2 and 4 s, and two whole 20-cycle windows within 0.2%. A run still unsettled at 4 s is a mismatch.
   - Every boost comes from a matched all-off run at the same frequency and level, which is always generated: `c3Boost` throws if it is missing.
-  - Cells above the input low-pass band limit at 48 kHz (12,198 Hz) are judged, and are also counted with those cells reported but not judged. That second count follows the validation-method.md proposal, which the operator has not yet ruled on.
+  - Cells above the input low-pass band limit at 48 kHz (12.20 kHz, as in [`filters.md`](filters.md) and the report) are judged, and are also counted with those cells reported but not judged. That second count follows the validation-method.md proposal, which the operator has not yet ruled on.
 - **C6: step sequences.** Each step is its own run from rest: the first level from 0 to 2 s, the second from 2 to 6 s.
   - Measured with `perCycleEnvelope`, `afterDriveTimes` and `compareC6` (`src/c6-measure.ts`), against the eligible cells of `c6FixtureCells`. preSettled and settled come from the trace by the fixture's rule.
   - Run at 48 kHz and at exactly 64 samples per cycle (64 kHz for 1 kHz, 320 kHz for 5 kHz).
@@ -92,11 +92,22 @@ So the C3 and C4 failures are not a band-limit effect.
     - (a) the finite detector-amplifier gain;
     - (b) the absolute offset between the rectifier's rest and the control voltage, which the mapping takes from the sweep's baseline;
     - the PWL diode thresholds at the reference currents.
-  - **Sensitivity** (not scored, not tuning): with the Estimated −0.97 dB detector-amplifier correction, the stock mean error at −40 dBV improves from −2.29 to −1.75 dB, and 209 of 568 stock cells still fail. So item (a) explains part of the offset, and does not explain all of it.
+  - **Sensitivities** (not scored, not adopted, not tuning). Each replaces one Estimated detector element and reruns C3's 568 stock gain cells (the report's "Sensitivities"):
+
+    | Detector variant | Stock cells failing (of 568) | Within the band limit (of 497) | Mean error at −45 / −40 / −35 / −30 dBV (dB) | C6 at 48 kHz within ±10% |
+    |---|---|---|---|---|
+    | Block model (PWL rectifier at 0.1 mA, ideal amplifier gain) | 232 | 161 | −1.46 / −2.29 / −1.80 / −1.28 | 2 of 18 |
+    | Amplifier gain −0.97 dB (Task 4 item a, Estimated) | 209 | 138 | −1.00 / −1.75 / −1.39 / −0.99 | not run |
+    | Exponential rectifier diodes (1N914 junction law) | 190 | 119 | −0.72 / −1.37 / −1.14 / −0.87 | 1 of 18 |
+
+    - Why the rectifier was tried: its PWL tangent is set at 0.1 mA, while the rest current through Rn35 is 0.686 µA (bands 1-2) and 1.306 µA (bands 3-4) ([`detector.md`](detector.md), "Rectifier"). At low drive, the onset region, the real diodes sit in their exponential knee.
+    - The exponential rectifier moves the onset error about 0.9 dB toward the fixture at −40 dBV, more than the amplifier-gain correction (0.54 dB). Neither, alone, removes it.
+    - On C6 it shrinks the release errors (steps back: from +45 to +129% down to +6 to +47%). It does not fix attack: stock 1 kHz up10/away t10 goes from −40% to +31%, and the 20 dB steps away keep t90 errors of +72 to +137%. One cell passes, against two (the per-cell table is in the report).
+    - So the PWL rectifier and the ideal amplifier gain each account for part of the onset offset. Their combination was not run. These results are diagnostics: no variant is adopted, and none was chosen to fit C1-C6.
   - No fixture records the control voltage, so the data cannot separate the detector from the onset region of the gain law. A FET stage whose onset differs between the sweep's .op condition and the running loop would also show this way.
 - Above the band limit (15 kHz, −60 dBV), a further −1.5 to −2.1 dB comes from the 48 kHz realisation near Nyquist. C1 at 15 kHz passes in the analog domain.
 
-**C6: detector timing.** At both render rates the results agree within a few percent of each other, so this is not a sampling effect.
+**C6: detector timing.** Both render rates fail the same cells (the worst is +164.6% at 48 kHz and +154.2% at 64 samples per cycle), so this is not a sampling effect.
 
 - On steps away, the model starts sooner: t10 is −40 to −79%. It finishes later at 20 dB: t90 is +57 to +165%.
 - On steps back (release), it is slower throughout: +45 to +129%.
@@ -121,10 +132,10 @@ That fallback is:
 
 What the data says, to inform that choice:
 
-- **The linear part is sound.** C1 and C5 pass with margin (worst 0.36 dB and 0.33 dB against 0.5 dB). Above and below the threshold, the large-signal gain agrees within about 0.2 dB in band. The filters, summing and direct path are not what fails, apart from the C2 studio-trick phase.
+- **The linear part is sound in the analog domain.** C1 and C5 pass (worst 0.36 dB and 0.33 dB against 0.5 dB). Both are `smallSignal` results with no digital realisation in them, and no rendered C1 has been run. At 20 kHz the analog model already uses 0.357 of C1's 0.5 dB, so the realisation has only 0.143 dB there ([`filters.md`](filters.md), "Error budget"). Above and below the threshold, the large-signal gain agrees within about 0.2 dB in band. The filters, summing and direct path are not what fails, apart from the C2 studio-trick phase.
 - **The failing part is exactly the part the hybrid would replace:** the detector and its meeting with the FET stage.
   - The current detector is already a piecewise-linear circuit model, not a block abstraction. So the hybrid's gain would come from what it adds:
-    - exponential diodes in place of PWL at reference currents;
+    - exponential diodes in place of PWL at reference currents. For the rectifier alone this was tried as a sensitivity (above): it moves the −40 dBV onset error from −2.29 to −1.37 dB;
     - the detector amplifier's finite gain and real operating point;
     - the FET stage as a device (the Qn06/Cn06 gate feed, the series term the law had to invent, the level dependence the law leaves out), in place of a static law fitted at .op.
   - It is not established that the hybrid would close the 3 dB onset offset. That needs the control-line voltage from audio-circuits at a C3 cell, to tell the detector from the FET stage.
@@ -136,7 +147,7 @@ What the data says, to inform that choice:
 
 **Operator decisions requested:**
 
-1. Proceed to the hybrid (design §3 fallback), or first request the control-voltage diagnostic from audio-circuits.
+1. Proceed to the hybrid (design §3 fallback); or first request the control-voltage diagnostic from audio-circuits; or first run the in-acfx diagnostics further (the exponential rectifier with the amplifier-gain correction, and the remaining PWL diodes made exponential), as sensitivities, to see how much of the onset offset the detector's Estimated diodes and gain account for before choosing.
 2. Rule on the 48 kHz band-limit proposal: the 213 above-limit C3 gain cells, the 142 boost cells and the 30 C4 cells are reported both ways here.
 
 ## Carry items checked here

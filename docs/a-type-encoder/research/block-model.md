@@ -269,7 +269,7 @@ The earlier cited ratio, 0.06325 / 0.06686 = 0.946 (encoder composition, placeho
 
 - **Estimated** ([`provenance.md`](provenance.md)): computed from card values and the Simulated operating point, with BC168.BF, BC169.BF and VT Estimated.
 
-The sensitivity to the operating point is small: the three rows span 0.17%.
+The sensitivity to the operating point is small: the three rows span 0.16%.
 
 ### The output sum (Output 2 amplifier, Q541's base)
 

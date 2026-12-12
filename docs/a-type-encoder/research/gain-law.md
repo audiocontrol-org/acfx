@@ -54,6 +54,9 @@ The default form's maximum residual exceeds 0.5 dB in every band (table below), 
 1. **An effective series resistance in each channel: Rds = Rs + r0 / (1 − Vgs/Vp).** Rs is fitted with r0 and Vp.
    - Without it, the default shape cannot follow the sweep's small-signal attenuation against control voltage. Near the onset the sweep attenuates less than the square-law channel predicts, and at 25-30 dB it attenuates less again.
    - At −60 dBV the default shape misses by up to 0.86 dB (band 1) and 1.31 dB (band 2), even with G0 taken from the sweep and the limiter included.
+   - That is the **intermediate form**: the adopted composition with Rs fixed at 0, so only r0 and Vp are fitted. `scripts/fit-gain-law.ts` fits it and reports it in [`data/gain-law-report.txt`](data/gain-law-report.txt) ("intermediate form" lines, with its residual against level) and in [`data/gain-law-fit.json`](data/gain-law-fit.json) (`intermediateForm`).
+   - Its maximum residual is 0.859, 1.314, 0.802 and 0.910 dB in bands 1-4, with RMS 0.318, 0.376, 0.308 and 0.330 dB.
+   - At −60 dBV alone, where the clipper does nothing, the maximum is already 0.859, 1.314, 0.799 and 0.909 dB. So it is the shape of attenuation against control voltage that misses, not the level term.
    - Adding Rs brings the shape within 0.12 dB of the 1 kHz range series in every band.
    - The fitted r0 (962-983 ohm) and Vp (−2.996 to −2.998 V) stay close to the SPF321_SHUNT values (998 ohm, −3 V). Rs comes out at 271 ohm in band 2 and 619-673 ohm in bands 1, 3 and 4.
    - **Its physical origin is not identified.** The SPF321_SHUNT model has no RD or RS. Rs scales roughly with Rn08 (10K in band 2, 47K elsewhere), so it may stand in for a loading or bootstrap effect that the static divider leaves out, such as the Qn06/Cn06 gate feed with a non-zero drain DC. It is classed **Estimated**: an effective parameter of the fit, not a part.

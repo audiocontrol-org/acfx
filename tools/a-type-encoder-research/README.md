@@ -36,11 +36,12 @@ Detector, rectifier and integrator (Task 4; write-up `docs/a-type-encoder/resear
 - `@/diode`: piecewise-linear diodes (Estimated) as tangents to the 1N914 and SFD108 models at a stated current.
 - `@/detector-amplifier`: Estimated corrections (finite Qn07 gain, coupling corners, rectifier rest point).
 - `@/detector-loop`: the loop-resolution error bound (DC-referenced) against the continuous loop as a function of the loop gain T0, for the instantaneous solve and the one-sample delay; throws only on a negative T0, an unstable loop, a resolution error of the whole DC level, or a failed solve.
-- `@/loop-solver`: the instantaneous per-sample solve (a bracketed Newton solve of the monotone loop equation), run sample by sample so its error is measured against the exact discrete closed loop.
+- `@/loop-solver`: the Task 4 loop-resolution measurement's per-sample solve of the **linearised** loop (a bracketed Newton solve of the monotone loop equation), run sample by sample so its error is measured against the exact discrete closed loop. The block model does not use it: its non-linear loop is solved by a bracketed secant (Illinois) search on g(c) = c − c'(c) in `@/compressor-sim` (Task 9).
+- `@/detector-exp`: the rectifier with exponential 1N914 diodes in place of the 0.1 mA PWL tangent. It is a sensitivity only (not scored, not adopted), selected by the compressor option `rectifier: "exponential"` and reported by `scripts/plausibility.ts`.
 
 `scripts/detector-report.ts` writes `docs/a-type-encoder/research/data/detector-report.txt` (about 20 s).
 
-`bun test` takes several minutes on an empty design cache (the 44.1/48 kHz selection runs many designs) and seconds once the cache holds them.
+`bun test` takes several minutes on an empty design cache (the 44.1/48 kHz selection runs many designs) and seconds once the cache holds them. The tests that need the designs set their own long timeouts (`test/filter-features.test.ts`, and the `beforeAll` warm-up in `test/block-sim.test.ts`), so a cold run passes; it is just slow.
 
 Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.
 

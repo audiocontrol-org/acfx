@@ -70,6 +70,14 @@ amplifierGain = Rn28/(Rn25 ∥ Rn26) = **12.970** (22.26 dB), all bands (Derived
 
 The rectifier's two anodes carry 3.8 V ± amplifierGain·v_mix. The common cathode follows the higher anode less one diode drop, so the rectifier output is a full-wave |v| riding on a rest level. The rails bias Dn02 and Dn03 by 3.8 − 3.2 = 0.6 V at rest, because Rn35 pulls the cathodes toward 3.2 V. With the PWL diodes below (threshold 0.446 V at 0.1 mA), the diodes are already conducting at rest: **there is no dead zone**. The rest cathode is 3.353 V in band 1 and 3.352 V in band 3 (Estimated). Whether a dead zone exists depends on the PWL tangent: at a 10 mA tangent the threshold is 0.673 V and a 73 mV dead zone appears. The report tabulates the rest point at 0.01-10 mA.
 
+**The rest current is sub-µA, far below the tangent.** At rest the rectifier carries only what Rn35 draws toward 3.2 V.
+
+- Solving the 1N914 junction law self-consistently, 2·I(3.8 V − v) = (v − 3.2 V)/Rn35, gives **0.686 µA** in bands 1-2 (Rn35 560K) and **1.306 µA** in bands 3-4 (270K). That is roughly 75-150 times below the 0.1 mA reference current of the PWL tangent.
+- The rest cathode is then **3.584 V** (bands 1-2) and **3.553 V** (bands 3-4), against the PWL 3.353 and 3.352 V (`scripts/plausibility.ts`, "Exponential-rectifier rest point").
+- These figures leave out the diodes' RS and the anode bias resistors Rn33/Rn34, which shift the rest cathode by about 2 mV.
+- So at rest and at low drive the real diodes sit deep in their exponential knee, which the 0.1 mA tangent replaces with a straight line. Low drive is where the compression onset (−45 to −35 dBV) lies.
+- **Sensitivity, not scored and not adopted.** `src/detector-exp.ts` replaces Dn02-Dn03 with the exponential law (everything after tp67 unchanged), and [`plausibility.md`](plausibility.md) reports the result: C3's stock mean error at −40 dBV moves from −2.29 to −1.37 dB, and 190 of 568 stock cells fail against 232. The knee therefore accounts for part of the onset offset, and not all of it.
+
 ### Pre-integrator (rectifier conducting)
 
 Two cases, depending on whether Dn04 and Dn05 conduct. Here r_02 = 493.6 Ω is the rectifier diode's resistance at 0.1 mA, taken as the source resistance.

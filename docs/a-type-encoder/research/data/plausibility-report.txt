@@ -2,7 +2,7 @@ Block-model plausibility against C1-C6 (agreement checks, not fit residuals)
 The block model's only fitted parameters are the gain law's, fitted to the gain-stage sweep
 (a-type-encoder/research/data/gain-law-fit.json); G_L is fitted to the Simulated full-node run (Task 6).
 No parameter was fitted or tuned to C1-C6.
-Model fingerprint 5915a6c76df81b68; time domain at 48000 Hz; input low-pass band limit at 48000 Hz: 12201 Hz.
+Model fingerprint 9ea9619cdab70ae1; time domain at 48000 Hz; input low-pass band limit at 48000 Hz: 12.20 kHz (12201 Hz).
 Band 4 band limit at 48000 Hz, for reference: 13672 Hz.
 C1, C2 and C5 use smallSignal (analog domain); C3, C4 and C6 use simulate.
 
@@ -1332,9 +1332,21 @@ C6: afterDrive t10/t90 (percent of the fixture time)
     studio-trick 5000 Hz down20/away: t10 1.1887e-4 resolved, t90 2.6985e-4 resolved, preSettled true, settled true
     studio-trick 5000 Hz down20/back: t10 1.1818e-4 resolved, t90 2.6359e-4 resolved, preSettled true, settled true
 
-Sensitivity, not scored and not used to tune: C3 stock gain with the Estimated finite detector-amplifier
-gain (-0.97 dB, detector.md, 'Corrections not in the record') in place of the ideal gain.
-  stock gain cells: judged 568, failed 209, worst stock 15000 Hz -41 dBV -4.408 dB
+Sensitivities: not scored, not adopted, and not used to tune. Each replaces one Estimated element of the
+detector and reruns C3 (stock gain) and, for the rectifier, C6 at 48 kHz. Studio-trick C3 cells reuse
+the block model's runs, since only stock is reported; direct-path runs have no compressor.
+
+C3 stock gain (568 judged cells): configuration, failed cells, failed within the band limit, mean error at -45/-40/-35/-30 dBV, worst
+  block model (PWL rectifier at 0.1 mA, ideal detector gain): failed 232 of 568; within the band limit 161 of 497; mean -1.457 / -2.291 / -1.804 / -1.277 dB; worst stock 15000 Hz -42 dBV -5.190 dB
+  detector amplifier gain -0.97 dB (Estimated finite gain): failed 209 of 568; within the band limit 138 of 497; mean -0.997 / -1.752 / -1.386 / -0.988 dB; worst stock 15000 Hz -41 dBV -4.408 dB
+  exponential rectifier diodes (1N914 junction law): failed 190 of 568; within the band limit 119 of 497; mean -0.719 / -1.366 / -1.143 / -0.867 dB; worst stock 15000 Hz -40 dBV -3.959 dB
+
+Exponential-rectifier rest point (relative coordinates are taken from it; the mapping uses only the rise):
+  band 1: rest cathode 3.5841 V (PWL 3.3532 V), rest current through Rn35 0.686 uA (PWL tangent at 0.1 mA)
+  band 2: rest cathode 3.5841 V (PWL 3.3532 V), rest current through Rn35 0.686 uA (PWL tangent at 0.1 mA)
+  band 3: rest cathode 3.5526 V (PWL 3.3522 V), rest current through Rn35 1.306 uA (PWL tangent at 0.1 mA)
+  band 4: rest cathode 3.5526 V (PWL 3.3522 V), rest current through Rn35 1.306 uA (PWL tangent at 0.1 mA)
+
   stock gain error against level (all frequencies): level mean worst
     -60 -0.233 -2.083
     -59 -0.233 -2.083
@@ -1348,65 +1360,85 @@ gain (-0.97 dB, detector.md, 'Corrections not in the record') in place of the id
     -51 -0.233 -2.083
     -50 -0.233 -2.083
     -49 -0.233 -2.082
-    -48 -0.286 -2.082
-    -47 -0.505 -2.082
-    -46 -0.777 -2.169
-    -45 -0.997 -2.727
-    -44 -1.207 -3.575
-    -43 -1.481 -4.278
-    -42 -1.618 -4.368
-    -41 -1.711 -4.408
-    -40 -1.752 -4.292
-    -39 -1.702 -4.148
-    -38 -1.616 -3.998
-    -37 -1.539 -3.843
-    -36 -1.462 -3.685
-    -35 -1.386 -3.523
-    -34 -1.310 -3.359
-    -33 -1.226 -3.224
-    -32 -1.139 -3.092
-    -31 -1.059 -2.959
-    -30 -0.988 -2.824
-    -29 -0.922 -2.690
-    -28 -0.830 -2.556
-    -27 -0.745 -2.423
-    -26 -0.684 -2.292
-    -25 -0.610 -2.164
-    -24 -0.518 -2.040
-    -23 -0.443 -1.919
-    -22 -0.395 -1.802
-    -21 -0.362 -1.690
-    -20 -0.332 -1.582
-    -19 -0.305 -1.480
-    -18 -0.279 -1.383
-    -17 -0.256 -1.293
-    -16 -0.235 -1.208
-    -15 -0.216 -1.130
-    -14 -0.199 -1.058
-    -13 -0.183 -0.993
-    -12 -0.170 -0.934
-    -11 -0.158 -0.882
-    -10 -0.148 -0.835
-    -9 -0.141 -0.795
-    -8 -0.139 -0.759
-    -7 -0.139 -0.728
-    -6 -0.140 -0.703
-    -5 -0.142 -0.690
-    -4 -0.145 -0.680
-    -3 -0.151 -0.673
-    -2 -0.160 -0.666
-    -1 -0.171 -0.661
-    0 -0.180 -0.661
-    1 -0.188 -0.665
-    2 -0.195 -0.669
-    3 -0.199 -0.672
-    4 -0.199 -0.674
-    5 -0.199 -0.675
-    6 -0.197 -0.678
-    7 -0.192 -0.673
-    8 -0.184 -0.660
-    9 -0.172 -0.616
-    9.5 -0.155 -0.518
+    -48 -0.233 -2.082
+    -47 -0.295 -2.082
+    -46 -0.524 -2.081
+    -45 -0.719 -2.312
+    -44 -0.815 -3.007
+    -43 -1.075 -3.727
+    -42 -1.218 -3.835
+    -41 -1.271 -3.894
+    -40 -1.366 -3.959
+    -39 -1.353 -3.860
+    -38 -1.295 -3.730
+    -37 -1.244 -3.596
+    -36 -1.194 -3.457
+    -35 -1.143 -3.315
+    -34 -1.091 -3.171
+    -33 -1.040 -3.054
+    -32 -0.978 -2.940
+    -31 -0.918 -2.823
+    -30 -0.867 -2.705
+    -29 -0.820 -2.586
+    -28 -0.762 -2.467
+    -27 -0.690 -2.349
+    -26 -0.642 -2.231
+    -25 -0.597 -2.115
+    -24 -0.528 -2.001
+    -23 -0.459 -1.890
+    -22 -0.416 -1.782
+    -21 -0.386 -1.677
+    -20 -0.359 -1.577
+    -19 -0.334 -1.481
+    -18 -0.310 -1.389
+    -17 -0.288 -1.303
+    -16 -0.267 -1.222
+    -15 -0.248 -1.146
+    -14 -0.230 -1.076
+    -13 -0.215 -1.012
+    -12 -0.200 -0.953
+    -11 -0.187 -0.901
+    -10 -0.176 -0.853
+    -9 -0.167 -0.812
+    -8 -0.163 -0.774
+    -7 -0.162 -0.742
+    -6 -0.161 -0.715
+    -5 -0.164 -0.701
+    -4 -0.165 -0.690
+    -3 -0.169 -0.681
+    -2 -0.177 -0.673
+    -1 -0.186 -0.667
+    0 -0.194 -0.666
+    1 -0.201 -0.669
+    2 -0.207 -0.673
+    3 -0.210 -0.675
+    4 -0.209 -0.676
+    5 -0.208 -0.677
+    6 -0.204 -0.679
+    7 -0.198 -0.674
+    8 -0.190 -0.661
+    9 -0.177 -0.617
+    9.5 -0.159 -0.518
+
+C6 at 48 kHz with the exponential rectifier: 1 of 18 judged cells within ±10% (block model: 2 of 18). Cell: block model error, exponential-rectifier error (%)
+  stock 1000 Hz up10/away afterDrive t10: -39.848, 30.606
+  stock 1000 Hz up10/away afterDrive t90: -5.850, 23.182
+  stock 1000 Hz up10/back afterDrive t10: 128.838, 47.103
+  stock 1000 Hz up10/back afterDrive t90: 110.477, 37.217
+  stock 1000 Hz up20/away afterDrive t10: 9.730, 10.887
+  stock 1000 Hz up20/away afterDrive t90: 130.234, 106.247
+  stock 1000 Hz up20/back afterDrive t10: 88.744, 45.255
+  stock 1000 Hz up20/back afterDrive t90: 77.963, 34.689
+  stock 5000 Hz up10/away afterDrive t10: -46.175, -13.706
+  stock 5000 Hz up10/back afterDrive t10: 75.151, 27.643
+  stock 5000 Hz up10/back afterDrive t90: 44.553, 5.685
+  stock 5000 Hz up20/away afterDrive t10: -75.068, -73.766
+  stock 5000 Hz up20/away afterDrive t90: 57.135, 71.677
+  stock 5000 Hz up20/back afterDrive t10: 54.561, 27.228
+  stock 5000 Hz up20/back afterDrive t90: 50.445, 17.844
+  studio-trick 5000 Hz up10/away afterDrive t10: -50.317, -20.750
+  studio-trick 5000 Hz up20/away afterDrive t10: -78.748, -69.506
+  studio-trick 5000 Hz up20/away afterDrive t90: 164.624, 137.348
 
 Loop solve (instantaneous, bracketed secant to 1e-12 V): iterations per sample, stock at 1 kHz, 1 s
   -60 dBV: band 1 max 3 mean 3.00; band 2 max 3 mean 3.00; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
@@ -1428,4 +1460,4 @@ Summary (approved tolerances; every judged cell, including those above the band 
   C4 gain at level, pin 4 / pin 10: FAIL (201/310 judged cells within tolerance)
   C6 at 48 kHz: FAIL (2/18 judged cells within tolerance)
   C6 at 64 samples per cycle: FAIL (2/18 judged cells within tolerance)
-Run time 2 s.
+Run time 476 s.
