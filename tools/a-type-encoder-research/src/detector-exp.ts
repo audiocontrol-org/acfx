@@ -17,6 +17,7 @@ import { cardValue } from "@/card-values";
 import type { Band } from "@/detector";
 import { THERMAL_VOLTAGE, diodeCurrent, diodeModel, type DiodeModel } from "@/diode";
 import type { DetectorCircuit, DetectorState } from "@/detector-step";
+import type { PreNetwork } from "@/detector-exp-network";
 
 export interface ExponentialRectifier {
   diode: DiodeModel;
@@ -65,9 +66,10 @@ export function exponentialRestState(): DetectorState {
 /**
  * Current into the pre-integrator for cathode p (relative), with Cn10 stepped by the
  * trapezoidal rule: base is Cn10's history term and k = h/(2·Cn10). Dn04-Dn05 are the block
- * model's PWL pair across Rn36. Returns the current and its derivative in p.
+ * model's PWL pair across Rn36. Returns the current and its derivative in p. The default
+ * pre-integrator network; detector-exp-network.ts gives the exponential alternative.
  */
-function preNetwork(c: DetectorCircuit, p: number, base: number, k: number): { i: number; di: number } {
+export const pwlPreNetwork: PreNetwork = (c, p, base, k) => {
   const off = 1 / (c.r36 + k + c.r37);
   const iOff = (p - base) * off;
   const x = p - base - (k + c.r37) * iOff;
@@ -76,11 +78,15 @@ function preNetwork(c: DetectorCircuit, p: number, base: number, k: number): { i
   const g = 1 / c.r36 + 1 / c.preOhm;
   const den = 1 + g * (k + c.r37);
   return { i: (g * (p - base) - c.preThreshold / c.preOhm) / den, di: g / den };
-}
+};
 
-/** Pre-integrator step with the exponential rectifier, for rectifier drive s = |a| (V). */
+/**
+ * Pre-integrator step with the exponential rectifier, for rectifier drive s = |a| (V). pre is
+ * the pre-integrator network: the PWL Dn04-Dn05 by default.
+ */
 export function exponentialPreIntegratorStep(
   c: DetectorCircuit, r: ExponentialRectifier, prev: DetectorState, s: number, h: number,
+  pre: PreNetwork = pwlPreNetwork,
 ): { v10: number; i10: number; tp66: number } {
   const k = h / (2 * c.c10);
   const base = prev.v10 + k * prev.i10;
@@ -89,8 +95,8 @@ export function exponentialPreIntegratorStep(
   const f = (p: number): { v: number; d: number } => {
     const d1 = junction(r.diode, u + s - p);
     const d2 = junction(r.diode, u - s - p);
-    const pre = preNetwork(c, p, base, k);
-    return { v: d1.i + d2.i - (p - c.e35) / c.r35 - pre.i, d: -d1.g - d2.g - 1 / c.r35 - pre.di };
+    const q = pre(c, p, base, k);
+    return { v: d1.i + d2.i - (p - c.e35) / c.r35 - q.i, d: -d1.g - d2.g - 1 / c.r35 - q.di };
   };
   let lo = Math.min(c.e35, base) - 1;
   let hi = Math.max(u + s, base, c.e35) + 1;
@@ -114,7 +120,7 @@ export function exponentialPreIntegratorStep(
     p = next;
   }
   if (!converged) throw new Error(`exponential rectifier: tp67 did not converge for drive ${s} V (bracket ${lo}..${hi})`);
-  const i = preNetwork(c, p, base, k).i;
+  const i = pre(c, p, base, k).i;
   const v = base + k * i;
   return { v10: v, i10: i, tp66: v + c.r37 * i };
 }
