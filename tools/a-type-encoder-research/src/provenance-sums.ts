@@ -85,7 +85,7 @@ export function sumRows(): RowSpec[] {
       other: [{ name: "full-node run", evidenceClass: "Simulated" }],
       method: "fit",
       obtained:
-        "Fitted to the audio-circuits Simulated full-node run (transcription-simulated.md, \"Lift at the full summing node\"), the 1 kHz stock line/drive of bands 3 and 4 (0.25133, 0.23393), with C530 in the admittance; the mean of the two. Magnitude only: its phase is unchecked (open question A12)",
+        "Fitted to the audio-circuits Simulated full-node run (transcription-simulated.md, \"Lift at the full summing node\"), the 1 kHz stock line/drive of bands 3 and 4 (0.25133, 0.23393), with C530 in the admittance; the mean of the two. Magnitude only: its phase is unchecked (open question A16)",
       source: SRC,
     },
     {
@@ -107,7 +107,7 @@ export function sumRows(): RowSpec[] {
       other: [OP, TP61, VT],
       method: "formula",
       obtained:
-        "Nodal solution at the refit card's operating point (Q530 follower, Q531 inverter, C533, R535 into the pin-7 load); transistor capacitances, Early effect and D531/D532 conduction left out (open question A13)",
+        "Nodal solution at the refit card's operating point (Q530 follower, Q531 inverter, C533, R535 into the pin-7 load); transistor capacitances, Early effect and D531/D532 conduction left out (open question A17)",
       source: "`src/addition-stage.ts`; `scripts/block-model-report.ts`; block-model.md, \"The addition stage\"",
     },
     {
@@ -129,7 +129,7 @@ export function sumRows(): RowSpec[] {
       other: [TP61, VT],
       method: "formula",
       obtained:
-        "α·R543/(R543 + re')/(R542 + re' ∥ R543)·R541, re' = VT/Ie + (R540 ∥ R545)/(BF + 1); 0.44% above the Simulated 1.36854 (open question A13)",
+        "α·R543/(R543 + re')/(R542 + re' ∥ R543)·R541, re' = VT/Ie + (R540 ∥ R545)/(BF + 1); 0.44% above the Simulated 1.36854 (open question A17)",
       source: "`src/output-sum.ts`; block-model.md, \"The output sum\"",
     },
   ];

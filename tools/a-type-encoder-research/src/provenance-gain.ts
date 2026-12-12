@@ -77,7 +77,7 @@ function bandRows(band: Band, meta: FitMeta): RowSpec[] {
       card: fitCard,
       other: [SWEEP],
       method: "fit",
-      obtained: `${data}. An effective parameter with no identified part (open question A14)`,
+      obtained: `${data}. An effective parameter with no identified part (open question A10)`,
       source: FIT_SRC,
     },
     {
@@ -88,7 +88,7 @@ function bandRows(band: Band, meta: FitMeta): RowSpec[] {
       card: [],
       other: [SWEEP],
       method: "simulation",
-      obtained: "The sweep's baselineSmallSignalGainDb at 1 kHz; 0.74-0.79 dB below the card-value make-up gain (open question A15)",
+      obtained: "The sweep's baselineSmallSignalGainDb at 1 kHz; 0.74-0.79 dB below the card-value make-up gain (open question A11)",
       source: FIT_SRC,
     },
     {

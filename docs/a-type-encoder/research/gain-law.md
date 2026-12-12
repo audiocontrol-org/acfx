@@ -158,7 +158,7 @@ Reading the residuals:
 
 | Quantity | Class |
 |---|---|
-| r0, Vp, Rs | Derived: fitted to Simulated data (the sweep), whose models include Estimated devices. Rs is an effective parameter with no identified part: **Estimated** in meaning. |
+| r0, Vp, Rs | **Estimated**: fitted to Simulated data (the sweep), whose models include Estimated devices. A fit is never classed Derived ([`provenance.md`](provenance.md)). Rs is also an effective parameter with no identified part (open question A10). |
 | G0 at 1 kHz | Simulated (the sweep's `baselineSmallSignalGainDb`) |
 | M(f) shape | Derived from card values (Rn17 AOT Estimated) |
 | Gate scaling k | Derived (Rn11, Rn12 AOT Estimated) |

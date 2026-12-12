@@ -1,0 +1,163 @@
+# Open questions: the DSP side
+
+The DSP-side questions this write-up leaves open, numbered A1, A2, … in the form of audio-circuits `docs/cat22/unresolved.md` and `docs/cat22/unresolved-card-model.md`: each gives the question, what it blocks and what would close it. None is decided here.
+
+- Circuit questions stay in audio-circuits and are cited by their ids there (U1-U37), at the audit commit `a53fdee55c0750528b93aba15ee6fc7ce9d9c344` unless another commit is named.
+- Each entry names the task whose ledger "carry" item it records, and the section where the evidence is.
+- The operator decisions these questions wait on are listed in [`README.md`](README.md), "Operator proposals pending".
+- Every figure is quoted from the section and data file named beside it. No figure here is new.
+
+## The control path: the C3, C4 and C6 failures
+
+### A1. Why the model compresses about 3 dB too early: the detector or the gain law's onset
+
+- **Question.** The block model's compression curve sits about 3 dB lower in level than C3's ([`plausibility.md`](plausibility.md), "C3 and C4: the onset of compression"). At 1 kHz stock it reaches the fixture's −40 dBV boost near −43 dBV; the stock mean error is −1.46 dB at −45 dBV, −2.29 dB at −40 dBV and −1.80 dB at −35 dBV, and the worst cell within the band limit is −2.70 dB (studio trick, 9 kHz, −40 dBV). C4 repeats it (−2.88 dB, stock, 10 kHz, −40 dBV). The low-level and high-level gains agree, and the gain law reproduces the sweep within 0.17 dB as a function of control voltage. What is wrong is how much control voltage a level produces, or how that voltage meets the law's onset in a running loop. No fixture records the control voltage, so the data cannot tell the detector (A2, A3) from the gain law's onset.
+- **Blocks.** C3 and C4 agreement; the detector and gain labs of Milestone 2; the choice between the block model and the hybrid fallback (design §3). C6 too, since its −50 to −40 dBV steps straddle the onset (A5).
+- **Would close it.** The control-line voltage V(control) from audio-circuits at a few C3 cells (stock, 1 kHz, −45, −40 and −30 dBV), compared with the model's. If it matches, the gain law's onset under a running loop is at fault; if not, the detector is. That is a new audio-circuits request (no U id yet), used to localise the fault, not as fitting data. Or the operator chooses the hybrid without it. That choice is pending with the operator ([`README.md`](README.md), proposal P8).
+- **Source.** Task 9 (plausibility.md, "What this means").
+
+### A2. The detector amplifier's finite gain: ideal or corrected
+
+- **Question.** Qn07's open-loop gain is finite. The nodal solution falls short of the ideal Derived gain of 12.97 by −0.94 to −1.01 dB over Vbe 0.6-0.7 V at BF 400, and by −0.90 to −1.44 dB over BF 100-800 ([`detector.md`](detector.md), "Corrections not in the record"; Estimated). The block model uses the ideal gain ([`gain-law.md`](gain-law.md), "Composition"). As a sensitivity, the −0.97 dB correction moves C3's stock mean error at −40 dBV from −2.29 to −1.75 dB, and 209 of 568 stock cells still fail: it explains part of A1, not all of it.
+- **Blocks.** The detector lab's amplifier gain; A1.
+- **Would close it.** Qn07's operating point from audio-circuits (its collector voltage and current in the card model), or the A1 control-voltage readings, which would show whether the detector's scale is short. The BC169 model is a stand-in (audio-circuits `devices.md`).
+- **Source.** Task 4 carry (a).
+
+### A3. The offset between the rectifier's rest and the control voltage
+
+- **Question.** The control line's DC level is set by the rectifier's rest point, Qn09's Vbe and the diode thresholds, all Estimated ([`detector.md`](detector.md), "Absolute control-voltage offset"). The block model does not derive it: it maps the detector's rise above rest onto the sweep's baseline, Vc = Vc0 + (c − c_rest), with Vc0 Simulated ([`gain-law.md`](gain-law.md), "Composition"). That mapping assumes the sweep's .op condition, with the integrator charge held, is the running card's zero-signal state. It is a candidate for the A1 offset.
+- **Blocks.** The absolute onset of compression in the detector lab; A1.
+- **Would close it.** V(control) at zero signal and at the A1 cells in the running card model, against the sweep's baseline Vc0 (2.98098 V in bands 1-2, 2.954 V in bands 3-4).
+- **Source.** Task 4 carry (b).
+
+### A4. The fast attack's sensitivity to the integrator diodes
+
+- **Question.** The fast attack depends on the PWL diodes' reference current, which is Estimated. Over 0.1, 1 and 10 mA, band 1's attack is 2.548, 0.531 and 0.313 ms, and band 3's 1.232, 0.315 and 0.216 ms ([`detector.md`](detector.md), "Attack and release per band"). Dn07 is the SFD108, a germanium stand-in on which audio-circuits allows no detector-threshold claim (audio-circuits `devices.md`, "SFD108"; U31, "SFD108: modelled").
+- **Blocks.** The detector lab's attack; C6's steps away.
+- **Would close it.** C6 agreement once A1 is settled, which is the test the write-up set for these diodes; or exponential diode models in place of the PWL tangents (the hybrid's detector). A Documented or measured SFD108 characteristic would replace the stand-in (audio-circuits U31).
+- **Source.** Task 4 carry (c).
+
+### A5. The C6 timing failure
+
+- **Question.** C6 passes 2 of 18 cells at both render rates. On steps away the model starts sooner (t10 −40 to −79%) and finishes later at 20 dB (t90 +57 to +165%); on steps back it is slower throughout (+45 to +129%). The worst is +164.6% (studio trick, 5 kHz, up20/away t90, +38.3 cycles) ([`plausibility.md`](plausibility.md), "C6: detector timing"). The 48 kHz and 64-samples-per-cycle renders agree within a few percent, so it is not a sampling effect. The C3 onset offset (A1) feeds into it, and the data cannot separate the two.
+- **Blocks.** C6 agreement; the detector lab's attack and release; the §9.7 timing target.
+- **Would close it.** A rerun of C6 once A1 is localised and fixed. If C6 still fails then, the pre-integrator and integrator networks (A4) are the next suspects.
+- **Source.** Task 9.
+
+### A6. The detector chain's bilinear error near Nyquist
+
+- **Question.** The detector chain is discretised by the trapezoidal rule. In the fast-attack state the bilinear transform puts a zero at Nyquist where the continuous chain still passes signal. In DC-referenced terms, at T0 = 100 (band 3, fast attack, 44.1 kHz) the error is e = 0.963 of the DC control level, 28.7 dB ([`detector.md`](detector.md), "The bound"). At the fitted law's largest T0 (3.65-9.95), the fast-attack total is 0.67-3.52 dB at 48 kHz and 0.73-3.86 dB at 44.1 kHz; the slow state is at most 0.0064 dB ([`gain-law.md`](gain-law.md), "Loop transmission at the fitted law"). The block model's chain is realised the same way, so it carries this error.
+- **Blocks.** The detector lab's chain realisation at 44.1 and 48 kHz.
+- **Would close it.** A chain realisation that keeps the high-frequency gain (as the band filters do), with the bound recomputed at the fitted T0; or oversampling of the control path (A18).
+- **Source.** Task 4 carry (d) and the Task 4 carry on the 28.7 dB figure.
+
+### A7. What the loop bound at G0 and the fitted law does not cover
+
+- **Question.** The loop bound was evaluated at the fitted law: T0 peaks near the onset at 9.95 (band 1), 3.65 (band 2), 9.18 (band 3) and 9.71 (band 4), inside the 0-100 Task 4 tabulated, and the instantaneous solve's own error stays below 1e-9 dB ([`gain-law.md`](gain-law.md), "Loop transmission"). The bound is a small-signal bound per state. It does not cover the switching between the slow and fast-attack states, or the rectifier's aliasing of high-frequency ripple ([`detector.md`](detector.md), "Limits of the bound"). In the non-linear model the loop solve takes up to 16 iterations in a sample at 9.5 dBV ([`plausibility.md`](plausibility.md), "Loop solve").
+- **Blocks.** A stated error bound for the detector lab under large signals.
+- **Would close it.** A measured bound on the switching and aliasing terms in the Milestone 2 detector lab, for example the per-sample solve against an oversampled reference run of the same model.
+- **Source.** Task 4 carry (e).
+
+## The gain stage and limiter
+
+### A8. Where the limiter and the gain law overlap
+
+- **Question.** The sweep reaches the limiter's knee: the knee's Thevenin drive is 0.4054 V, and −10 dBV at the stimulus node is 0.447 V peak ([`block-model.md`](block-model.md), "The limiter"). The fit leaves out every point with a limiter flag (136 limiterActive, 20 limiterAbsoluteActive) and fits the rest through the static clipper ([`gain-law.md`](gain-law.md), "How the sweep is used"). So the law is not tested where the limiter acts, and the clipper there is Estimated: a 1N914 stand-in, VT at 300.15 K, Qn05's base current neglected, and no DC offset, while the card model puts the limiter node at 15.7 mV, moving 0.145 V with the leakage additions (audio-circuits U33).
+- **Blocks.** The gain lab's limiter above the knee; the top levels of C3 (to +9.5 dBV).
+- **Would close it.** A sweep of the limiter node at the flagged levels from audio-circuits, compared with the clipper; and closure of audio-circuits U33 for the limiter node's DC.
+- **Source.** Task 6 carry ("the sweep may reach the limiter knee").
+
+### A9. Compression below the limiter flag
+
+- **Question.** The sweep compresses before its limiter flag is set, by 0.07-0.08 dB at −35 dBV at the baseline (the sweep's acceptance report, vendored as `tests/fixtures/a-type-encoder/gain-stage/gain-stage-sweep.md`, "Compression below the limiter flag"). The adopted fit attributes it to the clipper's soft knee and does not fold it into the law ([`gain-law.md`](gain-law.md), "Through the clipper"). That attribution is not tested apart from the FET's own level dependence (A13), which shows in the same residuals.
+- **Blocks.** Whether the gain lab's limiter and law split the compression as the card does.
+- **Would close it.** The limiter node and the FET stage's output read separately at −40 to −30 dBV in the sweep, so the two contributions can be told apart.
+- **Source.** The sweep's approval note in the ledger (carry to Task 9).
+
+### A10. The fitted series term Rs has no identified origin
+
+- **Question.** The default static form misses the sweep by 0.86-1.28 dB, so the adopted form adds an effective series resistance per channel, fitted with r0 and Vp: Rs = 629.7, 270.9, 619.0 and 672.6 ohm in bands 1-4 ([`gain-law.md`](gain-law.md), "The adopted form"). The SPF321_SHUNT model has no RD or RS. Rs scales roughly with Rn08 (10K in band 2, 47K elsewhere), which suggests a loading or bootstrap effect the static divider leaves out, for example the Qn06/Cn06 gate feed with a non-zero drain DC. It is a fit, classed Estimated ([`provenance.md`](provenance.md)).
+- **Blocks.** A derived gain law; any claim that the law holds outside the sweep's conditions, which the running loop may not share (A1).
+- **Would close it.** audio-circuits identifies what in the card or its model makes the channel look like Rs + r0/(1 − Vgs/Vp). The FET model's parameters are themselves Estimated (audio-circuits U5, U32).
+- **Source.** Task 9.
+
+### A11. G0 sits 0.74-0.79 dB below the card values
+
+- **Question.** The card-value make-up gain, 20·log10 |M(1 kHz)| with the Rn19 divider, is 0.782, 0.741, 0.791 and 0.779 dB above the sweep's small-signal gain in bands 1-4 ([`gain-law.md`](gain-law.md), "Results"). The law takes G0 from the sweep (Simulated). The cause is not established; it is consistent with the finite loop gain of Qn03-Qn04, Qn05's follower loss and the loading of Rn20 by Qn05's base. Rn17 is an AOT value (audio-circuits U2).
+- **Blocks.** A make-up gain derived from card values rather than read from the sweep.
+- **Would close it.** A derivation with the transistor models of Qn03, Qn04 and Qn05, checked against the sweep's G0.
+- **Source.** Task 9.
+
+### A12. No pin-10 to stimulus-node transfer is recorded
+
+- **Question.** The sweep's levels are dBV at each band's stimulus node. audio-circuits records no transfer from pin 10 to those nodes, so the block model reaches them through acfx's own Task 3 filter models ([`gain-law.md`](gain-law.md), "How the sweep is used"). Those models are not checked against the card model's own pin 10 → stimulus-node transfer. The part of the path from pin 10 to tp35 includes R502, which has only a working value (audio-circuits U6), and the pin 10 → tp33 ratio runs from −0.11 to +1.47 dB over 20 Hz-20 kHz (audio-circuits U37).
+- **Blocks.** Whether a level error at the stimulus node contributes to A1.
+- **Would close it.** The pin 10 → stimulus-node transfer of each band from audio-circuits at the sweep's frequencies, compared with the Task 3 models.
+- **Source.** The sweep's approval note in the ledger (carry to Task 9).
+
+### A13. The FET's level dependence and the gate feed
+
+- **Question.** In bands 1 and 3 the adopted law's mean residual drifts by about −0.1 dB from −40 to −10 dBV: the sweep's attenuation falls with level by up to 0.2 dB at high attenuation (30.38 dB at −60 dBV, 30.17 dB at −20 dBV, band 1, 4.33 V) ([`gain-law.md`](gain-law.md), "Reading the residuals"). The static law has no level term. The Qn06/Cn06 gate feed, which linearises the FETs at large signal, is left out of the law.
+- **Blocks.** The gain lab's large-signal behaviour beyond 0.2 dB accuracy.
+- **Would close it.** A law with a level term or the gate feed modelled (the hybrid's FET stage), checked against the sweep's level series.
+- **Source.** Task 9.
+
+## Filters and summation
+
+### A14. Q281's base impedance in band 2
+
+- **Question.** Q281's base input impedance, about β·(R282 + re), lies in parallel with R284 ∥ R285 and raises the C281 coupling corner. The BC168's gain grade is not printed, so β is unknown, and the model leaves it out. As an Estimated sensitivity, β = 100 moves band 2 by −0.19 dB at 20 Hz and β = 400 by −0.05 dB ([`filters.md`](filters.md), "Assumptions specific to band 2"). Band 2 is the near-null difference 1 − 1.0327·H_1 there, which is why a small term matters. The C1 check found the worst direct-path error at 20 Hz to be 0.155 dB, within tolerance ([`plausibility.md`](plausibility.md), "Carry items checked here").
+- **Blocks.** Band 2's response below about 50 Hz to better than 0.2 dB.
+- **Would close it.** Q281's operating point and β from audio-circuits (its BC168 stand-in; pin J's source impedance is audio-circuits U18). Then the term goes into the model.
+- **Source.** Task 3 carry.
+
+### A15. Band 2's subtraction weight is 1.0327, not 1
+
+- **Question.** With ideal transistors, the band 2 subtraction weights are w1 = w3 = 1.03271, leaving a floor of 1 − w = −0.0327 (−29.7 dB, inverted) above band 3 and below band 1 ([`filters.md`](filters.md), "Open question: band 2's subtraction weight"). An emitter resistance of about 35 ohm in Q281 (about 0.74 mA of collector current) would make the weight exactly 1. Whether that is the designers' intent, and what Q281's operating point gives, is not derived. C1 passes (worst 0.357 dB), so the floor is not visible at C1's tolerance.
+- **Blocks.** Band 2's stop-band floor in the filters lab.
+- **Would close it.** Q281's operating point from audio-circuits (with A14); the band 2 derivation's reading (audio-circuits U20).
+- **Source.** filters.md.
+
+### A16. The common-line load's phase, and the C2 studio-trick failure
+
+- **Question.** G_L = 51.391 µS is fitted to the magnitude of one Simulated run with all four bands on; its phase is unchecked ([`block-model.md`](block-model.md), "The correction sum"). C2 stock passes, but the studio trick fails from 251.8 to 796.2 Hz, +5.0° at 251.8 Hz shrinking to 2.1° at 796.2 Hz, in both relDeg and argNOverDDeg with opposite signs ([`plausibility.md`](plausibility.md), "C2: studio trick"). The error lies in the band-side signal, which has the right size (within 0.06 dB) and the wrong phase. The data cannot separate the band 3/4 filter phase in their stop bands from the line network's phase with only bands 3 and 4 loading it. The second is the more likely, as a judgement.
+- **Blocks.** C2 agreement for the studio trick; the summation lab's line model; the studio-trick rise (audio-circuits U11, U16).
+- **Would close it.** The phase of the common line against the Simulated full node with bands 3 and 4 only, from audio-circuits; then G_L refitted, or the line built from parts, and C2 rerun.
+- **Source.** Task 6 carry ("G_L phase checked by C2").
+
+### A17. The addition stage leaves out the transistor capacitances
+
+- **Question.** The addition stage's transfer (pin 8 / common line, 0.97275 at the refit card's operating point) neglects transistor capacitances, Early effect and D531/D532 conductance ([`block-model.md`](block-model.md), "The addition stage"). So agreement at 20 kHz is shown only by C1 stock at 20 kHz (+0.22 dB). The refit-card figure has no direct Simulated check; the original-fit figure matches its Simulated routing within 0.004 dB. The record weight w_rec = 1.37461 is 0.44% above the Simulated 1.36854 (0.04 dB), not separable in C1 or C3. The addition stage's bias rests on the BC414B stand-in, whose tp60 reading audio-circuits leaves open (U34).
+- **Blocks.** The summation lab near 20 kHz and at large signal (the D531/D532 clipper).
+- **Would close it.** A Simulated pin 8 / line transfer at the refit card from audio-circuits over 20 Hz-20 kHz; closure of audio-circuits U34.
+- **Source.** Task 6 carry.
+
+## Rates, product states and harness
+
+### A18. Above the band limit at 44.1 and 48 kHz
+
+- **Question.** At 44.1 and 48 kHz no stable causal zero-latency filter meets the filter budget to 20 kHz; each block meets its 0.1 dB / 1 deg share only up to 11.6-17.9 kHz ([`filters.md`](filters.md), "Results"). Oversampling 2x gives the full band within the share, at a resampler round trip of about 54 samples (1.22 ms) at 44.1 kHz or 31 samples (0.64 ms) at 48 kHz for 80 dB, or a minimum-phase resampler's in-band phase error, not computed ([`data/oversampling-latency.txt`](data/oversampling-latency.txt)). The design record keeps zero latency until the operator decides.
+- **Blocks.** C1-C5 cells above the band limit at 44.1/48 kHz (reported, not judged, under the pending proposal); A6.
+- **Would close it.** The operator's decision on oversampling and on the band-limit handling ([`README.md`](README.md), proposals P7 and P9).
+- **Source.** Task 3; operator decision of 2026-12-11 (taken up at Task 10).
+
+### A19. Direct-path unity needs an acfx state the card does not have
+
+- **Question.** The card's direct path is not unity (+4.36 dB at 20 Hz, all bands off), so the §9.7 "within floating-point precision" target applies only to an acfx state whose direct path is the identity ([`validation-method.md`](validation-method.md), "Direct-path unity").
+- **Blocks.** The §9.7 direct-path unity target.
+- **Would close it.** The Milestone 2 product design decides whether that state exists (operator decision, 2026-12-11: deferred to it).
+- **Source.** Task 7.
+
+### A20. Settling flags from an acfx trace
+
+- **Question.** C6's preSettled and settled flags decide whether a run is comparable ([`validation-method.md`](validation-method.md), "C6"). The research scripts compute them for the block model; nothing in acfx computes them from an acfx trace yet.
+- **Blocks.** The Milestone 2 C6 harness.
+- **Would close it.** The Milestone 2 harness implements the fixture's settling rule, with a test.
+- **Source.** Task 7 carry to Milestone 2.
+
+### A21. The U37 closing commit
+
+- **Question.** The operator approved the U37 working relation (Dolby Level ≈ 300 mV RMS at pin 10 at 850 Hz) on 2026-12-11 ([`calibration.md`](calibration.md)). audio-circuits owns U37 and records the approval under its own rules; until it does, U37 stays open there.
+- **Blocks.** Citing a closed U37 in the plugin calibration and the Milestone 4 report.
+- **Would close it.** The audio-circuits commit that closes U37, cited here.
+- **Source.** Task 7.

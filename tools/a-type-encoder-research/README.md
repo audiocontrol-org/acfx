@@ -43,3 +43,5 @@ Detector, rectifier and integrator (Task 4; write-up `docs/a-type-encoder/resear
 `bun test` takes several minutes on an empty design cache (the 44.1/48 kHz selection runs many designs) and seconds once the cache holds them.
 
 Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.
+
+Provenance table (Task 10; `docs/a-type-encoder/research/provenance.md`). `scripts/provenance-table.ts` writes it from the card values, the Task 3 and 4 code with `data/filters-report.txt` (`@/filters-report-file`), and `data/gain-law-fit.json`. The rows are built in `@/provenance-filters`, `@/provenance-detector`, `@/provenance-gain` and `@/provenance-sums`; `@/provenance` computes each row's evidence class from its inputs (a fit is always Estimated) and renders the table. `test/provenance.test.ts` checks every row and that the committed file is the generator's output, so rerun the script after changing any input.

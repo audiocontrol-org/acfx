@@ -98,7 +98,7 @@ export function filterRows(): RowSpec[] {
       unit: "none",
       card: BAND2_WEIGHTS,
       method: "formula",
-      obtained: "(R280/R282)·R287/(R287 + R288), ideal transistors (alpha 1, no re); Q281's operating point is not derived (open question A11)",
+      obtained: "(R280/R282)·R287/(R287 + R288), ideal transistors (alpha 1, no re); Q281's operating point is not derived (open question A15)",
       source: SRC,
     },
     {
@@ -118,7 +118,7 @@ export function filterRows(): RowSpec[] {
       unit: "Hz",
       card: BAND2_COUPLING,
       method: "formula",
-      obtained: "1/(2π·C281·(R284 ∥ R285)); Q281's base impedance left out (open question A10)",
+      obtained: "1/(2π·C281·(R284 ∥ R285)); Q281's base impedance left out (open question A14)",
       source: SRC,
     },
     realisationRow("input low-pass", [...LADDER, ...INPUT_SK]),

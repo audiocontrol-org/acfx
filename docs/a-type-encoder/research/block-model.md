@@ -91,7 +91,7 @@ flowchart LR
 | Where | Load | Values | Class |
 |---|---|---|---|
 | Each Rn09, at the common line | The other three Rn09 (their compressor outputs as voltage sources), plus the line load: Q530's input, C530, and C532-C531 to the clipper node, where D531, D532 and R537 return to Q531's collector (tp60) | R109 11.0K, R209 11.3K, R309 8.87K, R409 9.53K (1%); all four in parallel 2518.4 ohm; C530 1500pF (2%); R537 47K; C531, C532 10 µF | Documented |
-| The common line, as one admittance | G_L in parallel with C530. G_L = 51.39 µS (19.46 kohm), fitted to the Simulated full-node figures at 1 kHz | see "The correction sum" | Derived (fitted to Simulated) |
+| The common line, as one admittance | G_L in parallel with C530. G_L = 51.39 µS (19.46 kohm), fitted to the Simulated full-node figures at 1 kHz | see "The correction sum" | Estimated (fitted to Simulated; [`provenance.md`](provenance.md)) |
 | Pin 8, the NR signal output | R535 100 ohm series, R534 47K shunt before it; in record mode it drives pin 7 | R535 100, R534 47K | Documented |
 | Pin 7, the record input | R544 ∥ (R542 + re' ∥ R543), with re' = re + (R540 ∥ R545)/(BF + 1) | 6159.4 ohm (re' 284.9 ohm, from the Simulated tp61) | Derived |
 | The summing node, direct branch | R541 from tp33, the filter driver's output | R541 10K (1%) | Documented |
@@ -169,7 +169,7 @@ The sum runs over the bands that are on, and Y_L is the line's own load.
 
 The rise is 5.221 dB for bands 3 and 4. This matches the audio-circuits lift check, 5.22 dB (`transcription-simulated.md`, "Lift check").
 
-**The line load (Derived, fitted to Simulated).** The line's own load is an aggregate: Q530's input, C530, and C532-C531 into the clipper node, where R537 returns to Q531's inverted collector signal. Q530's input impedance and the R537 return both depend on transistor gains that the card values carry only as stand-ins. So the load is not built up part by part here. One conductance G_L is fitted instead, to the audio-circuits full-node run. That run has Q530, C530, C532-C531, the clipper, R537 and Q531 on the line, with every compressor output held by an ideal source (`transcription-simulated.md`, "Lift at the full summing node").
+**The line load (Estimated: fitted to Simulated).** The line's own load is an aggregate: Q530's input, C530, and C532-C531 into the clipper node, where R537 returns to Q531's inverted collector signal. Q530's input impedance and the R537 return both depend on transistor gains that the card values carry only as stand-ins. So the load is not built up part by part here. One conductance G_L is fitted instead, to the audio-circuits full-node run. That run has Q530, C530, C532-C531, the clipper, R537 and Q531 on the line, with every compressor output held by an ideal source (`transcription-simulated.md`, "Lift at the full summing node").
 
 G_L is fitted with C530 in the admittance, Y_L = G_L + jωC530, to each band's 1 kHz stock figure: |G_n / (Σ G + Y_L)| = the Simulated ratio.
 
@@ -332,7 +332,7 @@ In the block model:
 | Model | 1 kHz | 9 kHz | 20 kHz |
 |---|---|---|---|
 | Resistive, Rn09 only (Derived) | 5.221 dB | 5.221 dB | 5.221 dB |
-| G_L + sC530 (Derived, G_L fitted to Simulated) | 4.434 dB | 4.179 dB | 3.410 dB |
+| G_L + sC530 (Estimated, G_L fitted to Simulated) | 4.434 dB | 4.179 dB | 3.410 dB |
 | Full summing node (Simulated) | 4.434 dB | 4.177 dB | 3.406 dB |
 
 The block model uses the second row.

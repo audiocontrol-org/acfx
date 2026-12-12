@@ -265,7 +265,7 @@ Coefficients for every block and rate are at the end of [`data/filters-report.tx
   The 44.1 kHz case is the expensive one because its transition band is only 20-24.1 kHz.
 - **Minimum-phase (IIR) resamplers** add no latency, but their phase response falls inside the audio band near 20 kHz. That phase error lands on the same frequencies this realisation struggles with. It is not computed here; a design would need its own check against the 1 deg share.
 
-The design record (§6, "Oversampling vs. latency") says that if accuracy cannot be met without latency, the decision goes to the operator. These figures are for that decision.
+The design record (§6, "Oversampling vs. latency") says that if accuracy cannot be met without latency, the decision goes to the operator. These figures are for that decision. Task 10 writes it up, with the detector chain's figures and a recommendation, as proposal P7 in [`README.md`](README.md), "P7: oversampling at 44.1/48 kHz".
 
 ## Tests
 

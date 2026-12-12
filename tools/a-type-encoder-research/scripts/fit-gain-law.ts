@@ -151,7 +151,7 @@ const json = {
     "Simulated) + make-up shape (card values) + 20 log10 H(Vc)/H(baseline), then the in-band limiter. Levels are dBV at the stimulus node.",
   fittedOn: "gainDb of every point with limiterActive and limiterAbsoluteActive false and settled true",
   sweepSource: { repository: "oletizi/audio-circuits", sourceCommit: "2848952edb07809e540f6d26083f8ea7a6ec9987", approvedAt: "98d5423a1ce92606e3a393d813c2c4dc72734bf0" },
-  evidenceClass: "Derived (fitted to Simulated data that include Estimated devices)",
+  evidenceClass: "Estimated (fitted to Simulated data that include Estimated devices)",
   bands: bandsJson,
 };
 writeFileSync(GAIN_LAW_FIT_PATH, `${JSON.stringify(json, null, 2)}\n`);

@@ -5,7 +5,7 @@ This section checks the analysis-only block model against the reference curves C
 **These are agreement checks, not fit residuals.** No block-model parameter was fitted or tuned to C1-C6.
 
 - The gain law is fitted to the gain-stage sweep only ([`gain-law.md`](gain-law.md)).
-- G_L is fitted to the Simulated full-node run (Task 6, [`summing.md`](summing.md)).
+- G_L is fitted to the Simulated full-node run (Task 6, [`block-model.md`](block-model.md), "The correction sum").
 - Everything else is card values and the derivations of the earlier sections.
 
 The failures below were not tuned away, and must not be.
