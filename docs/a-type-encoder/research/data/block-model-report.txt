@@ -29,6 +29,15 @@ C530 reactance at 1000 Hz = 106.10 kohm
 C530 reactance at 9000 Hz = 11.79 kohm
 C530 reactance at 20000 Hz = 5.31 kohm
 
+Line admittance model Y_L = G_L + j w C530 against the Simulated full-node table (Derived):
+band | Hz | model stock | Simulated stock | model off | Simulated off | model rise dB | Simulated rise dB
+3 | 1000 | 0.25128 | 0.25133 | 0.41860 | 0.41875 | 4.433 | 4.434
+3 | 9000 | 0.24696 | 0.24699 | 0.39949 | 0.39952 | 4.178 | 4.177
+3 | 20000 | 0.23171 | 0.23166 | 0.34309 | 0.34287 | 3.409 | 3.406
+4 | 1000 | 0.23388 | 0.23393 | 0.38961 | 0.38975 | 4.433 | 4.434
+4 | 9000 | 0.22985 | 0.22988 | 0.37182 | 0.37185 | 4.178 | 4.177
+4 | 20000 | 0.21566 | 0.21561 | 0.31933 | 0.31913 | 3.409 | 3.406
+
 == Output sum: Output 2 amplifier summing node (Q541 base) ==
 R541 = 10000, R542 = 6810, R543 = 12000, R544 = 47000 ohm
 R548 = 2210, R547 = 3240 ohm; gain 1 + R548/R547 = 1.68210 (Derived)

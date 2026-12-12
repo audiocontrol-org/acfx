@@ -24,6 +24,15 @@ const FULL_NODE_1KHZ: ReadonlyArray<{ band: Band; stock: number; off12: number }
   { band: 3, stock: 0.25133, off12: 0.41875 },
   { band: 4, stock: 0.23393, off12: 0.38975 },
 ];
+// The whole table of that section (Simulated), every frequency.
+const FULL_NODE_TABLE: ReadonlyArray<{ band: Band; hz: number; stock: number; off12: number }> = [
+  { band: 3, hz: 1000, stock: 0.25133, off12: 0.41875 },
+  { band: 3, hz: 9000, stock: 0.24699, off12: 0.39952 },
+  { band: 3, hz: 20000, stock: 0.23166, off12: 0.34287 },
+  { band: 4, hz: 1000, stock: 0.23393, off12: 0.38975 },
+  { band: 4, hz: 9000, stock: 0.22988, off12: 0.37185 },
+  { band: 4, hz: 20000, stock: 0.21561, off12: 0.31913 },
+];
 // Same file, "Output 2 amplifier", "Operating point" and "AC transfers to pin 4" (Simulated).
 const TP61_VOLTS = 1.174;
 const TP33_TO_PIN4_1KHZ = 1.6739;
@@ -75,6 +84,19 @@ for (const b of ALL) {
 const c530 = cardValue("C530");
 for (const hz of [1000, 9000, 20000]) {
   console.log(`C530 reactance at ${hz} Hz = ${f(1 / (2 * Math.PI * hz * c530) / 1000, 2)} kohm`);
+}
+
+console.log("\nLine admittance model Y_L = G_L + j w C530 against the Simulated full-node table (Derived):");
+console.log("band | Hz | model stock | Simulated stock | model off | Simulated off | model rise dB | Simulated rise dB");
+for (const row of FULL_NODE_TABLE) {
+  const b = 1 / mixingResistor(row.band);
+  const wc = 2 * Math.PI * row.hz * c530;
+  const stock = b / Math.hypot(gAll + gl, wc);
+  const off = b / Math.hypot(gOff + gl, wc);
+  console.log(
+    `${row.band} | ${row.hz} | ${f(stock)} | ${row.stock} | ${f(off)} | ${row.off12} | ` +
+      `${f(riseDb(stock, off), 3)} | ${f(riseDb(row.stock, row.off12), 3)}`,
+  );
 }
 
 console.log("\n== Output sum: Output 2 amplifier summing node (Q541 base) ==");
