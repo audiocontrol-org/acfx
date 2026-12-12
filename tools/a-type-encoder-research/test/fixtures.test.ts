@@ -1,8 +1,19 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FIXTURE_DIR, GAIN_STAGE_DIR, column, loadFixture, type CurveId } from "@/fixtures";
+
+const made: string[] = [];
+/** A temporary directory, removed after the file's tests. */
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "fx-"));
+  made.push(dir);
+  return dir;
+}
+afterAll(() => {
+  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+});
 
 const CURVES: readonly CurveId[] = ["C1", "C2", "C3", "C4", "C5", "C6"];
 
@@ -26,7 +37,7 @@ describe("fixtures", () => {
     const raw: unknown = JSON.parse(readFileSync(join(FIXTURE_DIR, "C1.json"), "utf8"));
     if (typeof raw !== "object" || raw === null) throw new Error("bad C1");
     const copy = Object.fromEntries(Object.entries(raw).filter(([k]) => k !== "tolerances"));
-    const p = join(mkdtempSync(join(tmpdir(), "fx-")), "bad.json");
+    const p = join(tempDir(), "bad.json");
     writeFileSync(p, JSON.stringify(copy));
     expect(() => loadFixture(p)).toThrow(/tolerances/);
   });
@@ -61,7 +72,7 @@ describe("fixtures", () => {
     const raw: unknown = JSON.parse(readFileSync(join(GAIN_STAGE_DIR, "gain-stage-range.json"), "utf8"));
     if (typeof raw !== "object" || raw === null) throw new Error("bad range fixture");
     const copy = Object.fromEntries(Object.entries(raw).filter(([k]) => k !== "series"));
-    const p = join(mkdtempSync(join(tmpdir(), "fx-")), "bad.json");
+    const p = join(tempDir(), "bad.json");
     writeFileSync(p, JSON.stringify(copy));
     expect(() => loadFixture(p)).toThrow(/series/);
   });
@@ -73,7 +84,7 @@ describe("fixtures", () => {
     if (typeof prov !== "object" || prov === null) throw new Error("no provenance");
     const stripped = Object.fromEntries(Object.entries(prov).filter(([k]) => k !== "validationClass"));
     const copy = { ...Object.fromEntries(Object.entries(raw)), provenance: stripped };
-    const p = join(mkdtempSync(join(tmpdir(), "fx-")), "bad.json");
+    const p = join(tempDir(), "bad.json");
     writeFileSync(p, JSON.stringify(copy));
     expect(() => loadFixture(p)).toThrow(/validationClass/);
   });

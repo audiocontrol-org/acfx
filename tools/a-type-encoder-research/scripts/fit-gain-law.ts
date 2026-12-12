@@ -9,7 +9,7 @@ import { BANDS, detectorChain, detectorWeights, type Band } from "@/detector";
 import { loopResolutionBound } from "@/detector-loop";
 import { cardMakeupGainDb, makeupShapeDb } from "@/gain-element";
 import {
-  attenuatorFactor, fitDefaultForm, fitGainLaw, gateSourceVolts, smallSignalGainDb, sweepResiduals, type GainLawFit,
+  attenuatorFactor, fitDefaultForm, fitGainLaw, fitIntermediateForm, gateSourceVolts, smallSignalGainDb, sweepResiduals, type GainLawFit,
 } from "@/gain-law";
 import { GAIN_LAW_FIT_PATH } from "@/gain-law-file";
 import { loadGainStageSweep, type GainStageSweep } from "@/gain-stage-data";
@@ -96,6 +96,7 @@ out();
 for (const band of BANDS) {
   const law = fitGainLaw(sweep, band);
   const def = fitDefaultForm(sweep, band);
+  const mid = fitIntermediateForm(sweep, band);
   const range = rangeCheck(law);
   const freq = byFrequency(law);
   const shape = shapeCheck(band);
@@ -112,6 +113,10 @@ for (const band of BANDS) {
   for (const r of freq) out(`    ${r.frequencyHz} ${r.count} ${f(r.maxAbsDb)} ${f(r.rmsDb)}`);
   out(`  default form (card make-up gain ${f(card, 3)} dB, no Rs, no limiter): r0 ${f(def.r0Ohm, 1)} ohm, Vp ${f(def.pinchOffV)} V, ` +
     `max ${f(def.residualDb.max)} dB, rms ${f(def.residualDb.rms)} dB`);
+  out(`  intermediate form (sweep G0, through the clipper, no Rs): r0 ${f(mid.r0Ohm, 1)} ohm, Vp ${f(mid.pinchOffV)} V, ` +
+    `max ${f(mid.residualDb.max)} dB, rms ${f(mid.residualDb.rms)} dB`);
+  out("    its residual against level: level count max|r| rms mean");
+  for (const l of mid.residualByLevel) out(`      ${l.inputDbv} ${l.count} ${f(l.maxAbsDb)} ${f(l.rmsDb)} ${f(l.meanDb)}`);
   out(`  G0 at 1 kHz: sweep ${f(law.context.baselineGainDb1k)} dB, card ${f(card)} dB, card - sweep ${f(card - law.context.baselineGainDb1k)} dB`);
   for (const s of shape) out(`  M shape at ${s.frequencyHz} Hz against 1 kHz: card ${f(s.modelDb)} dB, sweep ${f(s.sweepDb)} dB, difference ${f(s.modelDb - s.sweepDb)} dB`);
   out(`  range file (1 kHz small signal): Vgs mapping max deviation ${range.maxVgsDev.toExponential(2)} V; attenuation residual max ${f(range.maxAttDb)} dB, rms ${f(range.rmsAttDb)} dB`);
@@ -138,6 +143,7 @@ for (const band of BANDS) {
     residualByLevel: law.residualByLevel,
     residualByFrequency: freq,
     defaultForm: def,
+    intermediateForm: { r0Ohm: mid.r0Ohm, pinchOffV: mid.pinchOffV, residualDb: mid.residualDb, residualByLevel: mid.residualByLevel },
     g0: { sweepDb1k: law.context.baselineGainDb1k, cardDb: card },
     makeupShapeCheck: shape,
     rangeCheck: range,

@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkoutDirty, checkoutHead } from "@/audit-git";
@@ -153,8 +153,14 @@ describe("revision check on a real checkout", () => {
     return r.stdout;
   }
 
+  const made: string[] = [];
+  afterAll(() => {
+    for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  });
+
   function makeCheckout(): string {
     const dir = mkdtempSync(join(tmpdir(), "ac-"));
+    made.push(dir);
     mkdirSync(join(dir, "circuits/cat22"), { recursive: true });
     mkdirSync(join(dir, "lib/sim/models"), { recursive: true });
     writeFileSync(join(dir, "circuits/cat22/a.ts"), "x\n");

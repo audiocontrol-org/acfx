@@ -4,7 +4,9 @@
 // z1 holds the past; the loop closes with e[n] = u[n] - T0·c[n]. Each sample's equation
 // f(c) = c - b0·(u - T0·c) - z1 = 0 is solved by solveIncreasing, a bracketed Newton solve
 // that needs only f to be increasing in c. For the linearised loop f is linear and the
-// first Newton step is exact; the same solver takes a monotone non-linear gain law (Task 9).
+// first Newton step is exact. This solver serves the Task 4 loop-resolution measurement on the
+// linearised loop only. The block model's non-linear loop (Task 9) is solved by a different
+// search: a bracketed secant (Illinois) on g(c) = c − c'(c) in src/compressor-sim.ts.
 import type { DigitalFilter } from "@/digital";
 import { polyAdd, polyScale } from "@/analog";
 

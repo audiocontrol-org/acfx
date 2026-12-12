@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { abs, arg, div } from "@/analog";
 import { simulate, smallSignal } from "@/block-sim";
 import { c3Boost, measureC3Cell, runKey, type SettledRun } from "@/c3-measure";
@@ -22,7 +22,19 @@ function tailRms(x: Float64Array, samples: number): number {
   return Math.sqrt(s / samples);
 }
 
+/**
+ * On an empty .design-cache.json the 48 kHz filter designs take minutes (162 s measured), far
+ * beyond bun's 5 s default. They are built here once, with their own timeout, so no test
+ * below times out on a cold cache.
+ */
+const COLD_DESIGN_TIMEOUT_MS = 900_000;
+
 describe("block model", () => {
+  beforeAll(() => {
+    // Rendering every band at 48 kHz realises the input low-pass and all four band filters.
+    simulate({ bandsOn: ALL_ON }, new Float64Array(16), FS);
+  }, COLD_DESIGN_TIMEOUT_MS);
+
   test("block-sim at low level is linear", () => {
     const vin = 10 ** (-80 / 20);
     const taps = simulate({ bandsOn: ALL_ON }, sine(vin, 1000, 0.5), FS);

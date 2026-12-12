@@ -15,6 +15,7 @@
 import { bilinear } from "@/bilinear";
 import { detectorWeights, amplifierGain, type Band } from "@/detector";
 import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorCircuit, type DetectorState } from "@/detector-step";
+import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
 import { makeupTransfer } from "@/gain-element";
 import { attenuatorFactor, type GainLaw } from "@/gain-law";
 import { clip, limiterTable, type LimiterTable } from "@/limiter-table";
@@ -23,6 +24,11 @@ import { abs as cabs, response } from "@/analog";
 export interface CompressorOptions {
   /** Scale on the ideal detector amplifier gain (1 = ideal; used only for sensitivity runs). */
   detectorGainScale?: number;
+  /**
+   * The rectifier's diode law: "pwl" (the block model, the 0.1 mA tangent) or "exponential"
+   * (detector-exp.ts; a sensitivity only, not scored and not adopted).
+   */
+  rectifier?: "pwl" | "exponential";
 }
 
 export interface CompressorStats {
@@ -46,9 +52,13 @@ const MAX_ITERATIONS = 100;
 export function createCompressor(law: GainLaw, sampleRateHz: number, options: CompressorOptions = {}): Compressor {
   const band = law.band;
   const h = 1 / sampleRateHz;
-  const circuit: DetectorCircuit = detectorCircuit(band, law.context.baselineControlV);
-  const rest = restLevel(circuit);
-  let state: DetectorState = restState(circuit);
+  const pwlCircuit: DetectorCircuit = detectorCircuit(band, law.context.baselineControlV);
+  const exponential = options.rectifier === "exponential" ? exponentialRectifier(band) : null;
+  const circuit: DetectorCircuit = exponential === null ? pwlCircuit : exponentialCircuit(pwlCircuit, exponential);
+  const rest = exponential === null ? restLevel(circuit) : 0;
+  let state: DetectorState = exponential === null ? restState(circuit) : exponentialRestState();
+  const preStep = (s: number): { v10: number; i10: number; tp66: number } =>
+    exponential === null ? preIntegratorStep(circuit, state, s, h) : exponentialPreIntegratorStep(circuit, exponential, state, s, h);
   const table: LimiterTable = limiterTable(band);
   const g0 = 10 ** (law.context.baselineGainDb1k / 20) / table.smallSignalGain;
   const m = makeupTransfer(band);
@@ -76,7 +86,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
     const u = attenuatorFactor(law, baseline + c - rest) * x;
     const y = clip(table, g0 * (b0 * u + z1));
     const s = Math.abs(gain * (w.input * x + w.output * y));
-    trialPre = preIntegratorStep(circuit, state, s, h);
+    trialPre = preStep(s);
     trialLine = integratorStep(circuit, state, trialPre.tp66, h);
     trialU = u;
     trialY = y;

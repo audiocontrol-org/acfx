@@ -180,20 +180,33 @@ function bestFit(residual: (p: readonly number[]) => number[], withSeries: boole
   return best.p;
 }
 
-/** Fits r0, Vp and Rs (adopted form) to the band's unflagged, settled sweep points, least squares in dB. */
-export function fitGainLaw(sweep: GainStageSweep, band: Band): GainLawFit {
+function fitThroughClipper(sweep: GainStageSweep, band: Band, withSeries: boolean): GainLawFit {
   const context = contextOf(sweep, band);
   const { fit, excluded } = partitionPoints(sweep, band);
   const lawOf = (q: readonly number[]): GainLaw =>
-    gainLawFromParameters(context, Math.exp(q[0] ?? NaN), q[1] ?? NaN, (q[2] ?? NaN) ** 2);
+    gainLawFromParameters(context, Math.exp(q[0] ?? NaN), q[1] ?? NaN, withSeries ? (q[2] ?? NaN) ** 2 : 0);
   const residual = (q: readonly number[]): number[] => {
     const law = lawOf(q);
     return fit.map((p) => pointModelDb(law, p) - p.gainDb);
   };
-  const p = bestFit(residual, true);
+  const p = bestFit(residual, withSeries);
   const law = lawOf(p);
   const r = residual(p);
   return { ...law, residualDb: stats(r), fitPoints: fit.length, excluded, residualByLevel: byLevel(fit, r) };
+}
+
+/** Fits r0, Vp and Rs (adopted form) to the band's unflagged, settled sweep points, least squares in dB. */
+export function fitGainLaw(sweep: GainStageSweep, band: Band): GainLawFit {
+  return fitThroughClipper(sweep, band, true);
+}
+
+/**
+ * The intermediate form behind Rs (gain-law.md): the adopted composition (sweep G0, card M
+ * shape, through the clipper) with Rs fixed at 0, fitting r0 and Vp only. Its residual is the
+ * evidence that the series term is needed.
+ */
+export function fitIntermediateForm(sweep: GainStageSweep, band: Band): GainLawFit {
+  return fitThroughClipper(sweep, band, false);
 }
 
 /** The adopted law's residual (model − sweep, dB) at every unflagged, settled point of the band. */

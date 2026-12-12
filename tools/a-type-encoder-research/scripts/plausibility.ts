@@ -8,11 +8,14 @@ import { resolve } from "node:path";
 import { band4, inputLowPass } from "@/band-filters";
 import { createBlockModel } from "@/block-sim";
 import { BANDS_ON, runKey } from "@/c3-measure";
+import { DIODE_REFERENCE_CURRENTS } from "@/detector";
+import { rectifierRest } from "@/detector-amplifier";
+import { exponentialRectifier } from "@/detector-exp";
 import { GAIN_LAW_FIT_PATH } from "@/gain-law-file";
 import { checkC1, checkC2, checkC5 } from "@/plausibility-ac";
 import { checkC6, type C6Result } from "@/plausibility-c6";
 import { summarise, type CellCheck, type CurveCheck } from "@/plausibility-check";
-import { checkC3, checkC4, settledRunner } from "@/plausibility-settled";
+import { checkC3, checkC4, settledRunner, type SettledRunner } from "@/plausibility-settled";
 import { bandLimitHz } from "@/realisation";
 import { modelFingerprint } from "@/run-cache";
 import { testSineVolts } from "@/settled-run";
@@ -86,7 +89,7 @@ out("Block-model plausibility against C1-C6 (agreement checks, not fit residuals
 out("The block model's only fitted parameters are the gain law's, fitted to the gain-stage sweep");
 out(`(${GAIN_LAW_FIT_PATH.split("/docs/")[1] ?? GAIN_LAW_FIT_PATH}); G_L is fitted to the Simulated full-node run (Task 6).`);
 out("No parameter was fitted or tuned to C1-C6.");
-out(`Model fingerprint ${modelFingerprint()}; time domain at ${FS} Hz; input low-pass band limit at ${FS} Hz: ${limit.toFixed(0)} Hz.`);
+out(`Model fingerprint ${modelFingerprint()}; time domain at ${FS} Hz; input low-pass band limit at ${FS} Hz: ${(limit / 1000).toFixed(2)} kHz (${limit.toFixed(0)} Hz).`);
 out(`Band 4 band limit at ${FS} Hz, for reference: ${bandLimitHz(band4(), FS, 0.1, 1).toFixed(0)} Hz.`);
 out("C1, C2 and C5 use smallSignal (analog domain); C3, C4 and C6 use simulate.");
 out();
@@ -121,26 +124,64 @@ c6Section(c664);
 keep("C6 at 64 samples per cycle", summarise(c664.check));
 
 log("sensitivity");
-out("Sensitivity, not scored and not used to tune: C3 stock gain with the Estimated finite detector-amplifier");
-out("gain (-0.97 dB, detector.md, 'Corrections not in the record') in place of the ideal gain.");
-const sens = settledRunner(FS, { detectorGainScale: 10 ** (-0.97 / 20) }, "settled-detector-corrected");
-// Studio-trick cells reuse the ideal-gain runs (only stock is reported); they are copied into the
-// sensitivity runner's map so its boosts find them.
-const sensC3 = checkC3({
-  ...sens,
-  run: (cfg, hz, lvl) => {
-    if (cfg !== "studio-trick") return sens.run(cfg, hz, lvl);
-    const r = runner.run(cfg, hz, lvl);
-    sens.runs.set(runKey(cfg, hz, lvl), r);
-    return r;
-  },
-}, limit);
-const sensGain = sensC3[0];
-if (sensGain !== undefined) {
-  const s = summarise({ ...sensGain, cells: sensGain.cells.filter((c) => c.id.startsWith("stock")) });
-  out(`  stock gain cells: judged ${s.judged}, failed ${s.failed}, worst ${s.worst?.id ?? "-"} ${f3(s.worst?.error ?? null)} dB`);
-  c3ByLevel(sensGain, "stock");
+out("Sensitivities: not scored, not adopted, and not used to tune. Each replaces one Estimated element of the");
+out("detector and reruns C3 (stock gain) and, for the rectifier, C6 at 48 kHz. Studio-trick C3 cells reuse");
+out("the block model's runs, since only stock is reported; direct-path runs have no compressor.");
+out();
+/** A runner for a sensitivity: stock and all-off run with the options, studio trick reuses the baseline. */
+function stockOnly(sens: SettledRunner): SettledRunner {
+  return {
+    ...sens,
+    run: (cfg, hz, lvl) => {
+      if (cfg !== "studio-trick") return sens.run(cfg, hz, lvl);
+      const r = runner.run(cfg, hz, lvl);
+      sens.runs.set(runKey(cfg, hz, lvl), r);
+      return r;
+    },
+  };
 }
+const stockGain = (check: CurveCheck | undefined): CurveCheck => {
+  if (check === undefined) throw new Error("C3 produced no gain check");
+  return { ...check, cells: check.cells.filter((c) => c.id.startsWith("stock ")) };
+};
+const meanAt = (check: CurveCheck, level: number): number => {
+  const errs = check.cells.filter((c) => c.id.endsWith(` ${level} dBV`) && c.error !== null).map((c) => c.error ?? NaN);
+  if (errs.length === 0) throw new Error(`no stock cells at ${level} dBV`);
+  return errs.reduce((x, y) => x + y, 0) / errs.length;
+};
+const baseStock = stockGain(c3[0]);
+const detectorScaled = stockGain(checkC3(stockOnly(settledRunner(FS, { detectorGainScale: 10 ** (-0.97 / 20) }, "settled-detector-corrected")), limit)[0]);
+const expRect = stockGain(checkC3(stockOnly(settledRunner(FS, { rectifier: "exponential" }, "settled-exponential-rectifier")), limit)[0]);
+out("C3 stock gain (568 judged cells): configuration, failed cells, failed within the band limit, mean error at -45/-40/-35/-30 dBV, worst");
+for (const [name, check] of [
+  ["block model (PWL rectifier at 0.1 mA, ideal detector gain)", baseStock],
+  ["detector amplifier gain -0.97 dB (Estimated finite gain)", detectorScaled],
+  ["exponential rectifier diodes (1N914 junction law)", expRect],
+] as const) {
+  const s = summarise(check);
+  out(`  ${name}: failed ${s.failed} of ${s.judged}; within the band limit ${s.withinBandLimit.failed} of ${s.withinBandLimit.judged}; ` +
+    `mean ${[-45, -40, -35, -30].map((l) => f3(meanAt(check, l))).join(" / ")} dB; worst ${s.worst?.id ?? "-"} ${f3(s.worst?.error ?? null)} dB`);
+}
+out();
+out("Exponential-rectifier rest point (relative coordinates are taken from it; the mapping uses only the rise):");
+for (const band of [1, 2, 3, 4] as const) {
+  const r = exponentialRectifier(band);
+  out(`  band ${band}: rest cathode ${r.restCathodeV.toFixed(4)} V (PWL ${rectifierRest(band, DIODE_REFERENCE_CURRENTS.rectifier).restCathodeV.toFixed(4)} V), ` +
+    `rest current through Rn35 ${(r.restCurrentA * 1e6).toFixed(3)} uA (PWL tangent at ${(DIODE_REFERENCE_CURRENTS.rectifier * 1e3).toFixed(1)} mA)`);
+}
+out();
+c3ByLevel({ ...expRect, quantity: "exponential rectifier" }, "stock");
+log("sensitivity C6");
+const c6Exp = checkC6("48000 Hz", () => FS, { rectifier: "exponential" }, "c6-exponential-rectifier");
+const expSummary = summarise(c6Exp.check);
+out(`C6 at 48 kHz with the exponential rectifier: ${expSummary.passed} of ${expSummary.judged} judged cells within ±10% ` +
+  `(block model: ${summarise(c648.check).passed} of ${summarise(c648.check).judged}). Cell: block model error, exponential-rectifier error (%)`);
+for (const cell of c648.check.cells.filter((c) => c.tolerance !== null)) {
+  const e = c6Exp.check.cells.find((c) => c.id === cell.id);
+  if (e === undefined) throw new Error(`C6 sensitivity has no cell ${cell.id}`);
+  out(`  ${cell.id}: ${f3(cell.error)}, ${f3(e.error)}`);
+}
+out();
 
 log("loop solve");
 out("Loop solve (instantaneous, bracketed secant to 1e-12 V): iterations per sample, stock at 1 kHz, 1 s");

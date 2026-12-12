@@ -25,6 +25,19 @@ Band 1
     100 237 0.1399 0.0526
     1000 237 0.1433 0.0526
   default form (card make-up gain 19.556 dB, no Rs, no limiter): r0 1014.3 ohm, Vp -3.0062 V, max 0.8626 dB, rms 0.5088 dB
+  intermediate form (sweep G0, through the clipper, no Rs): r0 1086.8 ohm, Vp -3.0019 V, max 0.8593 dB, rms 0.3184 dB
+    its residual against level: level count max|r| rms mean
+      -60 56 0.8593 0.2992 0.0340
+      -55 56 0.8592 0.2991 0.0340
+      -50 56 0.8580 0.2990 0.0341
+      -45 56 0.8435 0.2975 0.0348
+      -40 56 0.8014 0.2987 0.0127
+      -35 56 0.7013 0.2965 0.0018
+      -30 34 0.6703 0.3469 0.0160
+      -25 32 0.6922 0.3599 -0.0019
+      -20 30 0.7061 0.3627 -0.0354
+      -15 24 0.7150 0.3624 -0.1478
+      -10 18 0.7199 0.3941 -0.2914
   G0 at 1 kHz: sweep 18.7737 dB, card 19.5555 dB, card - sweep 0.7819 dB
   M shape at 100 Hz against 1 kHz: card -0.0084 dB, sweep -0.0081 dB, difference -0.0003 dB
   range file (1 kHz small signal): Vgs mapping max deviation 5.86e-4 V; attenuation residual max 0.0939 dB, rms 0.0524 dB
@@ -54,6 +67,19 @@ Band 2
   residual against frequency: Hz count max|r| rms
     1000 573 0.0547 0.0150
   default form (card make-up gain 19.096 dB, no Rs, no limiter): r0 1047.9 ohm, Vp -3.0306 V, max 1.2746 dB, rms 0.4254 dB
+  intermediate form (sweep G0, through the clipper, no Rs): r0 1133.2 ohm, Vp -3.0220 V, max 1.3142 dB, rms 0.3761 dB
+    its residual against level: level count max|r| rms mean
+      -60 60 1.3142 0.3824 -0.0040
+      -55 60 1.3141 0.3824 -0.0040
+      -50 60 1.3139 0.3824 -0.0040
+      -45 60 1.3133 0.3823 -0.0039
+      -40 60 1.3108 0.3822 -0.0035
+      -35 60 1.2963 0.3813 -0.0016
+      -30 51 0.6760 0.3709 0.0219
+      -25 49 0.6759 0.3662 0.0415
+      -20 45 0.6757 0.3765 0.0293
+      -15 39 0.6748 0.3620 -0.0354
+      -10 29 0.6714 0.3412 -0.1826
   G0 at 1 kHz: sweep 18.3547 dB, card 19.0956 dB, card - sweep 0.7409 dB
   range file (1 kHz small signal): Vgs mapping max deviation 1.49e-4 V; attenuation residual max 0.0506 dB, rms 0.0151 dB
   limiter small-signal gain 0.998544 (folded into G0)
@@ -83,6 +109,19 @@ Band 3
     1000 237 0.1696 0.0638
     5000 237 0.1692 0.0633
   default form (card make-up gain 19.538 dB, no Rs, no limiter): r0 1014.5 ohm, Vp -3.0070 V, max 0.8707 dB, rms 0.5061 dB
+  intermediate form (sweep G0, through the clipper, no Rs): r0 1088.0 ohm, Vp -3.0028 V, max 0.8021 dB, rms 0.3083 dB
+    its residual against level: level count max|r| rms mean
+      -60 56 0.7988 0.2826 0.0431
+      -55 56 0.7988 0.2826 0.0431
+      -50 56 0.7988 0.2826 0.0431
+      -45 56 0.7988 0.2826 0.0434
+      -40 56 0.8021 0.2879 0.0131
+      -35 56 0.7862 0.2946 -0.0058
+      -30 34 0.6616 0.3358 0.0044
+      -25 32 0.6893 0.3511 -0.0149
+      -20 30 0.7068 0.3574 -0.0484
+      -15 24 0.7179 0.3632 -0.1592
+      -10 18 0.7242 0.3998 -0.3014
   G0 at 1 kHz: sweep 18.7477 dB, card 19.5382 dB, card - sweep 0.7905 dB
   M shape at 5000 Hz against 1 kHz: card -0.0181 dB, sweep -0.0200 dB, difference 0.0019 dB
   range file (1 kHz small signal): Vgs mapping max deviation 6.31e-4 V; attenuation residual max 0.1182 dB, rms 0.0659 dB
@@ -113,6 +152,19 @@ Band 4
     1000 237 0.0964 0.0189
     15000 238 0.0745 0.0192
   default form (card make-up gain 19.520 dB, no Rs, no limiter): r0 1022.1 ohm, Vp -3.0069 V, max 0.8995 dB, rms 0.5190 dB
+  intermediate form (sweep G0, through the clipper, no Rs): r0 1095.9 ohm, Vp -3.0026 V, max 0.9095 dB, rms 0.3304 dB
+    its residual against level: level count max|r| rms mean
+      -60 56 0.9092 0.3236 0.0001
+      -55 56 0.9093 0.3236 0.0001
+      -50 56 0.9095 0.3236 0.0002
+      -45 56 0.9043 0.3231 0.0006
+      -40 56 0.8720 0.3201 0.0025
+      -35 56 0.7922 0.3130 0.0096
+      -30 34 0.6440 0.3529 0.0502
+      -25 32 0.6439 0.3605 0.0470
+      -20 30 0.6439 0.3575 0.0236
+      -15 25 0.6440 0.3393 -0.0612
+      -10 18 0.6434 0.3412 -0.2180
   G0 at 1 kHz: sweep 18.7407 dB, card 19.5197 dB, card - sweep 0.7790 dB
   M shape at 15000 Hz against 1 kHz: card -0.1690 dB, sweep -0.1866 dB, difference 0.0176 dB
   range file (1 kHz small signal): Vgs mapping max deviation 6.31e-4 V; attenuation residual max 0.0374 dB, rms 0.0153 dB

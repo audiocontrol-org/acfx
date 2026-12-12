@@ -10,6 +10,7 @@ import {
 } from "@/c6-measure";
 import { c6FixtureCells } from "@/c6-fixture";
 import { createBlockModel } from "@/block-sim";
+import type { CompressorOptions } from "@/compressor-sim";
 import { fixture } from "@/plausibility-ac";
 import type { CellCheck, CurveCheck } from "@/plausibility-check";
 import { openRunCache } from "@/run-cache";
@@ -28,9 +29,11 @@ export function stepStimulus(fromDbv: number, toDbv: number, frequencyHz: number
   return out;
 }
 
-export function runC6Step(variant: Variant, frequencyHz: number, fromDbv: number, toDbv: number, sampleRateHz: number): AcfxC6Run {
+export function runC6Step(
+  variant: Variant, frequencyHz: number, fromDbv: number, toDbv: number, sampleRateHz: number, options: CompressorOptions = {},
+): AcfxC6Run {
   const n = Math.floor(STOP_SECONDS * sampleRateHz) + 4;
-  const pin4 = createBlockModel({ bandsOn: BANDS_ON[variant] }, sampleRateHz).process(stepStimulus(fromDbv, toDbv, frequencyHz, sampleRateHz, n)).pin4;
+  const pin4 = createBlockModel({ bandsOn: BANDS_ON[variant] }, sampleRateHz, options).process(stepStimulus(fromDbv, toDbv, frequencyHz, sampleRateHz, n)).pin4;
   const env = perCycleEnvelope(pin4, sampleRateHz, frequencyHz, STEP_SECONDS, STOP_SECONDS);
   const pre = settledWindows(pin4, sampleRateHz, frequencyHz, STEP_SECONDS);
   const post = settledWindows(pin4, sampleRateHz, frequencyHz, STOP_SECONDS);
@@ -101,16 +104,18 @@ export interface C6Result {
  * C6 at a rate: rateOf(frequencyHz) gives the render rate (48 kHz, or exactly 64 samples per
  * cycle). Every record of the fixture is run, eligible or not.
  */
-export function checkC6(rateLabel: string, rateOf: (frequencyHz: number) => number): C6Result {
+export function checkC6(
+  rateLabel: string, rateOf: (frequencyHz: number) => number, options: CompressorOptions = {}, cacheLabel = "c6",
+): C6Result {
   const f = fixture("C6");
   const { cells, tolerance } = c6FixtureCells(f);
   if (tolerance.plusMinus === null) throw new Error("C6 has no ± tolerance");
-  const cache = openRunCache(`c6-${rateLabel}`, parseC6Run);
+  const cache = openRunCache(`${cacheLabel}-${rateLabel}`, parseC6Run);
   const runs = new Map<string, AcfxC6Run>();
   for (const r of records()) {
     const key = `${r.variant} ${r.frequencyHz} Hz ${r.sequence}/${r.step}`;
     const fs = rateOf(r.frequencyHz);
-    runs.set(key, cache.getOrRun(`${key} @ ${fs}`, () => runC6Step(r.variant, r.frequencyHz, r.fromDbv, r.toDbv, fs)));
+    runs.set(key, cache.getOrRun(`${key} @ ${fs}`, () => runC6Step(r.variant, r.frequencyHz, r.fromDbv, r.toDbv, fs, options)));
   }
   const comparison = compareC6(cells, runs);
   return { rateLabel, comparison, check: toCheck(cells, comparison, runs, tolerance.plusMinus), runs };
