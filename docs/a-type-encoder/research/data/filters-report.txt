@@ -41,21 +41,21 @@ band 1 (tp33 to tp78)
    20000 Hz    -95.7367 dB   -179.682 deg
 
 band 2 (tp33 to pin J / tp51)
-  num: -0.03271028037, 0.002699999888, 0.000004079789915, 2.960189850e-10, -3.624482516e-16
-  den: 1.000000000, 0.002778932000, 0.000004085694037, 3.039969298e-10, 1.108056084e-14
-      20 Hz     -9.0458 dB     85.564 deg
-      50 Hz     -0.9108 dB     62.074 deg
-     100 Hz      2.2681 dB     25.261 deg
-     200 Hz      1.2021 dB      4.617 deg
-     500 Hz      0.4618 dB     -0.053 deg
-    1000 Hz      0.9036 dB     -2.802 deg
-    2000 Hz      2.0404 dB    -16.815 deg
-    3000 Hz      1.8058 dB    -36.248 deg
-    5000 Hz     -1.1556 dB    -61.625 deg
-    7000 Hz     -3.9899 dB    -72.763 deg
-   10000 Hz     -7.1320 dB    -80.875 deg
-   15000 Hz    -10.6852 dB    -87.799 deg
-   20000 Hz    -13.1684 dB    -92.178 deg
+  num: 1.000000000, -0.01870505312, 0.001777435135, 0.000002679894169, 1.944352003e-10, -2.380546041e-16
+  den: 1.000000000, 0.6595750485, 0.001829277440, 0.000002683771974, 1.996750835e-10, 7.277669326e-15
+      20 Hz     -9.3489 dB     86.101 deg
+      50 Hz     -0.9523 dB     62.207 deg
+     100 Hz      2.2611 dB     25.303 deg
+     200 Hz      1.2013 dB      4.626 deg
+     500 Hz      0.4618 dB     -0.052 deg
+    1000 Hz      0.9037 dB     -2.801 deg
+    2000 Hz      2.0406 dB    -16.813 deg
+    3000 Hz      1.8062 dB    -36.246 deg
+    5000 Hz     -1.1552 dB    -61.624 deg
+    7000 Hz     -3.9895 dB    -72.762 deg
+   10000 Hz     -7.1316 dB    -80.874 deg
+   15000 Hz    -10.6848 dB    -87.798 deg
+   20000 Hz    -13.1680 dB    -92.178 deg
 
 band 3 (tp33 to tp32)
   num: 0.000000000, 0.000000000, 2.858556800e-9
@@ -97,6 +97,11 @@ input low-pass Sallen-Key stage alone: f0 34642.0 Hz, Q 1.3133
 input low-pass ladder alone: f0 107436.6 Hz, Q 0.4654 (two real poles)
 band 2 weights: w1 (band 1) 1.032710, w3 (band 3) 1.032710
 band 2 floor below band 1: 1 - w1 = -0.032710 (-29.71 dB, inverted)
+band 2 C281 coupling: R284 || R285 = 65680 ohm, corner 0.2423 Hz
+band 2 against the model (C281 into R284 || R285), at 20 / 30 / 50 / 100 Hz:
+  C281 as a short (ideal coupling): 20 Hz 0.303 dB -0.54 deg; 30 Hz 0.129 dB -0.28 deg; 50 Hz 0.041 dB -0.13 deg; 100 Hz 0.007 dB -0.04 deg
+  Q281 base impedance beta·R282, beta 100 (107K, Estimated): 20 Hz -0.192 dB 0.32 deg; 30 Hz -0.080 dB 0.17 deg; 50 Hz -0.026 dB 0.08 deg; 100 Hz -0.004 dB 0.03 deg
+  Q281 base impedance beta·R282, beta 400 (428K, Estimated): 20 Hz -0.048 dB 0.08 deg; 30 Hz -0.020 dB 0.04 deg; 50 Hz -0.006 dB 0.02 deg; 100 Hz -0.001 dB 0.01 deg
 
 REALISATION
 Filter share: 0.1 dB / 1 deg. Block allowance (conservative): 0.5 dB / 2 deg.
@@ -104,127 +109,147 @@ Above-band limit on the chosen design: |H|/|T| <= +10 dB from 20 kHz to Nyquist.
 Band limit: highest f with the error inside the allowance everywhere from 20 Hz to f; 'worst above' is the worst error from f to 20 kHz.
 
 44100 Hz
-  input low-pass: fit top 13.0 kHz, above-band weight 3 dB, order 10 (numerator 10)
-    check grid (200)  5.2060 dB  83.454 deg
-    dense grid (800)  23.4198 dB  179.437 deg
-    peak |H|/|T| above 20 kHz  0.90 dB
-    band limit, filter share: 13.03 kHz; worst above 30.880 dB 179.88 deg
-    band limit, allowance:    13.17 kHz; worst above 28.173 dB 179.78 deg
-  band 1: fit top 17.0 kHz, above-band weight 3 dB, order 6 (numerator 6)
-    check grid (200)  2.3864 dB  16.422 deg
-    dense grid (800)  2.6777 dB  18.687 deg
-    peak |H|/|T| above 20 kHz  3.74 dB
-    band limit, filter share: 16.93 kHz; worst above 2.679 dB 18.81 deg
-    band limit, allowance:    17.18 kHz; worst above 2.679 dB 18.81 deg
-  band 2: fit top 13.0 kHz, above-band weight 3 dB, order 8 (numerator 8)
-    check grid (200)  5.4412 dB  69.014 deg
-    dense grid (800)  5.4396 dB  69.014 deg
-    peak |H|/|T| above 20 kHz  0.91 dB
-    band limit, filter share: 12.92 kHz; worst above 5.441 dB 69.01 deg
-    band limit, allowance:    13.08 kHz; worst above 5.441 dB 69.01 deg
-  band 3: fit top 17.0 kHz, above-band weight 3 dB, order 6 (numerator 8)
-    check grid (200)  3.2460 dB  28.757 deg
-    dense grid (800)  3.2460 dB  30.931 deg
-    peak |H|/|T| above 20 kHz  5.46 dB
-    band limit, filter share: 16.92 kHz; worst above 3.246 dB 30.97 deg
-    band limit, allowance:    17.27 kHz; worst above 3.246 dB 30.97 deg
-  band 4: fit top 14.0 kHz, above-band weight 3 dB, order 6 (numerator 8)
-    check grid (200)  7.6793 dB  115.961 deg
-    dense grid (800)  7.6819 dB  159.939 deg
-    peak |H|/|T| above 20 kHz  7.46 dB
-    band limit, filter share: 12.74 kHz; worst above 7.682 dB 178.99 deg
-    band limit, allowance:    14.02 kHz; worst above 7.682 dB 177.42 deg
+  input low-pass: fit top 12.0 kHz, above-band weight 3 dB, 1 extra sections, order 8 (numerator 8)
+    sharpest in-band root: pole 17221 Hz, r 0.79542, Q 6.00; narrowest above-band pole: 22050 Hz, width 2187 Hz
+    check grid (200)  4.4418 dB  79.862 deg
+    dense grid (800)  4.4692 dB  79.862 deg
+    peak |H|/|T| above 20 kHz  1.87 dB
+    band limit, filter share: 11.63 kHz; worst above 4.470 dB 79.86 deg
+    band limit, allowance:    12.92 kHz; worst above 4.470 dB 79.86 deg
+  band 1: fit top 17.0 kHz, above-band weight 3 dB, 1 extra sections, order 4 (numerator 4)
+    sharpest in-band root: pole 59 Hz, r 0.99212, Q 0.53; narrowest above-band pole: 22050 Hz, width 2737 Hz
+    check grid (200)  2.0321 dB  10.038 deg
+    dense grid (800)  2.0321 dB  10.038 deg
+    peak |H|/|T| above 20 kHz  5.75 dB
+    band limit, filter share: 16.65 kHz; worst above 2.032 dB 10.04 deg
+    band limit, allowance:    17.59 kHz; worst above 2.032 dB 10.04 deg
+  band 2: fit top 12.0 kHz, above-band weight 3 dB, 1 extra sections, order 9 (numerator 8)
+    sharpest in-band root: pole 13454 Hz, r 0.95396, Q 20.82; narrowest above-band pole: 22050 Hz, width 9942 Hz
+    check grid (200)  4.6510 dB  62.084 deg
+    dense grid (800)  5.0151 dB  62.084 deg
+    peak |H|/|T| above 20 kHz  1.67 dB
+    band limit, filter share: 11.99 kHz; worst above 5.030 dB 62.08 deg
+    band limit, allowance:    12.21 kHz; worst above 5.030 dB 62.08 deg
+  band 3: fit top 16.0 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 8)
+    sharpest in-band root: pole 2073 Hz, r 0.73209, Q 0.55; narrowest above-band pole: 22050 Hz, width 2603 Hz
+    check grid (200)  2.3686 dB  13.211 deg
+    dense grid (800)  2.3686 dB  13.211 deg
+    peak |H|/|T| above 20 kHz  6.66 dB
+    band limit, filter share: 15.25 kHz; worst above 2.369 dB 13.21 deg
+    band limit, allowance:    15.98 kHz; worst above 2.369 dB 13.21 deg
+  band 4: fit top 12.0 kHz, above-band weight 3 dB, 1 extra sections, order 4 (numerator 6)
+    sharpest in-band root: zero 13783 Hz, r 0.92164, Q 12.53; narrowest above-band pole: none
+    check grid (200)  5.9664 dB  41.174 deg
+    dense grid (800)  5.9664 dB  41.162 deg
+    peak |H|/|T| above 20 kHz  6.06 dB
+    band limit, filter share: 11.84 kHz; worst above 5.966 dB 41.18 deg
+    band limit, allowance:    12.45 kHz; worst above 5.966 dB 41.18 deg
 
 48000 Hz
-  input low-pass: fit top 13.0 kHz, above-band weight 3 dB, order 8 (numerator 8)
+  input low-pass: fit top 13.0 kHz, above-band weight 3 dB, 2 extra sections, order 8 (numerator 8)
+    sharpest in-band root: none; narrowest above-band pole: 23999 Hz, width 4582 Hz
     check grid (200)  3.9273 dB  46.196 deg
     dense grid (800)  3.9273 dB  46.196 deg
     peak |H|/|T| above 20 kHz  4.20 dB
     band limit, filter share: 12.20 kHz; worst above 3.927 dB 46.20 deg
     band limit, allowance:    13.25 kHz; worst above 3.927 dB 46.20 deg
-  band 1: fit top 19.0 kHz, above-band weight 3 dB, order 6 (numerator 6)
-    check grid (200)  2.1728 dB  9.722 deg
-    dense grid (800)  2.1895 dB  22.832 deg
-    peak |H|/|T| above 20 kHz  4.13 dB
-    band limit, filter share: 19.02 kHz; worst above 2.190 dB 22.93 deg
-    band limit, allowance:    19.26 kHz; worst above 2.190 dB 22.93 deg
-  band 2: fit top 14.0 kHz, above-band weight 3 dB, order 8 (numerator 8)
-    check grid (200)  4.9805 dB  52.764 deg
-    dense grid (800)  5.3140 dB  52.764 deg
-    peak |H|/|T| above 20 kHz  1.69 dB
-    band limit, filter share: 13.92 kHz; worst above 5.315 dB 52.76 deg
-    band limit, allowance:    14.09 kHz; worst above 5.315 dB 52.76 deg
-  band 3: fit top 18.0 kHz, above-band weight 3 dB, order 6 (numerator 8)
+  band 1: fit top 18.0 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 6)
+    sharpest in-band root: pole 19165 Hz, r 0.96264, Q 33.57; narrowest above-band pole: 24000 Hz, width 9361 Hz
+    check grid (200)  2.6180 dB  9.278 deg
+    dense grid (800)  2.6478 dB  16.626 deg
+    peak |H|/|T| above 20 kHz  3.53 dB
+    band limit, filter share: 17.94 kHz; worst above 2.653 dB 16.68 deg
+    band limit, allowance:    18.22 kHz; worst above 2.653 dB 16.68 deg
+  band 2: fit top 13.0 kHz, above-band weight 3 dB, 1 extra sections, order 9 (numerator 8)
+    sharpest in-band root: pole 14591 Hz, r 0.95365, Q 20.60; narrowest above-band pole: 24000 Hz, width 10927 Hz
+    check grid (200)  4.9811 dB  45.528 deg
+    dense grid (800)  4.9897 dB  45.528 deg
+    peak |H|/|T| above 20 kHz  1.68 dB
+    band limit, filter share: 13.00 kHz; worst above 4.993 dB 45.53 deg
+    band limit, allowance:    13.23 kHz; worst above 4.993 dB 45.53 deg
+  band 3: fit top 18.0 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 8)
+    sharpest in-band root: pole 2059 Hz, r 0.75303, Q 0.55; narrowest above-band pole: 24000 Hz, width 2356 Hz
     check grid (200)  0.4677 dB  6.496 deg
     dense grid (800)  0.4677 dB  6.496 deg
     peak |H|/|T| above 20 kHz  6.79 dB
     band limit, filter share: 17.14 kHz; worst above 0.468 dB 6.50 deg
     band limit, allowance:    17.93 kHz; worst above 0.468 dB 6.50 deg
-  band 4: fit top 14.0 kHz, above-band weight 3 dB, order 6 (numerator 8)
-    check grid (200)  5.6757 dB  155.079 deg
-    dense grid (800)  5.6757 dB  142.873 deg
-    peak |H|/|T| above 20 kHz  5.82 dB
-    band limit, filter share: 13.98 kHz; worst above 5.676 dB 178.93 deg
-    band limit, allowance:    14.06 kHz; worst above 5.676 dB 179.21 deg
+  band 4: fit top 14.0 kHz, above-band weight 3 dB, 1 extra sections, order 4 (numerator 6)
+    sharpest in-band root: zero 16151 Hz, r 0.89782, Q 10.35; narrowest above-band pole: none
+    check grid (200)  6.4027 dB  37.533 deg
+    dense grid (800)  6.4043 dB  39.370 deg
+    peak |H|/|T| above 20 kHz  6.14 dB
+    band limit, filter share: 13.67 kHz; worst above 6.404 dB 39.37 deg
+    band limit, allowance:    14.29 kHz; worst above 6.404 dB 39.37 deg
 
 88200 Hz
-  input low-pass: fit top 20.5 kHz, above-band weight 3 dB, order 10 (numerator 10)
+  input low-pass: fit top 20.5 kHz, above-band weight 3 dB, 2 extra sections, order 10 (numerator 10)
+    sharpest in-band root: none; narrowest above-band pole: 44100 Hz, width 12683 Hz
     check grid (200)  0.0381 dB  0.268 deg
     dense grid (800)  0.0381 dB  0.268 deg
     peak |H|/|T| above 20 kHz  1.77 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 1: fit top 20.5 kHz, above-band weight 3 dB, order 6 (numerator 6)
+  band 1: fit top 20.5 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 6)
+    sharpest in-band root: pole 59 Hz, r 0.99605, Q 0.53; narrowest above-band pole: 23624 Hz, width 2542 Hz
     check grid (200)  0.0077 dB  0.175 deg
     dense grid (800)  0.0077 dB  0.177 deg
     peak |H|/|T| above 20 kHz  1.18 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 2: fit top 20.5 kHz, above-band weight 1 dB, order 8 (numerator 8)
-    check grid (200)  0.0309 dB  0.639 deg
-    dense grid (800)  0.0309 dB  0.640 deg
-    peak |H|/|T| above 20 kHz  1.76 dB
+  band 2: fit top 20.5 kHz, above-band weight 3 dB, 1 extra sections, order 9 (numerator 8)
+    sharpest in-band root: pole 59 Hz, r 0.99605, Q 0.53; narrowest above-band pole: 23556 Hz, width 1422 Hz
+    check grid (200)  0.0218 dB  0.417 deg
+    dense grid (800)  0.0218 dB  0.419 deg
+    peak |H|/|T| above 20 kHz  3.55 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 3: fit top 20.5 kHz, above-band weight 3 dB, order 6 (numerator 8)
+  band 3: fit top 20.5 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 8)
+    sharpest in-band root: zero 19023 Hz, r 0.07289, Q 0.73; narrowest above-band pole: 22811 Hz, width 3750 Hz
     check grid (200)  0.0057 dB  0.104 deg
     dense grid (800)  0.0057 dB  0.105 deg
     peak |H|/|T| above 20 kHz  0.77 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 4: fit top 20.5 kHz, above-band weight 3 dB, order 6 (numerator 8)
-    check grid (200)  0.0211 dB  0.323 deg
-    dense grid (800)  0.0212 dB  0.324 deg
-    peak |H|/|T| above 20 kHz  2.33 dB
+  band 4: fit top 20.5 kHz, above-band weight 3 dB, 1 extra sections, order 4 (numerator 6)
+    sharpest in-band root: zero 17745 Hz, r 0.21541, Q 0.81; narrowest above-band pole: 23863 Hz, width 1619 Hz
+    check grid (200)  0.0290 dB  0.284 deg
+    dense grid (800)  0.0292 dB  0.285 deg
+    peak |H|/|T| above 20 kHz  2.58 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
 
 96000 Hz
-  input low-pass: fit top 20.5 kHz, above-band weight 3 dB, order 8 (numerator 8)
-    check grid (200)  0.0302 dB  0.140 deg
-    dense grid (800)  0.0302 dB  0.140 deg
-    peak |H|/|T| above 20 kHz  0.99 dB
+  input low-pass: fit top 20.5 kHz, above-band weight 1 dB, 1 extra sections, order 6 (numerator 6)
+    sharpest in-band root: none; narrowest above-band pole: 48000 Hz, width 2701 Hz
+    check grid (200)  0.0284 dB  0.361 deg
+    dense grid (800)  0.0284 dB  0.361 deg
+    peak |H|/|T| above 20 kHz  0.38 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 1: fit top 20.5 kHz, above-band weight 3 dB, order 6 (numerator 6)
+  band 1: fit top 20.5 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 6)
+    sharpest in-band root: zero 19755 Hz, r 0.08677, Q 0.71; narrowest above-band pole: 23794 Hz, width 2145 Hz
     check grid (200)  0.0057 dB  0.133 deg
     dense grid (800)  0.0057 dB  0.134 deg
     peak |H|/|T| above 20 kHz  1.07 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 2: fit top 20.5 kHz, above-band weight 1 dB, order 8 (numerator 8)
-    check grid (200)  0.0233 dB  0.514 deg
-    dense grid (800)  0.0233 dB  0.515 deg
-    peak |H|/|T| above 20 kHz  1.51 dB
+  band 2: fit top 20.5 kHz, above-band weight 3 dB, 1 extra sections, order 9 (numerator 8)
+    sharpest in-band root: pole 59 Hz, r 0.99638, Q 0.53; narrowest above-band pole: 24182 Hz, width 2176 Hz
+    check grid (200)  0.0187 dB  0.321 deg
+    dense grid (800)  0.0187 dB  0.323 deg
+    peak |H|/|T| above 20 kHz  2.64 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 3: fit top 20.5 kHz, above-band weight 3 dB, order 6 (numerator 8)
+  band 3: fit top 20.5 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 8)
+    sharpest in-band root: pole 2081 Hz, r 0.87001, Q 0.52; narrowest above-band pole: 23549 Hz, width 5091 Hz
     check grid (200)  0.0053 dB  0.073 deg
     dense grid (800)  0.0053 dB  0.074 deg
     peak |H|/|T| above 20 kHz  0.69 dB
     band limit, filter share: 20 kHz (whole band); worst above 0.000 dB 0.00 deg
     band limit, allowance:    20 kHz (whole band); worst above 0.000 dB 0.00 deg
-  band 4: fit top 20.5 kHz, above-band weight 3 dB, order 6 (numerator 8)
+  band 4: fit top 20.5 kHz, above-band weight 3 dB, 2 extra sections, order 6 (numerator 8)
+    sharpest in-band root: pole 7439 Hz, r 0.67369, Q 0.75; narrowest above-band pole: 21650 Hz, width 791 Hz
     check grid (200)  0.0168 dB  0.287 deg
     dense grid (800)  0.0168 dB  0.287 deg
     peak |H|/|T| above 20 kHz  1.82 dB
@@ -233,35 +258,35 @@ Band limit: highest f with the error inside the allowance everywhere from 20 Hz 
 
 COEFFICIENTS (b then a, ascending z^-1)
 input low-pass at 44100 Hz
-  b: 0.52133611558929138, 1.3922136837805474, 1.2824037038950509, 1.6461471811980908, -0.0087684303135060482, 0.56153807935940114, -0.40637226950478933, 0.23754425099252535, -0.14062085432390570, 0.037730158702837149, -0.010910188323601003
-  a: 1.0000000000000000, 1.0585837489747829, 1.9064066256448058, 0.64346516920159680, 0.62017985677000953, -0.13305216459969221, 0.059399455387551675, -0.028370523801934465, -0.017473468523429070, 0.0010314459703775743, -0.0019789723947582468
+  b: 0.52616809318725011, 2.6258513465607205, 4.6496522358643810, 3.6722051586628792, 1.1092054980014363, -0.12441214652530722, -0.12349396104565889, -0.0055654867486743670, 0.0037796677272055341
+  a: 1.0000000000000000, 3.4081455943863412, 4.5953832898657865, 2.9072106485563358, 0.62324818711273589, -0.16723841081691176, -0.055327860548588730, 0.012431303157343063, -0.00062260321760372898
 band 1 at 44100 Hz
-  b: 0.000013761062811417640, 0.00013711188815308497, 0.00028198882920448518, 0.00025944106856673927, 0.00010526845550876345, 0.000015217999193497497, -2.2814442979067156e-8
-  a: 1.0000000000000000, 0.29302699056210568, -1.4562477516741223, -1.1404328073102381, 0.64680145758753638, 0.58728522140805328, 0.070379284366715339
+  b: 0.000013955554279606458, 0.00012121386100627467, 0.00013404721694581319, 0.000041906799333996774, 0.0000012605925966472840
+  a: 1.0000000000000000, -0.86619927008742326, -0.98198472229271305, 0.60051343031178173, 0.24798278370295057
 band 2 at 44100 Hz
-  b: 0.19435242697979677, 0.23378715159029845, -0.62712038609241694, -0.044429697951772207, -0.21920487872462230, 0.55841910685476193, 0.047197131964748118, -0.086443873110960967, -0.056560497450168425
-  a: 1.0000000000000000, -1.6850652626138642, 0.54198409199951580, -0.79346638888545762, 1.5464622991387886, -0.30523801365685266, -0.26166879845028707, -0.22220877122280192, 0.17930883315746077
+  b: 0.19328544261975097, -0.19942911483637293, -0.74750027654755824, 1.5843863096671358, -1.5135398215762064, 1.5792759897395632, -1.5082155645394661, 0.74555194141550707, -0.13381490486085523
+  a: 1.0000000000000000, -3.9184909697164971, 6.2940064684565504, -6.2825556698290370, 5.8450695772261838, -4.9578791878843678, 2.4449453470151998, -0.25230703414186773, -0.23880533874827201, 0.066016808696957002
 band 3 at 44100 Hz
-  b: 0.78971386138600430, -0.10762317753013531, -1.2458406210112551, -0.43340458606948629, 0.91800770737264581, 0.25034784980844926, -0.16812607099342680, -0.0091042288912029819, 0.0060292659284070281
-  a: 1.0000000000000000, 0.58198807130601837, -0.98715202024254822, -0.80305873508552650, 0.55408493499406264, 0.32390480582853798, -0.14401331467029943
+  b: 0.78934289285810622, -1.2600192236508270, -0.45582257810909871, 1.3923613895865539, -0.18854976848147526, -0.40944530881781832, 0.12314354109709691, 0.014767861597925036, -0.0057788060804626201
+  a: 1.0000000000000000, -0.88039987927123708, -1.0284872776673091, 1.2142498997800675, 0.085341697588304871, -0.41163035682481341, 0.10930397683234641
 band 4 at 44100 Hz
-  b: 0.51480639791502236, -0.23290802180217307, -0.013906422458282192, -0.83813077912337841, 0.32320913871766122, -0.013298150300213349, 0.31462776431318867, -0.096200232934765401, 0.041800305672939971
-  a: 1.0000000000000000, 1.5405299981250604, 1.8716076457258424, 0.82521400555760582, 0.41283676588134621, 0.078074163953863698, 0.14607607867639472
+  b: 0.51338121287494898, -0.88731482721957822, 0.60422003136095126, -0.72514349711314341, 0.69723610839372929, -0.27963499204363584, 0.077255963746728065
+  a: 1.0000000000000000, 0.23061252905736662, 0.61364584811813838, -0.24226562210232047, 0.21634169135571482
 input low-pass at 48000 Hz
   b: 0.49297827869215538, 1.9128100026257735, 1.7884993865976497, 0.021914135793294154, -0.37058501676651240, 0.010514159452990276, 0.0087912411055971543, 0.00063005011860456633, 0.000013164689741595985
   a: 1.0000000000000000, 2.0985324207599403, 1.1602993167018565, -0.19540515104104461, -0.23933005354277334, 0.023992824092193322, 0.017492857589177749, -0.0038846488679254712, 0.00022729058586254890
 band 1 at 48000 Hz
-  b: 0.000011720563347033296, 0.00011908057205936820, 0.00026938189685827061, 0.00028351924853773367, 0.00014666225627742041, 0.000034933300579993864, 0.0000016443912705462028
-  a: 1.0000000000000000, 0.56095635562376001, -1.3747022139180418, -1.5521914691050254, 0.34846090118761497, 0.76903756683116298, 0.24930528276325908
+  b: 0.000011496133868728749, 0.00011263567087886281, 0.00021024696029626748, 0.00017742833580522443, 0.000060476611236541153, 0.0000062600495491234248, -2.1511954345044632e-7
+  a: 1.0000000000000000, 0.030882493379660536, -1.3412159331012528, -0.86551638697234279, 0.73481031722474421, 0.41451168895646295, 0.027105917860641735
 band 2 at 48000 Hz
-  b: 0.17750287128302900, 0.21140563699530762, -0.59535863082118745, -0.0010620721194422034, -0.21875207060648275, 0.52359082324255946, 0.036478056971719693, -0.081146966307061905, -0.052660157129177321
-  a: 1.0000000000000000, -1.7823486809594753, 0.70322291915376800, -0.86046991167603171, 1.6011021716505103, -0.36666912746821867, -0.25554468668440150, -0.22324997751929140, 0.18403431304794282
+  b: 0.17668129837237426, -0.17603761336927926, -0.71211009902407663, 1.5033348463660279, -1.4499019985696120, 1.5068980695598004, -1.4202475287368339, 0.69420745543683537, -0.12282442929353174
+  a: 1.0000000000000000, -3.9667959111076265, 6.4627812392108730, -6.5257029729615255, 6.0661782058843343, -5.1284651750473671, 2.5445244626852968, -0.28390002401816378, -0.23366386824554936, 0.065044044337081539
 band 3 at 48000 Hz
   b: 0.80277173347852981, -1.1895413820272072, -0.63969357811765648, 1.4550675604251497, -0.10537866560001311, -0.46226807897394884, 0.13155280625590393, 0.012652759752492963, -0.0051631551932508728
   a: 1.0000000000000000, -0.82538144199529095, -1.1451145199764197, 1.2386306819638881, 0.15725401682189266, -0.45463184010419577, 0.11508740100801632
 band 4 at 48000 Hz
-  b: 0.54384016428788162, -0.50392810592086290, 0.40971045971371561, -1.1058040893089642, 0.61262668882827742, -0.33242138911723196, 0.45909693452945194, -0.12390334161480424, 0.040782678602536412
-  a: 1.0000000000000000, 0.91572051040556257, 1.6234607809578867, 0.37842940199211339, 0.50893792664121651, -0.069800276343050832, 0.16336779271756213
+  b: 0.54224907587797744, -0.74267906604382705, 0.22037165617146487, -0.44262284018403686, 0.54380209515559341, -0.18132141949366543, 0.060200498516493534
+  a: 1.0000000000000000, 0.47587202508735604, 0.43884159441948373, -0.15626833246890010, 0.20225357719386139
 input low-pass at 88200 Hz
   b: 0.16465823530682791, 1.4395550445145147, 2.1059450709186076, 0.59644106459437962, -0.45486181080590715, -0.11697423686645295, 0.066138779395956235, -0.0073209093065492977, 0.00014259714079611704, -0.0000010130581461627541, 2.4589441430457667e-9
   a: 1.0000000000000000, 1.9564706174058992, 1.1023380505711589, -0.071990500198756496, -0.20314578540684575, -0.0072550300911138621, 0.017420679882153425, -0.00052940709292310191, -0.00069516300231911587, 0.00010580409206760078, -0.0000046375266466413237
@@ -269,23 +294,23 @@ band 1 at 88200 Hz
   b: 0.0000032859618436101760, 0.000028344003806687040, 0.000026401660090397554, 0.000029460822744060935, 0.000016150311106641106, 0.0000028610138132971754, 2.9736387565688219e-7
   a: 1.0000000000000000, -1.2953057445479845, 0.62982585600618379, -0.92412724034406546, 0.24638722436764909, 0.26267917488686282, 0.080647513075613839
 band 2 at 88200 Hz
-  b: 0.089462375175465833, -0.0025462466204297244, -0.39586468724971063, 0.62768828535597843, -0.71231444577314951, 0.60909150443144200, -0.23907723044135110, 0.039769527051183293, -0.016209186148163628
-  a: 1.0000000000000000, -3.5105547003457769, 5.4718043152790097, -5.8025837745615512, 4.7221319474095695, -2.3748469198734004, 0.56707199175065359, -0.14135697587177221, 0.068337310772500326
+  b: 0.086074244449164991, -0.097062805086065698, -0.44845274739256247, 1.2504067952571671, -1.6381080416828753, 1.6452275444504403, -1.2557019157025429, 0.55768150895952018, -0.10006458322538861
+  a: 1.0000000000000000, -4.8049449467472041, 10.068706395415422, -13.000341729321141, 12.595836561687314, -9.4591417688435122, 4.6084960964266379, -0.92786379827317667, -0.15170969023395492, 0.070962879916318208
 band 3 at 88200 Hz
   b: 0.89125162620577125, -1.6626374049932107, 2.0011973145637034, -2.5114783581515683, 1.7207966650403101, -0.96139234034289556, 0.54005885705464296, -0.020470624559914510, 0.0026742651831611649
   a: 1.0000000000000000, -1.5119823505080607, 1.9294195427292340, -2.2874429859590446, 1.4391470446748373, -0.85384813143996752, 0.41618517407854561
 band 4 at 88200 Hz
-  b: 0.71610453736108015, -1.5220590000922167, 2.1883955371517652, -2.8133099659117420, 2.1652564645212840, -1.3926850977363912, 0.73741232489778130, -0.096041906266531529, 0.016927106074970541
-  a: 1.0000000000000000, -1.0979495910468784, 2.1580382322429550, -1.9236893060441826, 1.4721628793665014, -0.84948240962624777, 0.32763348843985485
+  b: 0.71736076189780484, -1.3733426646884270, 1.2533283210583610, -1.3328565154258911, 0.84224858386982493, -0.13669215364011350, 0.029953666928441043
+  a: 1.0000000000000000, -0.87709014578553435, 1.0402162155081645, -0.89149458604784548, 0.37652562507887355
 input low-pass at 96000 Hz
-  b: 0.13166801446757062, 1.4228888295501725, 3.1623445724893533, 2.4143823290020316, 0.31358412877819619, -0.28829301782356426, -0.052103684968639777, 0.0079959061911338940, 0.0014766870115675926
-  a: 1.0000000000000000, 2.7241351163652707, 2.5754244267016220, 0.93680442629514071, 0.0031414666318877876, -0.11476637004991572, -0.021074304661078423, 0.010489072652397135, -0.00081991690379503053
+  b: 0.13780467079058994, 1.2888592609068985, 1.8655927087751654, 0.66024436052167612, -0.12005527376101902, -0.053070499515492794, -0.0039133693394472818
+  a: 1.0000000000000000, 1.7199926636647263, 0.93326676121205809, 0.19035909952088320, -0.037232861671867193, -0.037379864273973260, 0.0054857209042198435
 band 1 at 96000 Hz
   b: 0.0000027792789198406490, 0.000022689589251379010, 0.000012802448953083306, 0.000018627238438867659, 0.0000096962130732110746, -3.5594664298414985e-7, 7.9060771623481681e-8
   a: 1.0000000000000000, -1.7104521552249339, 1.2719230099279941, -1.1308889413621066, 0.29222921464159823, 0.29023848560852455, -0.012983302817142946
 band 2 at 96000 Hz
-  b: 0.079548356393520439, -0.021926269714162665, -0.37799654422821277, 0.74556802392815713, -0.88784435058572664, 0.71310947627128818, -0.29449608649515979, 0.058748107197089477, -0.014710772087780833
-  a: 1.0000000000000000, -3.8974754656342618, 6.8503252510859989, -7.7590301171921370, 6.2241178430882815, -3.1452175800495068, 0.84389017259385046, -0.17257813482484205, 0.055969847938919362
+  b: 0.076726890550379553, -0.039829649356355003, -0.45074114746425775, 0.93814918664088887, -1.0050244957603585, 0.84538047272473427, -0.43766134982103055, 0.037972567464645293, 0.035027525060442870
+  a: 1.0000000000000000, -4.3207040899759850, 7.9426094422049411, -8.8419422477426366, 7.2380060760366316, -4.0898572681756118, 0.88173478947272421, 0.32859740452624897, -0.11397790692722201, -0.024466199380127750
 band 3 at 96000 Hz
   b: 0.89863761293183564, -1.9250902046418101, 2.4124897163601879, -2.7464223167789301, 1.8978482333630176, -0.98110343338607164, 0.45261601539513535, -0.0096108493126132316, 0.00063522606924948735
   a: 1.0000000000000000, -1.8223376015369142, 2.3181733486703613, -2.5417913388207065, 1.6535854557177361, -0.88340557473962922, 0.36515520249326272

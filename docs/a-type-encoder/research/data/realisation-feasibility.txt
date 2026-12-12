@@ -16,7 +16,7 @@ input low-pass at 44100 Hz
   bound mu 1e-2 taps 128: rms 0.1251, above -3.1 dB
   bound mu 1e+0 taps 128: rms 0.1855, above -21.6 dB
   bilinear    check grid 24.0361 dB 169.870 deg; dense grid 24.0361 dB 179.450 deg; peak |H|/|T| above 20 kHz -24.0 dB
-  chosen (13.0k) check grid 5.2060 dB 83.454 deg; dense grid 23.4198 dB 179.437 deg; peak |H|/|T| above 20 kHz 0.9 dB
+  chosen (12.0k) check grid 4.4418 dB 79.862 deg; dense grid 4.4692 dB 79.862 deg; peak |H|/|T| above 20 kHz 1.9 dB
 
 band 1 at 44100 Hz
   bound mu 1e-8 taps 64: rms 0.0068, above 29.1 dB
@@ -30,21 +30,21 @@ band 1 at 44100 Hz
   bound mu 1e-2 taps 128: rms 0.0514, above -2.4 dB
   bound mu 1e+0 taps 128: rms 0.2284, above -19.0 dB
   bilinear    check grid 27.1476 dB 0.251 deg; dense grid 27.1476 dB 0.251 deg; peak |H|/|T| above 20 kHz -27.1 dB
-  chosen (17.0k) check grid 2.3864 dB 16.422 deg; dense grid 2.6777 dB 18.687 deg; peak |H|/|T| above 20 kHz 3.7 dB
+  chosen (17.0k) check grid 2.0321 dB 10.038 deg; dense grid 2.0321 dB 10.038 deg; peak |H|/|T| above 20 kHz 5.8 dB
 
 band 2 at 44100 Hz
-  bound mu 1e-8 taps 64: rms 0.0222, above 39.8 dB
-  bound mu 1e-6 taps 64: rms 0.0317, above 24.4 dB
+  bound mu 1e-8 taps 64: rms 0.0224, above 39.5 dB
+  bound mu 1e-6 taps 64: rms 0.0318, above 24.3 dB
   bound mu 1e-4 taps 64: rms 0.0529, above 11.0 dB
-  bound mu 1e-2 taps 64: rms 0.1177, above -2.0 dB
-  bound mu 1e+0 taps 64: rms 0.1995, above -23.8 dB
-  bound mu 1e-8 taps 128: rms 0.0193, above 38.8 dB
+  bound mu 1e-2 taps 64: rms 0.1176, above -2.0 dB
+  bound mu 1e+0 taps 64: rms 0.1994, above -23.8 dB
+  bound mu 1e-8 taps 128: rms 0.0193, above 38.9 dB
   bound mu 1e-6 taps 128: rms 0.0292, above 24.1 dB
-  bound mu 1e-4 taps 128: rms 0.0509, above 11.0 dB
-  bound mu 1e-2 taps 128: rms 0.1166, above -1.9 dB
-  bound mu 1e+0 taps 128: rms 0.1990, above -24.3 dB
-  bilinear    check grid 11.8865 dB 32.333 deg; dense grid 11.8865 dB 32.333 deg; peak |H|/|T| above 20 kHz -11.9 dB
-  chosen (13.0k) check grid 5.4412 dB 69.014 deg; dense grid 5.4396 dB 69.014 deg; peak |H|/|T| above 20 kHz 0.9 dB
+  bound mu 1e-4 taps 128: rms 0.0510, above 11.0 dB
+  bound mu 1e-2 taps 128: rms 0.1166, above -2.0 dB
+  bound mu 1e+0 taps 128: rms 0.1989, above -24.3 dB
+  bilinear    check grid 11.8866 dB 32.333 deg; dense grid 11.8866 dB 32.333 deg; peak |H|/|T| above 20 kHz -11.9 dB
+  chosen (12.0k) check grid 4.6510 dB 62.084 deg; dense grid 5.0151 dB 62.084 deg; peak |H|/|T| above 20 kHz 1.7 dB
 
 band 3 at 44100 Hz
   bound mu 1e-8 taps 64: rms 0.0091, above 31.9 dB
@@ -58,7 +58,7 @@ band 3 at 44100 Hz
   bound mu 1e-2 taps 128: rms 0.0633, above -0.2 dB
   bound mu 1e+0 taps 128: rms 0.3126, above -13.8 dB
   bilinear    check grid 0.1296 dB 9.720 deg; dense grid 0.1296 dB 9.720 deg; peak |H|/|T| above 20 kHz 0.0 dB
-  chosen (17.0k) check grid 3.2460 dB 28.757 deg; dense grid 3.2460 dB 30.931 deg; peak |H|/|T| above 20 kHz 5.5 dB
+  chosen (16.0k) check grid 2.3686 dB 13.211 deg; dense grid 2.3686 dB 13.211 deg; peak |H|/|T| above 20 kHz 6.7 dB
 
 band 4 at 44100 Hz
   bound mu 1e-8 taps 64: rms 0.0332, above 42.9 dB
@@ -72,7 +72,7 @@ band 4 at 44100 Hz
   bound mu 1e-2 taps 128: rms 0.1418, above 2.7 dB
   bound mu 1e+0 taps 128: rms 0.4075, above -13.1 dB
   bilinear    check grid 1.3241 dB 30.769 deg; dense grid 1.3243 dB 30.769 deg; peak |H|/|T| above 20 kHz -0.2 dB
-  chosen (14.0k) check grid 7.6793 dB 115.961 deg; dense grid 7.6819 dB 159.939 deg; peak |H|/|T| above 20 kHz 7.5 dB
+  chosen (12.0k) check grid 5.9664 dB 41.174 deg; dense grid 5.9664 dB 41.162 deg; peak |H|/|T| above 20 kHz 6.1 dB
 
 input low-pass at 48000 Hz
   bound mu 1e-8 taps 64: rms 0.0088, above 34.0 dB
@@ -100,21 +100,21 @@ band 1 at 48000 Hz
   bound mu 1e-2 taps 128: rms 0.0439, above -3.1 dB
   bound mu 1e+0 taps 128: rms 0.2137, above -20.2 dB
   bilinear    check grid 18.2004 dB 0.206 deg; dense grid 18.2004 dB 0.206 deg; peak |H|/|T| above 20 kHz -18.2 dB
-  chosen (19.0k) check grid 2.1728 dB 9.722 deg; dense grid 2.1895 dB 22.832 deg; peak |H|/|T| above 20 kHz 4.1 dB
+  chosen (18.0k) check grid 2.6180 dB 9.278 deg; dense grid 2.6478 dB 16.626 deg; peak |H|/|T| above 20 kHz 3.5 dB
 
 band 2 at 48000 Hz
-  bound mu 1e-8 taps 64: rms 0.0069, above 32.3 dB
-  bound mu 1e-6 taps 64: rms 0.0127, above 18.7 dB
-  bound mu 1e-4 taps 64: rms 0.0274, above 7.9 dB
-  bound mu 1e-2 taps 64: rms 0.0831, above -3.5 dB
-  bound mu 1e+0 taps 64: rms 0.1687, above -19.6 dB
+  bound mu 1e-8 taps 64: rms 0.0069, above 32.4 dB
+  bound mu 1e-6 taps 64: rms 0.0128, above 18.7 dB
+  bound mu 1e-4 taps 64: rms 0.0273, above 7.9 dB
+  bound mu 1e-2 taps 64: rms 0.0830, above -3.5 dB
+  bound mu 1e+0 taps 64: rms 0.1685, above -19.6 dB
   bound mu 1e-8 taps 128: rms 0.0062, above 31.6 dB
-  bound mu 1e-6 taps 128: rms 0.0119, above 18.6 dB
-  bound mu 1e-4 taps 128: rms 0.0267, above 7.8 dB
+  bound mu 1e-6 taps 128: rms 0.0118, above 18.6 dB
+  bound mu 1e-4 taps 128: rms 0.0266, above 7.8 dB
   bound mu 1e-2 taps 128: rms 0.0823, above -3.5 dB
-  bound mu 1e+0 taps 128: rms 0.1679, above -19.8 dB
-  bilinear    check grid 8.4910 dB 18.940 deg; dense grid 8.4910 dB 18.940 deg; peak |H|/|T| above 20 kHz -8.5 dB
-  chosen (14.0k) check grid 4.9805 dB 52.764 deg; dense grid 5.3140 dB 52.764 deg; peak |H|/|T| above 20 kHz 1.7 dB
+  bound mu 1e+0 taps 128: rms 0.1678, above -19.8 dB
+  bilinear    check grid 8.4911 dB 18.939 deg; dense grid 8.4911 dB 18.939 deg; peak |H|/|T| above 20 kHz -8.5 dB
+  chosen (13.0k) check grid 4.9811 dB 45.528 deg; dense grid 4.9897 dB 45.528 deg; peak |H|/|T| above 20 kHz 1.7 dB
 
 band 3 at 48000 Hz
   bound mu 1e-8 taps 64: rms 0.0029, above 23.7 dB
@@ -142,7 +142,7 @@ band 4 at 48000 Hz
   bound mu 1e-2 taps 128: rms 0.1023, above 2.2 dB
   bound mu 1e+0 taps 128: rms 0.4122, above -11.8 dB
   bilinear    check grid 1.1240 dB 25.766 deg; dense grid 1.1251 dB 25.766 deg; peak |H|/|T| above 20 kHz -0.1 dB
-  chosen (14.0k) check grid 5.6757 dB 155.079 deg; dense grid 5.6757 dB 142.873 deg; peak |H|/|T| above 20 kHz 5.8 dB
+  chosen (14.0k) check grid 6.4027 dB 37.533 deg; dense grid 6.4043 dB 39.370 deg; peak |H|/|T| above 20 kHz 6.1 dB
 
 input low-pass at 88200 Hz
   bound mu 1e-8 taps 64: rms 0.0001, above 3.1 dB
@@ -176,15 +176,15 @@ band 2 at 88200 Hz
   bound mu 1e-8 taps 64: rms 0.0001, above 3.8 dB
   bound mu 1e-6 taps 64: rms 0.0005, above 0.2 dB
   bound mu 1e-4 taps 64: rms 0.0033, above -3.2 dB
-  bound mu 1e-2 taps 64: rms 0.0238, above -8.6 dB
-  bound mu 1e+0 taps 64: rms 0.1400, above -13.7 dB
-  bound mu 1e-8 taps 128: rms 0.0001, above 3.6 dB
+  bound mu 1e-2 taps 64: rms 0.0238, above -8.5 dB
+  bound mu 1e+0 taps 64: rms 0.1398, above -13.7 dB
+  bound mu 1e-8 taps 128: rms 0.0001, above 3.5 dB
   bound mu 1e-6 taps 128: rms 0.0004, above 0.1 dB
   bound mu 1e-4 taps 128: rms 0.0032, above -3.2 dB
-  bound mu 1e-2 taps 128: rms 0.0236, above -8.6 dB
-  bound mu 1e+0 taps 128: rms 0.1383, above -13.8 dB
+  bound mu 1e-2 taps 128: rms 0.0237, above -8.6 dB
+  bound mu 1e+0 taps 128: rms 0.1384, above -13.8 dB
   bilinear    check grid 1.6393 dB 2.945 deg; dense grid 1.6393 dB 2.945 deg; peak |H|/|T| above 20 kHz -1.6 dB
-  chosen (20.5k) check grid 0.0309 dB 0.639 deg; dense grid 0.0309 dB 0.640 deg; peak |H|/|T| above 20 kHz 1.8 dB
+  chosen (20.5k) check grid 0.0218 dB 0.417 deg; dense grid 0.0218 dB 0.419 deg; peak |H|/|T| above 20 kHz 3.5 dB
 
 band 3 at 88200 Hz
   bound mu 1e-8 taps 64: rms 0.0000, above 1.3 dB
@@ -212,7 +212,7 @@ band 4 at 88200 Hz
   bound mu 1e-2 taps 128: rms 0.0388, above -0.6 dB
   bound mu 1e+0 taps 128: rms 0.3559, above -10.1 dB
   bilinear    check grid 0.3414 dB 7.532 deg; dense grid 0.3414 dB 7.532 deg; peak |H|/|T| above 20 kHz -0.0 dB
-  chosen (20.5k) check grid 0.0211 dB 0.323 deg; dense grid 0.0212 dB 0.324 deg; peak |H|/|T| above 20 kHz 2.3 dB
+  chosen (20.5k) check grid 0.0290 dB 0.284 deg; dense grid 0.0292 dB 0.285 deg; peak |H|/|T| above 20 kHz 2.6 dB
 
 input low-pass at 96000 Hz
   bound mu 1e-8 taps 64: rms 0.0000, above 1.1 dB
@@ -226,7 +226,7 @@ input low-pass at 96000 Hz
   bound mu 1e-2 taps 128: rms 0.0283, above -8.2 dB
   bound mu 1e+0 taps 128: rms 0.1298, above -14.4 dB
   bilinear    check grid 0.4332 dB 13.874 deg; dense grid 0.4332 dB 13.874 deg; peak |H|/|T| above 20 kHz 0.5 dB
-  chosen (20.5k) check grid 0.0302 dB 0.140 deg; dense grid 0.0302 dB 0.140 deg; peak |H|/|T| above 20 kHz 1.0 dB
+  chosen (20.5k) check grid 0.0284 dB 0.361 deg; dense grid 0.0284 dB 0.361 deg; peak |H|/|T| above 20 kHz 0.4 dB
 
 band 1 at 96000 Hz
   bound mu 1e-8 taps 64: rms 0.0000, above -5.5 dB
@@ -243,18 +243,18 @@ band 1 at 96000 Hz
   chosen (20.5k) check grid 0.0057 dB 0.133 deg; dense grid 0.0057 dB 0.134 deg; peak |H|/|T| above 20 kHz 1.1 dB
 
 band 2 at 96000 Hz
-  bound mu 1e-8 taps 64: rms 0.0001, above 1.9 dB
+  bound mu 1e-8 taps 64: rms 0.0001, above 2.0 dB
   bound mu 1e-6 taps 64: rms 0.0004, above -1.0 dB
   bound mu 1e-4 taps 64: rms 0.0028, above -4.0 dB
-  bound mu 1e-2 taps 64: rms 0.0213, above -8.8 dB
-  bound mu 1e+0 taps 64: rms 0.1389, above -13.6 dB
+  bound mu 1e-2 taps 64: rms 0.0212, above -8.8 dB
+  bound mu 1e+0 taps 64: rms 0.1386, above -13.6 dB
   bound mu 1e-8 taps 128: rms 0.0001, above 1.7 dB
   bound mu 1e-6 taps 128: rms 0.0003, above -1.1 dB
   bound mu 1e-4 taps 128: rms 0.0028, above -4.1 dB
   bound mu 1e-2 taps 128: rms 0.0211, above -8.9 dB
   bound mu 1e+0 taps 128: rms 0.1372, above -13.7 dB
   bilinear    check grid 1.3554 dB 2.425 deg; dense grid 1.3554 dB 2.425 deg; peak |H|/|T| above 20 kHz -1.4 dB
-  chosen (20.5k) check grid 0.0233 dB 0.514 deg; dense grid 0.0233 dB 0.515 deg; peak |H|/|T| above 20 kHz 1.5 dB
+  chosen (20.5k) check grid 0.0187 dB 0.321 deg; dense grid 0.0187 dB 0.323 deg; peak |H|/|T| above 20 kHz 2.6 dB
 
 band 3 at 96000 Hz
   bound mu 1e-8 taps 64: rms 0.0000, above 1.0 dB

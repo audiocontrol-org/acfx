@@ -19,15 +19,17 @@ Band filters (Task 3; write-up `docs/a-type-encoder/research/filters.md`). The m
 - `@/band-filters`: analog transfer functions of the input low-pass and bands 1-4, from card values (buffers taken as ideal).
 - `@/sos-design`: one optimised second-order-section design.
 - `@/realisation`: the chosen zero-latency realisation (`discretise`, `realise`), its error, and `bandLimitHz`.
-- `@/band-limit`: the band-limit scan.
+- `@/band-limit`: the band-limit scan, refined around every pole and zero.
+- `@/filter-features`: poles and zeros as frequency features (width, Q) and the feature screen the selection applies.
+- `@/design-cache`: a disk cache of optimised designs in `.design-cache.json` (git-ignored), keyed by the full input, so a relaunched script or the tests reuse finished designs. Delete the file to recompute.
 - `@/feasibility`: a convex lower bound on what any stable, causal, non-oversampled realisation can reach.
 
-The scripts (the first two take a few minutes each):
+The scripts (the first two take several minutes each on an empty design cache; run them detached, for example `nohup bun scripts/filters-report.ts > report.txt &`, and they resume from the cache if relaunched):
 
 - `scripts/filters-report.ts` writes `docs/a-type-encoder/research/data/filters-report.txt`. It gives each block's analog response, band 2's weights, and per sample rate (44.1, 48, 88.2, 96 kHz) the realisation's error, band limits and coefficients.
 - `scripts/realisation-feasibility.ts` writes `data/realisation-feasibility.txt`: per block and rate, the bound, the bilinear transform's error and the chosen realisation's error.
 - `scripts/oversampling-latency.ts` writes `data/oversampling-latency.txt`: Kaiser estimates of a 2x resampler's round-trip latency.
 
-`bun test` takes a few minutes: the 44.1/48 kHz realisation selection runs many designs.
+`bun test` takes several minutes on an empty design cache (the 44.1/48 kHz selection runs many designs) and seconds once the cache holds them.
 
 Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.

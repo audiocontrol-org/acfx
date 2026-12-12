@@ -142,13 +142,15 @@ The dense grid is needed because a 200-point log grid is about 700 Hz apart near
 
 **Feature screen** (`filter-features.ts`). Each pole and zero r = |r|·e^{jθ} is a feature at f = θ·fs/2π, with width |1 − |r||·fs/π Hz and sharpness Q = f/width. A candidate is rejected if it has either of the following:
 
-- **In band (20 Hz-20 kHz):** any pole or zero with Q above 5. The analog blocks' sharpest feature is the input low-pass pole pair (feature Q 1.21; Sallen-Key Q 1.31), and 5 is about four times that. A sharper in-band feature is an optimiser artefact, not the card's response. The case that prompted this was a deep notch next to a resonance on the radius bound with about 90 ms decay.
+- **In band (20 Hz-20 kHz):** any pole or zero with Q above 5 that is also narrower than 500 Hz. The analog blocks' sharpest feature is the input low-pass pole pair (feature Q 1.21; Sallen-Key Q 1.31), and 5 is about four times that. A sharper, narrow in-band feature is an optimiser artefact, not the card's response. The case that prompted this was a deep notch next to a resonance on the radius bound with about 90 ms decay (width 4 Hz).
+  - A root sharper than Q 5 but 500 Hz or wider is accepted. It decays within 0.64 ms, and the refined band-limit scan resolves it. Such roots occur only at 44.1 and 48 kHz, above the band limit, where a band-limited design shapes its response (listed under Results).
+  - Why the width condition: with Q 5 alone, no design for band 4 at 44.1 kHz passed. Every candidate that kept the above-band gain within +10 dB had a broad in-band pair near 12-18 kHz with Q 9-16 and width 0.8-2 kHz. Width alone still rejects every artefact that prompted the screen: the radius-bound resonances (width about 4 Hz) and the near-unit-circle notches (width 14-180 Hz).
 - **Above the band (20 kHz to Nyquist):** any pole narrower than 500 Hz, which is a decay time constant 1/(π·width) above 0.64 ms. The optimiser uses broad poles there to shape the phase near 20 kHz; narrow ones would ring after transients. Zeros above the band are not screened, since they do not ring, and the above-band gain is capped separately.
 
 **Selection** (`realisation.ts`).
 
 1. Full-band designs (fit top 20.5 kHz) are tried first: two extra sections, then one, each with both above-band weights. The first is chosen that meets the budget on the dense grid, keeps its gain above 20 kHz within +10 dB of the analog response, and passes the feature screen.
-2. Otherwise, designs fitted to lower band tops (19 kHz down to 12 kHz, two extra sections) are tried as well. Among those that pass the above-band cap and the feature screen, the one with the highest filter-share band limit is kept (ties go to the higher allowance limit).
+2. Otherwise, designs fitted to lower band tops (19 kHz down to 10 kHz in 1 kHz steps, with two and with one extra section, each with both above-band weights) are tried as well. Among those that pass the above-band cap and the feature screen, the one with the highest filter-share band limit is kept (ties go to the higher allowance limit).
 
 **Band limits and worst-above errors** are measured on a scan grid refined around every pole and zero. The grid has points a twentieth of the root's width apart, so it is finer than the narrowest feature the filter has. A notch between grid points cannot be missed. On a known 0.14 Hz-wide notch, the earlier 1000-point log grid read 14.8 dB; the refined grid reads 40.0 dB.
 
@@ -187,9 +189,9 @@ Converged results ([`data/realisation-feasibility.txt`](data/realisation-feasibi
 | --- | --- | --- |
 | band 4 | 44.1 kHz | 0.0294 at +41.7 dB; 0.0422 at +26.1 dB: **impossible** |
 | input low-pass | 44.1 kHz | 0.0244 at +40.8 dB: **impossible** |
-| band 2 | 44.1 kHz | 0.0193 at +38.8 dB; 0.0292 at +24.1 dB: needs about +35 dB above 20 kHz just for the necessary condition |
+| band 2 | 44.1 kHz | 0.0193 at +38.9 dB; 0.0292 at +24.1 dB: needs about +35 dB above 20 kHz just for the necessary condition |
 | band 1 / band 3 | 44.1 kHz | 0.0137 at +2.7 dB / 0.0191 at +5.0 dB: not ruled out by the bound |
-| band 4 / input LP / band 2 | 48 kHz | 0.0169 at +20.7 dB / 0.0151 at +20.5 dB / 0.0119 at +18.6 dB: the necessary condition alone needs roughly +15 to +20 dB above 20 kHz |
+| band 4 / input LP / band 2 | 48 kHz | 0.0169 at +20.7 dB / 0.0151 at +20.5 dB / 0.0118 at +18.6 dB: the necessary condition alone needs roughly +15 to +20 dB above 20 kHz |
 | every block | 88.2, 96 kHz | 0.004 or less at about 0 dB |
 
 The physical reason is the Hilbert relation. A causal filter's phase in band is fixed by its magnitude everywhere, including above the band. The analog filter has an unbounded frequency axis above 20 kHz; the digital filter has only 20 kHz to Nyquist (2.05 kHz at 44.1 kHz). To reproduce the analog phase near 20 kHz, that short stretch must carry a large magnitude excursion.
@@ -202,32 +204,49 @@ From [`data/filters-report.txt`](data/filters-report.txt) (`scripts/filters-repo
 
 | block | 88.2 kHz, 200-pt grid | 88.2 kHz, dense grid | 96 kHz, 200-pt grid | 96 kHz, dense grid | peak |H|/|T| above 20 kHz (88.2 / 96) |
 | --- | --- | --- | --- | --- | --- |
-| input low-pass | 0.038 dB, 0.27 deg | 0.038 dB, 0.27 deg | 0.030 dB, 0.14 deg | 0.030 dB, 0.14 deg | 1.8 / 1.0 dB |
+| input low-pass | 0.038 dB, 0.27 deg | 0.038 dB, 0.27 deg | 0.028 dB, 0.36 deg | 0.028 dB, 0.36 deg | 1.8 / 0.4 dB |
 | band 1 | 0.008 dB, 0.18 deg | 0.008 dB, 0.18 deg | 0.006 dB, 0.13 deg | 0.006 dB, 0.13 deg | 1.2 / 1.1 dB |
-| band 2 | 0.031 dB, 0.64 deg | 0.031 dB, 0.64 deg | 0.023 dB, 0.52 deg | 0.023 dB, 0.52 deg | 1.8 / 1.5 dB |
+| band 2 | 0.022 dB, 0.42 deg | 0.022 dB, 0.42 deg | 0.019 dB, 0.32 deg | 0.019 dB, 0.32 deg | 3.6 / 2.6 dB |
 | band 3 | 0.006 dB, 0.10 deg | 0.006 dB, 0.11 deg | 0.005 dB, 0.07 deg | 0.005 dB, 0.07 deg | 0.8 / 0.7 dB |
-| band 4 | 0.021 dB, 0.32 deg | 0.021 dB, 0.32 deg | 0.017 dB, 0.29 deg | 0.017 dB, 0.29 deg | 2.3 / 1.8 dB |
+| band 4 | 0.029 dB, 0.28 deg | 0.029 dB, 0.29 deg | 0.017 dB, 0.29 deg | 0.017 dB, 0.29 deg | 2.6 / 1.8 dB |
+
+Band 2 here includes the C281 coupling. Its designs are order 9 (one extra section): two extra sections put poles on the radius bound near 22 kHz, which the screen rejects. Every 88.2/96 kHz design passes the feature screen with no in-band root sharper than Q 1. The narrowest above-band poles are 791 Hz wide (band 4 at 96 kHz, 21.65 kHz) and 1.42 kHz wide (band 2 at 88.2 kHz, 23.56 kHz).
 
 **44.1 and 48 kHz: band limits.** A band limit is the highest frequency f such that the error stays inside the allowance everywhere from 20 Hz to f (`bandLimitHz`, `band-limit.ts`). The "worst above" figure is the largest error between f and 20 kHz.
 
 | block | rate | limit, filter share (0.1 dB / 1 deg) | limit, block allowance (0.5 dB / 2 deg) | worst above the limit, up to 20 kHz | peak |H|/|T| above 20 kHz |
 | --- | --- | --- | --- | --- | --- |
-| input low-pass | 44.1 kHz | 13.03 kHz | 13.17 kHz | 30.9 dB, 179.9 deg | 0.9 dB |
-| band 1 | 44.1 kHz | 16.93 kHz | 17.18 kHz | 2.7 dB, 18.8 deg | 3.7 dB |
-| band 2 | 44.1 kHz | 12.92 kHz | 13.08 kHz | 5.4 dB, 69.0 deg | 0.9 dB |
-| band 3 | 44.1 kHz | 16.92 kHz | 17.27 kHz | 3.2 dB, 31.0 deg | 5.5 dB |
-| band 4 | 44.1 kHz | 12.74 kHz | 14.02 kHz | 7.7 dB, 179.0 deg | 7.5 dB |
+| input low-pass | 44.1 kHz | 11.63 kHz | 12.92 kHz | 4.5 dB, 79.9 deg | 1.9 dB |
+| band 1 | 44.1 kHz | 16.65 kHz | 17.59 kHz | 2.0 dB, 10.0 deg | 5.8 dB |
+| band 2 | 44.1 kHz | 11.99 kHz | 12.21 kHz | 5.0 dB, 62.1 deg | 1.7 dB |
+| band 3 | 44.1 kHz | 15.25 kHz | 15.98 kHz | 2.4 dB, 13.2 deg | 6.7 dB |
+| band 4 | 44.1 kHz | 11.84 kHz | 12.45 kHz | 6.0 dB, 41.2 deg | 6.1 dB |
 | input low-pass | 48 kHz | 12.20 kHz | 13.25 kHz | 3.9 dB, 46.2 deg | 4.2 dB |
-| band 1 | 48 kHz | 19.02 kHz | 19.26 kHz | 2.2 dB, 22.9 deg | 4.1 dB |
-| band 2 | 48 kHz | 13.92 kHz | 14.09 kHz | 5.3 dB, 52.8 deg | 1.7 dB |
+| band 1 | 48 kHz | 17.94 kHz | 18.22 kHz | 2.7 dB, 16.7 deg | 3.5 dB |
+| band 2 | 48 kHz | 13.00 kHz | 13.23 kHz | 5.0 dB, 45.5 deg | 1.7 dB |
 | band 3 | 48 kHz | 17.14 kHz | 17.93 kHz | 0.5 dB, 6.5 deg | 6.8 dB |
-| band 4 | 48 kHz | 13.98 kHz | 14.06 kHz | 5.7 dB, 178.9 deg | 5.8 dB |
+| band 4 | 48 kHz | 13.67 kHz | 14.29 kHz | 6.4 dB, 39.4 deg | 6.1 dB |
+
+Most of these limits are lower than in the first version of this table, by up to 1.7 kHz (band 3 at 44.1 kHz); the input low-pass and band 3 at 48 kHz are unchanged. That version's selection could keep designs with narrow features (the radius-bound resonance and notch that prompted the screen came from one), and its worst-above grid could miss them; its worst-above phase figures reached 179 deg. The feature screen now rejects such designs, at the cost of band limit. Band 2 also changed with the C281 coupling.
+
+**Remaining features (disclosed).** Six chosen 44.1/48 kHz designs keep an in-band root sharper than Q 5 that the screen accepts because it is wider than 500 Hz. Each lies above that design's band limit:
+
+| block | rate | root | frequency | Q | width |
+| --- | --- | --- | --- | --- | --- |
+| input low-pass | 44.1 kHz | pole | 17.22 kHz | 6.0 | 2.9 kHz |
+| band 2 | 44.1 kHz | pole | 13.45 kHz | 20.8 | 646 Hz |
+| band 4 | 44.1 kHz | zero | 13.78 kHz | 12.5 | 1.10 kHz |
+| band 1 | 48 kHz | pole | 19.17 kHz | 33.6 | 571 Hz |
+| band 2 | 48 kHz | pole | 14.59 kHz | 20.6 | 708 Hz |
+| band 4 | 48 kHz | zero | 16.15 kHz | 10.4 | 1.56 kHz |
+
+The band 1 pole at 48 kHz is the closest to the width threshold (decay about 0.56 ms).
 
 How to read the 44.1 and 48 kHz figures:
 
 - Each design is chosen to maximise the filter-share limit. The allowance limit is measured on that same design, which is why the two limits sit close together: above its fit top a design departs from the analog response quickly.
-- The "worst above" errors, up to 180 deg, show that above the limit the realisation does not track the analog response at all.
-- At these rates the realisation reproduces the card to about 12-19 kHz. Above that it is a different filter.
+- The "worst above" errors, 0.5-6.4 dB and up to 80 deg, show that above the limit the realisation does not track the analog response.
+- At these rates the realisation reproduces the card to about 11.6-17.9 kHz (filter share). Above that it is a different filter.
 
 Coefficients for every block and rate are at the end of [`data/filters-report.txt`](data/filters-report.txt), in ascending powers of z^-1.
 
@@ -235,7 +254,7 @@ Coefficients for every block and rate are at the end of [`data/filters-report.tx
 
 *Proposed, not decided.* The operator's present decision is zero latency, with no oversampling, and the realisation above follows it.
 
-**What oversampling would buy.** Running the band filters 2x oversampled (88.2/96 kHz internally) gives the full 20 Hz-20 kHz band within the filter budget, by the 88.2/96 kHz results above: worst 0.038 dB and 0.64 deg across blocks.
+**What oversampling would buy.** Running the band filters 2x oversampled (88.2/96 kHz internally) gives the full 20 Hz-20 kHz band within the filter budget, by the 88.2/96 kHz results above: worst 0.038 dB and 0.42 deg across blocks.
 
 **What it costs.** It costs either latency or phase error from the resampler:
 
@@ -256,8 +275,17 @@ The design record (§6, "Oversampling vs. latency") says that if accuracy cannot
   - the Sallen-Key f0/Q identity;
   - each formula against an independent nodal solution;
   - band 1 at 20 Hz within 0.02 dB, and its derived +0.0145 dB;
-  - band 2's weights, identity and floors.
-- `band-limit.test.ts`: band limits on cases with closed-form answers (a one-sample delay; a two-tap magnitude ramp).
+  - band 2's weights, identity (with the C281 coupling) and floors;
+  - the C281 corner (0.2423 Hz), its effect at 20 Hz, and the sensitivity to Q281's base impedance.
+- `band-limit.test.ts`:
+  - band limits on cases with closed-form answers (a one-sample delay; a two-tap magnitude ramp);
+  - worst-above on a known narrow notch (0.14 Hz wide at 13423.37 Hz), measured as 40.0 dB on the refined grid.
+- `filter-features.test.ts`:
+  - a pole pair on the radius bound in band is flagged, and the selection rejects a candidate with it;
+  - a near-unit-circle zero pair in band is flagged;
+  - a broad Q 12 pair at 17 kHz (width 1.4 kHz) is accepted;
+  - a broad pole above 20 kHz is accepted and a narrow one is not;
+  - band 1's realisation at 96 kHz has no sharp feature.
 - `realisation.test.ts`:
   - every block at 88.2 and 96 kHz within budget on both grids;
   - at 44.1 and 48 kHz, the band limits' properties: inside the allowance up to the limit, outside just past it, and consistent with `bandLimitHz`;

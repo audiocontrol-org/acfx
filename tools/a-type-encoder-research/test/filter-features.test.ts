@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { band1 } from "@/band-filters";
 import { bandLimitOfFilter } from "@/band-limit";
 import type { DigitalFilter } from "@/digital";
-import { MAX_IN_BAND_Q, MIN_ABOVE_BAND_POLE_WIDTH_HZ, rootFeatures, sharpFeatures } from "@/filter-features";
+import { MAX_IN_BAND_Q, MIN_FEATURE_WIDTH_HZ, rootFeatures, sharpFeatures } from "@/filter-features";
 import { acceptable, discretise, type Realisation } from "@/realisation";
 import { DEFAULT_DESIGN } from "@/sos-design";
 
@@ -47,10 +47,19 @@ describe("feature screen", () => {
     expect(sharp.length).toBe(2);
   });
 
+  test("in band, a pole pair sharper than Q 5 but wider than 500 Hz (Q 12 at 17 kHz) is accepted", () => {
+    const widthHz = 17000 / 12;
+    const filter = resonance(1 - (widthHz * Math.PI) / FS, 17000);
+    const features = rootFeatures(filter, FS);
+    expect(features[0]?.q).toBeGreaterThan(MAX_IN_BAND_Q);
+    expect(features[0]?.widthHz).toBeGreaterThan(MIN_FEATURE_WIDTH_HZ);
+    expect(sharpFeatures(filter, FS).length).toBe(0);
+  });
+
   test("a broad pole above 20 kHz is accepted; a narrow one is not", () => {
     expect(sharpFeatures(resonance(0.93, 21500), FS).length).toBe(0);
     const narrow = resonance(0.99, 21500);
-    expect(rootFeatures(narrow, FS)[0]?.widthHz).toBeLessThan(MIN_ABOVE_BAND_POLE_WIDTH_HZ);
+    expect(rootFeatures(narrow, FS)[0]?.widthHz).toBeLessThan(MIN_FEATURE_WIDTH_HZ);
     expect(sharpFeatures(narrow, FS).length).toBe(2);
   });
 

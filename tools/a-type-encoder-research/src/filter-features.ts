@@ -37,28 +37,32 @@ export function rootFeatures(filter: DigitalFilter, sampleRateHz: number): RootF
 }
 
 /**
- * In band (20 Hz-20 kHz), the sharpest pole or zero the selection accepts. The analog
- * blocks' sharpest in-band-relevant feature is the input low-pass pole pair, feature Q 1.21
- * (Sallen-Key Q 1.31); 5 is about four times that, so a sharper pole or zero in band is an
- * artefact of the optimiser (for example a notch beside a resonance at the radius bound),
- * not part of the card's response.
+ * In band (20 Hz-20 kHz), the sharpest pole or zero the selection accepts unless it is also
+ * at least MIN_FEATURE_WIDTH_HZ wide. The analog blocks' sharpest in-band-relevant feature is
+ * the input low-pass pole pair, feature Q 1.21 (Sallen-Key Q 1.31); 5 is about four times
+ * that, so a sharper and narrow pole or zero in band is an artefact of the optimiser (for
+ * example a notch beside a resonance at the radius bound), not part of the card's response.
+ * A root sharper than Q 5 but 500 Hz or wider (in practice above 2.5 kHz, at 44.1 and 48 kHz
+ * near the top of the band where a band-limited design shapes its response above the band
+ * limit) is accepted: it decays within 0.64 ms and the band-limit scan resolves it.
  */
 export const MAX_IN_BAND_Q = 5;
 
 /**
- * Above the band (20 kHz-Nyquist), the narrowest pole the selection accepts: 500 Hz, a
- * decay time constant 1/(π·width) of 0.64 ms or less. The optimiser uses broad poles there to
- * shape the phase near 20 kHz; a narrow one rings for long after a transient. Zeros above
- * the band do not ring and are not screened (the above-band gain is capped separately).
+ * The narrowest feature accepted where the Q rule does not already accept it: 500 Hz, a
+ * decay time constant 1/(π·width) of 0.64 ms or less. Above the band (20 kHz-Nyquist) it
+ * applies to poles: the optimiser uses broad poles there to shape the phase near 20 kHz; a
+ * narrow one rings for long after a transient. Zeros above the band do not ring and are not
+ * screened (the above-band gain is capped separately).
  */
-export const MIN_ABOVE_BAND_POLE_WIDTH_HZ = 500;
+export const MIN_FEATURE_WIDTH_HZ = 500;
 
-/** Features the analog model cannot account for, by the two rules above. */
+/** Features the analog model cannot account for: in band, Q above 5 and narrower than 500 Hz; above the band, poles narrower than 500 Hz. */
 export function sharpFeatures(filter: DigitalFilter, sampleRateHz: number): RootFeature[] {
   return rootFeatures(filter, sampleRateHz).filter((f) => {
     if (f.frequencyHz < 20) return false;
-    if (f.frequencyHz <= 20000) return f.q > MAX_IN_BAND_Q;
-    return f.kind === "pole" && f.widthHz < MIN_ABOVE_BAND_POLE_WIDTH_HZ;
+    if (f.frequencyHz <= 20000) return f.q > MAX_IN_BAND_Q && f.widthHz < MIN_FEATURE_WIDTH_HZ;
+    return f.kind === "pole" && f.widthHz < MIN_FEATURE_WIDTH_HZ;
   });
 }
 

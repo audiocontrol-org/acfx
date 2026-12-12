@@ -43,7 +43,9 @@ describe("realisation at 88.2 and 96 kHz meets the filter budget (Review Focus 5
           expect(isStable(filter.a)).toBe(true);
           expectWithinBudget(realisationError(tf, fs, checkGrid()));
           expectWithinBudget(filterError(tf, filter, fs, denseAudioGrid()));
-          expect(realise(tf, fs).aboveBandExcessDb).toBeLessThanOrEqual(ABOVE_BAND_LIMIT_DB);
+          const chosen = realise(tf, fs);
+          expect(chosen.aboveBandExcessDb).toBeLessThanOrEqual(ABOVE_BAND_LIMIT_DB);
+          expect(chosen.sharpFeatures).toEqual([]);
         },
         SLOW,
       );
@@ -60,6 +62,7 @@ describe("band limits at 44.1 and 48 kHz (zero latency, no oversampling)", () =>
           const r = realise(tf, fs);
           expect(isStable(r.filter.a)).toBe(true);
           expect(r.aboveBandExcessDb).toBeLessThanOrEqual(ABOVE_BAND_LIMIT_DB);
+          expect(r.sharpFeatures).toEqual([]);
           // The filter share cannot be met over the whole band at these rates.
           expect(r.filterShare.limitHz).toBeLessThan(20000);
           expect(r.filterShare.limitHz).toBeGreaterThan(10000);

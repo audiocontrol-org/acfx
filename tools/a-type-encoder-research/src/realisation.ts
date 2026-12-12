@@ -1,27 +1,31 @@
 // The chosen zero-latency realisation of an analog block, and its error and band limits.
 //
 // Selection (filters.md, "Realisation"): first the full-band designs (src/sos-design.ts,
-// fitted to 20.5 kHz, with each above-band weight in LOOSE_MAGNITUDE_DB). The first that
+// fitted to 20.5 kHz, with each extra-section count in EXTRA_SECTIONS and each above-band
+// weight in LOOSE_MAGNITUDE_DB; designs are cached on disk, src/design-cache.ts). The first that
 // meets the filter budget on the dense grid with the gain above 20 kHz within
 // ABOVE_BAND_LIMIT_DB of the analog response is the realisation (at 88.2 and 96 kHz this
 // holds for every block). Otherwise (44.1 and 48 kHz, where the budget cannot be met:
-// src/feasibility.ts) designs fitted to lower band tops are tried too, and the one with the
+// src/feasibility.ts) designs fitted to lower band tops (19 kHz down to 10 kHz, every
+// section count and weight) are tried too, and the one with the
 // highest filter-share band limit (ties: the higher allowance band limit) among those within
 // the above-band limit is chosen. Every candidate must also pass the feature screen
-// (filter-features.ts): no pole or zero in 20 Hz-20 kHz sharper than Q 5, and no pole above
-// 20 kHz narrower than 500 Hz. Such features are optimiser artefacts (for example a notch
-// beside a resonance at the radius bound), not the card's response.
+// (filter-features.ts): no pole or zero in 20 Hz-20 kHz both sharper than Q 5 and narrower
+// than 500 Hz, and no pole above 20 kHz narrower than 500 Hz. Such features are optimiser
+// artefacts (for example a notch beside a resonance at the radius bound), not the card's
+// response.
 import { abs, logGrid, response, type TransferFunction } from "@/analog";
 import { BAND_TOP_HZ, bandLimitOfFilter, type BandLimit } from "@/band-limit";
 import { digitalResponse, type DigitalFilter } from "@/digital";
 import {
   MAX_IN_BAND_Q,
-  MIN_ABOVE_BAND_POLE_WIDTH_HZ,
+  MIN_FEATURE_WIDTH_HZ,
   refinementFrequencies,
   sharpFeatures,
   type RootFeature,
 } from "@/filter-features";
-import { DEFAULT_DESIGN, designSections, ERROR_BUDGET } from "@/sos-design";
+import { cachedDesign } from "@/design-cache";
+import { DEFAULT_DESIGN, ERROR_BUDGET } from "@/sos-design";
 
 export { ERROR_BUDGET, fixedNumeratorFor } from "@/sos-design";
 
@@ -35,7 +39,9 @@ export const BLOCK_ALLOWANCE = { maxMagDb: 0.5, maxPhaseDeg: 2 } as const;
 export const ABOVE_BAND_LIMIT_DB = 10;
 
 /** Fit-band tops tried, in order, when the full-band design misses the budget. */
-export const LOWER_FIT_TOPS_HZ: readonly number[] = [19000, 18000, 17000, 16000, 15000, 14000, 13000, 12000];
+export const LOWER_FIT_TOPS_HZ: readonly number[] = [
+  19000, 18000, 17000, 16000, 15000, 14000, 13000, 12000, 11000, 10000,
+];
 
 /** The check grid: 200 log-spaced points, 20 Hz to 20 kHz. */
 export function checkGrid(): number[] {
@@ -103,7 +109,7 @@ export function acceptable(c: Realisation): boolean {
 /** Above-band weights tried for each fit top (the optimiser is local; each finds different designs). */
 export const LOOSE_MAGNITUDE_DB: readonly number[] = [3, 1];
 
-/** Extra-section counts tried for the full-band design, in order (the lower tops use the first). */
+/** Extra-section counts tried, in order, for the full-band design and for every lower top. */
 export const EXTRA_SECTIONS: readonly number[] = [2, 1];
 
 function assess(
@@ -113,7 +119,7 @@ function assess(
   looseMagnitudeDb: number,
   extraSections: number,
 ): Realisation {
-  const filter = designSections(tf, sampleRateHz, { ...DEFAULT_DESIGN, fitHiHz: fitTopHz, looseMagnitudeDb, extraSections });
+  const filter = cachedDesign(tf, sampleRateHz, { ...DEFAULT_DESIGN, fitHiHz: fitTopHz, looseMagnitudeDb, extraSections });
   return {
     filter,
     fitTopHz,
@@ -146,10 +152,8 @@ export function realise(tf: TransferFunction, sampleRateHz: number): Realisation
     }
   }
   if (chosen === undefined) {
-    const extra = EXTRA_SECTIONS[0];
-    if (extra === undefined) throw new Error("realise: EXTRA_SECTIONS is empty");
     const lower = LOWER_FIT_TOPS_HZ.flatMap((top) =>
-      LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, top, loose, extra)),
+      EXTRA_SECTIONS.flatMap((extra) => LOOSE_MAGNITUDE_DB.map((loose) => assess(tf, sampleRateHz, top, loose, extra))),
     );
     const candidates = [...full, ...lower].filter(acceptable);
     for (const c of candidates) {
@@ -165,7 +169,7 @@ export function realise(tf: TransferFunction, sampleRateHz: number): Realisation
   if (chosen === undefined) {
     throw new Error(
       `realise: no design at ${sampleRateHz} Hz keeps the gain above 20 kHz within ${ABOVE_BAND_LIMIT_DB} dB of the analog response ` +
-        `and has no in-band pole or zero sharper than Q ${MAX_IN_BAND_Q} nor an above-band pole narrower than ${MIN_ABOVE_BAND_POLE_WIDTH_HZ} Hz`,
+        `and has no in-band pole or zero both sharper than Q ${MAX_IN_BAND_Q} and narrower than ${MIN_FEATURE_WIDTH_HZ} Hz, nor an above-band pole narrower than ${MIN_FEATURE_WIDTH_HZ} Hz`,
     );
   }
   cache.set(key, chosen);
