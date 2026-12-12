@@ -79,9 +79,10 @@ export function checkC3(runner: SettledRunner, bandLimitHz: number, onProgress: 
     if (hz === undefined) throw new Error(`C3 series ${s.label} has no frequency`);
     const levels = numbers(s, "inputDbv");
     const gains = numbers(s, "gainDb");
-    const boostValid = booleans(s, "boostValid");
-    const boostCol = column(s, "boostDb");
     const config = configOf(s.variant);
+    // The direct-path series carries no boost (its boost columns are null in the fixture).
+    const boostValid = config === "all-off" ? [] : booleans(s, "boostValid");
+    const boostCol = column(s, "boostDb");
     const above = hz > bandLimitHz;
     levels.forEach((level, i) => {
       const run = runner.run(config, hz, level);
