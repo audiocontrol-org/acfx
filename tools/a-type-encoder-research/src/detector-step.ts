@@ -6,8 +6,9 @@
 // Dn03 conducting); Rn35 pulls its output (tp67) toward the 3.2 V rail, E35 = 3.2 V less the
 // rest cathode. The pre-integrator is Rn36, bypassed by Dn04-Dn05 (PWL, forward from tp67),
 // into Rn37 and Cn10. Qn09 follows tp66 (its Vbe folded into the rest point), and cuts off
-// when it would have to sink current: then tp65 is set by Rn38 ∥ Rn39 toward their Thevenin
-// voltage Eb (relative). The integrator is Rn40, bypassed by Dn06-Dn07 (attack, tp65 to the
+// when it would have to sink current: then the network pulls tp65 above the follower's level,
+// and tp65 is set by Rn38 ∥ Rn39 toward their Thevenin voltage Eb (relative) and the
+// integrator's current. The integrator is Rn40, bypassed by Dn06-Dn07 (attack, tp65 to the
 // line) and Dn08 (release, line to tp65), into Cn06 on the control line.
 //
 // Each capacitor steps by the trapezoidal rule. Within a step every element is linear in its
@@ -180,7 +181,7 @@ export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: nu
     const tb = 1 / c.r40 / g;
     const r = solve(ta / c.r40, (tb - 1) / c.r40);
     const t65 = ta + tb * r.line;
-    if (t65 <= t + EPS && r.line - t65 <= c.releaseThreshold + EPS) return { line: r.line, i06: r.i };
+    if (t65 >= t - EPS && r.line - t65 <= c.releaseThreshold + EPS) return { line: r.line, i06: r.i };
   }
   // Qn09 cut off, Dn08 on.
   {
@@ -193,7 +194,7 @@ export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: nu
     const beta = ga * (tb - 1);
     const r = solve(alpha, beta);
     const t65 = ta + tb * r.line;
-    if (t65 <= t + EPS && r.line - t65 >= c.releaseThreshold - EPS) return { line: r.line, i06: r.i };
+    if (t65 >= t - EPS && r.line - t65 >= c.releaseThreshold - EPS) return { line: r.line, i06: r.i };
   }
   throw new Error(`integrator: no consistent region for tp66 ${tp66} V, line at ${prev.line} V`);
 }
