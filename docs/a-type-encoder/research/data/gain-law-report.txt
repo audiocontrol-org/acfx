@@ -1,0 +1,125 @@
+Gain law fitted to the vendored gain-stage sweep (fitting data; every figure below is a fit residual)
+Sweep: tests/fixtures/a-type-encoder/gain-stage/ (audio-circuits 2848952e; fixtures approved at 98d5423a)
+Form: Rds = Rs + r0/(1 - Vgs/Vp) (infinite at or below pinch-off) in the Rn06/Rn07/Rn08 divider;
+      gain = G0(1 kHz, sweep baselineSmallSignalGainDb) + M shape (card) + 20 log10 H(Vc)/H(Vc0), then the limiter clipper.
+Fit: least squares in dB on gainDb, every unflagged, settled point (both limiter flags excluded).
+SPF321_SHUNT (Estimated) implies r0 = 1/(2 BETA |VTO|) = 998.0 ohm, Vp = VTO = -3.000 V
+
+Band 1
+  adopted: r0 962.2 ohm, Vp -2.9959 V, Rs 629.7 ohm
+  residual (model - sweep gainDb): max 0.1433 dB, rms 0.0526 dB over 474 points
+  excluded: limiterActive 36, limiterAbsoluteActive only 4, unsettled 0
+  residual against level (dBV at the stimulus node): level count max|r| rms mean
+    -60 56 0.0972 0.0534 0.0335
+    -55 56 0.0972 0.0534 0.0335
+    -50 56 0.0972 0.0533 0.0336
+    -45 56 0.0971 0.0531 0.0343
+    -40 56 0.0441 0.0220 0.0121
+    -35 56 0.1123 0.0292 0.0010
+    -30 34 0.0920 0.0405 -0.0332
+    -25 32 0.1139 0.0564 -0.0507
+    -20 30 0.1279 0.0696 -0.0639
+    -15 24 0.1371 0.0782 -0.0729
+    -10 18 0.1433 0.0914 -0.0869
+  residual against frequency: Hz count max|r| rms
+    100 237 0.1399 0.0526
+    1000 237 0.1433 0.0526
+  default form (card make-up gain 19.556 dB, no Rs, no limiter): r0 1014.3 ohm, Vp -3.0062 V, max 0.8626 dB, rms 0.5088 dB
+  G0 at 1 kHz: sweep 18.7737 dB, card 19.5555 dB, card - sweep 0.7819 dB
+  M shape at 100 Hz against 1 kHz: card -0.0084 dB, sweep -0.0081 dB, difference -0.0003 dB
+  range file (1 kHz small signal): Vgs mapping max deviation 5.86e-4 V; attenuation residual max 0.0939 dB, rms 0.0524 dB
+  limiter small-signal gain 0.998544 (folded into G0)
+  loop transmission T0 along the law: max 9.95 at 3.48 V
+    instantaneous solve at T0 9.95, fast-attack, 44100 Hz: total 1.7969 dB, resolution 6.56e-14 dB, worst at 22050 Hz
+    instantaneous solve at T0 9.95, fast-attack, 48000 Hz: total 1.6412 dB, resolution 2.59e-13 dB, worst at 24000 Hz
+    instantaneous solve at T0 9.95, slow, 44100 Hz: total 0.0033 dB, resolution 9.32e-11 dB, worst at 22050 Hz
+    instantaneous solve at T0 9.95, slow, 48000 Hz: total 0.0030 dB, resolution 2.38e-11 dB, worst at 24000 Hz
+
+Band 2
+  adopted: r0 983.0 ohm, Vp -2.9984 V, Rs 270.9 ohm
+  residual (model - sweep gainDb): max 0.0547 dB, rms 0.0150 dB over 573 points
+  excluded: limiterActive 28, limiterAbsoluteActive only 6, unsettled 0
+  residual against level (dBV at the stimulus node): level count max|r| rms mean
+    -60 60 0.0506 0.0151 -0.0012
+    -55 60 0.0506 0.0151 -0.0012
+    -50 60 0.0507 0.0151 -0.0012
+    -45 60 0.0509 0.0151 -0.0011
+    -40 60 0.0515 0.0152 -0.0007
+    -35 60 0.0547 0.0162 0.0010
+    -30 51 0.0288 0.0145 -0.0018
+    -25 49 0.0249 0.0134 -0.0012
+    -20 45 0.0247 0.0120 0.0019
+    -15 39 0.0241 0.0145 0.0064
+    -10 29 0.0331 0.0190 0.0090
+  residual against frequency: Hz count max|r| rms
+    1000 573 0.0547 0.0150
+  default form (card make-up gain 19.096 dB, no Rs, no limiter): r0 1047.9 ohm, Vp -3.0306 V, max 1.2746 dB, rms 0.4254 dB
+  G0 at 1 kHz: sweep 18.3547 dB, card 19.0956 dB, card - sweep 0.7409 dB
+  range file (1 kHz small signal): Vgs mapping max deviation 1.49e-4 V; attenuation residual max 0.0506 dB, rms 0.0151 dB
+  limiter small-signal gain 0.998544 (folded into G0)
+  loop transmission T0 along the law: max 3.65 at 3.37 V
+    instantaneous solve at T0 3.65, fast-attack, 44100 Hz: total 0.7288 dB, resolution 2.98e-13 dB, worst at 22050 Hz
+    instantaneous solve at T0 3.65, fast-attack, 48000 Hz: total 0.6676 dB, resolution 5.78e-13 dB, worst at 24000 Hz
+    instantaneous solve at T0 3.65, slow, 44100 Hz: total 0.0014 dB, resolution 7.13e-11 dB, worst at 22050 Hz
+    instantaneous solve at T0 3.65, slow, 48000 Hz: total 0.0013 dB, resolution 1.95e-10 dB, worst at 24000 Hz
+
+Band 3
+  adopted: r0 962.5 ohm, Vp -2.9958 V, Rs 619.0 ohm
+  residual (model - sweep gainDb): max 0.1696 dB, rms 0.0636 dB over 474 points
+  excluded: limiterActive 36, limiterAbsoluteActive only 6, unsettled 0
+  residual against level (dBV at the stimulus node): level count max|r| rms mean
+    -60 56 0.1182 0.0654 0.0434
+    -55 56 0.1182 0.0654 0.0434
+    -50 56 0.1182 0.0654 0.0435
+    -45 56 0.1181 0.0654 0.0437
+    -40 56 0.0477 0.0242 0.0133
+    -35 56 0.0612 0.0217 -0.0058
+    -30 34 0.1054 0.0492 -0.0423
+    -25 32 0.1330 0.0686 -0.0626
+    -20 30 0.1506 0.0838 -0.0779
+    -15 24 0.1621 0.0965 -0.0906
+    -10 18 0.1696 0.1129 -0.1080
+  residual against frequency: Hz count max|r| rms
+    1000 237 0.1696 0.0638
+    5000 237 0.1692 0.0633
+  default form (card make-up gain 19.538 dB, no Rs, no limiter): r0 1014.5 ohm, Vp -3.0070 V, max 0.8707 dB, rms 0.5061 dB
+  G0 at 1 kHz: sweep 18.7477 dB, card 19.5382 dB, card - sweep 0.7905 dB
+  M shape at 5000 Hz against 1 kHz: card -0.0181 dB, sweep -0.0200 dB, difference 0.0019 dB
+  range file (1 kHz small signal): Vgs mapping max deviation 6.31e-4 V; attenuation residual max 0.1182 dB, rms 0.0659 dB
+  limiter small-signal gain 0.998544 (folded into G0)
+  loop transmission T0 along the law: max 9.18 at 3.45 V
+    instantaneous solve at T0 9.18, fast-attack, 44100 Hz: total 3.6554 dB, resolution 7.81e-14 dB, worst at 22050 Hz
+    instantaneous solve at T0 9.18, fast-attack, 48000 Hz: total 3.3321 dB, resolution 1.17e-13 dB, worst at 24000 Hz
+    instantaneous solve at T0 9.18, slow, 44100 Hz: total 0.0066 dB, resolution 6.64e-12 dB, worst at 22050 Hz
+    instantaneous solve at T0 9.18, slow, 48000 Hz: total 0.0061 dB, resolution 3.32e-11 dB, worst at 24000 Hz
+
+Band 4
+  adopted: r0 961.7 ohm, Vp -2.9958 V, Rs 672.6 ohm
+  residual (model - sweep gainDb): max 0.0964 dB, rms 0.0190 dB over 475 points
+  excluded: limiterActive 36, limiterAbsoluteActive only 4, unsettled 0
+  residual against level (dBV at the stimulus node): level count max|r| rms mean
+    -60 56 0.0374 0.0159 0.0006
+    -55 56 0.0374 0.0159 0.0006
+    -50 56 0.0374 0.0160 0.0007
+    -45 56 0.0374 0.0158 0.0011
+    -40 56 0.0374 0.0160 0.0031
+    -35 56 0.0964 0.0245 0.0098
+    -30 34 0.0374 0.0197 -0.0003
+    -25 32 0.0411 0.0230 -0.0036
+    -20 30 0.0662 0.0270 -0.0061
+    -15 25 0.0536 0.0208 -0.0034
+    -10 18 0.0387 0.0161 -0.0036
+  residual against frequency: Hz count max|r| rms
+    1000 237 0.0964 0.0189
+    15000 238 0.0745 0.0192
+  default form (card make-up gain 19.520 dB, no Rs, no limiter): r0 1022.1 ohm, Vp -3.0069 V, max 0.8995 dB, rms 0.5190 dB
+  G0 at 1 kHz: sweep 18.7407 dB, card 19.5197 dB, card - sweep 0.7790 dB
+  M shape at 15000 Hz against 1 kHz: card -0.1690 dB, sweep -0.1866 dB, difference 0.0176 dB
+  range file (1 kHz small signal): Vgs mapping max deviation 6.31e-4 V; attenuation residual max 0.0374 dB, rms 0.0153 dB
+  limiter small-signal gain 0.998544 (folded into G0)
+  loop transmission T0 along the law: max 9.71 at 3.45 V
+    instantaneous solve at T0 9.71, fast-attack, 44100 Hz: total 3.8649 dB, resolution 6.75e-14 dB, worst at 22050 Hz
+    instantaneous solve at T0 9.71, fast-attack, 48000 Hz: total 3.5229 dB, resolution 4.73e-14 dB, worst at 24000 Hz
+    instantaneous solve at T0 9.71, slow, 44100 Hz: total 0.0070 dB, resolution 1.71e-11 dB, worst at 22050 Hz
+    instantaneous solve at T0 9.71, slow, 48000 Hz: total 0.0064 dB, resolution 2.00e-11 dB, worst at 24000 Hz
+

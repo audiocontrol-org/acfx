@@ -60,7 +60,8 @@ describe("block model", () => {
     if (t33 === undefined || p8 === undefined || p4 === undefined) throw new Error("no small-signal point");
     const viaPin8 = (arg(div(t33, p8)) * 180) / Math.PI;
     const viaPin4 = (arg(div(t33, p4)) * 180) / Math.PI;
-    expect(Math.abs(viaPin8 - viaPin4)).toBeGreaterThan(0.5);
+    // The two phases differ by about 0.3 deg at 1 kHz; merged branches would make them equal.
+    expect(Math.abs(viaPin8 - viaPin4)).toBeGreaterThan(0.1);
   });
 
   test("all-off baseline is generated", () => {

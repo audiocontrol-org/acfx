@@ -1,0 +1,1060 @@
+{
+  "description": "Gain laws of the CAT22 FET gain stages, fitted to the vendored gain-stage sweep only (fitting data). Rds = seriesOhm + r0Ohm/(1 - Vgs/pinchOffV), Vgs = gateScale*Vc - sourceVolts; gain = G0 (context.baselineGainDb1k, Simulated) + make-up shape (card values) + 20 log10 H(Vc)/H(baseline), then the in-band limiter. Levels are dBV at the stimulus node.",
+  "fittedOn": "gainDb of every point with limiterActive and limiterAbsoluteActive false and settled true",
+  "sweepSource": {
+    "repository": "oletizi/audio-circuits",
+    "sourceCommit": "2848952edb07809e540f6d26083f8ea7a6ec9987",
+    "approvedAt": "98d5423a1ce92606e3a393d813c2c4dc72734bf0"
+  },
+  "evidenceClass": "Derived (fitted to Simulated data that include Estimated devices)",
+  "bands": [
+    {
+      "band": 1,
+      "r0Ohm": 962.1556267813323,
+      "pinchOffV": -2.9958745244202087,
+      "seriesOhm": 629.7107123038745,
+      "residualDb": {
+        "max": 0.1432944162705745,
+        "rms": 0.052589543830758485
+      },
+      "context": {
+        "band": 1,
+        "baselineControlV": 2.980982811073033,
+        "baselineVgs": {
+          "qn01": -3.4885558871987663,
+          "qn02": -3.4901970058886005
+        },
+        "baselineGainDb1k": 18.7736763760329
+      },
+      "gateScale": {
+        "qn01": 1,
+        "qn02": 0.9994494599498586
+      },
+      "sourceVolts": {
+        "qn01": 6.4695386982717995,
+        "qn02": 6.469538666535355
+      },
+      "fitPoints": 474,
+      "excluded": {
+        "limiterActive": 36,
+        "absoluteOnly": 4,
+        "unsettled": 0
+      },
+      "residualByLevel": [
+        {
+          "inputDbv": -60,
+          "count": 56,
+          "maxAbsDb": 0.09722726888213984,
+          "rmsDb": 0.05338448751731842,
+          "meanDb": 0.033483813480906545
+        },
+        {
+          "inputDbv": -55,
+          "count": 56,
+          "maxAbsDb": 0.097221762187786,
+          "rmsDb": 0.053378597350577414,
+          "meanDb": 0.03350607252504811
+        },
+        {
+          "inputDbv": -50,
+          "count": 56,
+          "maxAbsDb": 0.09720276650180004,
+          "rmsDb": 0.05334156255024852,
+          "meanDb": 0.03360706627510382
+        },
+        {
+          "inputDbv": -45,
+          "count": 56,
+          "maxAbsDb": 0.09714347435096649,
+          "rmsDb": 0.053050524744255693,
+          "meanDb": 0.03433234784792225
+        },
+        {
+          "inputDbv": -40,
+          "count": 56,
+          "maxAbsDb": 0.04410736032023088,
+          "rmsDb": 0.021953881833943523,
+          "meanDb": 0.012115357022006615
+        },
+        {
+          "inputDbv": -35,
+          "count": 56,
+          "maxAbsDb": 0.11228662460436567,
+          "rmsDb": 0.029237165609700463,
+          "meanDb": 0.0009615942405892004
+        },
+        {
+          "inputDbv": -30,
+          "count": 34,
+          "maxAbsDb": 0.09198020742930524,
+          "rmsDb": 0.04054292064242569,
+          "meanDb": -0.03319871339649716
+        },
+        {
+          "inputDbv": -25,
+          "count": 32,
+          "maxAbsDb": 0.11392549633244542,
+          "rmsDb": 0.05636430218624949,
+          "meanDb": -0.050706259369481574
+        },
+        {
+          "inputDbv": -20,
+          "count": 30,
+          "maxAbsDb": 0.1278895812301304,
+          "rmsDb": 0.06955373476102479,
+          "meanDb": -0.06394673055171914
+        },
+        {
+          "inputDbv": -15,
+          "count": 24,
+          "maxAbsDb": 0.13705277835140883,
+          "rmsDb": 0.07820099933843686,
+          "meanDb": -0.07287933575591823
+        },
+        {
+          "inputDbv": -10,
+          "count": 18,
+          "maxAbsDb": 0.1432944162705745,
+          "rmsDb": 0.09144428239823386,
+          "meanDb": -0.08693928288055207
+        }
+      ],
+      "residualByFrequency": [
+        {
+          "frequencyHz": 100,
+          "count": 237,
+          "maxAbsDb": 0.1398669316059653,
+          "rmsDb": 0.052611408908152704
+        },
+        {
+          "frequencyHz": 1000,
+          "count": 237,
+          "maxAbsDb": 0.1432944162705745,
+          "rmsDb": 0.05256766965877113
+        }
+      ],
+      "defaultForm": {
+        "band": 1,
+        "r0Ohm": 1014.2990581969332,
+        "pinchOffV": -3.0062000768947765,
+        "makeupGainDb": 19.555537152194034,
+        "residualDb": {
+          "max": 0.8625560416938782,
+          "rms": 0.5088271775032835
+        },
+        "residualByLevel": [
+          {
+            "inputDbv": -60,
+            "count": 56,
+            "maxAbsDb": 0.8603000049477565,
+            "rmsDb": 0.5511452748728793,
+            "meanDb": 0.3095469781206254
+          },
+          {
+            "inputDbv": -55,
+            "count": 56,
+            "maxAbsDb": 0.8600387431033916,
+            "rmsDb": 0.5512780161226477,
+            "meanDb": 0.3096542129611476
+          },
+          {
+            "inputDbv": -50,
+            "count": 56,
+            "maxAbsDb": 0.8584310265031618,
+            "rmsDb": 0.5516607866040099,
+            "meanDb": 0.3100298689557781
+          },
+          {
+            "inputDbv": -45,
+            "count": 56,
+            "maxAbsDb": 0.8424845543454289,
+            "rmsDb": 0.5523799362113694,
+            "meanDb": 0.31168534814519333
+          },
+          {
+            "inputDbv": -40,
+            "count": 56,
+            "maxAbsDb": 0.7962950990717559,
+            "rmsDb": 0.5579423776602812,
+            "meanDb": 0.29309904930432784
+          },
+          {
+            "inputDbv": -35,
+            "count": 56,
+            "maxAbsDb": 0.8625560416938782,
+            "rmsDb": 0.5900804896013075,
+            "meanDb": 0.30287026474024337
+          },
+          {
+            "inputDbv": -30,
+            "count": 34,
+            "maxAbsDb": 0.6569326940882121,
+            "rmsDb": 0.33900084682997456,
+            "meanDb": 0.012694626583932852
+          },
+          {
+            "inputDbv": -25,
+            "count": 32,
+            "maxAbsDb": 0.6786779120106488,
+            "rmsDb": 0.35470882683313126,
+            "meanDb": -0.003471277404559908
+          },
+          {
+            "inputDbv": -20,
+            "count": 30,
+            "maxAbsDb": 0.6919956612627676,
+            "rmsDb": 0.36396352797472126,
+            "meanDb": -0.029759141766031685
+          },
+          {
+            "inputDbv": -15,
+            "count": 24,
+            "maxAbsDb": 0.6989736389783481,
+            "rmsDb": 0.3603243313122804,
+            "meanDb": -0.13745333787104097
+          },
+          {
+            "inputDbv": -10,
+            "count": 18,
+            "maxAbsDb": 0.6967335662760235,
+            "rmsDb": 0.38056117752999685,
+            "meanDb": -0.25925618770124176
+          }
+        ]
+      },
+      "g0": {
+        "sweepDb1k": 18.7736763760329,
+        "cardDb": 19.555537152194034
+      },
+      "makeupShapeCheck": [
+        {
+          "frequencyHz": 100,
+          "sweepDb": -0.008071154960699545,
+          "modelDb": -0.00836858131795067
+        }
+      ],
+      "rangeCheck": {
+        "maxVgsDev": 0.0005861084513876236,
+        "maxAttDb": 0.0939299340468871,
+        "rmsAttDb": 0.052370633384081045
+      },
+      "loopGainMax": {
+        "t0": 9.946246012556157,
+        "controlV": 3.4809828110730225,
+        "bounds": [
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 44100,
+            "relativeError": 0.18687889597334478,
+            "errorDb": 1.7968953391972395,
+            "resolutionErrorDb": 6.557426772562377e-14
+          },
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 48000,
+            "relativeError": 0.17216939078710225,
+            "errorDb": 1.6411703901501997,
+            "resolutionErrorDb": 2.594040885028381e-13
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 44100,
+            "relativeError": 0.00037740016900008174,
+            "errorDb": 0.0032786749424835527,
+            "resolutionErrorDb": 9.319357069567617e-11
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 48000,
+            "relativeError": 0.00034673610274781356,
+            "errorDb": 0.003012233777284915,
+            "resolutionErrorDb": 2.3772600705504164e-11
+          }
+        ]
+      }
+    },
+    {
+      "band": 2,
+      "r0Ohm": 982.9571788042072,
+      "pinchOffV": -2.9983832726785593,
+      "seriesOhm": 270.90887937309446,
+      "residualDb": {
+        "max": 0.05467911499991018,
+        "rms": 0.014996787314329794
+      },
+      "context": {
+        "band": 2,
+        "baselineControlV": 2.980978626753312,
+        "baselineVgs": {
+          "qn01": -3.3836359875915556,
+          "qn02": -3.385037247371905
+        },
+        "baselineGainDb1k": 18.354692276942835
+      },
+      "gateScale": {
+        "qn01": 1,
+        "qn02": 0.9995299239008522
+      },
+      "sourceVolts": {
+        "qn01": 6.364614614344868,
+        "qn02": 6.364614587320709
+      },
+      "fitPoints": 573,
+      "excluded": {
+        "limiterActive": 28,
+        "absoluteOnly": 6,
+        "unsettled": 0
+      },
+      "residualByLevel": [
+        {
+          "inputDbv": -60,
+          "count": 60,
+          "maxAbsDb": 0.05061958965747948,
+          "rmsDb": 0.01509516911327145,
+          "meanDb": -0.0012430659876693025
+        },
+        {
+          "inputDbv": -55,
+          "count": 60,
+          "maxAbsDb": 0.05063572946678718,
+          "rmsDb": 0.015094717568147283,
+          "meanDb": -0.0012321477864767106
+        },
+        {
+          "inputDbv": -50,
+          "count": 60,
+          "maxAbsDb": 0.05068750360682728,
+          "rmsDb": 0.015094948168596497,
+          "meanDb": -0.0011990968654124587
+        },
+        {
+          "inputDbv": -45,
+          "count": 60,
+          "maxAbsDb": 0.05085804366724389,
+          "rmsDb": 0.015100627221215435,
+          "meanDb": -0.0010938835619785693
+        },
+        {
+          "inputDbv": -40,
+          "count": 60,
+          "maxAbsDb": 0.051520936885911084,
+          "rmsDb": 0.015167522955504194,
+          "meanDb": -0.000714284100587589
+        },
+        {
+          "inputDbv": -35,
+          "count": 60,
+          "maxAbsDb": 0.05467911499991018,
+          "rmsDb": 0.01617994469217056,
+          "meanDb": 0.0009562368679110686
+        },
+        {
+          "inputDbv": -30,
+          "count": 51,
+          "maxAbsDb": 0.028844704635786478,
+          "rmsDb": 0.014545257615237487,
+          "meanDb": -0.0018014770876098325
+        },
+        {
+          "inputDbv": -25,
+          "count": 49,
+          "maxAbsDb": 0.024880066627638087,
+          "rmsDb": 0.013440080137010969,
+          "meanDb": -0.0012365547732311533
+        },
+        {
+          "inputDbv": -20,
+          "count": 45,
+          "maxAbsDb": 0.02469594278255194,
+          "rmsDb": 0.011960109465832638,
+          "meanDb": 0.0019108616160360518
+        },
+        {
+          "inputDbv": -15,
+          "count": 39,
+          "maxAbsDb": 0.02413175178202387,
+          "rmsDb": 0.01445780769094203,
+          "meanDb": 0.006415000137866114
+        },
+        {
+          "inputDbv": -10,
+          "count": 29,
+          "maxAbsDb": 0.033145965711445236,
+          "rmsDb": 0.01896732580225242,
+          "meanDb": 0.00903966465719485
+        }
+      ],
+      "residualByFrequency": [
+        {
+          "frequencyHz": 1000,
+          "count": 573,
+          "maxAbsDb": 0.05467911499991018,
+          "rmsDb": 0.014996787314329794
+        }
+      ],
+      "defaultForm": {
+        "band": 2,
+        "r0Ohm": 1047.9282891870125,
+        "pinchOffV": -3.0305932817365955,
+        "makeupGainDb": 19.095589997791137,
+        "residualDb": {
+          "max": 1.2745864334571948,
+          "rms": 0.42537306143780845
+        },
+        "residualByLevel": [
+          {
+            "inputDbv": -60,
+            "count": 60,
+            "maxAbsDb": 1.2745864334571948,
+            "rmsDb": 0.457541909097847,
+            "meanDb": 0.0903695837541117
+          },
+          {
+            "inputDbv": -55,
+            "count": 60,
+            "maxAbsDb": 1.2744211010044388,
+            "rmsDb": 0.45758889115278256,
+            "meanDb": 0.09041261625552828
+          },
+          {
+            "inputDbv": -50,
+            "count": 60,
+            "maxAbsDb": 1.2738899369545145,
+            "rmsDb": 0.45774028454455906,
+            "meanDb": 0.09054911210427553
+          },
+          {
+            "inputDbv": -45,
+            "count": 60,
+            "maxAbsDb": 1.2721254441197694,
+            "rmsDb": 0.4582514875015537,
+            "meanDb": 0.09100097476144965
+          },
+          {
+            "inputDbv": -40,
+            "count": 60,
+            "maxAbsDb": 1.2655771570448877,
+            "rmsDb": 0.4602380230150075,
+            "meanDb": 0.09269262696305054
+          },
+          {
+            "inputDbv": -35,
+            "count": 60,
+            "maxAbsDb": 1.233106914506802,
+            "rmsDb": 0.47142340061772464,
+            "meanDb": 0.10139090851210823
+          },
+          {
+            "inputDbv": -30,
+            "count": 51,
+            "maxAbsDb": 0.6604870873848974,
+            "rmsDb": 0.3560284217698687,
+            "meanDb": 0.01883677149461681
+          },
+          {
+            "inputDbv": -25,
+            "count": 49,
+            "maxAbsDb": 0.660231570984088,
+            "rmsDb": 0.3560246726936871,
+            "meanDb": 0.040432474560177824
+          },
+          {
+            "inputDbv": -20,
+            "count": 45,
+            "maxAbsDb": 0.6594383928515946,
+            "rmsDb": 0.3719837368428808,
+            "meanDb": 0.031999397752017426
+          },
+          {
+            "inputDbv": -15,
+            "count": 39,
+            "maxAbsDb": 0.6568226229416325,
+            "rmsDb": 0.36392092731722,
+            "meanDb": -0.022697809874845126
+          },
+          {
+            "inputDbv": -10,
+            "count": 29,
+            "maxAbsDb": 0.6468807312787899,
+            "rmsDb": 0.3359939402189559,
+            "meanDb": -0.1497628259829252
+          }
+        ]
+      },
+      "g0": {
+        "sweepDb1k": 18.354692276942835,
+        "cardDb": 19.095589997791137
+      },
+      "makeupShapeCheck": [],
+      "rangeCheck": {
+        "maxVgsDev": 0.00014890501935838074,
+        "maxAttDb": 0.050610229133560836,
+        "rmsAttDb": 0.015095206689457297
+      },
+      "loopGainMax": {
+        "t0": 3.6458508704558263,
+        "controlV": 3.3709786267533035,
+        "bounds": [
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 44100,
+            "relativeError": 0.08048520659823862,
+            "errorDb": 0.72882558646104,
+            "resolutionErrorDb": 2.9797718716497085e-13
+          },
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 48000,
+            "relativeError": 0.07398412868411956,
+            "errorDb": 0.6676313945289634,
+            "resolutionErrorDb": 5.776321524654381e-13
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 44100,
+            "relativeError": 0.00016017768665211912,
+            "errorDb": 0.0013913971471040374,
+            "resolutionErrorDb": 7.126669276097995e-11
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 48000,
+            "relativeError": 0.00014716314673079533,
+            "errorDb": 0.0012783369156428909,
+            "resolutionErrorDb": 1.9496001257019914e-10
+          }
+        ]
+      }
+    },
+    {
+      "band": 3,
+      "r0Ohm": 962.54976407676,
+      "pinchOffV": -2.99582797378745,
+      "seriesOhm": 618.9630980083949,
+      "residualDb": {
+        "max": 0.1695953870688207,
+        "rms": 0.06355327534142927
+      },
+      "context": {
+        "band": 3,
+        "baselineControlV": 2.954211908918235,
+        "baselineVgs": {
+          "qn01": -3.476967128119221,
+          "qn02": -3.4852878720996845
+        },
+        "baselineGainDb1k": 18.74770885518301
+      },
+      "gateScale": {
+        "qn01": 1,
+        "qn02": 0.997183375574387
+      },
+      "sourceVolts": {
+        "qn01": 6.431179037037456,
+        "qn02": 6.431178875596823
+      },
+      "fitPoints": 474,
+      "excluded": {
+        "limiterActive": 36,
+        "absoluteOnly": 6,
+        "unsettled": 0
+      },
+      "residualByLevel": [
+        {
+          "inputDbv": -60,
+          "count": 56,
+          "maxAbsDb": 0.1182413147008603,
+          "rmsDb": 0.06543945404640468,
+          "meanDb": 0.04337723363936916
+        },
+        {
+          "inputDbv": -55,
+          "count": 56,
+          "maxAbsDb": 0.1182322210893112,
+          "rmsDb": 0.06543412492224768,
+          "meanDb": 0.04339562249593536
+        },
+        {
+          "inputDbv": -50,
+          "count": 56,
+          "maxAbsDb": 0.11820707729700075,
+          "rmsDb": 0.06541760099466966,
+          "meanDb": 0.04345534896953387
+        },
+        {
+          "inputDbv": -45,
+          "count": 56,
+          "maxAbsDb": 0.11812413328907567,
+          "rmsDb": 0.06536706049745263,
+          "meanDb": 0.043661728411410125
+        },
+        {
+          "inputDbv": -40,
+          "count": 56,
+          "maxAbsDb": 0.04772498356768384,
+          "rmsDb": 0.024214185457453474,
+          "meanDb": 0.013345402346227232
+        },
+        {
+          "inputDbv": -35,
+          "count": 56,
+          "maxAbsDb": 0.06118143607982773,
+          "rmsDb": 0.021729897740034327,
+          "meanDb": -0.005783235807407811
+        },
+        {
+          "inputDbv": -30,
+          "count": 34,
+          "maxAbsDb": 0.10538124472164867,
+          "rmsDb": 0.04923817082774672,
+          "meanDb": -0.04231559269888292
+        },
+        {
+          "inputDbv": -25,
+          "count": 32,
+          "maxAbsDb": 0.13303345523186216,
+          "rmsDb": 0.06864511164633345,
+          "meanDb": -0.06264232817126303
+        },
+        {
+          "inputDbv": -20,
+          "count": 30,
+          "maxAbsDb": 0.1506264391558112,
+          "rmsDb": 0.08380396419878451,
+          "meanDb": -0.0779448953621875
+        },
+        {
+          "inputDbv": -15,
+          "count": 24,
+          "maxAbsDb": 0.16205475785144507,
+          "rmsDb": 0.09647690240474249,
+          "meanDb": -0.09061992906514503
+        },
+        {
+          "inputDbv": -10,
+          "count": 18,
+          "maxAbsDb": 0.1695953870688207,
+          "rmsDb": 0.11289347897306806,
+          "meanDb": -0.10804460124177753
+        }
+      ],
+      "residualByFrequency": [
+        {
+          "frequencyHz": 1000,
+          "count": 237,
+          "maxAbsDb": 0.1695953870688207,
+          "rmsDb": 0.06384949081619465
+        },
+        {
+          "frequencyHz": 5000,
+          "count": 237,
+          "maxAbsDb": 0.1692047819143081,
+          "rmsDb": 0.06325567275556963
+        }
+      ],
+      "defaultForm": {
+        "band": 3,
+        "r0Ohm": 1014.489074562039,
+        "pinchOffV": -3.0070390854166393,
+        "makeupGainDb": 19.538180454918702,
+        "residualDb": {
+          "max": 0.8707490842237355,
+          "rms": 0.5061172253965703
+        },
+        "residualByLevel": [
+          {
+            "inputDbv": -60,
+            "count": 56,
+            "maxAbsDb": 0.7941210505658827,
+            "rmsDb": 0.5472722697990388,
+            "meanDb": 0.3224835746059678
+          },
+          {
+            "inputDbv": -55,
+            "count": 56,
+            "maxAbsDb": 0.7940170272650793,
+            "rmsDb": 0.5474127518572166,
+            "meanDb": 0.32258502097355807
+          },
+          {
+            "inputDbv": -50,
+            "count": 56,
+            "maxAbsDb": 0.7937423851484766,
+            "rmsDb": 0.5478672017776135,
+            "meanDb": 0.32291314247862074
+          },
+          {
+            "inputDbv": -45,
+            "count": 56,
+            "maxAbsDb": 0.7968388536667419,
+            "rmsDb": 0.5494107596548484,
+            "meanDb": 0.3240277981771604
+          },
+          {
+            "inputDbv": -40,
+            "count": 56,
+            "maxAbsDb": 0.8060919007388918,
+            "rmsDb": 0.5568278253151215,
+            "meanDb": 0.29724874950203145
+          },
+          {
+            "inputDbv": -35,
+            "count": 56,
+            "maxAbsDb": 0.8707490842237355,
+            "rmsDb": 0.5932068949183903,
+            "meanDb": 0.29840074874560196
+          },
+          {
+            "inputDbv": -30,
+            "count": 34,
+            "maxAbsDb": 0.6490047259356686,
+            "rmsDb": 0.3276623710837043,
+            "meanDb": 0.001088985263324029
+          },
+          {
+            "inputDbv": -25,
+            "count": 32,
+            "maxAbsDb": 0.6765249933700304,
+            "rmsDb": 0.3453733233235419,
+            "meanDb": -0.016565352427175828
+          },
+          {
+            "inputDbv": -20,
+            "count": 30,
+            "maxAbsDb": 0.693485889673628,
+            "rmsDb": 0.35715483035627005,
+            "meanDb": -0.04356866403568395
+          },
+          {
+            "inputDbv": -15,
+            "count": 24,
+            "maxAbsDb": 0.7027801709970465,
+            "rmsDb": 0.36020401861682844,
+            "meanDb": -0.14930213933153805
+          },
+          {
+            "inputDbv": -10,
+            "count": 18,
+            "maxAbsDb": 0.7020723481532158,
+            "rmsDb": 0.38542429428523833,
+            "meanDb": -0.27030648247074657
+          }
+        ]
+      },
+      "g0": {
+        "sweepDb1k": 18.74770885518301,
+        "cardDb": 19.538180454918702
+      },
+      "makeupShapeCheck": [
+        {
+          "frequencyHz": 5000,
+          "sweepDb": -0.01998995067902598,
+          "modelDb": -0.01807971430034002
+        }
+      ],
+      "rangeCheck": {
+        "maxVgsDev": 0.000631147319870351,
+        "maxAttDb": 0.11824327979113747,
+        "rmsAttDb": 0.06594111315995016
+      },
+      "loopGainMax": {
+        "t0": 9.182937131772041,
+        "controlV": 3.454211908918224,
+        "bounds": [
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 44100,
+            "relativeError": 0.34350603449021216,
+            "errorDb": 3.655385231789965,
+            "resolutionErrorDb": 7.81105247908166e-14
+          },
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 48000,
+            "relativeError": 0.31860856481664435,
+            "errorDb": 3.332066592820542,
+            "resolutionErrorDb": 1.1668362345294853e-13
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 44100,
+            "relativeError": 0.000763093665250556,
+            "errorDb": 0.006630677595790396,
+            "resolutionErrorDb": 6.642287589621581e-12
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 48000,
+            "relativeError": 0.0007010898997148815,
+            "errorDb": 0.006091725168387084,
+            "resolutionErrorDb": 3.322204555029083e-11
+          }
+        ]
+      }
+    },
+    {
+      "band": 4,
+      "r0Ohm": 961.7194668982825,
+      "pinchOffV": -2.995776957647351,
+      "seriesOhm": 672.5902882308094,
+      "residualDb": {
+        "max": 0.09641967352281355,
+        "rms": 0.0190311420763766
+      },
+      "context": {
+        "band": 4,
+        "baselineControlV": 2.954269309215034,
+        "baselineVgs": {
+          "qn01": -3.476578174342732,
+          "qn02": -3.4882121984854266
+        },
+        "baselineGainDb1k": 18.740710777863804
+      },
+      "gateScale": {
+        "qn01": 1,
+        "qn02": 0.9960618858492108
+      },
+      "sourceVolts": {
+        "qn01": 6.430847483557766,
+        "qn02": 6.430847257928599
+      },
+      "fitPoints": 475,
+      "excluded": {
+        "limiterActive": 36,
+        "absoluteOnly": 4,
+        "unsettled": 0
+      },
+      "residualByLevel": [
+        {
+          "inputDbv": -60,
+          "count": 56,
+          "maxAbsDb": 0.03743247653486037,
+          "rmsDb": 0.015945341618114547,
+          "meanDb": 0.0006300220435956182
+        },
+        {
+          "inputDbv": -55,
+          "count": 56,
+          "maxAbsDb": 0.03743411496670923,
+          "rmsDb": 0.015948392907572256,
+          "meanDb": 0.0006498280647794904
+        },
+        {
+          "inputDbv": -50,
+          "count": 56,
+          "maxAbsDb": 0.037434234872524286,
+          "rmsDb": 0.015958854192578007,
+          "meanDb": 0.0007139138405759764
+        },
+        {
+          "inputDbv": -45,
+          "count": 56,
+          "maxAbsDb": 0.03743194987717757,
+          "rmsDb": 0.015801885143085524,
+          "meanDb": 0.0011022306575552124
+        },
+        {
+          "inputDbv": -40,
+          "count": 56,
+          "maxAbsDb": 0.03742620704998956,
+          "rmsDb": 0.0160249418589627,
+          "meanDb": 0.003052221146586126
+        },
+        {
+          "inputDbv": -35,
+          "count": 56,
+          "maxAbsDb": 0.09641967352281355,
+          "rmsDb": 0.02448236138294024,
+          "meanDb": 0.00984593249006341
+        },
+        {
+          "inputDbv": -30,
+          "count": 34,
+          "maxAbsDb": 0.03740575254455614,
+          "rmsDb": 0.019692824189471058,
+          "meanDb": -0.0002924139123701169
+        },
+        {
+          "inputDbv": -25,
+          "count": 32,
+          "maxAbsDb": 0.0411229284849739,
+          "rmsDb": 0.022974008442513804,
+          "meanDb": -0.0035691509935533647
+        },
+        {
+          "inputDbv": -20,
+          "count": 30,
+          "maxAbsDb": 0.0662476262186078,
+          "rmsDb": 0.026967511413354236,
+          "meanDb": -0.006103237129896002
+        },
+        {
+          "inputDbv": -15,
+          "count": 25,
+          "maxAbsDb": 0.05359753484785279,
+          "rmsDb": 0.02081356626339898,
+          "meanDb": -0.003444541087618154
+        },
+        {
+          "inputDbv": -10,
+          "count": 18,
+          "maxAbsDb": 0.03867143455970812,
+          "rmsDb": 0.016057321463246628,
+          "meanDb": -0.0036274873400861355
+        }
+      ],
+      "residualByFrequency": [
+        {
+          "frequencyHz": 1000,
+          "count": 237,
+          "maxAbsDb": 0.09641967352281355,
+          "rmsDb": 0.018870919713189306
+        },
+        {
+          "frequencyHz": 15000,
+          "count": 238,
+          "maxAbsDb": 0.07445840589307906,
+          "rmsDb": 0.019189361918815626
+        }
+      ],
+      "defaultForm": {
+        "band": 4,
+        "r0Ohm": 1022.1484397241745,
+        "pinchOffV": -3.006926707087631,
+        "makeupGainDb": 19.519675905552944,
+        "residualDb": {
+          "max": 0.8994927210174986,
+          "rms": 0.5189683969946203
+        },
+        "residualByLevel": [
+          {
+            "inputDbv": -60,
+            "count": 56,
+            "maxAbsDb": 0.8994927210174986,
+            "rmsDb": 0.5677724832730097,
+            "meanDb": 0.27774314882674955
+          },
+          {
+            "inputDbv": -55,
+            "count": 56,
+            "maxAbsDb": 0.8994500747277527,
+            "rmsDb": 0.5679038066048133,
+            "meanDb": 0.27784501949127377
+          },
+          {
+            "inputDbv": -50,
+            "count": 56,
+            "maxAbsDb": 0.8993081750497964,
+            "rmsDb": 0.5683281981307592,
+            "meanDb": 0.2781741889727321
+          },
+          {
+            "inputDbv": -45,
+            "count": 56,
+            "maxAbsDb": 0.8927937698378443,
+            "rmsDb": 0.569505759555352,
+            "meanDb": 0.279458491831005
+          },
+          {
+            "inputDbv": -40,
+            "count": 56,
+            "maxAbsDb": 0.8559993014114831,
+            "rmsDb": 0.5734918975787762,
+            "meanDb": 0.2848852439388447
+          },
+          {
+            "inputDbv": -35,
+            "count": 56,
+            "maxAbsDb": 0.8747856569987604,
+            "rmsDb": 0.6015583613454071,
+            "meanDb": 0.31142976740189454
+          },
+          {
+            "inputDbv": -30,
+            "count": 34,
+            "maxAbsDb": 0.6401277826077649,
+            "rmsDb": 0.3447078041946791,
+            "meanDb": 0.04647378261445789
+          },
+          {
+            "inputDbv": -25,
+            "count": 32,
+            "maxAbsDb": 0.6399307788923885,
+            "rmsDb": 0.35490251167513326,
+            "meanDb": 0.044884849059166496
+          },
+          {
+            "inputDbv": -20,
+            "count": 30,
+            "maxAbsDb": 0.6393603094676745,
+            "rmsDb": 0.3587865535218387,
+            "meanDb": 0.028262167699271604
+          },
+          {
+            "inputDbv": -15,
+            "count": 25,
+            "maxAbsDb": 0.6374892827248395,
+            "rmsDb": 0.3439320782142275,
+            "meanDb": -0.04823653618918087
+          },
+          {
+            "inputDbv": -10,
+            "count": 18,
+            "maxAbsDb": 0.6296556637289576,
+            "rmsDb": 0.3328657461636017,
+            "meanDb": -0.18704472514920253
+          }
+        ]
+      },
+      "g0": {
+        "sweepDb1k": 18.740710777863804,
+        "cardDb": 19.519675905552944
+      },
+      "makeupShapeCheck": [
+        {
+          "frequencyHz": 15000,
+          "sweepDb": -0.18655686121226012,
+          "modelDb": -0.16896322230344768
+        }
+      ],
+      "rangeCheck": {
+        "maxVgsDev": 0.0006305791457013044,
+        "maxAttDb": 0.037435250124691066,
+        "rmsAttDb": 0.015277496055642268
+      },
+      "loopGainMax": {
+        "t0": 9.714537035845527,
+        "controlV": 3.4542693092150234,
+        "bounds": [
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 44100,
+            "relativeError": 0.3591510069205621,
+            "errorDb": 3.864885874472063,
+            "resolutionErrorDb": 6.750292265873037e-14
+          },
+          {
+            "state": "fast-attack",
+            "sampleRateHz": 48000,
+            "relativeError": 0.333413612472779,
+            "errorDb": 3.5228711877124668,
+            "resolutionErrorDb": 4.72520458611112e-14
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 44100,
+            "relativeError": 0.0008029310372161124,
+            "errorDb": 0.006976971764811103,
+            "resolutionErrorDb": 1.7096561654540054e-11
+          },
+          {
+            "state": "slow",
+            "sampleRateHz": 48000,
+            "relativeError": 0.0007376903438701,
+            "errorDb": 0.006409861451158153,
+            "resolutionErrorDb": 2.0023295515535533e-11
+          }
+        ]
+      }
+    }
+  ]
+}
