@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { band4, inputLowPass } from "@/band-filters";
 import { createBlockModel } from "@/block-sim";
-import { BANDS_ON } from "@/c3-measure";
+import { BANDS_ON, runKey } from "@/c3-measure";
 import { GAIN_LAW_FIT_PATH } from "@/gain-law-file";
 import { checkC1, checkC2, checkC5 } from "@/plausibility-ac";
 import { checkC6, type C6Result } from "@/plausibility-c6";
@@ -124,7 +124,17 @@ log("sensitivity");
 out("Sensitivity, not scored and not used to tune: C3 stock gain with the Estimated finite detector-amplifier");
 out("gain (-0.97 dB, detector.md, 'Corrections not in the record') in place of the ideal gain.");
 const sens = settledRunner(FS, { detectorGainScale: 10 ** (-0.97 / 20) }, "settled-detector-corrected");
-const sensC3 = checkC3({ ...sens, run: (cfg, hz, lvl) => (cfg === "studio-trick" ? runner.run(cfg, hz, lvl) : sens.run(cfg, hz, lvl)) }, limit);
+// Studio-trick cells reuse the ideal-gain runs (only stock is reported); they are copied into the
+// sensitivity runner's map so its boosts find them.
+const sensC3 = checkC3({
+  ...sens,
+  run: (cfg, hz, lvl) => {
+    if (cfg !== "studio-trick") return sens.run(cfg, hz, lvl);
+    const r = runner.run(cfg, hz, lvl);
+    sens.runs.set(runKey(cfg, hz, lvl), r);
+    return r;
+  },
+}, limit);
 const sensGain = sensC3[0];
 if (sensGain !== undefined) {
   const s = summarise({ ...sensGain, cells: sensGain.cells.filter((c) => c.id.startsWith("stock")) });

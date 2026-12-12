@@ -1,0 +1,1431 @@
+Block-model plausibility against C1-C6 (agreement checks, not fit residuals)
+The block model's only fitted parameters are the gain law's, fitted to the gain-stage sweep
+(a-type-encoder/research/data/gain-law-fit.json); G_L is fitted to the Simulated full-node run (Task 6).
+No parameter was fitted or tuned to C1-C6.
+Model fingerprint 5915a6c76df81b68; time domain at 48000 Hz; input low-pass band limit at 48000 Hz: 12201 Hz.
+Band 4 band limit at 48000 Hz, for reference: 13672 Hz.
+C1, C2 and C5 use smallSignal (analog domain); C3, C4 and C6 use simulate.
+
+C1: pin 4 / pin 10 magnitude
+  judged 93, passed 93, failed 0, reported only 124
+  worst judged: studio-trick 20000.0 Hz: acfx 24.3892, fixture 24.0327, error 0.357 dB (tolerance ±0.5)
+
+C1: pin 4 / pin 10 phase (reported only)
+  judged 0, passed 0, failed 0, reported only 217
+
+C2: relDeg = arg(tp33 / pin 8)
+  judged 51, passed 45, failed 6, reported only 11
+  worst judged: studio-trick 251.8 Hz: acfx -174.997, fixture 190.039, error -5.036 deg (tolerance ±2)
+  failing cells:
+    studio-trick 251.8 Hz: acfx -174.997, fixture 190.039, error -5.036 deg (tolerance ±2)
+    studio-trick 317.0 Hz: acfx -172.666, fixture 191.754, error -4.420 deg (tolerance ±2)
+    studio-trick 399.1 Hz: acfx -169.931, fixture 193.766, error -3.697 deg (tolerance ±2)
+    studio-trick 502.4 Hz: acfx -166.635, fixture 196.415, error -3.050 deg (tolerance ±2)
+    studio-trick 632.5 Hz: acfx -162.579, fixture 199.943, error -2.522 deg (tolerance ±2)
+    studio-trick 796.2 Hz: acfx -157.501, fixture 204.606, error -2.107 deg (tolerance ±2)
+
+C2: argNOverDDeg = arg(N / D) at pin 4
+  judged 51, passed 45, failed 6, reported only 11
+  worst judged: studio-trick 251.8 Hz: acfx 175.508, fixture -189.526, error 5.034 deg (tolerance ±2)
+  failing cells:
+    studio-trick 251.8 Hz: acfx 175.508, fixture -189.526, error 5.034 deg (tolerance ±2)
+    studio-trick 317.0 Hz: acfx 173.072, fixture -191.347, error 4.419 deg (tolerance ±2)
+    studio-trick 399.1 Hz: acfx 170.254, fixture -193.444, error 3.697 deg (tolerance ±2)
+    studio-trick 502.4 Hz: acfx 166.891, fixture -196.160, error 3.051 deg (tolerance ±2)
+    studio-trick 632.5 Hz: acfx 162.782, fixture -199.742, error 2.524 deg (tolerance ±2)
+    studio-trick 796.2 Hz: acfx 157.663, fixture -204.448, error 2.110 deg (tolerance ±2)
+
+C2: nOverTDb (reported only)
+  judged 0, passed 0, failed 0, reported only 62
+
+C5: boost (variant − direct path), small signal
+  judged 62, passed 62, failed 0, reported only 0
+  worst judged: studio-trick 1002.4 Hz: acfx -5.03751, fixture -4.71157, error -0.326 dB (tolerance ±0.5)
+
+C3: static gain, pin 4 / pin 10
+  judged 1704, passed 1313, failed 391, reported only 0
+  worst judged: stock 15000 Hz -42 dBV: acfx 14.2729, fixture 19.4631, error -5.190 dB (tolerance ±0.5) [above the 48 kHz band limit]
+  with the 213 cells above the 48 kHz band limit reported, not judged (validation-method.md proposal): judged 1491, failed 250, worst studio-trick 9000 Hz -40 dBV -2.699 dB
+  failing cells:
+    stock 40 Hz -44 dBV: acfx 13.8464, fixture 14.7217, error -0.875 dB (tolerance ±0.5)
+    stock 40 Hz -43 dBV: acfx 13.2415, fixture 14.7207, error -1.479 dB (tolerance ±0.5)
+    stock 40 Hz -42 dBV: acfx 12.6617, fixture 14.5789, error -1.917 dB (tolerance ±0.5)
+    stock 40 Hz -41 dBV: acfx 12.1074, fixture 14.1045, error -1.997 dB (tolerance ±0.5)
+    stock 40 Hz -40 dBV: acfx 11.5786, fixture 13.4887, error -1.910 dB (tolerance ±0.5)
+    stock 40 Hz -39 dBV: acfx 11.0753, fixture 12.8827, error -1.807 dB (tolerance ±0.5)
+    stock 40 Hz -38 dBV: acfx 10.5974, fixture 12.3033, error -1.706 dB (tolerance ±0.5)
+    stock 40 Hz -37 dBV: acfx 10.1448, fixture 11.7506, error -1.606 dB (tolerance ±0.5)
+    stock 40 Hz -36 dBV: acfx 9.71701, fixture 11.2245, error -1.507 dB (tolerance ±0.5)
+    stock 40 Hz -35 dBV: acfx 9.31369, fixture 10.7248, error -1.411 dB (tolerance ±0.5)
+    stock 40 Hz -34 dBV: acfx 8.93426, fixture 10.2518, error -1.318 dB (tolerance ±0.5)
+    stock 40 Hz -33 dBV: acfx 8.57813, fixture 9.80455, error -1.226 dB (tolerance ±0.5)
+    stock 40 Hz -32 dBV: acfx 8.24459, fixture 9.38306, error -1.138 dB (tolerance ±0.5)
+    stock 40 Hz -31 dBV: acfx 7.93290, fixture 8.98658, error -1.054 dB (tolerance ±0.5)
+    stock 40 Hz -30 dBV: acfx 7.64225, fixture 8.61453, error -0.972 dB (tolerance ±0.5)
+    stock 40 Hz -29 dBV: acfx 7.37180, fixture 8.26639, error -0.895 dB (tolerance ±0.5)
+    stock 40 Hz -28 dBV: acfx 7.12066, fixture 7.94085, error -0.820 dB (tolerance ±0.5)
+    stock 40 Hz -27 dBV: acfx 6.88796, fixture 7.63808, error -0.750 dB (tolerance ±0.5)
+    stock 40 Hz -26 dBV: acfx 6.67280, fixture 7.35642, error -0.684 dB (tolerance ±0.5)
+    stock 40 Hz -25 dBV: acfx 6.47427, fixture 7.09495, error -0.621 dB (tolerance ±0.5)
+    stock 40 Hz -24 dBV: acfx 6.29149, fixture 6.85325, error -0.562 dB (tolerance ±0.5)
+    stock 40 Hz -23 dBV: acfx 6.12358, fixture 6.62993, error -0.506 dB (tolerance ±0.5)
+    stock 80 Hz -48 dBV: acfx 13.8524, fixture 14.4751, error -0.623 dB (tolerance ±0.5)
+    stock 80 Hz -47 dBV: acfx 13.4031, fixture 14.4745, error -1.071 dB (tolerance ±0.5)
+    stock 80 Hz -46 dBV: acfx 13.0018, fixture 14.4738, error -1.472 dB (tolerance ±0.5)
+    stock 80 Hz -45 dBV: acfx 12.6474, fixture 14.0627, error -1.415 dB (tolerance ±0.5)
+    stock 80 Hz -44 dBV: acfx 12.3375, fixture 13.5650, error -1.227 dB (tolerance ±0.5)
+    stock 80 Hz -43 dBV: acfx 12.0507, fixture 13.1187, error -1.068 dB (tolerance ±0.5)
+    stock 80 Hz -42 dBV: acfx 11.5416, fixture 12.7230, error -1.181 dB (tolerance ±0.5)
+    stock 80 Hz -41 dBV: acfx 11.0612, fixture 12.3758, error -1.315 dB (tolerance ±0.5)
+    stock 80 Hz -40 dBV: acfx 10.6087, fixture 12.0745, error -1.466 dB (tolerance ±0.5)
+    stock 80 Hz -39 dBV: acfx 10.1833, fixture 11.5947, error -1.411 dB (tolerance ±0.5)
+    stock 80 Hz -38 dBV: acfx 9.78408, fixture 11.1117, error -1.328 dB (tolerance ±0.5)
+    stock 80 Hz -37 dBV: acfx 9.40993, fixture 10.6479, error -1.238 dB (tolerance ±0.5)
+    stock 80 Hz -36 dBV: acfx 9.05967, fixture 10.2105, error -1.151 dB (tolerance ±0.5)
+    stock 80 Hz -35 dBV: acfx 8.73213, fixture 9.79896, error -1.067 dB (tolerance ±0.5)
+    stock 80 Hz -34 dBV: acfx 8.42612, fixture 9.41264, error -0.987 dB (tolerance ±0.5)
+    stock 80 Hz -33 dBV: acfx 8.14045, fixture 9.05035, error -0.910 dB (tolerance ±0.5)
+    stock 80 Hz -32 dBV: acfx 7.87392, fixture 8.71127, error -0.837 dB (tolerance ±0.5)
+    stock 80 Hz -31 dBV: acfx 7.62540, fixture 8.39464, error -0.769 dB (tolerance ±0.5)
+    stock 80 Hz -30 dBV: acfx 7.39379, fixture 8.09911, error -0.705 dB (tolerance ±0.5)
+    stock 80 Hz -29 dBV: acfx 7.17805, fixture 7.82349, error -0.645 dB (tolerance ±0.5)
+    stock 80 Hz -28 dBV: acfx 6.97718, fixture 7.56662, error -0.589 dB (tolerance ±0.5)
+    stock 80 Hz -27 dBV: acfx 6.79023, fixture 7.32749, error -0.537 dB (tolerance ±0.5)
+    stock 200 Hz -47 dBV: acfx 13.4210, fixture 14.3984, error -0.977 dB (tolerance ±0.5)
+    stock 200 Hz -46 dBV: acfx 12.8070, fixture 14.3976, error -1.591 dB (tolerance ±0.5)
+    stock 200 Hz -45 dBV: acfx 12.2132, fixture 14.2974, error -2.084 dB (tolerance ±0.5)
+    stock 200 Hz -44 dBV: acfx 11.6397, fixture 13.6429, error -2.003 dB (tolerance ±0.5)
+    stock 200 Hz -43 dBV: acfx 11.0867, fixture 13.0026, error -1.916 dB (tolerance ±0.5)
+    stock 200 Hz -42 dBV: acfx 10.5542, fixture 12.3836, error -1.829 dB (tolerance ±0.5)
+    stock 200 Hz -41 dBV: acfx 10.0423, fixture 11.7859, error -1.744 dB (tolerance ±0.5)
+    stock 200 Hz -40 dBV: acfx 9.55074, fixture 11.2096, error -1.659 dB (tolerance ±0.5)
+    stock 200 Hz -39 dBV: acfx 9.07956, fixture 10.6548, error -1.575 dB (tolerance ±0.5)
+    stock 200 Hz -38 dBV: acfx 8.62856, fixture 10.1215, error -1.493 dB (tolerance ±0.5)
+    stock 200 Hz -37 dBV: acfx 8.19747, fixture 9.60970, error -1.412 dB (tolerance ±0.5)
+    stock 200 Hz -36 dBV: acfx 7.78605, fixture 9.11938, error -1.333 dB (tolerance ±0.5)
+    stock 200 Hz -35 dBV: acfx 7.39394, fixture 8.65041, error -1.256 dB (tolerance ±0.5)
+    stock 200 Hz -34 dBV: acfx 7.02085, fixture 8.20261, error -1.182 dB (tolerance ±0.5)
+    stock 200 Hz -33 dBV: acfx 6.66639, fixture 7.77576, error -1.109 dB (tolerance ±0.5)
+    stock 200 Hz -32 dBV: acfx 6.33013, fixture 7.36882, error -1.039 dB (tolerance ±0.5)
+    stock 200 Hz -31 dBV: acfx 6.01160, fixture 6.98288, error -0.971 dB (tolerance ±0.5)
+    stock 200 Hz -30 dBV: acfx 5.71427, fixture 6.61687, error -0.903 dB (tolerance ±0.5)
+    stock 200 Hz -29 dBV: acfx 5.66957, fixture 6.27033, error -0.601 dB (tolerance ±0.5)
+    stock 1000 Hz -47 dBV: acfx 13.4068, fixture 14.2008, error -0.794 dB (tolerance ±0.5)
+    stock 1000 Hz -46 dBV: acfx 12.7923, fixture 14.2001, error -1.408 dB (tolerance ±0.5)
+    stock 1000 Hz -45 dBV: acfx 12.1978, fixture 14.1992, error -2.001 dB (tolerance ±0.5)
+    stock 1000 Hz -44 dBV: acfx 11.6236, fixture 13.6420, error -2.018 dB (tolerance ±0.5)
+    stock 1000 Hz -43 dBV: acfx 11.0697, fixture 13.0029, error -1.933 dB (tolerance ±0.5)
+    stock 1000 Hz -42 dBV: acfx 10.5361, fixture 12.3850, error -1.849 dB (tolerance ±0.5)
+    stock 1000 Hz -41 dBV: acfx 10.0228, fixture 11.7885, error -1.766 dB (tolerance ±0.5)
+    stock 1000 Hz -40 dBV: acfx 9.52970, fixture 11.2134, error -1.684 dB (tolerance ±0.5)
+    stock 1000 Hz -39 dBV: acfx 9.05672, fixture 10.6595, error -1.603 dB (tolerance ±0.5)
+    stock 1000 Hz -38 dBV: acfx 8.60365, fixture 10.1271, error -1.523 dB (tolerance ±0.5)
+    stock 1000 Hz -37 dBV: acfx 8.17027, fixture 9.61589, error -1.446 dB (tolerance ±0.5)
+    stock 1000 Hz -36 dBV: acfx 7.75630, fixture 9.12597, error -1.370 dB (tolerance ±0.5)
+    stock 1000 Hz -35 dBV: acfx 7.36143, fixture 8.65713, error -1.296 dB (tolerance ±0.5)
+    stock 1000 Hz -34 dBV: acfx 6.98529, fixture 8.20919, error -1.224 dB (tolerance ±0.5)
+    stock 1000 Hz -33 dBV: acfx 6.62750, fixture 7.78190, error -1.154 dB (tolerance ±0.5)
+    stock 1000 Hz -32 dBV: acfx 6.28763, fixture 7.37459, error -1.087 dB (tolerance ±0.5)
+    stock 1000 Hz -31 dBV: acfx 5.96508, fixture 6.98722, error -1.022 dB (tolerance ±0.5)
+    stock 1000 Hz -30 dBV: acfx 5.65934, fixture 6.61982, error -0.960 dB (tolerance ±0.5)
+    stock 1000 Hz -29 dBV: acfx 5.37011, fixture 6.27152, error -0.901 dB (tolerance ±0.5)
+    stock 1000 Hz -28 dBV: acfx 5.09689, fixture 5.94195, error -0.845 dB (tolerance ±0.5)
+    stock 1000 Hz -27 dBV: acfx 4.83914, fixture 5.63052, error -0.791 dB (tolerance ±0.5)
+    stock 1000 Hz -26 dBV: acfx 4.79013, fixture 5.33628, error -0.546 dB (tolerance ±0.5)
+    stock 3000 Hz -47 dBV: acfx 13.2072, fixture 14.0659, error -0.859 dB (tolerance ±0.5)
+    stock 3000 Hz -46 dBV: acfx 12.8843, fixture 14.0652, error -1.181 dB (tolerance ±0.5)
+    stock 3000 Hz -45 dBV: acfx 12.6140, fixture 13.7657, error -1.152 dB (tolerance ±0.5)
+    stock 3000 Hz -44 dBV: acfx 12.3915, fixture 13.3457, error -0.954 dB (tolerance ±0.5)
+    stock 3000 Hz -43 dBV: acfx 12.2039, fixture 12.9850, error -0.781 dB (tolerance ±0.5)
+    stock 3000 Hz -42 dBV: acfx 11.6421, fixture 12.6799, error -1.038 dB (tolerance ±0.5)
+    stock 3000 Hz -41 dBV: acfx 11.0433, fixture 12.4261, error -1.383 dB (tolerance ±0.5)
+    stock 3000 Hz -40 dBV: acfx 10.4728, fixture 12.2183, error -1.746 dB (tolerance ±0.5)
+    stock 3000 Hz -39 dBV: acfx 9.93067, fixture 11.8368, error -1.906 dB (tolerance ±0.5)
+    stock 3000 Hz -38 dBV: acfx 9.41677, fixture 11.2280, error -1.811 dB (tolerance ±0.5)
+    stock 3000 Hz -37 dBV: acfx 8.93072, fixture 10.6404, error -1.710 dB (tolerance ±0.5)
+    stock 3000 Hz -36 dBV: acfx 8.47200, fixture 10.0822, error -1.610 dB (tolerance ±0.5)
+    stock 3000 Hz -35 dBV: acfx 8.03990, fixture 9.55218, error -1.512 dB (tolerance ±0.5)
+    stock 3000 Hz -34 dBV: acfx 7.63360, fixture 9.05019, error -1.417 dB (tolerance ±0.5)
+    stock 3000 Hz -33 dBV: acfx 7.25219, fixture 8.57587, error -1.324 dB (tolerance ±0.5)
+    stock 3000 Hz -32 dBV: acfx 6.89465, fixture 8.12870, error -1.234 dB (tolerance ±0.5)
+    stock 3000 Hz -31 dBV: acfx 6.55996, fixture 7.70798, error -1.148 dB (tolerance ±0.5)
+    stock 3000 Hz -30 dBV: acfx 6.24702, fixture 7.31253, error -1.066 dB (tolerance ±0.5)
+    stock 3000 Hz -29 dBV: acfx 5.95475, fixture 6.94202, error -0.987 dB (tolerance ±0.5)
+    stock 3000 Hz -28 dBV: acfx 5.68208, fixture 6.59536, error -0.913 dB (tolerance ±0.5)
+    stock 3000 Hz -27 dBV: acfx 5.42795, fixture 6.27176, error -0.844 dB (tolerance ±0.5)
+    stock 3000 Hz -26 dBV: acfx 5.19355, fixture 5.96934, error -0.776 dB (tolerance ±0.5)
+    stock 3000 Hz -25 dBV: acfx 5.11451, fixture 5.68795, error -0.573 dB (tolerance ±0.5)
+    stock 5000 Hz -44 dBV: acfx 13.6743, fixture 14.7538, error -1.079 dB (tolerance ±0.5)
+    stock 5000 Hz -43 dBV: acfx 12.9594, fixture 14.7526, error -1.793 dB (tolerance ±0.5)
+    stock 5000 Hz -42 dBV: acfx 12.2668, fixture 14.6585, error -2.392 dB (tolerance ±0.5)
+    stock 5000 Hz -41 dBV: acfx 11.5976, fixture 13.9836, error -2.386 dB (tolerance ±0.5)
+    stock 5000 Hz -40 dBV: acfx 10.9528, fixture 13.2623, error -2.310 dB (tolerance ±0.5)
+    stock 5000 Hz -39 dBV: acfx 10.3332, fixture 12.5612, error -2.228 dB (tolerance ±0.5)
+    stock 5000 Hz -38 dBV: acfx 9.73975, fixture 11.8834, error -2.144 dB (tolerance ±0.5)
+    stock 5000 Hz -37 dBV: acfx 9.17316, fixture 11.2300, error -2.057 dB (tolerance ±0.5)
+    stock 5000 Hz -36 dBV: acfx 8.63405, fixture 10.6020, error -1.968 dB (tolerance ±0.5)
+    stock 5000 Hz -35 dBV: acfx 8.12290, fixture 10.0001, error -1.877 dB (tolerance ±0.5)
+    stock 5000 Hz -34 dBV: acfx 7.74043, fixture 9.42524, error -1.685 dB (tolerance ±0.5)
+    stock 5000 Hz -33 dBV: acfx 7.42651, fixture 8.87717, error -1.451 dB (tolerance ±0.5)
+    stock 5000 Hz -32 dBV: acfx 7.14398, fixture 8.35795, error -1.214 dB (tolerance ±0.5)
+    stock 5000 Hz -31 dBV: acfx 6.89006, fixture 7.90765, error -1.018 dB (tolerance ±0.5)
+    stock 5000 Hz -30 dBV: acfx 6.66206, fixture 7.55448, error -0.892 dB (tolerance ±0.5)
+    stock 5000 Hz -29 dBV: acfx 6.45738, fixture 7.25663, error -0.799 dB (tolerance ±0.5)
+    stock 5000 Hz -28 dBV: acfx 6.27362, fixture 6.98845, error -0.715 dB (tolerance ±0.5)
+    stock 5000 Hz -27 dBV: acfx 6.10858, fixture 6.74612, error -0.638 dB (tolerance ±0.5)
+    stock 5000 Hz -26 dBV: acfx 5.96027, fixture 6.52748, error -0.567 dB (tolerance ±0.5)
+    stock 5000 Hz -25 dBV: acfx 5.82692, fixture 6.33048, error -0.504 dB (tolerance ±0.5)
+    stock 9000 Hz -45 dBV: acfx 16.6909, fixture 17.5082, error -0.817 dB (tolerance ±0.5)
+    stock 9000 Hz -44 dBV: acfx 16.1096, fixture 17.5070, error -1.397 dB (tolerance ±0.5)
+    stock 9000 Hz -43 dBV: acfx 15.4459, fixture 17.5055, error -2.060 dB (tolerance ±0.5)
+    stock 9000 Hz -42 dBV: acfx 14.6389, fixture 17.1003, error -2.461 dB (tolerance ±0.5)
+    stock 9000 Hz -41 dBV: acfx 13.9109, fixture 16.5301, error -2.619 dB (tolerance ±0.5)
+    stock 9000 Hz -40 dBV: acfx 13.2674, fixture 15.9283, error -2.661 dB (tolerance ±0.5)
+    stock 9000 Hz -39 dBV: acfx 12.6508, fixture 15.1275, error -2.477 dB (tolerance ±0.5)
+    stock 9000 Hz -38 dBV: acfx 12.0617, fixture 14.3581, error -2.296 dB (tolerance ±0.5)
+    stock 9000 Hz -37 dBV: acfx 11.5006, fixture 13.7013, error -2.201 dB (tolerance ±0.5)
+    stock 9000 Hz -36 dBV: acfx 10.9678, fixture 13.0783, error -2.111 dB (tolerance ±0.5)
+    stock 9000 Hz -35 dBV: acfx 10.4633, fixture 12.4817, error -2.018 dB (tolerance ±0.5)
+    stock 9000 Hz -34 dBV: acfx 9.98717, fixture 11.9123, error -1.925 dB (tolerance ±0.5)
+    stock 9000 Hz -33 dBV: acfx 9.53908, fixture 11.3703, error -1.831 dB (tolerance ±0.5)
+    stock 9000 Hz -32 dBV: acfx 9.11862, fixture 10.8559, error -1.737 dB (tolerance ±0.5)
+    stock 9000 Hz -31 dBV: acfx 8.72522, fixture 10.3698, error -1.645 dB (tolerance ±0.5)
+    stock 9000 Hz -30 dBV: acfx 8.35816, fixture 9.91165, error -1.553 dB (tolerance ±0.5)
+    stock 9000 Hz -29 dBV: acfx 8.01662, fixture 9.48102, error -1.464 dB (tolerance ±0.5)
+    stock 9000 Hz -28 dBV: acfx 7.69968, fixture 9.07761, error -1.378 dB (tolerance ±0.5)
+    stock 9000 Hz -27 dBV: acfx 7.40636, fixture 8.70048, error -1.294 dB (tolerance ±0.5)
+    stock 9000 Hz -26 dBV: acfx 7.13561, fixture 8.34914, error -1.214 dB (tolerance ±0.5)
+    stock 9000 Hz -25 dBV: acfx 6.88635, fixture 8.02282, error -1.136 dB (tolerance ±0.5)
+    stock 9000 Hz -24 dBV: acfx 6.65751, fixture 7.72020, error -1.063 dB (tolerance ±0.5)
+    stock 9000 Hz -23 dBV: acfx 6.44797, fixture 7.44084, error -0.993 dB (tolerance ±0.5)
+    stock 9000 Hz -22 dBV: acfx 6.25666, fixture 7.18356, error -0.927 dB (tolerance ±0.5)
+    stock 9000 Hz -21 dBV: acfx 6.08250, fixture 6.94722, error -0.865 dB (tolerance ±0.5)
+    stock 9000 Hz -20 dBV: acfx 5.92444, fixture 6.73110, error -0.807 dB (tolerance ±0.5)
+    stock 9000 Hz -19 dBV: acfx 5.78146, fixture 6.53373, error -0.752 dB (tolerance ±0.5)
+    stock 9000 Hz -18 dBV: acfx 5.65255, fixture 6.35413, error -0.702 dB (tolerance ±0.5)
+    stock 9000 Hz -17 dBV: acfx 5.53673, fixture 6.19166, error -0.655 dB (tolerance ±0.5)
+    stock 9000 Hz -16 dBV: acfx 5.43306, fixture 6.04512, error -0.612 dB (tolerance ±0.5)
+    stock 9000 Hz -15 dBV: acfx 5.34060, fixture 5.91356, error -0.573 dB (tolerance ±0.5)
+    stock 9000 Hz -14 dBV: acfx 5.25844, fixture 5.79602, error -0.538 dB (tolerance ±0.5)
+    stock 9000 Hz -13 dBV: acfx 5.18570, fixture 5.69155, error -0.506 dB (tolerance ±0.5)
+    stock 15000 Hz -60 dBV: acfx 18.3259, fixture 20.4092, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -59 dBV: acfx 18.3259, fixture 20.4092, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -58 dBV: acfx 18.3259, fixture 20.4091, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -57 dBV: acfx 18.3258, fixture 20.4091, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -56 dBV: acfx 18.3258, fixture 20.4090, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -55 dBV: acfx 18.3257, fixture 20.4089, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -54 dBV: acfx 18.3256, fixture 20.4087, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -53 dBV: acfx 18.3255, fixture 20.4085, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -52 dBV: acfx 18.3253, fixture 20.4083, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -51 dBV: acfx 18.3251, fixture 20.4080, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -50 dBV: acfx 18.3249, fixture 20.4076, error -2.083 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -49 dBV: acfx 18.3246, fixture 20.4071, error -2.082 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -48 dBV: acfx 18.3242, fixture 20.4065, error -2.082 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -47 dBV: acfx 18.2462, fixture 20.4056, error -2.159 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -46 dBV: acfx 17.6989, fixture 20.4046, error -2.706 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -45 dBV: acfx 16.8530, fixture 20.4032, error -3.550 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -44 dBV: acfx 15.9807, fixture 20.4014, error -4.421 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -43 dBV: acfx 15.1204, fixture 20.2328, error -5.112 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -42 dBV: acfx 14.2729, fixture 19.4631, error -5.190 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -41 dBV: acfx 13.5954, fixture 18.6563, error -5.061 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -40 dBV: acfx 12.9723, fixture 17.8688, error -4.897 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -39 dBV: acfx 12.3756, fixture 17.1017, error -4.726 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -38 dBV: acfx 11.8057, fixture 16.3558, error -4.550 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -37 dBV: acfx 11.2632, fixture 15.6322, error -4.369 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -36 dBV: acfx 10.7483, fixture 14.9320, error -4.184 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -35 dBV: acfx 10.2612, fixture 14.2562, error -3.995 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -34 dBV: acfx 9.80008, fixture 13.6057, error -3.806 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -33 dBV: acfx 9.36660, fixture 13.0108, error -3.644 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -32 dBV: acfx 8.96043, fixture 12.4463, error -3.486 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -31 dBV: acfx 8.58113, fixture 11.9074, error -3.326 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -30 dBV: acfx 8.22811, fixture 11.3945, error -3.166 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -29 dBV: acfx 7.90070, fixture 10.9078, error -3.007 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -28 dBV: acfx 7.59810, fixture 10.4470, error -2.849 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -27 dBV: acfx 7.31944, fixture 10.0121, error -2.693 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -26 dBV: acfx 7.06268, fixture 9.60309, error -2.540 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -25 dBV: acfx 6.82771, fixture 9.21933, error -2.392 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -24 dBV: acfx 6.61387, fixture 8.86075, error -2.247 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -23 dBV: acfx 6.42012, fixture 8.52643, error -2.106 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -22 dBV: acfx 6.24537, fixture 8.21668, error -1.971 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -21 dBV: acfx 6.08855, fixture 7.92989, error -1.841 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -20 dBV: acfx 5.94855, fixture 7.66610, error -1.718 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -19 dBV: acfx 5.82428, fixture 7.42428, error -1.600 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -18 dBV: acfx 5.71464, fixture 7.20403, error -1.489 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -17 dBV: acfx 5.61851, fixture 7.00432, error -1.386 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -16 dBV: acfx 5.53491, fixture 6.82416, error -1.289 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -15 dBV: acfx 5.46306, fixture 6.66298, error -1.200 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -14 dBV: acfx 5.40137, fixture 6.51949, error -1.118 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -13 dBV: acfx 5.34881, fixture 6.39271, error -1.044 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -12 dBV: acfx 5.30434, fixture 6.28163, error -0.977 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -11 dBV: acfx 5.26700, fixture 6.18503, error -0.918 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -10 dBV: acfx 5.23588, fixture 6.10109, error -0.865 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -9 dBV: acfx 5.21014, fixture 6.02971, error -0.820 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -8 dBV: acfx 5.18900, fixture 5.96818, error -0.779 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -7 dBV: acfx 5.17177, fixture 5.91627, error -0.744 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -6 dBV: acfx 5.15784, fixture 5.87409, error -0.716 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -5 dBV: acfx 5.14666, fixture 5.84738, error -0.701 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -4 dBV: acfx 5.13776, fixture 5.82624, error -0.688 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -3 dBV: acfx 5.13076, fixture 5.81033, error -0.680 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -2 dBV: acfx 5.12529, fixture 5.79654, error -0.671 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -1 dBV: acfx 5.12108, fixture 5.78659, error -0.666 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 0 dBV: acfx 5.11788, fixture 5.78191, error -0.664 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 1 dBV: acfx 5.11549, fixture 5.78292, error -0.667 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 2 dBV: acfx 5.11374, fixture 5.78477, error -0.671 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 3 dBV: acfx 5.11251, fixture 5.78616, error -0.674 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 4 dBV: acfx 5.11132, fixture 5.78615, error -0.675 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 5 dBV: acfx 5.11028, fixture 5.78643, error -0.676 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 6 dBV: acfx 5.10982, fixture 5.78802, error -0.678 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 7 dBV: acfx 5.10964, fixture 5.78258, error -0.673 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 8 dBV: acfx 5.10927, fixture 5.76996, error -0.661 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 9 dBV: acfx 5.10904, fixture 5.72568, error -0.617 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz 9.5 dBV: acfx 5.10914, fixture 5.62701, error -0.518 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 1000 Hz -25 dBV: acfx 0.338838, fixture -0.204290, error 0.543 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -24 dBV: acfx 0.737621, fixture -0.202804, error 0.940 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -23 dBV: acfx 1.10028, fixture 0.00174654, error 1.099 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -22 dBV: acfx 1.42653, fixture 0.390281, error 1.036 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -21 dBV: acfx 1.71824, fixture 0.774756, error 0.943 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -20 dBV: acfx 1.97819, fixture 1.12765, error 0.851 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -19 dBV: acfx 2.20946, fixture 1.44701, error 0.762 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -18 dBV: acfx 2.41508, fixture 1.73377, error 0.681 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -17 dBV: acfx 2.59791, fixture 1.99009, error 0.608 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -16 dBV: acfx 2.76054, fixture 2.21863, error 0.542 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -42 dBV: acfx 15.3338, fixture 15.8608, error -0.527 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -41 dBV: acfx 14.4977, fixture 15.8586, error -1.361 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -40 dBV: acfx 13.6785, fixture 15.8557, error -2.177 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -39 dBV: acfx 12.8777, fixture 15.4768, error -2.599 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -38 dBV: acfx 12.0969, fixture 14.6594, error -2.562 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -37 dBV: acfx 11.3377, fixture 13.8252, error -2.487 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -36 dBV: acfx 10.6021, fixture 13.0117, error -2.410 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -35 dBV: acfx 9.89151, fixture 12.2192, error -2.328 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -34 dBV: acfx 9.20783, fixture 11.4492, error -2.241 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -33 dBV: acfx 8.55266, fixture 10.7033, error -2.151 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -32 dBV: acfx 7.92753, fixture 9.98305, error -2.056 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -31 dBV: acfx 7.33380, fixture 9.28970, error -1.956 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -30 dBV: acfx 6.77259, fixture 8.62590, error -1.853 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -29 dBV: acfx 6.24477, fixture 7.99271, error -1.748 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -28 dBV: acfx 5.75088, fixture 7.39107, error -1.640 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -27 dBV: acfx 5.29111, fixture 6.82304, error -1.532 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -26 dBV: acfx 4.86620, fixture 6.28922, error -1.423 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -25 dBV: acfx 4.55194, fixture 5.79004, error -1.238 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -24 dBV: acfx 4.32362, fixture 5.32569, error -1.002 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -23 dBV: acfx 4.15632, fixture 4.89625, error -0.740 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -44 dBV: acfx 18.1480, fixture 19.0525, error -0.904 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -43 dBV: acfx 17.3906, fixture 19.0502, error -1.660 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -42 dBV: acfx 16.6539, fixture 18.9904, error -2.337 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -41 dBV: acfx 15.9391, fixture 18.2999, error -2.361 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -40 dBV: acfx 15.2473, fixture 17.5340, error -2.287 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -39 dBV: acfx 14.5794, fixture 16.7819, error -2.202 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -38 dBV: acfx 13.9365, fixture 16.0528, error -2.116 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -37 dBV: acfx 13.3194, fixture 15.3475, error -2.028 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -36 dBV: acfx 12.7287, fixture 14.6667, error -1.938 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -35 dBV: acfx 12.1650, fixture 14.0111, error -1.846 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -34 dBV: acfx 11.5031, fixture 13.3813, error -1.878 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -33 dBV: acfx 10.8321, fixture 12.7772, error -1.945 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -32 dBV: acfx 10.1980, fixture 12.2006, error -2.003 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -31 dBV: acfx 9.60277, fixture 11.5703, error -1.968 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -30 dBV: acfx 9.04819, fixture 10.8735, error -1.825 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -29 dBV: acfx 8.53536, fixture 10.2229, error -1.688 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -28 dBV: acfx 8.06481, fixture 9.61248, error -1.548 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -27 dBV: acfx 7.63641, fixture 9.04233, error -1.406 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -26 dBV: acfx 7.24936, fixture 8.51482, error -1.265 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -25 dBV: acfx 6.90231, fixture 8.02975, error -1.127 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -24 dBV: acfx 6.59337, fixture 7.58859, error -0.995 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -23 dBV: acfx 6.32024, fixture 7.19023, error -0.870 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -22 dBV: acfx 6.08036, fixture 6.83325, error -0.753 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -21 dBV: acfx 5.87099, fixture 6.51679, error -0.646 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -20 dBV: acfx 5.68933, fixture 6.23765, error -0.548 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -45 dBV: acfx 21.3436, fixture 21.9664, error -0.623 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -44 dBV: acfx 20.8458, fixture 21.9635, error -1.118 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -43 dBV: acfx 20.2381, fixture 21.9596, error -1.722 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -42 dBV: acfx 19.4277, fixture 21.5976, error -2.170 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -41 dBV: acfx 18.6302, fixture 21.0938, error -2.464 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -40 dBV: acfx 17.8500, fixture 20.5485, error -2.699 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -39 dBV: acfx 17.0883, fixture 19.7368, error -2.648 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -38 dBV: acfx 16.3460, fixture 18.9229, error -2.577 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -37 dBV: acfx 15.6242, fixture 18.1295, error -2.505 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -36 dBV: acfx 14.9239, fixture 17.3542, error -2.430 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -35 dBV: acfx 14.2462, fixture 16.5981, error -2.352 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -34 dBV: acfx 13.5919, fixture 15.8624, error -2.270 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -33 dBV: acfx 12.9620, fixture 15.1476, error -2.186 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -32 dBV: acfx 12.3572, fixture 14.4560, error -2.099 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -31 dBV: acfx 11.7784, fixture 13.7873, error -2.009 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -30 dBV: acfx 11.2259, fixture 13.1438, error -1.918 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -29 dBV: acfx 10.7004, fixture 12.5256, error -1.825 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -28 dBV: acfx 10.2022, fixture 11.9339, error -1.732 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -27 dBV: acfx 9.73155, fixture 11.3690, error -1.637 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -26 dBV: acfx 9.28840, fixture 10.8323, error -1.544 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -25 dBV: acfx 8.87270, fixture 10.3236, error -1.451 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -24 dBV: acfx 8.48421, fixture 9.84297, error -1.359 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -23 dBV: acfx 8.12254, fixture 9.39152, error -1.269 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -22 dBV: acfx 7.78715, fixture 8.96867, error -1.182 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -21 dBV: acfx 7.47739, fixture 8.57443, error -1.097 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -20 dBV: acfx 7.19248, fixture 8.20845, error -1.016 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -19 dBV: acfx 6.93152, fixture 7.87008, error -0.939 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -18 dBV: acfx 6.69352, fixture 7.55904, error -0.866 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -17 dBV: acfx 6.47740, fixture 7.27437, error -0.797 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -16 dBV: acfx 6.28200, fixture 7.01540, error -0.733 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -15 dBV: acfx 6.10609, fixture 6.78095, error -0.675 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -14 dBV: acfx 5.94838, fixture 6.57015, error -0.622 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -13 dBV: acfx 5.80757, fixture 6.38153, error -0.574 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -12 dBV: acfx 5.68231, fixture 6.21391, error -0.532 dB (tolerance ±0.5)
+    studio-trick 15000 Hz -60 dBV: acfx 22.1195, fixture 23.9583, error -1.839 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -59 dBV: acfx 22.1195, fixture 23.9583, error -1.839 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -58 dBV: acfx 22.1195, fixture 23.9581, error -1.839 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -57 dBV: acfx 22.1194, fixture 23.9580, error -1.839 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -56 dBV: acfx 22.1194, fixture 23.9578, error -1.838 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -55 dBV: acfx 22.1193, fixture 23.9575, error -1.838 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -54 dBV: acfx 22.1192, fixture 23.9572, error -1.838 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -53 dBV: acfx 22.1191, fixture 23.9568, error -1.838 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -52 dBV: acfx 22.1190, fixture 23.9563, error -1.837 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -51 dBV: acfx 22.1188, fixture 23.9557, error -1.837 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -50 dBV: acfx 22.1186, fixture 23.9548, error -1.836 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -49 dBV: acfx 22.1183, fixture 23.9538, error -1.835 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -48 dBV: acfx 22.1179, fixture 23.9524, error -1.834 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -47 dBV: acfx 22.0483, fixture 23.9505, error -1.902 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -46 dBV: acfx 21.5539, fixture 23.9481, error -2.394 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -45 dBV: acfx 20.7725, fixture 23.9448, error -3.172 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -44 dBV: acfx 19.9701, fixture 23.9404, error -3.970 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -43 dBV: acfx 19.1844, fixture 23.7606, error -4.576 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -42 dBV: acfx 18.4163, fixture 22.9724, error -4.556 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -41 dBV: acfx 17.6667, fixture 22.1317, error -4.465 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -40 dBV: acfx 16.9366, fixture 21.3044, error -4.368 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -39 dBV: acfx 16.2268, fixture 20.4937, error -4.267 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -38 dBV: acfx 15.5383, fixture 19.6999, error -4.162 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -37 dBV: acfx 14.8718, fixture 18.9239, error -4.052 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -36 dBV: acfx 14.2280, fixture 18.1661, error -3.938 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -35 dBV: acfx 13.6077, fixture 17.4275, error -3.820 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -34 dBV: acfx 13.0100, fixture 16.7083, error -3.698 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -33 dBV: acfx 12.4369, fixture 16.0100, error -3.573 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -32 dBV: acfx 11.8889, fixture 15.3325, error -3.444 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -31 dBV: acfx 11.3663, fixture 14.6772, error -3.311 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -30 dBV: acfx 10.8695, fixture 14.0449, error -3.175 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -29 dBV: acfx 10.3986, fixture 13.4359, error -3.037 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -28 dBV: acfx 9.95356, fixture 12.8510, error -2.897 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -27 dBV: acfx 9.53438, fixture 12.2902, error -2.756 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -26 dBV: acfx 9.13954, fixture 11.7548, error -2.615 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -25 dBV: acfx 8.76977, fixture 11.2451, error -2.475 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -24 dBV: acfx 8.42513, fixture 10.7606, error -2.335 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -23 dBV: acfx 8.10516, fixture 10.3022, error -2.197 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -22 dBV: acfx 7.80927, fixture 9.87068, error -2.061 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -21 dBV: acfx 7.53679, fixture 9.46503, error -1.928 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -20 dBV: acfx 7.28694, fixture 9.08604, error -1.799 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -19 dBV: acfx 7.05885, fixture 8.73313, error -1.674 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -18 dBV: acfx 6.85157, fixture 8.40683, error -1.555 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -17 dBV: acfx 6.66404, fixture 8.10642, error -1.442 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -16 dBV: acfx 6.49516, fixture 7.83129, error -1.336 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -15 dBV: acfx 6.34374, fixture 7.58139, error -1.238 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -14 dBV: acfx 6.20853, fixture 7.35558, error -1.147 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -13 dBV: acfx 6.08828, fixture 7.15297, error -1.065 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -12 dBV: acfx 5.98170, fixture 6.97260, error -0.991 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -11 dBV: acfx 5.88753, fixture 6.81283, error -0.925 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -10 dBV: acfx 5.80455, fixture 6.67246, error -0.868 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -9 dBV: acfx 5.73157, fixture 6.54965, error -0.818 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -8 dBV: acfx 5.66749, fixture 6.44291, error -0.775 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -7 dBV: acfx 5.61129, fixture 6.35090, error -0.740 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -6 dBV: acfx 5.56203, fixture 6.27470, error -0.713 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -5 dBV: acfx 5.51887, fixture 6.22050, error -0.702 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -4 dBV: acfx 5.48105, fixture 6.17771, error -0.697 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -3 dBV: acfx 5.44789, fixture 6.14059, error -0.693 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -2 dBV: acfx 5.41881, fixture 6.10883, error -0.690 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -1 dBV: acfx 5.39329, fixture 6.08315, error -0.690 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 0 dBV: acfx 5.37086, fixture 6.06598, error -0.695 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 1 dBV: acfx 5.35115, fixture 6.05619, error -0.705 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 2 dBV: acfx 5.33379, fixture 6.04640, error -0.713 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 3 dBV: acfx 5.31849, fixture 6.03441, error -0.716 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 4 dBV: acfx 5.30458, fixture 6.01723, error -0.713 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 5 dBV: acfx 5.29198, fixture 5.99305, error -0.701 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 6 dBV: acfx 5.28117, fixture 5.95991, error -0.679 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 7 dBV: acfx 5.27178, fixture 5.91985, error -0.648 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 8 dBV: acfx 5.26298, fixture 5.87680, error -0.614 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz 9 dBV: acfx 5.25516, fixture 5.80523, error -0.550 dB (tolerance ±0.5) [above the 48 kHz band limit]
+
+C3: boost against the matched all-off run
+  judged 1136, passed 791, failed 345, reported only 0
+  worst judged: stock 15000 Hz -42 dBV: acfx 9.25574, fixture 14.1053, error -4.850 dB (tolerance ±0.5) [above the 48 kHz band limit]
+  with the 142 cells above the 48 kHz band limit reported, not judged (validation-method.md proposal): judged 994, failed 243, worst studio-trick 3000 Hz -39 dBV -2.645 dB
+  failing cells:
+    stock 40 Hz -44 dBV: acfx 9.32117, fixture 10.2650, error -0.944 dB (tolerance ±0.5)
+    stock 40 Hz -43 dBV: acfx 8.71627, fixture 10.2639, error -1.548 dB (tolerance ±0.5)
+    stock 40 Hz -42 dBV: acfx 8.13652, fixture 10.1221, error -1.986 dB (tolerance ±0.5)
+    stock 40 Hz -41 dBV: acfx 7.58217, fixture 9.64779, error -2.066 dB (tolerance ±0.5)
+    stock 40 Hz -40 dBV: acfx 7.05334, fixture 9.03200, error -1.979 dB (tolerance ±0.5)
+    stock 40 Hz -39 dBV: acfx 6.55006, fixture 8.42598, error -1.876 dB (tolerance ±0.5)
+    stock 40 Hz -38 dBV: acfx 6.07220, fixture 7.84657, error -1.774 dB (tolerance ±0.5)
+    stock 40 Hz -37 dBV: acfx 5.61956, fixture 7.29382, error -1.674 dB (tolerance ±0.5)
+    stock 40 Hz -36 dBV: acfx 5.19179, fixture 6.76774, error -1.576 dB (tolerance ±0.5)
+    stock 40 Hz -35 dBV: acfx 4.78846, fixture 6.26811, error -1.480 dB (tolerance ±0.5)
+    stock 40 Hz -34 dBV: acfx 4.40904, fixture 5.79503, error -1.386 dB (tolerance ±0.5)
+    stock 40 Hz -33 dBV: acfx 4.05290, fixture 5.34782, error -1.295 dB (tolerance ±0.5)
+    stock 40 Hz -32 dBV: acfx 3.71937, fixture 4.92633, error -1.207 dB (tolerance ±0.5)
+    stock 40 Hz -31 dBV: acfx 3.40767, fixture 4.52985, error -1.122 dB (tolerance ±0.5)
+    stock 40 Hz -30 dBV: acfx 3.11702, fixture 4.15780, error -1.041 dB (tolerance ±0.5)
+    stock 40 Hz -29 dBV: acfx 2.84657, fixture 3.80966, error -0.963 dB (tolerance ±0.5)
+    stock 40 Hz -28 dBV: acfx 2.59544, fixture 3.48412, error -0.889 dB (tolerance ±0.5)
+    stock 40 Hz -27 dBV: acfx 2.36274, fixture 3.18135, error -0.819 dB (tolerance ±0.5)
+    stock 40 Hz -26 dBV: acfx 2.14758, fixture 2.89968, error -0.752 dB (tolerance ±0.5)
+    stock 40 Hz -25 dBV: acfx 1.94905, fixture 2.63822, error -0.689 dB (tolerance ±0.5)
+    stock 40 Hz -24 dBV: acfx 1.76626, fixture 2.39652, error -0.630 dB (tolerance ±0.5)
+    stock 40 Hz -23 dBV: acfx 1.59835, fixture 2.17320, error -0.575 dB (tolerance ±0.5)
+    stock 40 Hz -22 dBV: acfx 1.44445, fixture 1.96741, error -0.523 dB (tolerance ±0.5)
+    stock 80 Hz -48 dBV: acfx 9.32717, fixture 9.99169, error -0.665 dB (tolerance ±0.5)
+    stock 80 Hz -47 dBV: acfx 8.87780, fixture 9.99112, error -1.113 dB (tolerance ±0.5)
+    stock 80 Hz -46 dBV: acfx 8.47657, fixture 9.99039, error -1.514 dB (tolerance ±0.5)
+    stock 80 Hz -45 dBV: acfx 8.12211, fixture 9.57925, error -1.457 dB (tolerance ±0.5)
+    stock 80 Hz -44 dBV: acfx 7.81223, fixture 9.08156, error -1.269 dB (tolerance ±0.5)
+    stock 80 Hz -43 dBV: acfx 7.52541, fixture 8.63533, error -1.110 dB (tolerance ±0.5)
+    stock 80 Hz -42 dBV: acfx 7.01634, fixture 8.23956, error -1.223 dB (tolerance ±0.5)
+    stock 80 Hz -41 dBV: acfx 6.53591, fixture 7.89237, error -1.356 dB (tolerance ±0.5)
+    stock 80 Hz -40 dBV: acfx 6.08343, fixture 7.59106, error -1.508 dB (tolerance ±0.5)
+    stock 80 Hz -39 dBV: acfx 5.65805, fixture 7.11123, error -1.453 dB (tolerance ±0.5)
+    stock 80 Hz -38 dBV: acfx 5.25883, fixture 6.62828, error -1.369 dB (tolerance ±0.5)
+    stock 80 Hz -37 dBV: acfx 4.88467, fixture 6.16444, error -1.280 dB (tolerance ±0.5)
+    stock 80 Hz -36 dBV: acfx 4.53441, fixture 5.72703, error -1.193 dB (tolerance ±0.5)
+    stock 80 Hz -35 dBV: acfx 4.20687, fixture 5.31554, error -1.109 dB (tolerance ±0.5)
+    stock 80 Hz -34 dBV: acfx 3.90086, fixture 4.92922, error -1.028 dB (tolerance ±0.5)
+    stock 80 Hz -33 dBV: acfx 3.61519, fixture 4.56693, error -0.952 dB (tolerance ±0.5)
+    stock 80 Hz -32 dBV: acfx 3.34866, fixture 4.22785, error -0.879 dB (tolerance ±0.5)
+    stock 80 Hz -31 dBV: acfx 3.10014, fixture 3.91121, error -0.811 dB (tolerance ±0.5)
+    stock 80 Hz -30 dBV: acfx 2.86853, fixture 3.61569, error -0.747 dB (tolerance ±0.5)
+    stock 80 Hz -29 dBV: acfx 2.65279, fixture 3.34008, error -0.687 dB (tolerance ±0.5)
+    stock 80 Hz -28 dBV: acfx 2.45192, fixture 3.08320, error -0.631 dB (tolerance ±0.5)
+    stock 80 Hz -27 dBV: acfx 2.26498, fixture 2.84407, error -0.579 dB (tolerance ±0.5)
+    stock 80 Hz -26 dBV: acfx 2.09109, fixture 2.62156, error -0.530 dB (tolerance ±0.5)
+    stock 200 Hz -47 dBV: acfx 8.89553, fixture 9.90753, error -1.012 dB (tolerance ±0.5)
+    stock 200 Hz -46 dBV: acfx 8.28154, fixture 9.90678, error -1.625 dB (tolerance ±0.5)
+    stock 200 Hz -45 dBV: acfx 7.68772, fixture 9.80650, error -2.119 dB (tolerance ±0.5)
+    stock 200 Hz -44 dBV: acfx 7.11426, fixture 9.15205, error -2.038 dB (tolerance ±0.5)
+    stock 200 Hz -43 dBV: acfx 6.56126, fixture 8.51173, error -1.950 dB (tolerance ±0.5)
+    stock 200 Hz -42 dBV: acfx 6.02877, fixture 7.89271, error -1.864 dB (tolerance ±0.5)
+    stock 200 Hz -41 dBV: acfx 5.51679, fixture 7.29502, error -1.778 dB (tolerance ±0.5)
+    stock 200 Hz -40 dBV: acfx 5.02527, fixture 6.71873, error -1.693 dB (tolerance ±0.5)
+    stock 200 Hz -39 dBV: acfx 4.55409, fixture 6.16391, error -1.610 dB (tolerance ±0.5)
+    stock 200 Hz -38 dBV: acfx 4.10309, fixture 5.63062, error -1.528 dB (tolerance ±0.5)
+    stock 200 Hz -37 dBV: acfx 3.67200, fixture 5.11884, error -1.447 dB (tolerance ±0.5)
+    stock 200 Hz -36 dBV: acfx 3.26057, fixture 4.62852, error -1.368 dB (tolerance ±0.5)
+    stock 200 Hz -35 dBV: acfx 2.86847, fixture 4.15955, error -1.291 dB (tolerance ±0.5)
+    stock 200 Hz -34 dBV: acfx 2.49538, fixture 3.71175, error -1.216 dB (tolerance ±0.5)
+    stock 200 Hz -33 dBV: acfx 2.14092, fixture 3.28490, error -1.144 dB (tolerance ±0.5)
+    stock 200 Hz -32 dBV: acfx 1.80466, fixture 2.87796, error -1.073 dB (tolerance ±0.5)
+    stock 200 Hz -31 dBV: acfx 1.48612, fixture 2.49202, error -1.006 dB (tolerance ±0.5)
+    stock 200 Hz -30 dBV: acfx 1.18880, fixture 2.12601, error -0.937 dB (tolerance ±0.5)
+    stock 200 Hz -29 dBV: acfx 1.14410, fixture 1.77947, error -0.635 dB (tolerance ±0.5)
+    stock 1000 Hz -47 dBV: acfx 8.87521, fixture 9.70511, error -0.830 dB (tolerance ±0.5)
+    stock 1000 Hz -46 dBV: acfx 8.26070, fixture 9.70442, error -1.444 dB (tolerance ±0.5)
+    stock 1000 Hz -45 dBV: acfx 7.66626, fixture 9.70354, error -2.037 dB (tolerance ±0.5)
+    stock 1000 Hz -44 dBV: acfx 7.09204, fixture 9.14638, error -2.054 dB (tolerance ±0.5)
+    stock 1000 Hz -43 dBV: acfx 6.53811, fixture 8.50720, error -1.969 dB (tolerance ±0.5)
+    stock 1000 Hz -42 dBV: acfx 6.00451, fixture 7.88939, error -1.885 dB (tolerance ±0.5)
+    stock 1000 Hz -41 dBV: acfx 5.49122, fixture 7.29289, error -1.802 dB (tolerance ±0.5)
+    stock 1000 Hz -40 dBV: acfx 4.99814, fixture 6.71771, error -1.720 dB (tolerance ±0.5)
+    stock 1000 Hz -39 dBV: acfx 4.52516, fixture 6.16388, error -1.639 dB (tolerance ±0.5)
+    stock 1000 Hz -38 dBV: acfx 4.07210, fixture 5.63140, error -1.559 dB (tolerance ±0.5)
+    stock 1000 Hz -37 dBV: acfx 3.63872, fixture 5.12024, error -1.482 dB (tolerance ±0.5)
+    stock 1000 Hz -36 dBV: acfx 3.22475, fixture 4.63032, error -1.406 dB (tolerance ±0.5)
+    stock 1000 Hz -35 dBV: acfx 2.82987, fixture 4.16148, error -1.332 dB (tolerance ±0.5)
+    stock 1000 Hz -34 dBV: acfx 2.45374, fixture 3.71354, error -1.260 dB (tolerance ±0.5)
+    stock 1000 Hz -33 dBV: acfx 2.09595, fixture 3.28624, error -1.190 dB (tolerance ±0.5)
+    stock 1000 Hz -32 dBV: acfx 1.75608, fixture 2.87893, error -1.123 dB (tolerance ±0.5)
+    stock 1000 Hz -31 dBV: acfx 1.43352, fixture 2.49157, error -1.058 dB (tolerance ±0.5)
+    stock 1000 Hz -30 dBV: acfx 1.12778, fixture 2.12417, error -0.996 dB (tolerance ±0.5)
+    stock 1000 Hz -29 dBV: acfx 0.838558, fixture 1.77586, error -0.937 dB (tolerance ±0.5)
+    stock 1000 Hz -28 dBV: acfx 0.565335, fixture 1.44629, error -0.881 dB (tolerance ±0.5)
+    stock 1000 Hz -27 dBV: acfx 0.307580, fixture 1.13487, error -0.827 dB (tolerance ±0.5)
+    stock 1000 Hz -26 dBV: acfx 0.258579, fixture 0.840625, error -0.582 dB (tolerance ±0.5)
+    stock 3000 Hz -48 dBV: acfx 9.01424, fixture 9.54007, error -0.526 dB (tolerance ±0.5)
+    stock 3000 Hz -47 dBV: acfx 8.63508, fixture 9.53955, error -0.904 dB (tolerance ±0.5)
+    stock 3000 Hz -46 dBV: acfx 8.31217, fixture 9.53887, error -1.227 dB (tolerance ±0.5)
+    stock 3000 Hz -45 dBV: acfx 8.04182, fixture 9.23937, error -1.198 dB (tolerance ±0.5)
+    stock 3000 Hz -44 dBV: acfx 7.81936, fixture 8.81939, error -1.000 dB (tolerance ±0.5)
+    stock 3000 Hz -43 dBV: acfx 7.63177, fixture 8.45862, error -0.827 dB (tolerance ±0.5)
+    stock 3000 Hz -42 dBV: acfx 7.06999, fixture 8.15359, error -1.084 dB (tolerance ±0.5)
+    stock 3000 Hz -41 dBV: acfx 6.47116, fixture 7.89978, error -1.429 dB (tolerance ±0.5)
+    stock 3000 Hz -40 dBV: acfx 5.90066, fixture 7.69198, error -1.791 dB (tolerance ±0.5)
+    stock 3000 Hz -39 dBV: acfx 5.35854, fixture 7.31049, error -1.952 dB (tolerance ±0.5)
+    stock 3000 Hz -38 dBV: acfx 4.84463, fixture 6.70169, error -1.857 dB (tolerance ±0.5)
+    stock 3000 Hz -37 dBV: acfx 4.35859, fixture 6.11408, error -1.755 dB (tolerance ±0.5)
+    stock 3000 Hz -36 dBV: acfx 3.89987, fixture 5.55587, error -1.656 dB (tolerance ±0.5)
+    stock 3000 Hz -35 dBV: acfx 3.46777, fixture 5.02584, error -1.558 dB (tolerance ±0.5)
+    stock 3000 Hz -34 dBV: acfx 3.06147, fixture 4.52385, error -1.462 dB (tolerance ±0.5)
+    stock 3000 Hz -33 dBV: acfx 2.68005, fixture 4.04953, error -1.369 dB (tolerance ±0.5)
+    stock 3000 Hz -32 dBV: acfx 2.32252, fixture 3.60236, error -1.280 dB (tolerance ±0.5)
+    stock 3000 Hz -31 dBV: acfx 1.98782, fixture 3.18165, error -1.194 dB (tolerance ±0.5)
+    stock 3000 Hz -30 dBV: acfx 1.67488, fixture 2.78619, error -1.111 dB (tolerance ±0.5)
+    stock 3000 Hz -29 dBV: acfx 1.38262, fixture 2.41569, error -1.033 dB (tolerance ±0.5)
+    stock 3000 Hz -28 dBV: acfx 1.10994, fixture 2.06902, error -0.959 dB (tolerance ±0.5)
+    stock 3000 Hz -27 dBV: acfx 0.855815, fixture 1.74542, error -0.890 dB (tolerance ±0.5)
+    stock 3000 Hz -26 dBV: acfx 0.621420, fixture 1.44300, error -0.822 dB (tolerance ±0.5)
+    stock 3000 Hz -25 dBV: acfx 0.542372, fixture 1.16161, error -0.619 dB (tolerance ±0.5)
+    stock 5000 Hz -44 dBV: acfx 9.06163, fixture 10.1663, error -1.105 dB (tolerance ±0.5)
+    stock 5000 Hz -43 dBV: acfx 8.34672, fixture 10.1652, error -1.818 dB (tolerance ±0.5)
+    stock 5000 Hz -42 dBV: acfx 7.65415, fixture 10.0710, error -2.417 dB (tolerance ±0.5)
+    stock 5000 Hz -41 dBV: acfx 6.98494, fixture 9.39611, error -2.411 dB (tolerance ±0.5)
+    stock 5000 Hz -40 dBV: acfx 6.34008, fixture 8.67489, error -2.335 dB (tolerance ±0.5)
+    stock 5000 Hz -39 dBV: acfx 5.72050, fixture 7.97374, error -2.253 dB (tolerance ±0.5)
+    stock 5000 Hz -38 dBV: acfx 5.12705, fixture 7.29597, error -2.169 dB (tolerance ±0.5)
+    stock 5000 Hz -37 dBV: acfx 4.56046, fixture 6.64259, error -2.082 dB (tolerance ±0.5)
+    stock 5000 Hz -36 dBV: acfx 4.02135, fixture 6.01454, error -1.993 dB (tolerance ±0.5)
+    stock 5000 Hz -35 dBV: acfx 3.51020, fixture 5.41269, error -1.902 dB (tolerance ±0.5)
+    stock 5000 Hz -34 dBV: acfx 3.12773, fixture 4.83778, error -1.710 dB (tolerance ±0.5)
+    stock 5000 Hz -33 dBV: acfx 2.81381, fixture 4.28971, error -1.476 dB (tolerance ±0.5)
+    stock 5000 Hz -32 dBV: acfx 2.53128, fixture 3.77050, error -1.239 dB (tolerance ±0.5)
+    stock 5000 Hz -31 dBV: acfx 2.27736, fixture 3.32019, error -1.043 dB (tolerance ±0.5)
+    stock 5000 Hz -30 dBV: acfx 2.04936, fixture 2.96702, error -0.918 dB (tolerance ±0.5)
+    stock 5000 Hz -29 dBV: acfx 1.84468, fixture 2.66917, error -0.824 dB (tolerance ±0.5)
+    stock 5000 Hz -28 dBV: acfx 1.66093, fixture 2.40099, error -0.740 dB (tolerance ±0.5)
+    stock 5000 Hz -27 dBV: acfx 1.49588, fixture 2.15867, error -0.663 dB (tolerance ±0.5)
+    stock 5000 Hz -26 dBV: acfx 1.34757, fixture 1.94002, error -0.592 dB (tolerance ±0.5)
+    stock 5000 Hz -25 dBV: acfx 1.21422, fixture 1.74302, error -0.529 dB (tolerance ±0.5)
+    stock 9000 Hz -45 dBV: acfx 12.1026, fixture 12.7009, error -0.598 dB (tolerance ±0.5)
+    stock 9000 Hz -44 dBV: acfx 11.5213, fixture 12.6997, error -1.178 dB (tolerance ±0.5)
+    stock 9000 Hz -43 dBV: acfx 10.8576, fixture 12.6981, error -1.841 dB (tolerance ±0.5)
+    stock 9000 Hz -42 dBV: acfx 10.0506, fixture 12.2929, error -2.242 dB (tolerance ±0.5)
+    stock 9000 Hz -41 dBV: acfx 9.32264, fixture 11.7228, error -2.400 dB (tolerance ±0.5)
+    stock 9000 Hz -40 dBV: acfx 8.67914, fixture 11.1209, error -2.442 dB (tolerance ±0.5)
+    stock 9000 Hz -39 dBV: acfx 8.06252, fixture 10.3201, error -2.258 dB (tolerance ±0.5)
+    stock 9000 Hz -38 dBV: acfx 7.47342, fixture 9.55070, error -2.077 dB (tolerance ±0.5)
+    stock 9000 Hz -37 dBV: acfx 6.91231, fixture 8.89390, error -1.982 dB (tolerance ±0.5)
+    stock 9000 Hz -36 dBV: acfx 6.37947, fixture 8.27094, error -1.891 dB (tolerance ±0.5)
+    stock 9000 Hz -35 dBV: acfx 5.87503, fixture 7.67437, error -1.799 dB (tolerance ±0.5)
+    stock 9000 Hz -34 dBV: acfx 5.39889, fixture 7.10493, error -1.706 dB (tolerance ±0.5)
+    stock 9000 Hz -33 dBV: acfx 4.95080, fixture 6.56299, error -1.612 dB (tolerance ±0.5)
+    stock 9000 Hz -32 dBV: acfx 4.53034, fixture 6.04853, error -1.518 dB (tolerance ±0.5)
+    stock 9000 Hz -31 dBV: acfx 4.13694, fixture 5.56242, error -1.425 dB (tolerance ±0.5)
+    stock 9000 Hz -30 dBV: acfx 3.76988, fixture 5.10429, error -1.334 dB (tolerance ±0.5)
+    stock 9000 Hz -29 dBV: acfx 3.42834, fixture 4.67366, error -1.245 dB (tolerance ±0.5)
+    stock 9000 Hz -28 dBV: acfx 3.11140, fixture 4.27025, error -1.159 dB (tolerance ±0.5)
+    stock 9000 Hz -27 dBV: acfx 2.81808, fixture 3.89312, error -1.075 dB (tolerance ±0.5)
+    stock 9000 Hz -26 dBV: acfx 2.54733, fixture 3.54178, error -0.994 dB (tolerance ±0.5)
+    stock 9000 Hz -25 dBV: acfx 2.29807, fixture 3.21546, error -0.917 dB (tolerance ±0.5)
+    stock 9000 Hz -24 dBV: acfx 2.06923, fixture 2.91284, error -0.844 dB (tolerance ±0.5)
+    stock 9000 Hz -23 dBV: acfx 1.85969, fixture 2.63348, error -0.774 dB (tolerance ±0.5)
+    stock 9000 Hz -22 dBV: acfx 1.66838, fixture 2.37621, error -0.708 dB (tolerance ±0.5)
+    stock 9000 Hz -21 dBV: acfx 1.49422, fixture 2.13986, error -0.646 dB (tolerance ±0.5)
+    stock 9000 Hz -20 dBV: acfx 1.33616, fixture 1.92374, error -0.588 dB (tolerance ±0.5)
+    stock 9000 Hz -19 dBV: acfx 1.19318, fixture 1.72638, error -0.533 dB (tolerance ±0.5)
+    stock 15000 Hz -60 dBV: acfx 13.3087, fixture 15.0514, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -59 dBV: acfx 13.3087, fixture 15.0514, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -58 dBV: acfx 13.3086, fixture 15.0513, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -57 dBV: acfx 13.3086, fixture 15.0513, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -56 dBV: acfx 13.3085, fixture 15.0512, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -55 dBV: acfx 13.3085, fixture 15.0511, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -54 dBV: acfx 13.3084, fixture 15.0509, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -53 dBV: acfx 13.3083, fixture 15.0507, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -52 dBV: acfx 13.3081, fixture 15.0505, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -51 dBV: acfx 13.3079, fixture 15.0502, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -50 dBV: acfx 13.3077, fixture 15.0498, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -49 dBV: acfx 13.3074, fixture 15.0493, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -48 dBV: acfx 13.3070, fixture 15.0487, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -47 dBV: acfx 13.2290, fixture 15.0478, error -1.819 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -46 dBV: acfx 12.6817, fixture 15.0468, error -2.365 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -45 dBV: acfx 11.8358, fixture 15.0454, error -3.210 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -44 dBV: acfx 10.9635, fixture 15.0436, error -4.080 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -43 dBV: acfx 10.1032, fixture 14.8750, error -4.772 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -42 dBV: acfx 9.25574, fixture 14.1053, error -4.850 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -41 dBV: acfx 8.57819, fixture 13.2985, error -4.720 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -40 dBV: acfx 7.95511, fixture 12.5110, error -4.556 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -39 dBV: acfx 7.35836, fixture 11.7438, error -4.385 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -38 dBV: acfx 6.78851, fixture 10.9979, error -4.209 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -37 dBV: acfx 6.24600, fixture 10.2744, error -4.028 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -36 dBV: acfx 5.73111, fixture 9.57419, error -3.843 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -35 dBV: acfx 5.24396, fixture 8.89844, error -3.654 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -34 dBV: acfx 4.78287, fixture 8.24788, error -3.465 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -33 dBV: acfx 4.34939, fixture 7.65303, error -3.304 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -32 dBV: acfx 3.94322, fixture 7.08847, error -3.145 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -31 dBV: acfx 3.56392, fixture 6.54959, error -2.986 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -30 dBV: acfx 3.21090, fixture 6.03669, error -2.826 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -29 dBV: acfx 2.88349, fixture 5.54999, error -2.666 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -28 dBV: acfx 2.58089, fixture 5.08923, error -2.508 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -27 dBV: acfx 2.30223, fixture 4.65425, error -2.352 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -26 dBV: acfx 2.04547, fixture 4.24528, error -2.200 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -25 dBV: acfx 1.81050, fixture 3.86152, error -2.051 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -24 dBV: acfx 1.59667, fixture 3.50295, error -1.906 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -23 dBV: acfx 1.40291, fixture 3.16862, error -1.766 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -22 dBV: acfx 1.22816, fixture 2.85887, error -1.631 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -21 dBV: acfx 1.07134, fixture 2.57209, error -1.501 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -20 dBV: acfx 0.931343, fixture 2.30830, error -1.377 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -19 dBV: acfx 0.807074, fixture 2.06647, error -1.259 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -18 dBV: acfx 0.697428, fixture 1.84624, error -1.149 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -17 dBV: acfx 0.601302, fixture 1.64652, error -1.045 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -16 dBV: acfx 0.517697, fixture 1.46629, error -0.949 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -15 dBV: acfx 0.445849, fixture 1.30502, error -0.859 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -14 dBV: acfx 0.384167, fixture 1.16192, error -0.778 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -13 dBV: acfx 0.331600, fixture 1.03490, error -0.703 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -12 dBV: acfx 0.287131, fixture 0.923827, error -0.637 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -11 dBV: acfx 0.249793, fixture 0.826879, error -0.577 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock 15000 Hz -10 dBV: acfx 0.218675, fixture 0.743225, error -0.525 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 1000 Hz -25 dBV: acfx -4.19272, fixture -4.69994, error 0.507 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -24 dBV: acfx -3.79393, fixture -4.69845, error 0.905 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -23 dBV: acfx -3.43128, fixture -4.49390, error 1.063 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -22 dBV: acfx -3.10502, fixture -4.10537, error 1.000 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -21 dBV: acfx -2.81332, fixture -3.72089, error 0.908 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -20 dBV: acfx -2.55337, fixture -3.36800, error 0.815 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -19 dBV: acfx -2.32210, fixture -3.04863, error 0.727 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -18 dBV: acfx -2.11648, fixture -2.76188, error 0.645 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -17 dBV: acfx -1.93365, fixture -2.50555, error 0.572 dB (tolerance ±0.5)
+    studio-trick 1000 Hz -16 dBV: acfx -1.77102, fixture -2.27700, error 0.506 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -42 dBV: acfx 10.7617, fixture 11.3344, error -0.573 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -41 dBV: acfx 9.92558, fixture 11.3323, error -1.407 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -40 dBV: acfx 9.10635, fixture 11.3294, error -2.223 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -39 dBV: acfx 8.30553, fixture 10.9504, error -2.645 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -38 dBV: acfx 7.52472, fixture 10.1330, error -2.608 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -37 dBV: acfx 6.76561, fixture 9.29887, error -2.533 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -36 dBV: acfx 6.02992, fixture 8.48534, error -2.455 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -35 dBV: acfx 5.31937, fixture 7.69287, error -2.373 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -34 dBV: acfx 4.63569, fixture 6.92287, error -2.287 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -33 dBV: acfx 3.98053, fixture 6.17693, error -2.196 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -32 dBV: acfx 3.35540, fixture 5.45671, error -2.101 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -31 dBV: acfx 2.76166, fixture 4.76336, error -2.002 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -30 dBV: acfx 2.20046, fixture 4.09956, error -1.899 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -29 dBV: acfx 1.67264, fixture 3.46637, error -1.794 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -28 dBV: acfx 1.17874, fixture 2.86473, error -1.686 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -27 dBV: acfx 0.718980, fixture 2.29670, error -1.578 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -26 dBV: acfx 0.294064, fixture 1.76288, error -1.469 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -25 dBV: acfx -0.0201969, fixture 1.26370, error -1.284 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -24 dBV: acfx -0.248515, fixture 0.799352, error -1.048 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -23 dBV: acfx -0.415812, fixture 0.369916, error -0.786 dB (tolerance ±0.5)
+    studio-trick 3000 Hz -22 dBV: acfx -0.531817, fixture 0.0139241, error -0.546 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -44 dBV: acfx 13.5353, fixture 14.4651, error -0.930 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -43 dBV: acfx 12.7779, fixture 14.4627, error -1.685 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -42 dBV: acfx 12.0412, fixture 14.4030, error -2.362 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -41 dBV: acfx 11.3264, fixture 13.7125, error -2.386 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -40 dBV: acfx 10.6346, fixture 12.9465, error -2.312 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -39 dBV: acfx 9.96672, fixture 12.1944, error -2.228 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -38 dBV: acfx 9.32382, fixture 11.4654, error -2.142 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -37 dBV: acfx 8.70667, fixture 10.7601, error -2.053 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -36 dBV: acfx 8.11598, fixture 10.0793, error -1.963 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -35 dBV: acfx 7.55232, fixture 9.42362, error -1.871 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -34 dBV: acfx 6.89039, fixture 8.79384, error -1.903 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -33 dBV: acfx 6.21942, fixture 8.18969, error -1.970 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -32 dBV: acfx 5.58527, fixture 7.61317, error -2.028 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -31 dBV: acfx 4.99007, fixture 6.98287, error -1.993 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -30 dBV: acfx 4.43549, fixture 6.28601, error -1.851 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -29 dBV: acfx 3.92266, fixture 5.63543, error -1.713 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -28 dBV: acfx 3.45211, fixture 5.02503, error -1.573 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -27 dBV: acfx 3.02371, fixture 4.45487, error -1.431 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -26 dBV: acfx 2.63666, fixture 3.92736, error -1.291 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -25 dBV: acfx 2.28961, fixture 3.44229, error -1.153 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -24 dBV: acfx 1.98067, fixture 3.00113, error -1.020 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -23 dBV: acfx 1.70754, fixture 2.60278, error -0.895 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -22 dBV: acfx 1.46766, fixture 2.24579, error -0.778 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -21 dBV: acfx 1.25829, fixture 1.92934, error -0.671 dB (tolerance ±0.5)
+    studio-trick 5000 Hz -20 dBV: acfx 1.07663, fixture 1.65020, error -0.574 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -44 dBV: acfx 16.2576, fixture 17.1562, error -0.899 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -43 dBV: acfx 15.6498, fixture 17.1523, error -1.502 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -42 dBV: acfx 14.8394, fixture 16.7902, error -1.951 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -41 dBV: acfx 14.0419, fixture 16.2864, error -2.245 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -40 dBV: acfx 13.2617, fixture 15.7412, error -2.479 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -39 dBV: acfx 12.5000, fixture 14.9294, error -2.429 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -38 dBV: acfx 11.7577, fixture 14.1156, error -2.358 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -37 dBV: acfx 11.0359, fixture 13.3222, error -2.286 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -36 dBV: acfx 10.3356, fixture 12.5469, error -2.211 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -35 dBV: acfx 9.65791, fixture 11.7908, error -2.133 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -34 dBV: acfx 9.00364, fixture 11.0550, error -2.051 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -33 dBV: acfx 8.37373, fixture 10.3403, error -1.967 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -32 dBV: acfx 7.76897, fixture 9.64868, error -1.880 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -31 dBV: acfx 7.19007, fixture 8.97996, error -1.790 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -30 dBV: acfx 6.63764, fixture 8.33639, error -1.699 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -29 dBV: acfx 6.11216, fixture 7.71824, error -1.606 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -28 dBV: acfx 5.61397, fixture 7.12652, error -1.513 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -27 dBV: acfx 5.14327, fixture 6.56162, error -1.418 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -26 dBV: acfx 4.70012, fixture 6.02494, error -1.325 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -25 dBV: acfx 4.28442, fixture 5.51628, error -1.232 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -24 dBV: acfx 3.89593, fixture 5.03561, error -1.140 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -23 dBV: acfx 3.53426, fixture 4.58416, error -1.050 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -22 dBV: acfx 3.19887, fixture 4.16131, error -0.962 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -21 dBV: acfx 2.88911, fixture 3.76707, error -0.878 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -20 dBV: acfx 2.60420, fixture 3.40109, error -0.797 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -19 dBV: acfx 2.34324, fixture 3.06272, error -0.719 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -18 dBV: acfx 2.10524, fixture 2.75168, error -0.646 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -17 dBV: acfx 1.88912, fixture 2.46703, error -0.578 dB (tolerance ±0.5)
+    studio-trick 9000 Hz -16 dBV: acfx 1.69372, fixture 2.20805, error -0.514 dB (tolerance ±0.5)
+    studio-trick 15000 Hz -60 dBV: acfx 17.1023, fixture 18.6005, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -59 dBV: acfx 17.1023, fixture 18.6005, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -58 dBV: acfx 17.1023, fixture 18.6003, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -57 dBV: acfx 17.1022, fixture 18.6002, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -56 dBV: acfx 17.1022, fixture 18.6000, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -55 dBV: acfx 17.1021, fixture 18.5997, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -54 dBV: acfx 17.1020, fixture 18.5994, error -1.497 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -53 dBV: acfx 17.1019, fixture 18.5990, error -1.497 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -52 dBV: acfx 17.1018, fixture 18.5985, error -1.497 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -51 dBV: acfx 17.1016, fixture 18.5979, error -1.496 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -50 dBV: acfx 17.1014, fixture 18.5970, error -1.496 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -49 dBV: acfx 17.1011, fixture 18.5960, error -1.495 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -48 dBV: acfx 17.1007, fixture 18.5946, error -1.494 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -47 dBV: acfx 17.0311, fixture 18.5927, error -1.562 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -46 dBV: acfx 16.5367, fixture 18.5903, error -2.054 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -45 dBV: acfx 15.7553, fixture 18.5870, error -2.832 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -44 dBV: acfx 14.9529, fixture 18.5826, error -3.630 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -43 dBV: acfx 14.1672, fixture 18.4028, error -4.236 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -42 dBV: acfx 13.3991, fixture 17.6146, error -4.216 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -41 dBV: acfx 12.6495, fixture 16.7739, error -4.124 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -40 dBV: acfx 11.9194, fixture 15.9466, error -4.027 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -39 dBV: acfx 11.2096, fixture 15.1359, error -3.926 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -38 dBV: acfx 10.5211, fixture 14.3421, error -3.821 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -37 dBV: acfx 9.85455, fixture 13.5661, error -3.712 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -36 dBV: acfx 9.21079, fixture 12.8083, error -3.598 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -35 dBV: acfx 8.59051, fixture 12.0697, error -3.479 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -34 dBV: acfx 7.99277, fixture 11.3505, error -3.358 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -33 dBV: acfx 7.41967, fixture 10.6522, error -3.233 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -32 dBV: acfx 6.87167, fixture 9.97470, error -3.103 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -31 dBV: acfx 6.34913, fixture 9.31940, error -2.970 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -30 dBV: acfx 5.85231, fixture 8.68707, error -2.835 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -29 dBV: acfx 5.38137, fixture 8.07813, error -2.697 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -28 dBV: acfx 4.93635, fixture 7.49324, error -2.557 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -27 dBV: acfx 4.51718, fixture 6.93242, error -2.415 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -26 dBV: acfx 4.12234, fixture 6.39699, error -2.275 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -25 dBV: acfx 3.75256, fixture 5.88732, error -2.135 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -24 dBV: acfx 3.40792, fixture 5.40280, error -1.995 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -23 dBV: acfx 3.08795, fixture 4.94442, error -1.856 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -22 dBV: acfx 2.79206, fixture 4.51288, error -1.721 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -21 dBV: acfx 2.51958, fixture 4.10723, error -1.588 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -20 dBV: acfx 2.26973, fixture 3.72824, error -1.459 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -19 dBV: acfx 2.04164, fixture 3.37533, error -1.334 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -18 dBV: acfx 1.83436, fixture 3.04903, error -1.215 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -17 dBV: acfx 1.64684, fixture 2.74862, error -1.102 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -16 dBV: acfx 1.47796, fixture 2.47312, error -0.995 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -15 dBV: acfx 1.32653, fixture 2.22310, error -0.897 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -14 dBV: acfx 1.19133, fixture 1.99774, error -0.806 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -13 dBV: acfx 1.07107, fixture 1.79513, error -0.724 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -12 dBV: acfx 0.964494, fixture 1.61476, error -0.650 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -11 dBV: acfx 0.870327, fixture 1.45508, error -0.585 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick 15000 Hz -10 dBV: acfx 0.787341, fixture 1.31445, error -0.527 dB (tolerance ±0.5) [above the 48 kHz band limit]
+
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.283 -2.082
+    -48 -0.497 -2.082
+    -47 -0.768 -2.159
+    -46 -1.087 -2.706
+    -45 -1.457 -3.550
+    -44 -1.747 -4.421
+    -43 -2.018 -5.112
+    -42 -2.232 -5.190
+    -41 -2.284 -5.061
+    -40 -2.291 -4.897
+    -39 -2.217 -4.726
+    -38 -2.106 -4.550
+    -37 -2.005 -4.369
+    -36 -1.904 -4.184
+    -35 -1.804 -3.995
+    -34 -1.693 -3.806
+    -33 -1.581 -3.644
+    -32 -1.472 -3.486
+    -31 -1.369 -3.326
+    -30 -1.277 -3.166
+    -29 -1.163 -3.007
+    -28 -1.055 -2.849
+    -27 -0.954 -2.693
+    -26 -0.854 -2.540
+    -25 -0.746 -2.392
+    -24 -0.639 -2.247
+    -23 -0.554 -2.106
+    -22 -0.497 -1.971
+    -21 -0.455 -1.841
+    -20 -0.418 -1.718
+    -19 -0.383 -1.600
+    -18 -0.351 -1.489
+    -17 -0.321 -1.386
+    -16 -0.294 -1.289
+    -15 -0.269 -1.200
+    -14 -0.246 -1.118
+    -13 -0.226 -1.044
+    -12 -0.208 -0.977
+    -11 -0.193 -0.918
+    -10 -0.179 -0.865
+    -9 -0.169 -0.820
+    -8 -0.163 -0.779
+    -7 -0.161 -0.744
+    -6 -0.158 -0.716
+    -5 -0.157 -0.701
+    -4 -0.158 -0.688
+    -3 -0.162 -0.680
+    -2 -0.170 -0.671
+    -1 -0.178 -0.666
+    0 -0.186 -0.664
+    1 -0.193 -0.667
+    2 -0.199 -0.671
+    3 -0.202 -0.674
+    4 -0.202 -0.675
+    5 -0.202 -0.676
+    6 -0.199 -0.678
+    7 -0.194 -0.673
+    8 -0.186 -0.661
+    9 -0.173 -0.617
+    9.5 -0.156 -0.518
+
+  studio-trick gain error against level (all frequencies): level mean worst
+    -60 -0.223 -1.839
+    -59 -0.223 -1.839
+    -58 -0.223 -1.839
+    -57 -0.223 -1.839
+    -56 -0.223 -1.838
+    -55 -0.223 -1.838
+    -54 -0.223 -1.838
+    -53 -0.223 -1.838
+    -52 -0.223 -1.837
+    -51 -0.223 -1.837
+    -50 -0.222 -1.836
+    -49 -0.222 -1.835
+    -48 -0.222 -1.834
+    -47 -0.230 -1.902
+    -46 -0.294 -2.394
+    -45 -0.485 -3.172
+    -44 -0.744 -3.970
+    -43 -0.991 -4.576
+    -42 -1.221 -4.556
+    -41 -1.353 -4.465
+    -40 -1.463 -4.368
+    -39 -1.486 -4.267
+    -38 -1.449 -4.162
+    -37 -1.406 -4.052
+    -36 -1.361 -3.938
+    -35 -1.315 -3.820
+    -34 -1.283 -3.698
+    -33 -1.254 -3.573
+    -32 -1.222 -3.444
+    -31 -1.177 -3.311
+    -30 -1.118 -3.175
+    -29 -1.059 -3.037
+    -28 -0.999 -2.897
+    -27 -0.938 -2.756
+    -26 -0.832 -2.615
+    -25 -0.709 -2.475
+    -24 -0.584 -2.335
+    -23 -0.487 -2.197
+    -22 -0.423 -2.061
+    -21 -0.371 -1.928
+    -20 -0.328 -1.799
+    -19 -0.289 -1.674
+    -18 -0.256 -1.555
+    -17 -0.226 -1.442
+    -16 -0.201 -1.336
+    -15 -0.179 -1.238
+    -14 -0.160 -1.147
+    -13 -0.143 -1.065
+    -12 -0.130 -0.991
+    -11 -0.119 -0.925
+    -10 -0.110 -0.868
+    -9 -0.102 -0.818
+    -8 -0.097 -0.775
+    -7 -0.093 -0.740
+    -6 -0.088 -0.713
+    -5 -0.083 -0.702
+    -4 -0.081 -0.697
+    -3 -0.082 -0.693
+    -2 -0.087 -0.690
+    -1 -0.093 -0.690
+    0 -0.099 -0.695
+    1 -0.106 -0.705
+    2 -0.110 -0.713
+    3 -0.113 -0.716
+    4 -0.115 -0.713
+    5 -0.117 -0.701
+    6 -0.116 -0.679
+    7 -0.112 -0.648
+    8 -0.105 -0.614
+    9 -0.093 -0.550
+    9.5 -0.076 -0.445
+
+  direct-path gain error against level (all frequencies): level mean worst
+    -60 -0.038 -0.341
+    -59 -0.038 -0.341
+    -58 -0.038 -0.341
+    -57 -0.038 -0.341
+    -56 -0.038 -0.341
+    -55 -0.038 -0.341
+    -54 -0.038 -0.341
+    -53 -0.038 -0.341
+    -52 -0.038 -0.341
+    -51 -0.038 -0.341
+    -50 -0.038 -0.341
+    -49 -0.038 -0.341
+    -48 -0.038 -0.341
+    -47 -0.038 -0.341
+    -46 -0.038 -0.341
+    -45 -0.038 -0.341
+    -44 -0.038 -0.341
+    -43 -0.038 -0.341
+    -42 -0.038 -0.341
+    -41 -0.038 -0.341
+    -40 -0.038 -0.341
+    -39 -0.038 -0.341
+    -38 -0.038 -0.341
+    -37 -0.038 -0.341
+    -36 -0.038 -0.341
+    -35 -0.038 -0.341
+    -34 -0.038 -0.341
+    -33 -0.038 -0.341
+    -32 -0.038 -0.341
+    -31 -0.038 -0.341
+    -30 -0.038 -0.341
+    -29 -0.038 -0.341
+    -28 -0.038 -0.341
+    -27 -0.038 -0.341
+    -26 -0.038 -0.341
+    -25 -0.038 -0.341
+    -24 -0.038 -0.341
+    -23 -0.038 -0.341
+    -22 -0.038 -0.341
+    -21 -0.038 -0.341
+    -20 -0.038 -0.341
+    -19 -0.038 -0.341
+    -18 -0.038 -0.341
+    -17 -0.038 -0.341
+    -16 -0.038 -0.341
+    -15 -0.038 -0.341
+    -14 -0.038 -0.341
+    -13 -0.038 -0.341
+    -12 -0.038 -0.341
+    -11 -0.038 -0.341
+    -10 -0.038 -0.341
+    -9 -0.038 -0.340
+    -8 -0.038 -0.340
+    -7 -0.038 -0.340
+    -6 -0.038 -0.341
+    -5 -0.038 -0.341
+    -4 -0.038 -0.340
+    -3 -0.038 -0.340
+    -2 -0.038 -0.340
+    -1 -0.038 -0.340
+    0 -0.038 -0.339
+    1 -0.038 -0.339
+    2 -0.037 -0.339
+    3 -0.037 -0.338
+    4 -0.037 -0.338
+    5 -0.036 -0.337
+    6 -0.036 -0.337
+    7 -0.035 -0.335
+    8 -0.034 -0.334
+    9 -0.032 -0.331
+    9.5 -0.026 -0.290
+
+C4: gain at level, pin 4 / pin 10
+  judged 310, passed 201, failed 109, reported only 155
+  worst judged: studio-trick -50 dBV 15886.6 Hz: acfx 21.3437, fixture 24.0157, error none dB (tolerance ±0.5) [above the 48 kHz band limit]; acfx run unsettled at 3.9999837108936087 s (relative change 6.06e-3): a mismatch
+  with the 30 cells above the 48 kHz band limit reported, not judged (validation-method.md proposal): judged 280, failed 80, worst stock -40 dBV 10023.7 Hz -2.880 dB
+  failing cells:
+    stock -50 dBV 12619.1 Hz: acfx 19.1158, fixture 19.7382, error -0.622 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -50 dBV 15886.6 Hz: acfx 17.9284, fixture 20.5709, error -2.642 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -50 dBV 20000.0 Hz: acfx 18.1424, fixture 21.0113, error -2.869 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -40 dBV 20.0 Hz: acfx 11.3004, fixture 13.2360, error -1.936 dB (tolerance ±0.5)
+    stock -40 dBV 25.2 Hz: acfx 11.4977, fixture 13.3331, error -1.835 dB (tolerance ±0.5)
+    stock -40 dBV 31.7 Hz: acfx 11.5750, fixture 13.4564, error -1.881 dB (tolerance ±0.5)
+    stock -40 dBV 39.9 Hz: acfx 11.5790, fixture 13.4906, error -1.912 dB (tolerance ±0.5)
+    stock -40 dBV 50.2 Hz: acfx 11.4710, fixture 13.2572, error -1.786 dB (tolerance ±0.5)
+    stock -40 dBV 63.2 Hz: acfx 11.1834, fixture 12.8418, error -1.658 dB (tolerance ±0.5)
+    stock -40 dBV 79.6 Hz: acfx 10.6235, fixture 12.1022, error -1.479 dB (tolerance ±0.5)
+    stock -40 dBV 100.2 Hz: acfx 9.76057, fixture 10.9290, error -1.168 dB (tolerance ±0.5)
+    stock -40 dBV 126.2 Hz: acfx 8.96440, fixture 10.5382, error -1.574 dB (tolerance ±0.5)
+    stock -40 dBV 158.9 Hz: acfx 9.10131, fixture 10.8012, error -1.700 dB (tolerance ±0.5)
+    stock -40 dBV 200.0 Hz: acfx 9.55074, fixture 11.2096, error -1.659 dB (tolerance ±0.5)
+    stock -40 dBV 251.8 Hz: acfx 9.93817, fixture 11.5359, error -1.598 dB (tolerance ±0.5)
+    stock -40 dBV 317.0 Hz: acfx 10.1877, fixture 11.7429, error -1.555 dB (tolerance ±0.5)
+    stock -40 dBV 399.1 Hz: acfx 10.3074, fixture 11.8422, error -1.535 dB (tolerance ±0.5)
+    stock -40 dBV 502.4 Hz: acfx 10.3104, fixture 11.8459, error -1.535 dB (tolerance ±0.5)
+    stock -40 dBV 632.5 Hz: acfx 10.1954, fixture 11.7532, error -1.558 dB (tolerance ±0.5)
+    stock -40 dBV 796.2 Hz: acfx 9.94315, fixture 11.5493, error -1.606 dB (tolerance ±0.5)
+    stock -40 dBV 1002.4 Hz: acfx 9.52341, fixture 11.2091, error -1.686 dB (tolerance ±0.5)
+    stock -40 dBV 1261.9 Hz: acfx 8.93765, fixture 10.7244, error -1.787 dB (tolerance ±0.5)
+    stock -40 dBV 1588.7 Hz: acfx 8.39173, fixture 10.2062, error -1.814 dB (tolerance ±0.5)
+    stock -40 dBV 2000.0 Hz: acfx 8.62004, fixture 10.1078, error -1.488 dB (tolerance ±0.5)
+    stock -40 dBV 2517.9 Hz: acfx 9.87625, fixture 11.0302, error -1.154 dB (tolerance ±0.5)
+    stock -40 dBV 3169.8 Hz: acfx 10.6199, fixture 12.5817, error -1.962 dB (tolerance ±0.5)
+    stock -40 dBV 3990.5 Hz: acfx 10.9227, fixture 13.1002, error -2.178 dB (tolerance ±0.5)
+    stock -40 dBV 5023.8 Hz: acfx 10.9582, fixture 13.2653, error -2.307 dB (tolerance ±0.5)
+    stock -40 dBV 6324.6 Hz: acfx 11.4128, fixture 13.6104, error -2.198 dB (tolerance ±0.5)
+    stock -40 dBV 7962.1 Hz: acfx 12.6558, fixture 14.9025, error -2.247 dB (tolerance ±0.5)
+    stock -40 dBV 10023.7 Hz: acfx 13.6583, fixture 16.5384, error -2.880 dB (tolerance ±0.5)
+    stock -40 dBV 12619.1 Hz: acfx 14.1790, fixture 17.4771, error -3.298 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -40 dBV 15886.6 Hz: acfx 12.2725, fixture 17.9497, error -5.677 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -40 dBV 20000.0 Hz: acfx 10.8764, fixture 18.0773, error -7.201 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -30 dBV 20.0 Hz: acfx 7.20983, fixture 8.25528, error -1.045 dB (tolerance ±0.5)
+    stock -30 dBV 25.2 Hz: acfx 7.39785, fixture 8.42813, error -1.030 dB (tolerance ±0.5)
+    stock -30 dBV 31.7 Hz: acfx 7.54123, fixture 8.54913, error -1.008 dB (tolerance ±0.5)
+    stock -30 dBV 39.9 Hz: acfx 7.64147, fixture 8.61421, error -0.973 dB (tolerance ±0.5)
+    stock -30 dBV 50.2 Hz: acfx 7.68311, fixture 8.60040, error -0.917 dB (tolerance ±0.5)
+    stock -30 dBV 63.2 Hz: acfx 7.62334, fixture 8.45518, error -0.832 dB (tolerance ±0.5)
+    stock -30 dBV 79.6 Hz: acfx 7.40037, fixture 8.10864, error -0.708 dB (tolerance ±0.5)
+    stock -30 dBV 100.2 Hz: acfx 7.00332, fixture 7.55173, error -0.548 dB (tolerance ±0.5)
+    stock -30 dBV 200.0 Hz: acfx 5.71427, fixture 6.61687, error -0.903 dB (tolerance ±0.5)
+    stock -30 dBV 251.8 Hz: acfx 6.26747, fixture 7.13119, error -0.864 dB (tolerance ±0.5)
+    stock -30 dBV 317.0 Hz: acfx 6.64951, fixture 7.47684, error -0.827 dB (tolerance ±0.5)
+    stock -30 dBV 399.1 Hz: acfx 6.83625, fixture 7.64603, error -0.810 dB (tolerance ±0.5)
+    stock -30 dBV 502.4 Hz: acfx 6.84342, fixture 7.65510, error -0.812 dB (tolerance ±0.5)
+    stock -30 dBV 632.5 Hz: acfx 6.66845, fixture 7.50304, error -0.835 dB (tolerance ±0.5)
+    stock -30 dBV 796.2 Hz: acfx 6.28238, fixture 7.16565, error -0.883 dB (tolerance ±0.5)
+    stock -30 dBV 1002.4 Hz: acfx 5.65064, fixture 6.61305, error -0.962 dB (tolerance ±0.5)
+    stock -30 dBV 1261.9 Hz: acfx 5.07665, fixture 5.90801, error -0.831 dB (tolerance ±0.5)
+    stock -30 dBV 2000.0 Hz: acfx 5.82705, fixture 6.42783, error -0.601 dB (tolerance ±0.5)
+    stock -30 dBV 2517.9 Hz: acfx 6.15620, fixture 7.02414, error -0.868 dB (tolerance ±0.5)
+    stock -30 dBV 3169.8 Hz: acfx 6.24098, fixture 7.36152, error -1.121 dB (tolerance ±0.5)
+    stock -30 dBV 3990.5 Hz: acfx 6.17899, fixture 7.36864, error -1.190 dB (tolerance ±0.5)
+    stock -30 dBV 5023.8 Hz: acfx 6.67507, fixture 7.56905, error -0.894 dB (tolerance ±0.5)
+    stock -30 dBV 6324.6 Hz: acfx 7.26026, fixture 8.38495, error -1.125 dB (tolerance ±0.5)
+    stock -30 dBV 7962.1 Hz: acfx 7.98245, fixture 9.37085, error -1.388 dB (tolerance ±0.5)
+    stock -30 dBV 10023.7 Hz: acfx 8.61566, fixture 10.3511, error -1.735 dB (tolerance ±0.5)
+    stock -30 dBV 12619.1 Hz: acfx 8.90712, fixture 11.0716, error -2.165 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -30 dBV 15886.6 Hz: acfx 7.96220, fixture 11.4655, error -3.503 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -30 dBV 20000.0 Hz: acfx 8.18347, fixture 11.5991, error -3.416 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -20 dBV 7962.1 Hz: acfx 5.78977, fixture 6.44650, error -0.657 dB (tolerance ±0.5)
+    stock -20 dBV 10023.7 Hz: acfx 6.01964, fixture 6.97519, error -0.956 dB (tolerance ±0.5)
+    stock -20 dBV 12619.1 Hz: acfx 6.14582, fixture 7.41781, error -1.272 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -20 dBV 15886.6 Hz: acfx 6.02796, fixture 7.73617, error -1.708 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -10 dBV 10023.7 Hz: acfx 5.03340, fixture 5.57505, error -0.542 dB (tolerance ±0.5)
+    stock -10 dBV 12619.1 Hz: acfx 5.10701, fixture 5.86561, error -0.759 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -10 dBV 15886.6 Hz: acfx 5.44570, fixture 6.18546, error -0.740 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    stock -10 dBV 20000.0 Hz: acfx 7.48531, fixture 6.56346, error 0.922 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -50 dBV 12619.1 Hz: acfx 22.8459, fixture 23.5938, error -0.748 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -50 dBV 15886.6 Hz: acfx 21.3437, fixture 24.0157, error none dB (tolerance ±0.5) [above the 48 kHz band limit]; acfx run unsettled at 3.9999837108936087 s (relative change 6.06e-3): a mismatch
+    studio-trick -50 dBV 20000.0 Hz: acfx 19.5077, fixture 24.0285, error -4.521 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -40 dBV 2517.9 Hz: acfx 12.9407, fixture 13.6780, error -0.737 dB (tolerance ±0.5)
+    studio-trick -40 dBV 3169.8 Hz: acfx 13.9125, fixture 16.3790, error -2.466 dB (tolerance ±0.5)
+    studio-trick -40 dBV 3990.5 Hz: acfx 14.6181, fixture 17.0688, error -2.451 dB (tolerance ±0.5)
+    studio-trick -40 dBV 5023.8 Hz: acfx 15.2677, fixture 17.5454, error -2.278 dB (tolerance ±0.5)
+    studio-trick -40 dBV 6324.6 Hz: acfx 16.3998, fixture 18.3391, error -1.939 dB (tolerance ±0.5)
+    studio-trick -40 dBV 7962.1 Hz: acfx 17.4911, fixture 19.7369, error -2.246 dB (tolerance ±0.5)
+    studio-trick -40 dBV 10023.7 Hz: acfx 18.0075, fixture 20.8708, error -2.863 dB (tolerance ±0.5)
+    studio-trick -40 dBV 12619.1 Hz: acfx 17.8457, fixture 21.2646, error -3.419 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -40 dBV 15886.6 Hz: acfx 16.1184, fixture 21.2722, error none dB (tolerance ±0.5) [above the 48 kHz band limit]; acfx run unsettled at 3.9999837108936087 s (relative change 5.59e-3): a mismatch
+    studio-trick -40 dBV 20000.0 Hz: acfx 12.3674, fixture 20.9369, error -8.570 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -30 dBV 1588.7 Hz: acfx 2.10381, fixture 4.02529, error -1.921 dB (tolerance ±0.5)
+    studio-trick -30 dBV 2000.0 Hz: acfx 4.00846, fixture 5.92207, error -1.914 dB (tolerance ±0.5)
+    studio-trick -30 dBV 2517.9 Hz: acfx 5.72090, fixture 7.59646, error -1.876 dB (tolerance ±0.5)
+    studio-trick -30 dBV 3169.8 Hz: acfx 7.07943, fixture 8.90299, error -1.824 dB (tolerance ±0.5)
+    studio-trick -30 dBV 3990.5 Hz: acfx 8.17568, fixture 9.92076, error -1.745 dB (tolerance ±0.5)
+    studio-trick -30 dBV 5023.8 Hz: acfx 9.06858, fixture 10.8895, error -1.821 dB (tolerance ±0.5)
+    studio-trick -30 dBV 6324.6 Hz: acfx 9.96223, fixture 11.7475, error -1.785 dB (tolerance ±0.5)
+    studio-trick -30 dBV 7962.1 Hz: acfx 10.8413, fixture 12.6815, error -1.840 dB (tolerance ±0.5)
+    studio-trick -30 dBV 10023.7 Hz: acfx 11.4369, fixture 13.4888, error -2.052 dB (tolerance ±0.5)
+    studio-trick -30 dBV 12619.1 Hz: acfx 11.4301, fixture 13.9513, error -2.521 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -30 dBV 15886.6 Hz: acfx 10.4255, fixture 14.0334, error -3.608 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -30 dBV 20000.0 Hz: acfx 8.75780, fixture 13.8020, error -5.044 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -20 dBV 796.2 Hz: acfx 2.00461, fixture 1.16458, error 0.840 dB (tolerance ±0.5)
+    studio-trick -20 dBV 1002.4 Hz: acfx 1.97658, fixture 1.12959, error 0.847 dB (tolerance ±0.5)
+    studio-trick -20 dBV 1261.9 Hz: acfx 1.98883, fixture 1.38901, error 0.600 dB (tolerance ±0.5)
+    studio-trick -20 dBV 5023.8 Hz: acfx 5.70347, fixture 6.25402, error -0.551 dB (tolerance ±0.5)
+    studio-trick -20 dBV 6324.6 Hz: acfx 6.34057, fixture 7.04361, error -0.703 dB (tolerance ±0.5)
+    studio-trick -20 dBV 7962.1 Hz: acfx 6.93659, fixture 7.82610, error -0.890 dB (tolerance ±0.5)
+    studio-trick -20 dBV 10023.7 Hz: acfx 7.34870, fixture 8.49934, error -1.151 dB (tolerance ±0.5)
+    studio-trick -20 dBV 12619.1 Hz: acfx 7.41789, fixture 8.92954, error -1.512 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -20 dBV 15886.6 Hz: acfx 7.23134, fixture 9.11298, error -1.882 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -20 dBV 20000.0 Hz: acfx 7.77278, fixture 9.12842, error -1.356 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -10 dBV 10023.7 Hz: acfx 5.54211, fixture 6.11676, error -0.575 dB (tolerance ±0.5)
+    studio-trick -10 dBV 12619.1 Hz: acfx 5.63163, fixture 6.45610, error -0.824 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -10 dBV 15886.6 Hz: acfx 5.95253, fixture 6.74184, error -0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]
+    studio-trick -10 dBV 20000.0 Hz: acfx 7.57204, fixture 7.02830, error 0.544 dB (tolerance ±0.5) [above the 48 kHz band limit]
+
+C6 at 48000 Hz: eligible 10 away, 8 back; 18 compared, 0 mismatches, 46 excluded
+C6: afterDrive t10/t90 (percent of the fixture time)
+  judged 18, passed 2, failed 16, reported only 46
+  worst judged: studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.0123097, fixture 0.00465175, error 164.624 % (tolerance ±10); +38.289 cycles
+  every cell:
+    stock 1000 Hz up10/away afterDrive t10: acfx 0.0150107, fixture 0.0249546, error -39.848 % (tolerance ±10); -9.944 cycles
+    stock 1000 Hz up10/away afterDrive t90: acfx 0.0405394, fixture 0.0430585, error -5.850 % (tolerance ±10); -2.519 cycles
+    stock 1000 Hz up10/back afterDrive t10: acfx 0.0168577, fixture 0.00736666, error 128.838 % (tolerance ±10); +9.491 cycles
+    stock 1000 Hz up10/back afterDrive t90: acfx 0.0666408, fixture 0.0316617, error 110.477 % (tolerance ±10); +34.979 cycles
+    stock 1000 Hz up20/away afterDrive t10: acfx 0.000815558, fixture 0.000743239, error 9.730 % (tolerance ±10); +0.072 cycles
+    stock 1000 Hz up20/away afterDrive t90: acfx 0.0378027, fixture 0.0164193, error 130.234 % (tolerance ±10); +21.383 cycles
+    stock 1000 Hz up20/back afterDrive t10: acfx 0.0738684, fixture 0.0391368, error 88.744 % (tolerance ±10); +34.732 cycles
+    stock 1000 Hz up20/back afterDrive t90: acfx 0.129653, fixture 0.0728539, error 77.963 % (tolerance ±10); +56.799 cycles
+    stock 1000 Hz down10/away afterDrive t10: acfx 0.000596698, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/away afterDrive t90: acfx 0.00137029, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t10: acfx 0.000597049, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t90: acfx 0.00137344, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t10: acfx 0.000595170, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t90: acfx 0.00135653, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t10: acfx 0.000597071, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t90: acfx 0.00137364, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz up10/away afterDrive t10: acfx 0.0215219, fixture 0.0399846, error -46.175 % (tolerance ±10); -92.314 cycles
+    stock 5000 Hz up10/away afterDrive t90: acfx 0.0276731, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz up10/back afterDrive t10: acfx 0.00497088, fixture 0.00283805, error 75.151 % (tolerance ±10); +10.664 cycles
+    stock 5000 Hz up10/back afterDrive t90: acfx 0.0116029, fixture 0.00802674, error 44.553 % (tolerance ±10); +17.881 cycles
+    stock 5000 Hz up20/away afterDrive t10: acfx 0.000137491, fixture 0.000551461, error -75.068 % (tolerance ±10); -2.070 cycles
+    stock 5000 Hz up20/away afterDrive t90: acfx 0.00576739, fixture 0.00367034, error 57.135 % (tolerance ±10); +10.485 cycles
+    stock 5000 Hz up20/back afterDrive t10: acfx 0.0253898, fixture 0.0164270, error 54.561 % (tolerance ±10); +44.814 cycles
+    stock 5000 Hz up20/back afterDrive t90: acfx 0.0288779, fixture 0.0191950, error 50.445 % (tolerance ±10); +48.414 cycles
+    stock 5000 Hz down10/away afterDrive t10: acfx 0.000118037, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/away afterDrive t90: acfx 0.000262333, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t10: acfx 0.000181102, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t90: acfx 0.000465269, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz down20/away afterDrive t10: acfx 0.000119752, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/away afterDrive t90: acfx 0.000277765, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t10: acfx 0.000140869, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t90: acfx 0.000452893, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t10: acfx 0.000600001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t90: acfx 0.00140001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t10: acfx 0.000600001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t90: acfx 0.00140001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/away afterDrive t10: acfx 0.0225713, fixture 0.0454305, error -50.317 % (tolerance ±10); -114.296 cycles
+    studio-trick 5000 Hz up10/away afterDrive t90: acfx 0.0255342, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    studio-trick 5000 Hz up10/back afterDrive t10: acfx 0.0117628, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/back afterDrive t90: acfx 0.0137731, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/away afterDrive t10: acfx 0.000179724, fixture 0.000845690, error -78.748 % (tolerance ±10); -3.330 cycles
+    studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.0123097, fixture 0.00465175, error 164.624 % (tolerance ±10); +38.289 cycles
+    studio-trick 5000 Hz up20/back afterDrive t10: acfx 0.000100001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/back afterDrive t90: acfx 0.000100006, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t10: acfx 0.000118712, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t90: acfx 0.000268406, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t10: acfx 0.000118226, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t90: acfx 0.000264032, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t10: acfx 0.000118997, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t90: acfx 0.000270977, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t10: acfx 0.000118141, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t90: acfx 0.000263272, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+
+  acfx afterDrive times of every run (seconds, status), with its settling:
+    stock 1000 Hz up10/away: t10 1.5011e-2 resolved, t90 4.0539e-2 resolved, preSettled true, settled true
+    stock 1000 Hz up10/back: t10 1.6858e-2 resolved, t90 6.6641e-2 resolved, preSettled true, settled true
+    stock 1000 Hz up20/away: t10 8.1556e-4 resolved, t90 3.7803e-2 resolved, preSettled true, settled true
+    stock 1000 Hz up20/back: t10 7.3868e-2 resolved, t90 1.2965e-1 resolved, preSettled true, settled true
+    stock 1000 Hz down10/away: t10 5.9670e-4 resolved, t90 1.3703e-3 resolved, preSettled true, settled true
+    stock 1000 Hz down10/back: t10 5.9705e-4 resolved, t90 1.3734e-3 resolved, preSettled true, settled true
+    stock 1000 Hz down20/away: t10 5.9517e-4 resolved, t90 1.3565e-3 resolved, preSettled true, settled true
+    stock 1000 Hz down20/back: t10 5.9707e-4 resolved, t90 1.3736e-3 resolved, preSettled true, settled true
+    stock 5000 Hz up10/away: t10 2.1522e-2 resolved, t90 2.7673e-2 resolved, preSettled true, settled true
+    stock 5000 Hz up10/back: t10 4.9709e-3 resolved, t90 1.1603e-2 resolved, preSettled true, settled true
+    stock 5000 Hz up20/away: t10 1.3749e-4 resolved, t90 5.7674e-3 resolved, preSettled true, settled true
+    stock 5000 Hz up20/back: t10 2.5390e-2 resolved, t90 2.8878e-2 resolved, preSettled true, settled true
+    stock 5000 Hz down10/away: t10 1.1804e-4 resolved, t90 2.6233e-4 resolved, preSettled true, settled true
+    stock 5000 Hz down10/back: t10 1.8110e-4 resolved, t90 4.6527e-4 resolved, preSettled true, settled true
+    stock 5000 Hz down20/away: t10 1.1975e-4 resolved, t90 2.7777e-4 resolved, preSettled true, settled true
+    stock 5000 Hz down20/back: t10 1.4087e-4 resolved, t90 4.5289e-4 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/away: t10 2.2571e-2 resolved, t90 2.5534e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/back: t10 1.1763e-2 resolved, t90 1.3773e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/away: t10 1.7972e-4 resolved, t90 1.2310e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/back: t10 1.0000e-4 multiple, t90 1.0001e-4 multiple, preSettled true, settled true
+    studio-trick 5000 Hz down10/away: t10 1.1871e-4 resolved, t90 2.6841e-4 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/back: t10 1.1823e-4 resolved, t90 2.6403e-4 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/away: t10 1.1900e-4 resolved, t90 2.7098e-4 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/back: t10 1.1814e-4 resolved, t90 2.6327e-4 resolved, preSettled true, settled true
+
+C6 at 64 samples per cycle: eligible 10 away, 8 back; 18 compared, 0 mismatches, 46 excluded
+C6: afterDrive t10/t90 (percent of the fixture time)
+  judged 18, passed 2, failed 16, reported only 46
+  worst judged: studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.0118261, fixture 0.00465175, error 154.229 % (tolerance ±10); +35.872 cycles
+  every cell:
+    stock 1000 Hz up10/away afterDrive t10: acfx 0.0149445, fixture 0.0249546, error -40.113 % (tolerance ±10); -10.010 cycles
+    stock 1000 Hz up10/away afterDrive t90: acfx 0.0405112, fixture 0.0430585, error -5.916 % (tolerance ±10); -2.547 cycles
+    stock 1000 Hz up10/back afterDrive t10: acfx 0.0168181, fixture 0.00736666, error 128.300 % (tolerance ±10); +9.451 cycles
+    stock 1000 Hz up10/back afterDrive t90: acfx 0.0667172, fixture 0.0316617, error 110.719 % (tolerance ±10); +35.055 cycles
+    stock 1000 Hz up20/away afterDrive t10: acfx 0.000815110, fixture 0.000743239, error 9.670 % (tolerance ±10); +0.072 cycles
+    stock 1000 Hz up20/away afterDrive t90: acfx 0.0378081, fixture 0.0164193, error 130.266 % (tolerance ±10); +21.389 cycles
+    stock 1000 Hz up20/back afterDrive t10: acfx 0.0727254, fixture 0.0391368, error 85.823 % (tolerance ±10); +33.589 cycles
+    stock 1000 Hz up20/back afterDrive t90: acfx 0.129613, fixture 0.0728539, error 77.908 % (tolerance ±10); +56.759 cycles
+    stock 1000 Hz down10/away afterDrive t10: acfx 0.000596673, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/away afterDrive t90: acfx 0.00137006, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t10: acfx 0.000596961, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t90: acfx 0.00137265, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t10: acfx 0.000595528, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t90: acfx 0.00135975, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t10: acfx 0.000596979, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t90: acfx 0.00137281, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz up10/away afterDrive t10: acfx 0.0214540, fixture 0.0399846, error -46.344 % (tolerance ±10); -92.653 cycles
+    stock 5000 Hz up10/away afterDrive t90: acfx 0.0275969, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz up10/back afterDrive t10: acfx 0.00353522, fixture 0.00283805, error 24.565 % (tolerance ±10); +3.486 cycles
+    stock 5000 Hz up10/back afterDrive t90: acfx 0.0115091, fixture 0.00802674, error 43.385 % (tolerance ±10); +17.412 cycles
+    stock 5000 Hz up20/away afterDrive t10: acfx 0.000140687, fixture 0.000551461, error -74.488 % (tolerance ±10); -2.054 cycles
+    stock 5000 Hz up20/away afterDrive t90: acfx 0.00569075, fixture 0.00367034, error 55.047 % (tolerance ±10); +10.102 cycles
+    stock 5000 Hz up20/back afterDrive t10: acfx 0.0216031, fixture 0.0164270, error 31.510 % (tolerance ±10); +25.880 cycles
+    stock 5000 Hz up20/back afterDrive t90: acfx 0.0286682, fixture 0.0191950, error 49.352 % (tolerance ±10); +47.366 cycles
+    stock 5000 Hz down10/away afterDrive t10: acfx 0.000114396, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/away afterDrive t90: acfx 0.000229568, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t10: acfx 0.000191245, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t90: acfx 0.000463170, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz down20/away afterDrive t10: acfx 0.000118212, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/away afterDrive t90: acfx 0.000263906, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t10: acfx 0.000155067, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t90: acfx 0.000457756, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t10: acfx 0.000599999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t90: acfx 0.00139999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t10: acfx 0.000600010, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t90: acfx 0.00140009, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t10: acfx 0.000599999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t90: acfx 0.00139999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t10: acfx 0.000600001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t90: acfx 0.00140001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t10: acfx 0.000600010, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t90: acfx 0.00140009, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t10: acfx 0.000599999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t90: acfx 0.00139999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t10: acfx 0.000600001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t90: acfx 0.00140001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t10: acfx 0.000599999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t90: acfx 0.00139999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/away afterDrive t10: acfx 0.0225132, fixture 0.0454305, error -50.445 % (tolerance ±10); -114.586 cycles
+    studio-trick 5000 Hz up10/away afterDrive t90: acfx 0.0254829, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    studio-trick 5000 Hz up10/back afterDrive t10: acfx 0.0114574, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/back afterDrive t90: acfx 0.0136224, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/away afterDrive t10: acfx 0.000206470, fixture 0.000845690, error -75.586 % (tolerance ±10); -3.196 cycles
+    studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.0118261, fixture 0.00465175, error 154.229 % (tolerance ±10); +35.872 cycles
+    studio-trick 5000 Hz up20/back afterDrive t10: acfx 0.0288808, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/back afterDrive t90: acfx 0.0306307, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t10: acfx 0.000118663, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t90: acfx 0.000267969, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t10: acfx 0.000118252, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t90: acfx 0.000264267, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t10: acfx 0.000118872, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t90: acfx 0.000269846, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t10: acfx 0.000118176, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t90: acfx 0.000263586, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+
+  acfx afterDrive times of every run (seconds, status), with its settling:
+    stock 1000 Hz up10/away: t10 1.4945e-2 resolved, t90 4.0511e-2 resolved, preSettled true, settled true
+    stock 1000 Hz up10/back: t10 1.6818e-2 resolved, t90 6.6717e-2 resolved, preSettled true, settled true
+    stock 1000 Hz up20/away: t10 8.1511e-4 resolved, t90 3.7808e-2 resolved, preSettled true, settled true
+    stock 1000 Hz up20/back: t10 7.2725e-2 resolved, t90 1.2961e-1 resolved, preSettled true, settled true
+    stock 1000 Hz down10/away: t10 5.9667e-4 resolved, t90 1.3701e-3 resolved, preSettled true, settled true
+    stock 1000 Hz down10/back: t10 5.9696e-4 resolved, t90 1.3726e-3 resolved, preSettled true, settled true
+    stock 1000 Hz down20/away: t10 5.9553e-4 resolved, t90 1.3597e-3 resolved, preSettled true, settled true
+    stock 1000 Hz down20/back: t10 5.9698e-4 resolved, t90 1.3728e-3 resolved, preSettled true, settled true
+    stock 5000 Hz up10/away: t10 2.1454e-2 resolved, t90 2.7597e-2 resolved, preSettled true, settled true
+    stock 5000 Hz up10/back: t10 3.5352e-3 resolved, t90 1.1509e-2 resolved, preSettled true, settled true
+    stock 5000 Hz up20/away: t10 1.4069e-4 resolved, t90 5.6907e-3 resolved, preSettled true, settled true
+    stock 5000 Hz up20/back: t10 2.1603e-2 resolved, t90 2.8668e-2 resolved, preSettled true, settled true
+    stock 5000 Hz down10/away: t10 1.1440e-4 resolved, t90 2.2957e-4 resolved, preSettled true, settled true
+    stock 5000 Hz down10/back: t10 1.9124e-4 resolved, t90 4.6317e-4 resolved, preSettled true, settled true
+    stock 5000 Hz down20/away: t10 1.1821e-4 resolved, t90 2.6391e-4 resolved, preSettled true, settled true
+    stock 5000 Hz down20/back: t10 1.5507e-4 resolved, t90 4.5776e-4 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/back: t10 6.0001e-4 resolved, t90 1.4001e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/away: t10 6.0001e-4 resolved, t90 1.4001e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/away: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/back: t10 6.0000e-4 resolved, t90 1.4000e-3 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/away: t10 2.2513e-2 resolved, t90 2.5483e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/back: t10 1.1457e-2 resolved, t90 1.3622e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/away: t10 2.0647e-4 resolved, t90 1.1826e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/back: t10 2.8881e-2 resolved, t90 3.0631e-2 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/away: t10 1.1866e-4 resolved, t90 2.6797e-4 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/back: t10 1.1825e-4 resolved, t90 2.6427e-4 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/away: t10 1.1887e-4 resolved, t90 2.6985e-4 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/back: t10 1.1818e-4 resolved, t90 2.6359e-4 resolved, preSettled true, settled true
+
+Sensitivity, not scored and not used to tune: C3 stock gain with the Estimated finite detector-amplifier
+gain (-0.97 dB, detector.md, 'Corrections not in the record') in place of the ideal gain.
+  stock gain cells: judged 568, failed 209, worst stock 15000 Hz -41 dBV -4.408 dB
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.286 -2.082
+    -47 -0.505 -2.082
+    -46 -0.777 -2.169
+    -45 -0.997 -2.727
+    -44 -1.207 -3.575
+    -43 -1.481 -4.278
+    -42 -1.618 -4.368
+    -41 -1.711 -4.408
+    -40 -1.752 -4.292
+    -39 -1.702 -4.148
+    -38 -1.616 -3.998
+    -37 -1.539 -3.843
+    -36 -1.462 -3.685
+    -35 -1.386 -3.523
+    -34 -1.310 -3.359
+    -33 -1.226 -3.224
+    -32 -1.139 -3.092
+    -31 -1.059 -2.959
+    -30 -0.988 -2.824
+    -29 -0.922 -2.690
+    -28 -0.830 -2.556
+    -27 -0.745 -2.423
+    -26 -0.684 -2.292
+    -25 -0.610 -2.164
+    -24 -0.518 -2.040
+    -23 -0.443 -1.919
+    -22 -0.395 -1.802
+    -21 -0.362 -1.690
+    -20 -0.332 -1.582
+    -19 -0.305 -1.480
+    -18 -0.279 -1.383
+    -17 -0.256 -1.293
+    -16 -0.235 -1.208
+    -15 -0.216 -1.130
+    -14 -0.199 -1.058
+    -13 -0.183 -0.993
+    -12 -0.170 -0.934
+    -11 -0.158 -0.882
+    -10 -0.148 -0.835
+    -9 -0.141 -0.795
+    -8 -0.139 -0.759
+    -7 -0.139 -0.728
+    -6 -0.140 -0.703
+    -5 -0.142 -0.690
+    -4 -0.145 -0.680
+    -3 -0.151 -0.673
+    -2 -0.160 -0.666
+    -1 -0.171 -0.661
+    0 -0.180 -0.661
+    1 -0.188 -0.665
+    2 -0.195 -0.669
+    3 -0.199 -0.672
+    4 -0.199 -0.674
+    5 -0.199 -0.675
+    6 -0.197 -0.678
+    7 -0.192 -0.673
+    8 -0.184 -0.660
+    9 -0.172 -0.616
+    9.5 -0.155 -0.518
+
+Loop solve (instantaneous, bracketed secant to 1e-12 V): iterations per sample, stock at 1 kHz, 1 s
+  -60 dBV: band 1 max 3 mean 3.00; band 2 max 3 mean 3.00; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
+  -40 dBV: band 1 max 3 mean 3.00; band 2 max 6 mean 3.36; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
+  -30 dBV: band 1 max 3 mean 3.00; band 2 max 12 mean 3.31; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
+  -20 dBV: band 1 max 3 mean 3.00; band 2 max 12 mean 3.11; band 3 max 6 mean 3.45; band 4 max 3 mean 3.00
+  0 dBV: band 1 max 13 mean 3.44; band 2 max 14 mean 3.03; band 3 max 15 mean 3.38; band 4 max 13 mean 3.46
+  9.5 dBV: band 1 max 12 mean 3.44; band 2 max 15 mean 5.18; band 3 max 15 mean 3.27; band 4 max 16 mean 3.46
+
+Summary (approved tolerances; every judged cell, including those above the band limit)
+  C1 pin 4 / pin 10 magnitude: PASS (93/93 judged cells within tolerance)
+  C1 pin 4 / pin 10 phase (reported only): PASS (0/0 judged cells within tolerance)
+  C2 relDeg = arg(tp33 / pin 8): FAIL (45/51 judged cells within tolerance)
+  C2 argNOverDDeg = arg(N / D) at pin 4: FAIL (45/51 judged cells within tolerance)
+  C2 nOverTDb (reported only): PASS (0/0 judged cells within tolerance)
+  C5 boost (variant − direct path), small signal: PASS (62/62 judged cells within tolerance)
+  C3 static gain, pin 4 / pin 10: FAIL (1313/1704 judged cells within tolerance)
+  C3 boost against the matched all-off run: FAIL (791/1136 judged cells within tolerance)
+  C4 gain at level, pin 4 / pin 10: FAIL (201/310 judged cells within tolerance)
+  C6 at 48 kHz: FAIL (2/18 judged cells within tolerance)
+  C6 at 64 samples per cycle: FAIL (2/18 judged cells within tolerance)
+Run time 2 s.

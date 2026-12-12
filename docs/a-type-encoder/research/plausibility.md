@@ -1,0 +1,153 @@
+# Plausibility of the block model against C1-C6
+
+This section checks the analysis-only block model against the reference curves C1-C6 at their approved tolerances, and says where it fails, by how much, and which block the data points at.
+
+**These are agreement checks, not fit residuals.** No block-model parameter was fitted or tuned to C1-C6.
+
+- The gain law is fitted to the gain-stage sweep only ([`gain-law.md`](gain-law.md)).
+- G_L is fitted to the Simulated full-node run (Task 6, [`summing.md`](summing.md)).
+- Everything else is card values and the derivations of the earlier sections.
+
+The failures below were not tuned away, and must not be.
+
+Sources:
+
+- The model: `tools/a-type-encoder-research/src/block-sim.ts`, `src/compressor-sim.ts`, `src/detector-step.ts`, `src/summing-network.ts` and `src/mna.ts`, on [`data/gain-law-fit.json`](data/gain-law-fit.json). Tested by `test/block-sim.test.ts` and `test/detector-step.test.ts`.
+- The checks: `scripts/plausibility.ts`, with `src/plausibility-ac.ts` (C1, C2, C5), `src/plausibility-settled.ts` (C3, C4) and `src/plausibility-c6.ts` (C6).
+- Every figure here is from [`data/plausibility-report.txt`](data/plausibility-report.txt), which lists every failing cell, every C6 cell, and the per-level error tables.
+- Fixtures: `tests/fixtures/a-type-encoder/reference/C1.json`-`C6.json`. Quantities and tolerances are as [`validation-method.md`](validation-method.md) defines them.
+
+## How each curve is computed
+
+- **C1, C2 and C5: small signal.** `smallSignal` linearises the model at zero-signal bias in the analog domain, so no band limit arises.
+  - C1 is pin 4 / pin 10 for every variant. Magnitude is judged for stock, studio trick and direct path; band-n series and phase are reported only.
+  - C2: relDeg = arg(tp33 / pin 8), and argNOverDDeg = arg(N / D), with D = pin 4 with all bands off and N = T − D. Errors are wrapped into (−180°, 180°].
+  - C5: boost = |pin 4 of the variant| − |pin 4 all-off|.
+- **C3 and C4: settled runs** of `simulate` at 48 kHz (`src/settled-run.ts`).
+  - The settling rule matches the fixture's: stops at 0.5, 1, 2 and 4 s, and two whole 20-cycle windows within 0.2%. A run still unsettled at 4 s is a mismatch.
+  - Every boost comes from a matched all-off run at the same frequency and level, which is always generated: `c3Boost` throws if it is missing.
+  - Cells above the input low-pass band limit at 48 kHz (12,198 Hz) are judged, and are also counted with those cells reported but not judged. That second count follows the validation-method.md proposal, which the operator has not yet ruled on.
+- **C6: step sequences.** Each step is its own run from rest: the first level from 0 to 2 s, the second from 2 to 6 s.
+  - Measured with `perCycleEnvelope`, `afterDriveTimes` and `compareC6` (`src/c6-measure.ts`), against the eligible cells of `c6FixtureCells`. preSettled and settled come from the trace by the fixture's rule.
+  - Run at 48 kHz and at exactly 64 samples per cycle (64 kHz for 1 kHz, 320 kHz for 5 kHz).
+
+## Results
+
+| Curve | Quantity | Result | Judged cells within tolerance | Worst error |
+|---|---|---|---|---|
+| C1 | pin 4 / pin 10 magnitude (±0.5 dB) | **Pass** | 93 / 93 | +0.357 dB (studio trick, 20 kHz) |
+| C2 | relDeg (±2°) | **Fail** | 45 / 51 | −5.04° (studio trick, 251.8 Hz) |
+| C2 | argNOverDDeg (±2°) | **Fail** | 45 / 51 | +5.03° (studio trick, 251.8 Hz) |
+| C3 | static gain (±0.5 dB) | **Fail** | 1313 / 1704 | −5.19 dB (stock, 15 kHz, −42 dBV, above the band limit); −2.70 dB within it (studio trick, 9 kHz, −40 dBV) |
+| C3 | boost (±0.5 dB) | **Fail** | 791 / 1136 | −2.65 dB within the band limit (studio trick, 3 kHz, −39 dBV) |
+| C4 | gain at level (±0.5 dB) | **Fail** | 201 / 310 | Two runs above the band limit unsettled at 4 s (studio trick, 15.9 kHz); −2.88 dB within the band limit (stock, 10 kHz, −40 dBV) |
+| C5 | small-signal boost (±0.5 dB) | **Pass** | 62 / 62 | −0.326 dB (studio trick, 1002 Hz) |
+| C6 | afterDrive t10/t90, 48 kHz (±10%) | **Fail** | 2 / 18 | +164.6% (studio trick, 5 kHz, up20/away t90, +38.3 cycles) |
+| C6 | afterDrive t10/t90, 64 samples per cycle (±10%) | **Fail** | 2 / 18 | +154.2% (the same cell, +35.9 cycles) |
+
+With the above-band-limit cells reported but not judged:
+
+- C3 gain: 250 of 1491 cells fail.
+- C3 boost: 243 of 994 fail.
+- C4: 80 of 280 fail.
+
+So the C3 and C4 failures are not a band-limit effect.
+
+### Where the failures are
+
+**C2: studio trick, 251.8-796.2 Hz.**
+
+- The error is +5.0° at 251.8 Hz, shrinking to 2.1° at 796.2 Hz, and within ±2° from 1002 Hz up. Stock passes at every frequency.
+- relDeg and argNOverDDeg carry the same error with opposite sign, so it lies in the band-side signal (tp33, N), not in the direct branch. Two things confirm this:
+  - C1's direct-path phase is within 0.8° there;
+  - |N|/|T| agrees with the fixture within 0.06 dB at 251.8 Hz (−28.12 against −28.06 dB).
+- So the band-side signal has the right size and the wrong phase.
+- At these frequencies only bands 3 and 4 are on, both deep in their stop bands, and N is 15-28 dB below T.
+- **Responsible block:** the band-side phase in the studio-trick configuration. The data cannot separate two candidates:
+  - the band 3 / band 4 filter phase in their stop bands (Task 3, [`filters.md`](filters.md));
+  - the line network's phase with only bands 3 and 4 loading it (G_L and C530 were fitted to the all-on full-node run: Task 6 carry item, "G_L phase checked by C2").
+
+  The second is the more likely, since stock, where every band loads the line, passes. That is a judgement, not a measurement.
+
+**C3 and C4: the onset of compression.** In the table below, error = acfx − fixture (dB). Means are over all of C3's stock frequencies, and the 1 kHz figures are from the stock series.
+
+| Level (dBV) | Mean error | Worst error | 1 kHz, acfx | 1 kHz, fixture |
+|---|---|---|---|---|
+| −60 | −0.23 | −2.08 (15 kHz, above the band limit) | 14.34 | 14.20 |
+| −45 | −1.46 | −3.55 | 12.20 | 14.20 |
+| −40 | −2.29 | −4.90 | 9.53 | 11.21 |
+| −35 | −1.80 | −4.00 | 7.36 | 8.66 |
+| −30 | −1.28 | −3.17 | 5.66 | 6.62 |
+| −20 | −0.42 | −1.72 | 4.69 | 4.62 |
+| −10 | −0.18 | −0.87 | 4.48 | 4.44 |
+| 0 | −0.19 | −0.66 | 4.51 | 4.53 |
+
+- Below the threshold and well above it, the model agrees, as C1 and C5 already show at small signal.
+- In between, it compresses too early: its compression curve sits about 3 dB lower in level than the fixture's. At 1 kHz the model reaches the fixture's −40 dBV boost (6.72 dB) near −43 dBV.
+- The studio trick shows the same shape, with a −1.49 dB mean at −39 dBV.
+- C4 repeats this at −40 and −30 dBV across frequency.
+- **Responsible block:** the static transfer from input level to control voltage, which is the detector (Task 4, [`detector.md`](detector.md)), together with how that voltage meets the onset of the gain law.
+  - The low-level gain is right, the high-level gain is right, and the gain law reproduces the sweep within 0.17 dB as a function of control voltage. What is wrong is how much control voltage a given level produces.
+  - The candidates are the open Task 4 items:
+    - (a) the finite detector-amplifier gain;
+    - (b) the absolute offset between the rectifier's rest and the control voltage, which the mapping takes from the sweep's baseline;
+    - the PWL diode thresholds at the reference currents.
+  - **Sensitivity** (not scored, not tuning): with the Estimated −0.97 dB detector-amplifier correction, the stock mean error at −40 dBV improves from −2.29 to −1.75 dB, and 209 of 568 stock cells still fail. So item (a) explains part of the offset, and does not explain all of it.
+  - No fixture records the control voltage, so the data cannot separate the detector from the onset region of the gain law. A FET stage whose onset differs between the sweep's .op condition and the running loop would also show this way.
+- Above the band limit (15 kHz, −60 dBV), a further −1.5 to −2.1 dB comes from the 48 kHz realisation near Nyquist. C1 at 15 kHz passes in the analog domain.
+
+**C6: detector timing.** At both render rates the results agree within a few percent of each other, so this is not a sampling effect.
+
+- On steps away, the model starts sooner: t10 is −40 to −79%. It finishes later at 20 dB: t90 is +57 to +165%.
+- On steps back (release), it is slower throughout: +45 to +129%.
+- Only stock 1 kHz up10/away t90 (−5.9%) and up20/away t10 (+9.7%) pass.
+- **Responsible block:** the detector's attack and release (Task 4, the pre-integrator and integrator networks).
+  - The C3 offset feeds into this too: a step between −50 and −40 dBV straddles the onset, and the model's onset is about 3 dB off. So the start and end of each step sit at different points on the gain curve from the fixture's.
+  - The timing error cannot be separated from that static error with this data.
+
+### Model behaviour reported for completeness
+
+- **Loop solve.** The per-sample loop solve takes 3 iterations per sample below the threshold, and at most 16 in a sample at 9.5 dBV (report, "Loop solve").
+- **Unsettled runs.** Two C4 runs, studio trick at 15.9 kHz and −50/−40 dBV, are unsettled at 4 s (0.56-0.61% change). They are scored as mismatches.
+
+## What this means: the hybrid fallback goes to the operator
+
+**The block model, as built from Tasks 3, 4 and 6 and the gain law fitted to the sweep, does not meet C3, C4 or C6, and misses C2 in one region.** It meets C1 and C5. The plan's rule applies: the hybrid fallback of the design record §3 is put to the operator now.
+
+That fallback is:
+
+- block filters and summing;
+- a circuit model for the detector and the FET stage only.
+
+What the data says, to inform that choice:
+
+- **The linear part is sound.** C1 and C5 pass with margin (worst 0.36 dB and 0.33 dB against 0.5 dB). Above and below the threshold, the large-signal gain agrees within about 0.2 dB in band. The filters, summing and direct path are not what fails, apart from the C2 studio-trick phase.
+- **The failing part is exactly the part the hybrid would replace:** the detector and its meeting with the FET stage.
+  - The current detector is already a piecewise-linear circuit model, not a block abstraction. So the hybrid's gain would come from what it adds:
+    - exponential diodes in place of PWL at reference currents;
+    - the detector amplifier's finite gain and real operating point;
+    - the FET stage as a device (the Qn06/Cn06 gate feed, the series term the law had to invent, the level dependence the law leaves out), in place of a static law fitted at .op.
+  - It is not established that the hybrid would close the 3 dB onset offset. That needs the control-line voltage from audio-circuits at a C3 cell, to tell the detector from the FET stage.
+- **A diagnostic before committing to the hybrid** (proposed): ask audio-circuits for V(control) at a few C3 cells, for example 1 kHz at −45, −40 and −30 dBV, stock. With that:
+  - if the model's control voltage matches, the gain law's onset under a running loop is at fault;
+  - if not, the detector is.
+
+  This uses no new fixture as tuning data; it localises the fault.
+
+**Operator decisions requested:**
+
+1. Proceed to the hybrid (design §3 fallback), or first request the control-voltage diagnostic from audio-circuits.
+2. Rule on the 48 kHz band-limit proposal: the 213 above-limit C3 gain cells, the 142 boost cells and the 30 C4 cells are reported both ways here.
+
+## Carry items checked here
+
+- **Task 3: the Q281 base impedance** (−0.19 dB at 20 Hz, weight 1.0327). C1 direct path at 20 Hz is within tolerance: the worst direct-path error is 0.155 dB, at 20 Hz. Not material at the C1 tolerance.
+- **Task 4:**
+  - (a) Detector-amplifier finite gain: reported as a sensitivity above. It moves C3 by about 0.5 dB at the onset, and is not adopted.
+  - (b) The rest-to-control offset: taken from the sweep's baseline ([`gain-law.md`](gain-law.md), "Composition"). It is a candidate for the C3 onset offset.
+  - (c) and (d): no separate test here; they fall under the C6 failure.
+  - (e) Loop resolution at the fitted law: [`gain-law.md`](gain-law.md), "Loop transmission". The resolution part stays below 1e-9 dB, and the loop solve's iteration counts are above.
+- **Task 6:**
+  - G_L phase: checked by C2. Stock passes; the studio trick fails at 250-800 Hz (above).
+  - The addition stage at 20 kHz: C1 stock at 20 kHz passes (+0.22 dB).
+  - Record weight 1.37461 against 1.36854 simulated (0.04 dB): below the C1 and C3 tolerances, and not separable in these results.
