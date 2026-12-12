@@ -12,12 +12,18 @@
 //     onto 64 points, ends included, by linear interpolation, then integrates by the
 //     trapezoid rule. Here the samples come at the acfx sample rate, so each cycle [kT, (k+1)T]
 //     is resampled at the 64 phases (j + 0.5) T / 64 by 4-point Catmull-Rom interpolation and
-//     its AC RMS (mean removed) is the RMS over those 64 values;
+//     its AC RMS (mean removed) is the RMS over those 64 values.
+//     Both remove the window mean (audio-circuits' measureWindow: mean = trapezoid integral / T,
+//     acRms = sqrt(trapezoid integral of (v - mean)^2 / T)); the quadrature differs, midpoint here;
+//   - the envelope holds exactly the whole cycles from the step to the stop (an optional
+//     stopSeconds; by default the last cycle boundary at or before the final sample), and
+//     throws if any of them needs a sample outside the array. audio-circuits also keeps the 40
+//     cycles before the step, which only raw uses;
 //   - only afterDrive is measured (C6's basis); raw, which times the drive step, is not;
 //   - "no change after the drive" is returned as status none for both thresholds, not
 //     thrown, so the missing-result rule can report it as a mismatch;
-//   - settling flags are not part of validTime: the acfx stimulus holds each level as the
-//     reference does, and settling is reported beside the times (validation-method.md).
+//   - settling is not part of validTime (whose input is the times alone); compareC6 takes each
+//     run's preSettled and settled beside its times and counts an unsettled run as a mismatch.
 
 export const POINTS_PER_CYCLE = 64;
 export const WINDOW_CYCLES = 20;
@@ -82,13 +88,35 @@ function catmullRom(samples: Float64Array, x: number, window: number): number {
   return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
 }
 
+/** The whole cycle count of a time that must lie on a cycle boundary, within 1e-9 s. */
+function boundaryCycle(seconds: number, frequencyHz: number, label: string): number {
+  const period = 1 / frequencyHz;
+  const cycle = Math.round(seconds * frequencyHz);
+  if (!Number.isFinite(seconds) || Math.abs(seconds - cycle * period) > STEP_ALIGNMENT_SECONDS) {
+    throw new Error(`perCycleEnvelope: the ${label} at ${seconds} s is not a multiple of the period ${period} s within 1e-9 s`);
+  }
+  return cycle;
+}
+
+/** The sample indices 4-point interpolation reads for a point at time t. */
+function neededSamples(t: number, sampleRateHz: number): { lo: number; hi: number } {
+  const i = Math.floor(t * sampleRateHz);
+  return { lo: i - 1, hi: i + 2 };
+}
+
 /**
- * The per-cycle AC RMS envelope: one value per whole cycle [kT, (k+1)T] (sample 0 at 0 s), for
- * every cycle the interpolation can reach (from 1/fs to (N - 2)/fs), each placed at its
- * midpoint, counted from the step.
+ * The per-cycle AC RMS envelope: one value per whole cycle [kT, (k+1)T] (sample 0 at 0 s) from
+ * the step to the stop, each placed at its midpoint, counted from the step. The windows are
+ * exactly those cycles, so the last 20 are the 20 ending at the stop, as in audio-circuits.
+ *
+ * stopSeconds is an optional extension of the brief's signature. It must be a multiple of the
+ * period. Without it the stop is the last cycle boundary at or before the final sample. Every
+ * window must be covered: 4-point interpolation needs one sample before each point and two
+ * after, so a render must run at least two samples past the stop. If any window needs a sample
+ * outside the array, this throws; no window is dropped.
  */
 export function perCycleEnvelope(
-  samples: Float64Array, sampleRateHz: number, frequencyHz: number, stepSeconds: number,
+  samples: Float64Array, sampleRateHz: number, frequencyHz: number, stepSeconds: number, stopSeconds?: number,
 ): CycleEnvelope {
   positive(sampleRateHz, "perCycleEnvelope: sampleRateHz");
   positive(frequencyHz, "perCycleEnvelope: frequencyHz");
@@ -96,16 +124,22 @@ export function perCycleEnvelope(
     throw new Error(`perCycleEnvelope: ${frequencyHz} Hz is not below Nyquist at ${sampleRateHz} Hz`);
   }
   const period = 1 / frequencyHz;
-  const stepCycle = Math.round(stepSeconds * frequencyHz);
-  if (!Number.isFinite(stepSeconds) || Math.abs(stepSeconds - stepCycle * period) > STEP_ALIGNMENT_SECONDS) {
-    throw new Error(`perCycleEnvelope: the step at ${stepSeconds} s is not a multiple of the period ${period} s within 1e-9 s`);
+  const stepCycle = boundaryCycle(stepSeconds, frequencyHz, "step");
+  const stopCycle = stopSeconds === undefined
+    ? Math.floor(((samples.length - 1) * frequencyHz) / sampleRateHz + EDGE_CYCLES)
+    : boundaryCycle(stopSeconds, frequencyHz, "stop");
+  if (stopCycle <= stepCycle) {
+    throw new Error(`perCycleEnvelope: the stop (cycle ${stopCycle}) is not after the step (cycle ${stepCycle})`);
   }
-  const first = Math.ceil(frequencyHz / sampleRateHz - EDGE_CYCLES);
-  const end = Math.floor(((samples.length - 2) * frequencyHz) / sampleRateHz + EDGE_CYCLES);
-  if (stepCycle < first || stepCycle >= end) {
-    throw new Error(`perCycleEnvelope: the first cycle after the step (cycle ${stepCycle}) needs samples outside the array `
-      + `(whole cycles ${first} to ${end - 1} are reachable from ${samples.length} samples at ${sampleRateHz} Hz)`);
+  const firstPoint = neededSamples(stepCycle * period + (0.5 * period) / POINTS_PER_CYCLE, sampleRateHz);
+  const lastPoint = neededSamples(stopCycle * period - (0.5 * period) / POINTS_PER_CYCLE, sampleRateHz);
+  if (firstPoint.lo < 0 || lastPoint.hi > samples.length - 1) {
+    throw new Error(`perCycleEnvelope: the windows from the step (${stepCycle * period} s) to the stop `
+      + `(${stopCycle * period} s) need samples ${firstPoint.lo} to ${lastPoint.hi}, outside the array of `
+      + `${samples.length} samples at ${sampleRateHz} Hz; render at least two samples past the stop`);
   }
+  const first = stepCycle;
+  const end = stopCycle;
   const count = end - first;
   const times = new Float64Array(count);
   const rms = new Float64Array(count);
@@ -234,10 +268,22 @@ export interface C6Comparison {
 }
 
 /**
- * Every non-null fixture cell is eligible and must get a valid acfx time; one that does not is
- * a mismatch, never dropped. Null fixture cells are excluded, with their reason.
+ * One acfx C6 run: its afterDrive times and its settling by the fixture's rule (the AC RMS of
+ * the two whole 20-cycle windows ending at the step, preSettled, and at the stop, settled,
+ * agree within 0.2%). This extends the brief's compareC6 input, which held the times alone,
+ * so that an unsettled run is a mismatch as in audio-circuits' validTime.
  */
-export function compareC6(fixtureCells: readonly C6Cell[], acfxTimes: ReadonlyMap<string, AfterDriveTimes>): C6Comparison {
+export interface AcfxC6Run {
+  times: AfterDriveTimes;
+  preSettled: boolean;
+  settled: boolean;
+}
+
+/**
+ * Every non-null fixture cell is eligible and must get a valid acfx time from a settled run; one
+ * that does not is a mismatch, never dropped. Null fixture cells are excluded, with their reason.
+ */
+export function compareC6(fixtureCells: readonly C6Cell[], acfxTimes: ReadonlyMap<string, AcfxC6Run>): C6Comparison {
   const out: C6Comparison = { eligible: { away: 0, back: 0 }, mismatches: [], excluded: [], errors: [] };
   for (const cell of fixtureCells) {
     if (cell.seconds === null) {
@@ -251,9 +297,14 @@ export function compareC6(fixtureCells: readonly C6Cell[], acfxTimes: ReadonlyMa
     if (acfx === undefined) {
       throw new Error(`compareC6: no acfx result for run "${cell.record}" (cell ${cell.id}); every eligible cell needs a run`);
     }
-    const v = validTime(acfx, cell.which, cell.frequencyHz);
+    const v = validTime(acfx.times, cell.which, cell.frequencyHz);
     if (!v.valid) {
       out.mismatches.push(`${cell.id}: ${v.reason}`);
+      continue;
+    }
+    if (!acfx.preSettled || !acfx.settled) {
+      const which = acfx.preSettled ? "post-step" : "pre-step";
+      out.mismatches.push(`${cell.id}: afterDrive ${cell.which}: the acfx run's ${which} level did not settle`);
       continue;
     }
     out.errors.push({

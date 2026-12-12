@@ -6,6 +6,7 @@ import {
   compareC6,
   perCycleEnvelope,
   validTime,
+  type AcfxC6Run,
   type AfterDriveTimes,
   type C6Cell,
 } from "@/c6-measure";
@@ -14,9 +15,9 @@ import { c6FixtureCells } from "@/c6-fixture";
 /** A sine whose amplitude holds at `before` until the step, then moves exponentially to `after`. */
 function steppedSine(
   sampleRateHz: number, frequencyHz: number, stepSeconds: number, stopSeconds: number,
-  before: number, after: number, tauSeconds: number,
+  before: number, after: number, tauSeconds: number, samplesPastStop = 0,
 ): Float64Array {
-  const n = Math.floor(stopSeconds * sampleRateHz) + 1;
+  const n = Math.floor(stopSeconds * sampleRateHz) + 1 + samplesPastStop;
   const out = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const t = i / sampleRateHz;
@@ -39,8 +40,8 @@ describe("c6-measure", () => {
     const f = 1000;
     const tau = 0.01;
     const step = 0.1;
-    const x = steppedSine(48000, f, step, 0.5, 0.1, 1, tau);
-    const env = perCycleEnvelope(x, 48000, f, step);
+    const x = steppedSine(48000, f, step, 0.5, 0.1, 1, tau, 2);
+    const env = perCycleEnvelope(x, 48000, f, step, 0.5);
     const times = afterDriveTimes(env, f);
     expect(times.t10.status).toBe("resolved");
     expect(times.t90.status).toBe("resolved");
@@ -83,9 +84,13 @@ describe("c6-measure", () => {
     excludedReason,
   });
 
+  const RECORD = "stock 1000 Hz up20/away";
+  const settledRun = (times: AfterDriveTimes): AcfxC6Run => ({ times, preSettled: true, settled: true });
+  const RESOLVED: AfterDriveTimes = { t10: { seconds: 0.0008, status: "resolved" }, t90: { seconds: 0.016, status: "resolved" } };
+
   test("missing acfx result is a mismatch", () => {
-    const acfx = new Map<string, AfterDriveTimes>([
-      ["stock 1000 Hz up20/away", { t10: { seconds: null, status: "none" }, t90: { seconds: null, status: "none" } }],
+    const acfx = new Map<string, AcfxC6Run>([
+      [RECORD, settledRun({ t10: { seconds: null, status: "none" }, t90: { seconds: null, status: "none" } })],
     ]);
     const r = compareC6([cell(0.02)], acfx);
     expect(r.mismatches.length).toBe(1);
@@ -93,8 +98,18 @@ describe("c6-measure", () => {
     expect(r.eligible).toEqual({ away: 1, back: 0 });
   });
 
+  test("an unsettled acfx run with resolved crossings is a mismatch, not an error", () => {
+    for (const [preSettled, settled, which] of [[false, true, "pre-step"], [true, false, "post-step"]] as const) {
+      const acfx = new Map<string, AcfxC6Run>([[RECORD, { times: RESOLVED, preSettled, settled }]]);
+      const r = compareC6([cell(0.00074)], acfx);
+      expect(r.errors).toEqual([]);
+      expect(r.mismatches).toEqual([`${RECORD} afterDrive t10: afterDrive t10: the acfx run's ${which} level did not settle`]);
+      expect(r.eligible).toEqual({ away: 1, back: 0 });
+    }
+  });
+
   test("null fixture cell is excluded, not a mismatch", () => {
-    const acfx = new Map<string, AfterDriveTimes>();
+    const acfx = new Map<string, AcfxC6Run>();
     const r = compareC6([cell(null, "t90", "afterDrive t90 is multiple")], acfx);
     expect(r.mismatches.length).toBe(0);
     expect(r.errors.length).toBe(0);
@@ -103,9 +118,7 @@ describe("c6-measure", () => {
   });
 
   test("sub-cycle time reports cycles", () => {
-    const acfx = new Map<string, AfterDriveTimes>([
-      ["stock 1000 Hz up20/away", { t10: { seconds: 0.0008, status: "resolved" }, t90: { seconds: 0.016, status: "resolved" } }],
-    ]);
+    const acfx = new Map<string, AcfxC6Run>([[RECORD, settledRun(RESOLVED)]]);
     const r = compareC6([cell(0.00074)], acfx);
     expect(r.mismatches).toEqual([]);
     const e = r.errors[0];
@@ -123,13 +136,30 @@ describe("c6-measure", () => {
     expect(() => perCycleEnvelope(x, 48000, 1000, 0.1004)).toThrow(/multiple of the period/);
   });
 
+  test("a render ending at the stop throws; two samples past it give the 20 cycles ending at the stop", () => {
+    const f = 1000;
+    const short = steppedSine(48000, f, 2, 6, 0.1, 1, 0.01);
+    expect(short.length).toBe(Math.floor(6 * 48000) + 1);
+    expect(() => perCycleEnvelope(short, 48000, f, 2, 6)).toThrow(/outside the array/);
+    expect(() => perCycleEnvelope(short, 48000, f, 2)).toThrow(/outside the array/);
+    const env = perCycleEnvelope(steppedSine(48000, f, 2, 6, 0.1, 1, 0.01, 2), 48000, f, 2, 6);
+    expect(env.times.length).toBe(4000);
+    expect(env.times[0]).toBeCloseTo(0.0005, 12);
+    // The last window is [5.999, 6] s: its midpoint is 3.9995 s after the step.
+    expect(env.times[3999]).toBeCloseTo(3.9995, 9);
+    // The final value, the mean of the last 20 cycles, is the settled level 1 V RMS.
+    const last20 = Array.from(env.rms.slice(-20));
+    expect(Math.abs(last20.reduce((a, b) => a + b, 0) / 20 - 1)).toBeLessThan(1e-4);
+  });
+
   test("fractional cycles at 5 kHz and 48 kHz", () => {
     const f = 5000;
     const tau = 0.005;
     const step = 2;
     const stop = 2.25;
-    const at48 = afterDriveTimes(perCycleEnvelope(steppedSine(48000, f, step, stop, 0.1, 1, tau), 48000, f, step), f);
-    const at320 = afterDriveTimes(perCycleEnvelope(steppedSine(320000, f, step, stop, 0.1, 1, tau), 320000, f, step), f);
+    const render = (fs: number): Float64Array => steppedSine(fs, f, step, stop, 0.1, 1, tau, 2);
+    const at48 = afterDriveTimes(perCycleEnvelope(render(48000), 48000, f, step, stop), f);
+    const at320 = afterDriveTimes(perCycleEnvelope(render(320000), 320000, f, step, stop), f);
     for (const which of ["t10", "t90"] as const) {
       expect(at48[which].status).toBe("resolved");
       expect(at320[which].status).toBe("resolved");

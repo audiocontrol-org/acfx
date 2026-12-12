@@ -16,9 +16,9 @@ It rests on three links, each with its own class:
 
 | Link | What U37 records | Class |
 |---|---|---|
-| Dolby Level at tp33 (the filter driver output, Output 1) | 300 mV; maximum input sensitivity 300 mV for Dolby Level (manual `src-360-manual`, pp. 39, 41, as U37 cites it). The Cat. 35 check feeds the 850 Hz oscillator at 290-310 mV a.c. into pin 10, and Output 1 then reads 290-310 mV (pp. 57, 68). | **Documented** at tp33 |
-| pin 10 → tp33 | tp33 / pin 10 is +0.025 dB at 1 kHz (Simulated). Over 20 Hz-20 kHz it runs from −0.11 dB to +1.47 dB. | **Simulated** |
-| "mV a.c." read as RMS | The manual does not say RMS (audio-circuits U4). The RMS reading is that repo's Estimated assumption. For a sine, the open point is the meter's scale, not the waveform. | **Estimated** |
+| Dolby Level at tp33 (the filter driver output, Output 1) | 300 mV; maximum input sensitivity 300 mV for Dolby Level (`src-360-manual` pp. 39, 41 [ed-360-manual]; `manuals.md`; `transcription.md`, "R583 (U7)", as U37 cites them). The Cat. 35 check feeds the module oscillator's 850 Hz sine at 290-310 mV a.c. into pin 10, and Output 1 then reads 290-310 mV (pp. 57, 68). | **Documented** at tp33 |
+| pin 10 → tp33 | tp33 / pin 10 is +0.025 dB at 1 kHz. Over 20 Hz-20 kHz it runs from −0.11 dB to +1.47 dB (`transcription-simulated.md`, "Why the card-input figures differ"; the phase record in `reference-curve-proposal.md`). | **Simulated** |
+| "mV a.c." read as RMS | The manual's "mV a.c." is not stated as RMS (audio-circuits U4). The RMS reading is that repo's Estimated assumption (`CAT35_MEASUREMENT_ASSUMPTION`). For a sine, the open point is the meter's scale, not the waveform. | **Estimated** |
 
 **Limits U37 states.**
 
