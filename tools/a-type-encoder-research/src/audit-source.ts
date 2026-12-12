@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MODEL_FILES, readModels, readRails } from "@/audit-models";
 import type {
   CardEvidenceClass,
   CardUnit,
@@ -16,13 +16,9 @@ const COMPRESSORS_FILE = `${CAT22}/sheet/compressors.ts`;
 const SUMMATION_FILE = `${CAT22}/sheet/summation-and-outputs.ts`;
 const FITTED_FILE = `${CAT22}/fitted-values.ts`;
 const SUPPLIED_FILE = `${CAT22}/supplied-basis.ts`;
-const SPF321_FILE = "lib/sim/models/SPF321.spice";
 
 /** Every checkout path the reader reads; the revision check requires all of them clean. */
-export const AUDITED_PATHS: readonly string[] = [
-  CAT22,
-  SPF321_FILE,
-];
+export const AUDITED_PATHS: readonly string[] = [CAT22, ...MODEL_FILES];
 
 export interface AuditExtract {
   entries: CardValue[];
@@ -157,47 +153,6 @@ function readWorking(mod: Record<string, unknown>): Map<string, Working> {
   return out;
 }
 
-function modelLineParameter(line: string, name: string, file: string): number {
-  const m = new RegExp(`\\b${name}=([^\\s)]+)`, "i").exec(line);
-  const raw = m?.[1];
-  if (raw === undefined) throw new Error(`${file}: model line has no ${name}`);
-  const sci = /^(-?[\d.]+(?:[eE][-+]?\d+)?)(p)?$/.exec(raw);
-  const num = sci?.[1];
-  if (sci === null || num === undefined) throw new Error(`${file}: cannot parse ${name}=${raw}`);
-  const n = Number(num);
-  const value = sci[2] === "p" ? Number(`${num}e-12`) : n;
-  if (!Number.isFinite(value)) throw new Error(`${file}: ${name}=${raw} is not a number`);
-  return value;
-}
-
-function readSpf321(root: string): CardValue[] {
-  const text = readFileSync(join(root, SPF321_FILE), "utf8");
-  const lines = text.split("\n").filter((l) => /^\.model\s+SPF321\s/i.test(l));
-  const line = lines[0];
-  if (lines.length !== 1 || line === undefined) {
-    throw new Error(`${SPF321_FILE}: expected exactly one ".model SPF321" line, found ${lines.length}`);
-  }
-  if (!/EVIDENCE CLASS: ESTIMATED/.test(text)) {
-    throw new Error(`${SPF321_FILE}: header no longer states EVIDENCE CLASS: ESTIMATED`);
-  }
-  const params: ReadonlyArray<readonly [string, CardUnit]> = [
-    ["VTO", "V"],
-    ["BETA", "A/V^2"],
-    ["LAMBDA", "1/V"],
-    ["CGS", "F"],
-    ["CGD", "F"],
-  ];
-  return params.map(([name, unit]) => ({
-    designator: `SPF321.${name}`,
-    value: modelLineParameter(line, name, SPF321_FILE),
-    unit,
-    tolerance: null,
-    evidenceClass: "Estimated",
-    method: "derived",
-    source: SPF321_FILE,
-  }));
-}
-
 /** Read every card value the write-up cites from an audio-circuits checkout. */
 export async function readAuditEntries(root: string): Promise<AuditExtract> {
   const io = await loadModule(root, IO_FILE);
@@ -275,7 +230,8 @@ export async function readAuditEntries(root: string): Promise<AuditExtract> {
   const fitMeta = { tolerance: null, evidenceClass: "Estimated", method: "fitted", source: FITTED_FILE } as const;
   entries.push({ designator: "SPF321_SHUNT.VTO", value: fet.vto, unit: "V", ...fitMeta });
   entries.push({ designator: "SPF321_SHUNT.BETA", value: fet.beta, unit: "A/V^2", ...fitMeta });
-  entries.push(...readSpf321(root));
+  entries.push(...readModels(root));
+  entries.push(...(await readRails(root)));
 
   return { entries, semiconductors };
 }

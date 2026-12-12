@@ -2884,6 +2884,132 @@
       "evidenceClass": "Estimated",
       "method": "derived",
       "source": "lib/sim/models/SPF321.spice"
+    },
+    {
+      "designator": "1N914.IS",
+      "value": 4.352e-9,
+      "unit": "A",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/1N914.spice"
+    },
+    {
+      "designator": "1N914.N",
+      "value": 1.906,
+      "unit": "none",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/1N914.spice"
+    },
+    {
+      "designator": "1N914.RS",
+      "value": 0.6458,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/1N914.spice"
+    },
+    {
+      "designator": "SFD108.IS",
+      "value": 0.00001943,
+      "unit": "A",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SFD108.spice"
+    },
+    {
+      "designator": "SFD108.N",
+      "value": 2.986,
+      "unit": "none",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SFD108.spice"
+    },
+    {
+      "designator": "SFD108.RS",
+      "value": 65.98,
+      "unit": "ohm",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SFD108.spice"
+    },
+    {
+      "designator": "SFD108.ISR",
+      "value": 0.000002787,
+      "unit": "A",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SFD108.spice"
+    },
+    {
+      "designator": "SFD108.NR",
+      "value": 1.954,
+      "unit": "none",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/SFD108.spice"
+    },
+    {
+      "designator": "BC169.BF",
+      "value": 400,
+      "unit": "none",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/BC169.spice"
+    },
+    {
+      "designator": "rail_18v",
+      "value": 18,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/composition.ts"
+    },
+    {
+      "designator": "rail_10v",
+      "value": 10,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/composition.ts"
+    },
+    {
+      "designator": "rail_9v1",
+      "value": 9.1,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/composition.ts"
+    },
+    {
+      "designator": "rail_3v8",
+      "value": 3.8,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/composition.ts"
+    },
+    {
+      "designator": "rail_3v2",
+      "value": 3.2,
+      "unit": "V",
+      "tolerance": null,
+      "evidenceClass": "Documented",
+      "method": "printed",
+      "source": "circuits/cat22/composition.ts"
     }
   ],
   "semiconductors": [

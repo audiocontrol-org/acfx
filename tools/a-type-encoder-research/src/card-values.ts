@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export type CardUnit = "ohm" | "F" | "V" | "A/V^2" | "1/V" | "none";
+export type CardUnit = "ohm" | "F" | "V" | "A" | "A/V^2" | "1/V" | "none";
 export type CardEvidenceClass = "Documented" | "Derived" | "Simulated" | "Estimated";
 export type CardMethod = "printed" | "derived" | "fitted" | "supplied";
 
@@ -40,7 +40,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 function isUnit(v: unknown): v is CardUnit {
-  return v === "ohm" || v === "F" || v === "V" || v === "A/V^2" || v === "1/V" || v === "none";
+  return v === "ohm" || v === "F" || v === "V" || v === "A" || v === "A/V^2" || v === "1/V" || v === "none";
 }
 
 function isEvidence(v: unknown): v is CardEvidenceClass {
