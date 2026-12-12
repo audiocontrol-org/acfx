@@ -13,7 +13,7 @@ Sources and provenance:
   - `docs/cat22/decision.md`, "Operator decisions, as made", items 4 and 5: the studio trick and the off rule.
 - Values are read through `cardValue` from [`data/card-values.json`](data/card-values.json), audited against that commit (Task 2).
 - Every derived figure comes from `tools/a-type-encoder-research/scripts/block-model-report.ts`, written to [`data/block-model-report.txt`](data/block-model-report.txt). The code is `src/summation.ts`, `src/addition-stage.ts`, `src/output-sum.ts`, `src/nodal.ts` and `src/limiter.ts`, tested by `test/block-model.test.ts`.
-- Each figure names its evidence class: Documented (printed on the sheet), Derived (by formula from the stated inputs), Simulated (an audio-circuits ngspice run, cited by path) or Estimated. A Derived figure whose formula takes a Simulated input (an operating-point voltage, or a load fitted to a Simulated response) names that input beside it.
+- Each figure names its evidence class: Documented (printed on the sheet), Derived (by formula from Documented inputs only), Simulated (an audio-circuits ngspice run, cited by path) or Estimated. A figure computed by formula takes the weakest class of its inputs, as [`provenance.md`](provenance.md) computes it: Estimated if any input is Estimated (a stand-in BF, VT, a diode model), else Simulated if any input is Simulated (an operating-point voltage), else Derived. A fitted figure (G_L) is Estimated. Where this section and provenance.md differ, provenance.md binds.
 
 No fixture (C1-C6) was used to derive or tune anything here.
 
@@ -93,9 +93,9 @@ flowchart LR
 | Each Rn09, at the common line | The other three Rn09 (their compressor outputs as voltage sources), plus the line load: Q530's input, C530, and C532-C531 to the clipper node, where D531, D532 and R537 return to Q531's collector (tp60) | R109 11.0K, R209 11.3K, R309 8.87K, R409 9.53K (1%); all four in parallel 2518.4 ohm; C530 1500pF (2%); R537 47K; C531, C532 10 µF | Documented |
 | The common line, as one admittance | G_L in parallel with C530. G_L = 51.39 µS (19.46 kohm), fitted to the Simulated full-node figures at 1 kHz | see "The correction sum" | Estimated (fitted to Simulated; [`provenance.md`](provenance.md)) |
 | Pin 8, the NR signal output | R535 100 ohm series, R534 47K shunt before it; in record mode it drives pin 7 | R535 100, R534 47K | Documented |
-| Pin 7, the record input | R544 ∥ (R542 + re' ∥ R543), with re' = re + (R540 ∥ R545)/(BF + 1) | 6159.4 ohm (re' 284.9 ohm, from the Simulated tp61) | Derived |
+| Pin 7, the record input | R544 ∥ (R542 + re' ∥ R543), with re' = re + (R540 ∥ R545)/(BF + 1) | 6159.4 ohm (re' 284.9 ohm, from the Simulated tp61) | Estimated (VT, BF; tp61 Simulated) |
 | The summing node, direct branch | R541 from tp33, the filter driver's output | R541 10K (1%) | Documented |
-| The summing node, correction branch | Q540's collector: a current source, high impedance | Q540 BC169C; collector current 137.46 µS per volt at pin 7 | Derived |
+| The summing node, correction branch | Q540's collector: a current source, high impedance | Q540 BC169C; collector current 137.46 µS per volt at pin 7 | Estimated (VT, BF; tp61 Simulated) |
 | The summing node itself | Q541's base: the input of a series-feedback pair, not a virtual earth | gain 1 + R548/R547 = 1.68210 (R548 2.21K, R547 3.24K, 1%) | Derived |
 
 The compressor outputs also carry the FET compensation (Rn22, Rn24) and the detector pick-off (Rn25). Those are inside each band's loop, and `detector.md` covers them.
@@ -215,7 +215,7 @@ What this rests on:
 - C533 (33 µF) couples tp59 to the output net. R534 (47K) shunts that net, and R535 (100) runs on to pin 8.
 - In record mode, S1 (an ideal closed contact) joins pin 8 to pin 7. There, R544 (47K) shunts the node, and C540 and R542 lead into Q540's emitter (tp61, R543 to ground), whose input resistance is re' (see "The output sum").
 
-**Bias** (Derived). Two KCL equations, at tp60 and at Q531's base, are linear in Q531's base voltage and collector current:
+**Bias** (Estimated: by formula from card values, the Simulated operating point and the Estimated BC168.BF and VT). Two KCL equations, at tp60 and at Q531's base, are linear in Q531's base voltage and collector current:
 
 - (18 V − tp60) / R530 = Ic + (tp60 − vb) / R532 + (tp60 − tp58) / R537;
 - (tp59 − vb) / R531 + (tp60 − vb) / R532 = vb / R533 + Ic / BF.
@@ -224,7 +224,7 @@ The inputs are the Simulated tp59, tp60 and tp58 and BC168.BF = 400 (Estimated s
 
 At the summing-fixture operating point, this gives Q531 base 0.6796 V, Ic 4.0927 mA, gm 158.23 mS and rπ 2527.9 ohm. It gives Q530 Ie = (tp59 − vb) / R531 = 0.5493 mA, so re = 47.08 ohm.
 
-**Transfer** (Derived). The small-signal network above is solved by nodal analysis with the common line as the driven node:
+**Transfer** (Estimated, through the bias above). The small-signal network above is solved by nodal analysis with the common line as the driven node:
 
 - Q530 is a conductance 1/re from the line to tp59.
 - Q531 is rπ to ground plus a current source gm·v_b.
@@ -255,7 +255,7 @@ The phase lead below 100 Hz comes from C533 and C540. At the sum it reaches +8.7
 
 **Against Simulated** (1 kHz, record). The derivation was run at each operating point audio-circuits records:
 
-| Operating point | tp59 / tp60 / tp58 (V) | Derived pin 8 / line | Simulated pin 8 / line | Difference |
+| Operating point | tp59 / tp60 / tp58 (V) | Computed pin 8 / line | Simulated pin 8 / line | Difference |
 |---|---|---|---|---|
 | Summing fixture (`transcription-simulated.md`, "Lift at the full summing node") | 6.173 / 3.807 / 3.82 | 0.97119 | none recorded | - |
 | Original fit (`encoder-bias-diagnostic.md`, "Fitted values", "Original fit") | 6.756 / 2.993 / 3.012 | 0.97240 | 1.4450 / 1.4867 = 0.97195 | +0.05% (0.004 dB) |
@@ -267,8 +267,7 @@ The earlier cited ratio, 0.06325 / 0.06686 = 0.946 (encoder composition, placeho
 
 **Proposal for the summation lab.** Use the derived transfer at the refit card's operating point (the card C1-C6 measure). That is 0.97275 in band, with the C533/C540 high-pass phase as tabulated. Classes:
 
-- Derived, from card values and the Simulated operating point;
-- BC168.BF, BC169.BF and VT are Estimated.
+- **Estimated** ([`provenance.md`](provenance.md)): computed from card values and the Simulated operating point, with BC168.BF, BC169.BF and VT Estimated.
 
 The sensitivity to the operating point is small: the three rows span 0.17%.
 
@@ -292,13 +291,13 @@ g_rec = α · R543 / (R543 + re') / (R542 + re' ∥ R543), with re' = VT / Ie + 
 | Step | Value | Class |
 |---|---|---|
 | Idealised weight R541 / R542 (re' = 0, α = 1, R543 open) | 1.46843 | Derived |
-| Ie = 1.174 V / 12K (tp61 Simulated: `transcription-simulated.md`, "Output 2 amplifier", "Operating point") | 97.83 µA | Derived |
-| re = VT / Ie | 264.4 ohm | Derived (VT Estimated) |
-| Rb / (BF + 1) = 8245.6 / 401 | 20.56 ohm | Derived (BF Estimated) |
-| re' = re + Rb / (BF + 1) | 284.9 ohm | Derived |
+| Ie = 1.174 V / 12K (tp61 Simulated: `transcription-simulated.md`, "Output 2 amplifier", "Operating point") | 97.83 µA | Simulated |
+| re = VT / Ie | 264.4 ohm | Estimated (VT) |
+| Rb / (BF + 1) = 8245.6 / 401 | 20.56 ohm | Estimated (BF) |
+| re' = re + Rb / (BF + 1) | 284.9 ohm | Estimated |
 | α, from BC169.BF = 400 (the stand-in model's BF) | 0.99751 | Estimated |
-| g_rec | 137.461 µS | Derived |
-| **Record weight g_rec · R541** | **1.37461** | Derived |
+| g_rec | 137.461 µS | Estimated |
+| **Record weight g_rec · R541** | **1.37461** | Estimated ([`provenance.md`](provenance.md)) |
 | Simulated weight: (pin 7 → pin 4) / (tp33 → pin 4) at 1 kHz = 2.2908 / 1.6739 | 1.36854 | Simulated |
 
 The derived weight is 0.44% above the Simulated one (0.038 dB). Both branches then pass through the pair's gain:

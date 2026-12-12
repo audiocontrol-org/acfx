@@ -25,7 +25,7 @@ Band n's gain element, from the stimulus node (the band filter output, tp78, tp5
 - **Gates.**
   - Qn01's gate runs through Rn04 (330K) to the control line.
   - Qn02's gate runs through Rn13 (330K) to the divider Rn10 (2.7M to ground) and Rn11 ∥ Rn12 (AOT, to the control line).
-  - So Vgs1 = Vc − Vs and Vgs2 = k·Vc − Vs, with k = Rn10 / (Rn10 + Rn11 ∥ Rn12). k is 0.99945, 0.99953, 0.99718 and 0.99606 in bands 1-4 (Derived; Rn11 and Rn12 are Estimated AOT values).
+  - So Vgs1 = Vc − Vs and Vgs2 = k·Vc − Vs, with k = Rn10 / (Rn10 + Rn11 ∥ Rn12). k is 0.99945, 0.99953, 0.99718 and 0.99606 in bands 1-4 (Estimated, through the AOT values Rn11 and Rn12; [`provenance.md`](provenance.md)).
 - **Make-up amplifier.** Qn03-Qn04 is taken as an ideal non-inverting amplifier: Qn03's source follows the attenuator output. Rn15 (18.2K, with Cn03 330 pF across it in bands 2-4) runs from the output to Qn03's source. Cn02 runs from that source to the gain-set node, Rn16 (10K) from the output to the gain-set node, and Rn17 (AOT) ∥ Rn18 (681) from there to ground. With Y15 = 1/Rn15 + sCn03, Y2 = sCn02, Gg = 1/Rn17 + 1/Rn18 and G16 = 1/Rn16:
 
   M(s) = [Y15·Y2 + (Gg + G16)(Y2 + Y15)] / [G16·Y2 + Y15·Y2 + (Gg + G16)·Y15].
@@ -88,7 +88,7 @@ The default form's maximum residual exceeds 0.5 dB in every band (table below), 
 - **Quantity fitted: gainDb.** Each point's model uses its own series' `baselineSmallSignalGainDb` as G0. So the fit is equivalent to fitting `attenuationDb` (= baseline − gainDb), with the clipper's level compression on the model side.
 - **Residual against level.** The default static form has no level term, and compression begins below the flag. The residual is therefore reported against level (table below and [`data/gain-law-report.txt`](data/gain-law-report.txt)).
 - **The control voltage.** The sweep's `controlVolts` is the .op control-line voltage, with the integrator capacitor's charge held: Cn06 is replaced by a source fixing V(control) − V(compensation node). The block model's mapping onto it is given under "Composition" below.
-- **Vgs.** Vs comes from each range series' first row, the baseline: Vs = k·Vc0 − Vgs at Vc0 (6.4695, 6.3646, 6.4312 and 6.4308 V in bands 1-4; Simulated). The mapping then reproduces every Vgs the range file records, for both FETs, within 0.63 mV.
+- **Vgs.** Vs comes from each range series' first row, the baseline: Vs = k·Vc0 − Vgs at Vc0 (6.4695, 6.3646, 6.4312 and 6.4308 V in bands 1-4; Estimated: the Simulated baseline Vgs with k, which is Estimated). The mapping then reproduces every Vgs the range file records, for both FETs, within 0.63 mV.
 
 ## Results
 
@@ -156,13 +156,17 @@ Reading the residuals:
 
 ## Evidence classes
 
+These match [`provenance.md`](provenance.md), which computes each class from its inputs and binds: a formula with an Estimated input is Estimated, and a fit is Estimated.
+
 | Quantity | Class |
 |---|---|
 | r0, Vp, Rs | **Estimated**: fitted to Simulated data (the sweep), whose models include Estimated devices. A fit is never classed Derived ([`provenance.md`](provenance.md)). Rs is also an effective parameter with no identified part (open question A10). |
 | G0 at 1 kHz | Simulated (the sweep's `baselineSmallSignalGainDb`) |
-| M(f) shape | Derived from card values (Rn17 AOT Estimated) |
-| Gate scaling k | Derived (Rn11, Rn12 AOT Estimated) |
-| Source voltage Vs, baseline Vc0 | Simulated (the range file's baseline row) |
+| M(f) shape | Estimated: computed from card values, with Rn17 an Estimated AOT value |
+| Gate scaling k | Estimated: computed from card values, with Rn11 and Rn12 Estimated AOT values |
+| Baseline Vc0 | Simulated (the range file's baseline row) |
+| Source voltage Vs | Estimated: k·Vc0 − Vgs, with the Simulated baseline row and the Estimated k |
+| Detector rest level c_rest | Estimated (PWL rectifier diodes) |
 | The clipper | Estimated (1N914 stand-in), as block-model.md |
 
 ## Open items

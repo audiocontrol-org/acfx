@@ -135,7 +135,9 @@ Each figure is the chain's Elmore delay, in ms: the sum of the pole time constan
 Evidence classes:
 
 - releaseSeconds and Rn40·Cn06 are **Derived** from printed values.
-- attackSeconds and the small-signal attack are **Derived from values plus the Estimated diode model**. The diode resistances r_02, r_04, r_05, r_06 and r_07 enter them.
+- attackSeconds and the small-signal attack are **Estimated**: computed from printed values plus the Estimated diode model. The diode resistances r_02, r_04, r_05, r_06 and r_07 enter them.
+- The fast-release time constant (the "release, Dn08" column) is **Estimated** for the same reason: r_08 enters it.
+- These classes match [`provenance.md`](provenance.md), which binds: a formula with an Estimated input is Estimated.
 - The integrator time constants of bands 1 and 3 differ by exactly C106/C306 = 2.2, since R140 = R340. The test asserts this.
 
 Attack is sensitive to the integrator diodes' reference current, which is Estimated (report, "Sensitivity of attack"):
