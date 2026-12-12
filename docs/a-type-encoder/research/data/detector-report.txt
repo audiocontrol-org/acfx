@@ -1,0 +1,845 @@
+Detector, rectifier and integrator report (scripts/detector-report.ts)
+card values: audio-circuits auditCommit a53fdee55c0750528b93aba15ee6fc7ce9d9c344
+thermal voltage at 300.15 K: 25.8649 mV
+
+== DetectorBand records ==
+{"band":1,"inputWeight":0.3006993006993007,"outputWeight":0.6993006993006993,"amplifierGain":12.969767441860466,"attackSeconds":0.0005309031118216341,"releaseSeconds":0.1634,"evidence":"weights and gain Derived (R125, R126, R128; splitter R131-R134); attack Derived from R136, R137, C110, R140, C106 plus Estimated PWL diodes (D102, D104, D105 at 0.1 mA; D106, D107 at 1 mA); release Derived (R135, R136, R137, C110, R140, C106)"}
+{"band":2,"inputWeight":0.3006993006993007,"outputWeight":0.6993006993006993,"amplifierGain":12.969767441860466,"attackSeconds":0.0005309031118216341,"releaseSeconds":0.1634,"evidence":"weights and gain Derived (R225, R226, R228; splitter R231-R234); attack Derived from R236, R237, C210, R240, C206 plus Estimated PWL diodes (D202, D204, D205 at 0.1 mA; D206, D207 at 1 mA); release Derived (R235, R236, R237, C210, R240, C206)"}
+{"band":3,"inputWeight":0.3006993006993007,"outputWeight":0.6993006993006993,"amplifierGain":12.969767441860466,"attackSeconds":0.0003153325981877515,"releaseSeconds":0.076,"evidence":"weights and gain Derived (R325, R326, R328; splitter R331-R334); attack Derived from R336, R337, C310, R340, C306 plus Estimated PWL diodes (D302, D304, D305 at 0.1 mA; D306, D307 at 1 mA); release Derived (R335, R336, R337, C310, R340, C306)"}
+{"band":4,"inputWeight":0.3006993006993007,"outputWeight":0.6993006993006993,"amplifierGain":12.969767441860466,"attackSeconds":0.0003153325981877515,"releaseSeconds":0.076,"evidence":"weights and gain Derived (R425, R426, R428; splitter R431-R434); attack Derived from R436, R437, C410, R440, C406 plus Estimated PWL diodes (D402, D404, D405 at 0.1 mA; D406, D407 at 1 mA); release Derived (R435, R436, R437, C410, R440, C406)"}
+
+== PWL diodes (Estimated): tangent to the SPICE model at the reference current ==
+type    Iref(mA)  threshold(V)  r_on(ohm)
+1N914       0.01        0.3323       4928
+1N914        0.1        0.4458      493.6
+1N914          1        0.5593      49.94
+1N914         10        0.6728      5.576
+SFD108      0.01        0.0045       2291
+SFD108       0.1        0.0643      625.2
+SFD108         1        0.1980      126.8
+SFD108        10        0.3376      71.65
+reference currents used: rectifier 0.1 mA, pre-integrator 0.1 mA, integrator 1 mA
+
+== Mix, gain and splitter (Derived) ==
+band 1: input 0.30070 output 0.69930 source 3007.0 ohm; gain 12.9698 (22.259 dB); splitter emitter 1 collector 1
+band 2: input 0.30070 output 0.69930 source 3007.0 ohm; gain 12.9698 (22.259 dB); splitter emitter 1 collector 1
+band 3: input 0.30070 output 0.69930 source 3007.0 ohm; gain 12.9698 (22.259 dB); splitter emitter 1 collector 1
+band 4: input 0.30070 output 0.69930 source 3007.0 ohm; gain 12.9698 (22.259 dB); splitter emitter 1 collector 1
+
+== Time constants (ms) ==
+band  preZero preCharge preFast preRelease intSlow intFastAtk intFastRel  smallSigAtk attack release
+1         2.000     4.049     2.143    60.000   103.400     0.387    78.841   105.449     0.531   163.400
+2         2.000     4.049     2.143    60.000   103.400     0.387    78.841   105.449     0.531   163.400
+3         1.000     2.049     1.139    29.000    47.000     0.176    35.837    48.049     0.315    76.000
+4         1.000     2.049     1.139    29.000    47.000     0.176    35.837    48.049     0.315    76.000
+thresholds (V): pre-integrator bypass Dn04+Dn05 0.8916, integrator attack Dn06+Dn07 0.7573, integrator release Dn08 0.5593
+integrator ratio band 1 / band 3: 2.200000 (C106/C306 2.200000)
+
+== Sensitivity of attack to the integrator diodes' reference current (Estimated) ==
+band 1: 0.1 mA: intFastAtk 2.404 attack 2.548; 1 mA: intFastAtk 0.387 attack 0.531; 10 mA: intFastAtk 0.170 attack 0.313
+band 2: 0.1 mA: intFastAtk 2.404 attack 2.548; 1 mA: intFastAtk 0.387 attack 0.531; 10 mA: intFastAtk 0.170 attack 0.313
+band 3: 0.1 mA: intFastAtk 1.093 attack 1.232; 1 mA: intFastAtk 0.176 attack 0.315; 10 mA: intFastAtk 0.077 attack 0.216
+band 4: 0.1 mA: intFastAtk 1.093 attack 1.232; 1 mA: intFastAtk 0.176 attack 0.315; 10 mA: intFastAtk 0.077 attack 0.216
+
+== Amplifier corrections (Estimated: Vbe, BC169.BF stand-in) ==
+band 1 Vbe 0.6: Ic 1.083 mA, Vc 4.041 V, load 6313 ohm, splitter re 7.52 ohm; finite/ideal gain -0.939 dB; corners Cn07 2.28 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 1 Vbe 0.65: Ic 1.023 mA, Vc 4.378 V, load 6313 ohm, splitter re 6.94 ohm; finite/ideal gain -0.973 dB; corners Cn07 2.27 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 1 Vbe 0.7: Ic 0.964 mA, Vc 4.715 V, load 6313 ohm, splitter re 6.44 ohm; finite/ideal gain -1.012 dB; corners Cn07 2.27 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 2 Vbe 0.6: Ic 1.083 mA, Vc 4.041 V, load 6313 ohm, splitter re 7.52 ohm; finite/ideal gain -0.939 dB; corners Cn07 2.28 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 2 Vbe 0.65: Ic 1.023 mA, Vc 4.378 V, load 6313 ohm, splitter re 6.94 ohm; finite/ideal gain -0.973 dB; corners Cn07 2.27 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 2 Vbe 0.7: Ic 0.964 mA, Vc 4.715 V, load 6313 ohm, splitter re 6.44 ohm; finite/ideal gain -1.012 dB; corners Cn07 2.27 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 3 Vbe 0.6: Ic 1.083 mA, Vc 4.041 V, load 6313 ohm, splitter re 7.52 ohm; finite/ideal gain -0.939 dB; corners Cn07 5.02 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 3 Vbe 0.65: Ic 1.023 mA, Vc 4.378 V, load 6313 ohm, splitter re 6.94 ohm; finite/ideal gain -0.973 dB; corners Cn07 5.00 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 3 Vbe 0.7: Ic 0.964 mA, Vc 4.715 V, load 6313 ohm, splitter re 6.44 ohm; finite/ideal gain -1.012 dB; corners Cn07 4.99 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 4 Vbe 0.6: Ic 1.083 mA, Vc 4.041 V, load 6313 ohm, splitter re 7.52 ohm; finite/ideal gain -0.939 dB; corners Cn07 5.02 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 4 Vbe 0.65: Ic 1.023 mA, Vc 4.378 V, load 6313 ohm, splitter re 6.94 ohm; finite/ideal gain -0.973 dB; corners Cn07 5.00 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+band 4 Vbe 0.7: Ic 0.964 mA, Vc 4.715 V, load 6313 ohm, splitter re 6.44 ohm; finite/ideal gain -1.012 dB; corners Cn07 4.99 Hz, Cn08 2.04 Hz, Cn09 2.34 Hz
+
+== Finite/ideal amplifier gain against transistor beta (Vbe 0.65; Estimated) ==
+beta 100: -1.441 dB; beta 200: -1.127 dB; beta 400: -0.973 dB; beta 800: -0.896 dB (all bands share the detector values)
+
+== Rectifier rest point (PWL Dn02/Dn03; Estimated) ==
+band 1: 0.01 mA: Vth 0.332 dead zone 0.000 V rest 3.465 V; 0.1 mA: Vth 0.446 dead zone 0.000 V rest 3.353 V; 1 mA: Vth 0.559 dead zone 0.000 V rest 3.240 V; 10 mA: Vth 0.673 dead zone 0.073 V rest 3.200 V
+band 2: 0.01 mA: Vth 0.332 dead zone 0.000 V rest 3.465 V; 0.1 mA: Vth 0.446 dead zone 0.000 V rest 3.353 V; 1 mA: Vth 0.559 dead zone 0.000 V rest 3.240 V; 10 mA: Vth 0.673 dead zone 0.073 V rest 3.200 V
+band 3: 0.01 mA: Vth 0.332 dead zone 0.000 V rest 3.462 V; 0.1 mA: Vth 0.446 dead zone 0.000 V rest 3.352 V; 1 mA: Vth 0.559 dead zone 0.000 V rest 3.240 V; 10 mA: Vth 0.673 dead zone 0.073 V rest 3.200 V
+band 4: 0.01 mA: Vth 0.332 dead zone 0.000 V rest 3.462 V; 0.1 mA: Vth 0.446 dead zone 0.000 V rest 3.352 V; 1 mA: Vth 0.559 dead zone 0.000 V rest 3.240 V; 10 mA: Vth 0.673 dead zone 0.073 V rest 3.200 V
+
+== Loop gain T0 for an ideal limiter: (Rn26/Rn25)·G, G the compressor gain ==
+band 1: Rn26/Rn25 = 2.32558; 0 dB atten: 2.326·G0, 10 dB atten: 0.7354·G0, 20 dB atten: 0.2326·G0, 30 dB atten: 0.07354·G0
+band 2: Rn26/Rn25 = 2.32558; 0 dB atten: 2.326·G0, 10 dB atten: 0.7354·G0, 20 dB atten: 0.2326·G0, 30 dB atten: 0.07354·G0
+band 3: Rn26/Rn25 = 2.32558; 0 dB atten: 2.326·G0, 10 dB atten: 0.7354·G0, 20 dB atten: 0.2326·G0, 30 dB atten: 0.07354·G0
+band 4: Rn26/Rn25 = 2.32558; 0 dB atten: 2.326·G0, 10 dB atten: 0.7354·G0, 20 dB atten: 0.2326·G0, 30 dB atten: 0.07354·G0
+
+== Loop resolution: limits in T0 (sine crest factor pi/2) ==
+band state        rate   h0          inst. stops contracting at T0   delay fails at T0
+1    slow         44100  5.431e-5      1.172e+4                        8492
+1    slow         48000  4.988e-5      1.276e+4                        9247
+1    slow         88200  2.712e-5      2.348e+4                    1.702e+4
+1    slow         96000  2.491e-5      2.556e+4                    1.853e+4
+1    fast-attack  44100  2.654e-2         23.99                       17.21
+1    fast-attack  48000  2.444e-2         26.05                       18.71
+1    fast-attack  88200  1.346e-2         47.31                       34.13
+1    fast-attack  96000  1.238e-2         51.43                       37.12
+2    slow         44100  5.431e-5      1.172e+4                        8492
+2    slow         48000  4.988e-5      1.276e+4                        9247
+2    slow         88200  2.712e-5      2.348e+4                    1.702e+4
+2    slow         96000  2.491e-5      2.556e+4                    1.853e+4
+2    fast-attack  44100  2.654e-2         23.99                       17.21
+2    fast-attack  48000  2.444e-2         26.05                       18.71
+2    fast-attack  88200  1.346e-2         47.31                       34.13
+2    fast-attack  96000  1.238e-2         51.43                       37.12
+3    slow         44100  1.184e-4          5379                        3889
+3    slow         48000  1.087e-4          5857                        4236
+3    slow         88200  5.902e-5      1.079e+4                        7814
+3    slow         96000  5.421e-5      1.174e+4                        8508
+3    fast-attack  44100  5.316e-2         11.97                       8.512
+3    fast-attack  48000  4.908e-2         12.97                       9.235
+3    fast-attack  88200  2.739e-2         23.24                       16.68
+3    fast-attack  96000  2.523e-2         25.23                       18.13
+4    slow         44100  1.184e-4          5379                        3889
+4    slow         48000  1.087e-4          5857                        4236
+4    slow         88200  5.902e-5      1.079e+4                        7814
+4    slow         96000  5.421e-5      1.174e+4                        8508
+4    fast-attack  44100  5.316e-2         11.97                       8.512
+4    fast-attack  48000  4.908e-2         12.97                       9.235
+4    fast-attack  88200  2.739e-2         23.24                       16.68
+4    fast-attack  96000  2.523e-2         25.23                       18.13
+
+== Loop resolution error bound against the continuous loop (iteration tolerance 1e-9) ==
+total: max over 0 < f < fs/2 of |C_d - C|/|C(0)| as -20log10(1 - e); resolution: the part due to the method alone
+-- band 1, slow, 44100 Hz
+T0     0 | instantaneous: total 2.995e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.995e-4 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.025e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-7 it 2
+         | one-sample-delay: total 3.025e-4 dB @ 22050 Hz, resolution 9.515e-6 dB, rho 8.53e-7
+T0  0.03 | instantaneous: total 3.085e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-6 it 2
+         | one-sample-delay: total 3.085e-4 dB @ 22050 Hz, resolution 2.856e-5 dB, rho 2.56e-6
+T0   0.1 | instantaneous: total 3.294e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-6 it 2
+         | one-sample-delay: total 3.294e-4 dB @ 22050 Hz, resolution 9.531e-5 dB, rho 8.53e-6
+T0   0.3 | instantaneous: total 3.893e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-5 it 2
+         | one-sample-delay: total 3.893e-4 dB @ 22050 Hz, resolution 2.870e-4 dB, rho 2.56e-5
+T0     1 | instantaneous: total 5.990e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-5 it 3
+         | one-sample-delay: total 9.686e-4 dB @ 3.1174 Hz, resolution 9.686e-4 dB, rho 8.53e-5
+T0     2 | instantaneous: total 8.985e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.71e-4 it 3
+         | one-sample-delay: total 1.971e-3 dB @ 4.7161 Hz, resolution 1.971e-3 dB, rho 1.71e-4
+T0     3 | instantaneous: total 1.198e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-4 it 3
+         | one-sample-delay: total 3.004e-3 dB @ 6.3476 Hz, resolution 3.005e-3 dB, rho 2.56e-4
+T0    10 | instantaneous: total 3.295e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-4 it 3
+         | one-sample-delay: total 1.082e-2 dB @ 16.650 Hz, resolution 1.083e-2 dB, rho 8.53e-4
+T0    30 | instantaneous: total 9.289e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-3 it 4
+         | one-sample-delay: total 3.286e-2 dB @ 35.943 Hz, resolution 3.287e-2 dB, rho 2.56e-3
+T0   100 | instantaneous: total 3.030e-2 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-3 it 5
+         | one-sample-delay: total 8.516e-2 dB @ 77.969 Hz, resolution 8.524e-2 dB, rho 8.53e-3
+-- band 1, slow, 48000 Hz
+T0     0 | instantaneous: total 2.751e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.751e-4 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 2.779e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-7 it 2
+         | one-sample-delay: total 2.779e-4 dB @ 24000 Hz, resolution 8.742e-6 dB, rho 7.84e-7
+T0  0.03 | instantaneous: total 2.834e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-6 it 2
+         | one-sample-delay: total 2.834e-4 dB @ 24000 Hz, resolution 2.623e-5 dB, rho 2.35e-6
+T0   0.1 | instantaneous: total 3.027e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-6 it 2
+         | one-sample-delay: total 3.027e-4 dB @ 24000 Hz, resolution 8.756e-5 dB, rho 7.84e-6
+T0   0.3 | instantaneous: total 3.577e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-5 it 2
+         | one-sample-delay: total 3.577e-4 dB @ 24000 Hz, resolution 2.636e-4 dB, rho 2.35e-5
+T0     1 | instantaneous: total 5.503e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-5 it 3
+         | one-sample-delay: total 8.899e-4 dB @ 3.1143 Hz, resolution 8.899e-4 dB, rho 7.84e-5
+T0     2 | instantaneous: total 8.255e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.57e-4 it 3
+         | one-sample-delay: total 1.811e-3 dB @ 4.7228 Hz, resolution 1.811e-3 dB, rho 1.57e-4
+T0     3 | instantaneous: total 1.101e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-4 it 3
+         | one-sample-delay: total 2.760e-3 dB @ 6.3365 Hz, resolution 2.760e-3 dB, rho 2.35e-4
+T0    10 | instantaneous: total 3.027e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-4 it 3
+         | one-sample-delay: total 9.942e-3 dB @ 16.632 Hz, resolution 9.944e-3 dB, rho 7.84e-4
+T0    30 | instantaneous: total 8.533e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-3 it 4
+         | one-sample-delay: total 3.018e-2 dB @ 36.065 Hz, resolution 3.019e-2 dB, rho 2.35e-3
+T0   100 | instantaneous: total 2.783e-2 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-3 it 5
+         | one-sample-delay: total 7.817e-2 dB @ 77.821 Hz, resolution 7.823e-2 dB, rho 7.84e-3
+-- band 1, slow, 88200 Hz
+T0     0 | instantaneous: total 1.497e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.497e-4 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.512e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-7 it 2
+         | one-sample-delay: total 1.512e-4 dB @ 44100 Hz, resolution 4.758e-6 dB, rho 4.26e-7
+T0  0.03 | instantaneous: total 1.542e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-6 it 2
+         | one-sample-delay: total 1.542e-4 dB @ 44100 Hz, resolution 1.428e-5 dB, rho 1.28e-6
+T0   0.1 | instantaneous: total 1.647e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-6 it 2
+         | one-sample-delay: total 1.647e-4 dB @ 44100 Hz, resolution 4.765e-5 dB, rho 4.26e-6
+T0   0.3 | instantaneous: total 1.947e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-5 it 2
+         | one-sample-delay: total 1.947e-4 dB @ 44100 Hz, resolution 1.435e-4 dB, rho 1.28e-5
+T0     1 | instantaneous: total 2.995e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-5 it 3
+         | one-sample-delay: total 4.843e-4 dB @ 3.1081 Hz, resolution 4.843e-4 dB, rho 4.26e-5
+T0     2 | instantaneous: total 4.492e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 8.52e-5 it 3
+         | one-sample-delay: total 9.853e-4 dB @ 4.7225 Hz, resolution 9.853e-4 dB, rho 8.52e-5
+T0     3 | instantaneous: total 5.990e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-4 it 3
+         | one-sample-delay: total 1.502e-3 dB @ 6.3485 Hz, resolution 1.502e-3 dB, rho 1.28e-4
+T0    10 | instantaneous: total 1.647e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-4 it 3
+         | one-sample-delay: total 5.407e-3 dB @ 16.650 Hz, resolution 5.408e-3 dB, rho 4.26e-4
+T0    30 | instantaneous: total 4.643e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-3 it 4
+         | one-sample-delay: total 1.639e-2 dB @ 35.972 Hz, resolution 1.639e-2 dB, rho 1.28e-3
+T0   100 | instantaneous: total 1.514e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-3 it 4
+         | one-sample-delay: total 4.234e-2 dB @ 77.716 Hz, resolution 4.236e-2 dB, rho 4.26e-3
+-- band 1, slow, 96000 Hz
+T0     0 | instantaneous: total 1.376e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.376e-4 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.390e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-7 it 2
+         | one-sample-delay: total 1.389e-4 dB @ 48000 Hz, resolution 4.371e-6 dB, rho 3.91e-7
+T0  0.03 | instantaneous: total 1.417e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-6 it 2
+         | one-sample-delay: total 1.417e-4 dB @ 48000 Hz, resolution 1.312e-5 dB, rho 1.17e-6
+T0   0.1 | instantaneous: total 1.513e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-6 it 2
+         | one-sample-delay: total 1.513e-4 dB @ 48000 Hz, resolution 4.378e-5 dB, rho 3.91e-6
+T0   0.3 | instantaneous: total 1.788e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-5 it 2
+         | one-sample-delay: total 1.788e-4 dB @ 48000 Hz, resolution 1.318e-4 dB, rho 1.17e-5
+T0     1 | instantaneous: total 2.751e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-5 it 3
+         | one-sample-delay: total 4.449e-4 dB @ 3.1112 Hz, resolution 4.449e-4 dB, rho 3.91e-5
+T0     2 | instantaneous: total 4.127e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 7.83e-5 it 3
+         | one-sample-delay: total 9.052e-4 dB @ 4.7140 Hz, resolution 9.052e-4 dB, rho 7.83e-5
+T0     3 | instantaneous: total 5.503e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-4 it 3
+         | one-sample-delay: total 1.380e-3 dB @ 6.3475 Hz, resolution 1.380e-3 dB, rho 1.17e-4
+T0    10 | instantaneous: total 1.513e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-4 it 3
+         | one-sample-delay: total 4.967e-3 dB @ 16.651 Hz, resolution 4.968e-3 dB, rho 3.91e-4
+T0    30 | instantaneous: total 4.266e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-3 it 4
+         | one-sample-delay: total 1.505e-2 dB @ 35.942 Hz, resolution 1.506e-2 dB, rho 1.17e-3
+T0   100 | instantaneous: total 1.391e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-3 it 4
+         | one-sample-delay: total 3.888e-2 dB @ 77.585 Hz, resolution 3.890e-2 dB, rho 3.91e-3
+-- band 1, fast-attack, 44100 Hz
+T0     0 | instantaneous: total 1.523e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.523e-1 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.538e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-4 it 3
+         | one-sample-delay: total 1.538e-1 dB @ 22050 Hz, resolution 2.225e-3 dB, rho 4.17e-4
+T0  0.03 | instantaneous: total 1.569e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.25e-3 it 4
+         | one-sample-delay: total 1.569e-1 dB @ 22050 Hz, resolution 6.689e-3 dB, rho 1.25e-3
+T0   0.1 | instantaneous: total 1.676e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-3 it 4
+         | one-sample-delay: total 1.676e-1 dB @ 22050 Hz, resolution 2.245e-2 dB, rho 4.17e-3
+T0   0.3 | instantaneous: total 1.985e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.25e-2 it 5
+         | one-sample-delay: total 1.985e-1 dB @ 22050 Hz, resolution 6.855e-2 dB, rho 1.25e-2
+T0     1 | instantaneous: total 3.071e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-2 it 7
+         | one-sample-delay: total 3.071e-1 dB @ 22050 Hz, resolution 2.396e-1 dB, rho 4.17e-2
+T0     2 | instantaneous: total 4.645e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.34e-2 it 9
+         | one-sample-delay: total 4.955e-1 dB @ 1186.6 Hz, resolution 5.067e-1 dB, rho 8.34e-2
+T0     3 | instantaneous: total 6.243e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.25e-1 it 10
+         | one-sample-delay: total 7.802e-1 dB @ 1604.9 Hz, resolution 8.016e-1 dB, rho 1.25e-1
+T0    10 | instantaneous: total 1.806e+0 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-1 it 24
+         | one-sample-delay: total 4.020e+0 dB @ 4992.1 Hz, resolution 4.324e+0 dB, rho 4.17e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.250541493885744 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.250541493885744 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 4.168471646285814 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 4.168471646285814 >= 1)
+-- band 1, fast-attack, 48000 Hz
+T0     0 | instantaneous: total 1.398e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.398e-1 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.412e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-4 it 3
+         | one-sample-delay: total 1.412e-1 dB @ 24000 Hz, resolution 2.044e-3 dB, rho 3.84e-4
+T0  0.03 | instantaneous: total 1.440e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.15e-3 it 4
+         | one-sample-delay: total 1.440e-1 dB @ 24000 Hz, resolution 6.145e-3 dB, rho 1.15e-3
+T0   0.1 | instantaneous: total 1.539e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-3 it 4
+         | one-sample-delay: total 1.539e-1 dB @ 24000 Hz, resolution 2.062e-2 dB, rho 3.84e-3
+T0   0.3 | instantaneous: total 1.822e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.15e-2 it 5
+         | one-sample-delay: total 1.822e-1 dB @ 24000 Hz, resolution 6.293e-2 dB, rho 1.15e-2
+T0     1 | instantaneous: total 2.818e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-2 it 7
+         | one-sample-delay: total 2.818e-1 dB @ 24000 Hz, resolution 2.194e-1 dB, rho 3.84e-2
+T0     2 | instantaneous: total 4.259e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.68e-2 it 9
+         | one-sample-delay: total 4.527e-1 dB @ 1185.7 Hz, resolution 4.621e-1 dB, rho 7.68e-2
+T0     3 | instantaneous: total 5.721e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.15e-1 it 10
+         | one-sample-delay: total 7.100e-1 dB @ 1606.4 Hz, resolution 7.278e-1 dB, rho 1.15e-1
+T0    10 | instantaneous: total 1.650e+0 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-1 it 22
+         | one-sample-delay: total 3.465e+0 dB @ 4956.5 Hz, resolution 3.703e+0 dB, rho 3.84e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.1515599690565494 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.1515599690565494 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 3.8385332301884985 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 3.8385332301884985 >= 1)
+-- band 1, fast-attack, 88200 Hz
+T0     0 | instantaneous: total 7.582e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 7.582e-2 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 7.658e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-4 it 3
+         | one-sample-delay: total 7.658e-2 dB @ 44100 Hz, resolution 1.113e-3 dB, rho 2.11e-4
+T0  0.03 | instantaneous: total 7.810e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-4 it 3
+         | one-sample-delay: total 7.810e-2 dB @ 44100 Hz, resolution 3.343e-3 dB, rho 6.34e-4
+T0   0.1 | instantaneous: total 8.343e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-3 it 4
+         | one-sample-delay: total 8.343e-2 dB @ 44100 Hz, resolution 1.121e-2 dB, rho 2.11e-3
+T0   0.3 | instantaneous: total 9.869e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-3 it 5
+         | one-sample-delay: total 9.869e-2 dB @ 44100 Hz, resolution 3.408e-2 dB, rho 6.34e-3
+T0     1 | instantaneous: total 1.523e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-2 it 6
+         | one-sample-delay: total 1.523e-1 dB @ 44100 Hz, resolution 1.173e-1 dB, rho 2.11e-2
+T0     2 | instantaneous: total 2.294e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.23e-2 it 7
+         | one-sample-delay: total 2.397e-1 dB @ 1178.7 Hz, resolution 2.423e-1 dB, rho 4.23e-2
+T0     3 | instantaneous: total 3.071e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-2 it 8
+         | one-sample-delay: total 3.688e-1 dB @ 1584.5 Hz, resolution 3.736e-1 dB, rho 6.34e-2
+T0    10 | instantaneous: total 8.686e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-1 it 14
+         | one-sample-delay: total 1.456e+0 dB @ 4625.6 Hz, resolution 1.505e+0 dB, rho 2.11e-1
+T0    30 | instantaneous: total 2.617e+0 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-1 it 46
+         | one-sample-delay: total 1.151e+1 dB @ 14210 Hz, resolution 1.298e+1 dB, rho 6.34e-1
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 2.1138925490960494 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 2.1138925490960494 >= 1)
+-- band 1, fast-attack, 96000 Hz
+T0     0 | instantaneous: total 6.963e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 6.963e-2 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 7.033e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-4 it 3
+         | one-sample-delay: total 7.033e-2 dB @ 48000 Hz, resolution 1.022e-3 dB, rho 1.94e-4
+T0  0.03 | instantaneous: total 7.173e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-4 it 3
+         | one-sample-delay: total 7.173e-2 dB @ 48000 Hz, resolution 3.072e-3 dB, rho 5.83e-4
+T0   0.1 | instantaneous: total 7.662e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-3 it 4
+         | one-sample-delay: total 7.662e-2 dB @ 48000 Hz, resolution 1.029e-2 dB, rho 1.94e-3
+T0   0.3 | instantaneous: total 9.063e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-3 it 5
+         | one-sample-delay: total 9.063e-2 dB @ 48000 Hz, resolution 3.129e-2 dB, rho 5.83e-3
+T0     1 | instantaneous: total 1.398e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-2 it 6
+         | one-sample-delay: total 1.398e-1 dB @ 48000 Hz, resolution 1.076e-1 dB, rho 1.94e-2
+T0     2 | instantaneous: total 2.105e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.89e-2 it 7
+         | one-sample-delay: total 2.197e-1 dB @ 1182.4 Hz, resolution 2.219e-1 dB, rho 3.89e-2
+T0     3 | instantaneous: total 2.818e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-2 it 8
+         | one-sample-delay: total 3.373e-1 dB @ 1575.8 Hz, resolution 3.414e-1 dB, rho 5.83e-2
+T0    10 | instantaneous: total 7.953e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-1 it 13
+         | one-sample-delay: total 1.311e+0 dB @ 4603.9 Hz, resolution 1.351e+0 dB, rho 1.94e-1
+T0    30 | instantaneous: total 2.387e+0 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-1 it 39
+         | one-sample-delay: total 8.609e+0 dB @ 14378 Hz, resolution 9.506e+0 dB, rho 5.83e-1
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.9443870803505723 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.9443870803505723 >= 1)
+-- band 2, slow, 44100 Hz
+T0     0 | instantaneous: total 2.995e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.995e-4 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.025e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-7 it 2
+         | one-sample-delay: total 3.025e-4 dB @ 22050 Hz, resolution 9.515e-6 dB, rho 8.53e-7
+T0  0.03 | instantaneous: total 3.085e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-6 it 2
+         | one-sample-delay: total 3.085e-4 dB @ 22050 Hz, resolution 2.856e-5 dB, rho 2.56e-6
+T0   0.1 | instantaneous: total 3.294e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-6 it 2
+         | one-sample-delay: total 3.294e-4 dB @ 22050 Hz, resolution 9.531e-5 dB, rho 8.53e-6
+T0   0.3 | instantaneous: total 3.893e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-5 it 2
+         | one-sample-delay: total 3.893e-4 dB @ 22050 Hz, resolution 2.870e-4 dB, rho 2.56e-5
+T0     1 | instantaneous: total 5.990e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-5 it 3
+         | one-sample-delay: total 9.686e-4 dB @ 3.1174 Hz, resolution 9.686e-4 dB, rho 8.53e-5
+T0     2 | instantaneous: total 8.985e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.71e-4 it 3
+         | one-sample-delay: total 1.971e-3 dB @ 4.7161 Hz, resolution 1.971e-3 dB, rho 1.71e-4
+T0     3 | instantaneous: total 1.198e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-4 it 3
+         | one-sample-delay: total 3.004e-3 dB @ 6.3476 Hz, resolution 3.005e-3 dB, rho 2.56e-4
+T0    10 | instantaneous: total 3.295e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-4 it 3
+         | one-sample-delay: total 1.082e-2 dB @ 16.650 Hz, resolution 1.083e-2 dB, rho 8.53e-4
+T0    30 | instantaneous: total 9.289e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.56e-3 it 4
+         | one-sample-delay: total 3.286e-2 dB @ 35.943 Hz, resolution 3.287e-2 dB, rho 2.56e-3
+T0   100 | instantaneous: total 3.030e-2 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.53e-3 it 5
+         | one-sample-delay: total 8.516e-2 dB @ 77.969 Hz, resolution 8.524e-2 dB, rho 8.53e-3
+-- band 2, slow, 48000 Hz
+T0     0 | instantaneous: total 2.751e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.751e-4 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 2.779e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-7 it 2
+         | one-sample-delay: total 2.779e-4 dB @ 24000 Hz, resolution 8.742e-6 dB, rho 7.84e-7
+T0  0.03 | instantaneous: total 2.834e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-6 it 2
+         | one-sample-delay: total 2.834e-4 dB @ 24000 Hz, resolution 2.623e-5 dB, rho 2.35e-6
+T0   0.1 | instantaneous: total 3.027e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-6 it 2
+         | one-sample-delay: total 3.027e-4 dB @ 24000 Hz, resolution 8.756e-5 dB, rho 7.84e-6
+T0   0.3 | instantaneous: total 3.577e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-5 it 2
+         | one-sample-delay: total 3.577e-4 dB @ 24000 Hz, resolution 2.636e-4 dB, rho 2.35e-5
+T0     1 | instantaneous: total 5.503e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-5 it 3
+         | one-sample-delay: total 8.899e-4 dB @ 3.1143 Hz, resolution 8.899e-4 dB, rho 7.84e-5
+T0     2 | instantaneous: total 8.255e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.57e-4 it 3
+         | one-sample-delay: total 1.811e-3 dB @ 4.7228 Hz, resolution 1.811e-3 dB, rho 1.57e-4
+T0     3 | instantaneous: total 1.101e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-4 it 3
+         | one-sample-delay: total 2.760e-3 dB @ 6.3365 Hz, resolution 2.760e-3 dB, rho 2.35e-4
+T0    10 | instantaneous: total 3.027e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-4 it 3
+         | one-sample-delay: total 9.942e-3 dB @ 16.632 Hz, resolution 9.944e-3 dB, rho 7.84e-4
+T0    30 | instantaneous: total 8.533e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.35e-3 it 4
+         | one-sample-delay: total 3.018e-2 dB @ 36.065 Hz, resolution 3.019e-2 dB, rho 2.35e-3
+T0   100 | instantaneous: total 2.783e-2 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.84e-3 it 5
+         | one-sample-delay: total 7.817e-2 dB @ 77.821 Hz, resolution 7.823e-2 dB, rho 7.84e-3
+-- band 2, slow, 88200 Hz
+T0     0 | instantaneous: total 1.497e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.497e-4 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.512e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-7 it 2
+         | one-sample-delay: total 1.512e-4 dB @ 44100 Hz, resolution 4.758e-6 dB, rho 4.26e-7
+T0  0.03 | instantaneous: total 1.542e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-6 it 2
+         | one-sample-delay: total 1.542e-4 dB @ 44100 Hz, resolution 1.428e-5 dB, rho 1.28e-6
+T0   0.1 | instantaneous: total 1.647e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-6 it 2
+         | one-sample-delay: total 1.647e-4 dB @ 44100 Hz, resolution 4.765e-5 dB, rho 4.26e-6
+T0   0.3 | instantaneous: total 1.947e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-5 it 2
+         | one-sample-delay: total 1.947e-4 dB @ 44100 Hz, resolution 1.435e-4 dB, rho 1.28e-5
+T0     1 | instantaneous: total 2.995e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-5 it 3
+         | one-sample-delay: total 4.843e-4 dB @ 3.1081 Hz, resolution 4.843e-4 dB, rho 4.26e-5
+T0     2 | instantaneous: total 4.492e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 8.52e-5 it 3
+         | one-sample-delay: total 9.853e-4 dB @ 4.7225 Hz, resolution 9.853e-4 dB, rho 8.52e-5
+T0     3 | instantaneous: total 5.990e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-4 it 3
+         | one-sample-delay: total 1.502e-3 dB @ 6.3485 Hz, resolution 1.502e-3 dB, rho 1.28e-4
+T0    10 | instantaneous: total 1.647e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-4 it 3
+         | one-sample-delay: total 5.407e-3 dB @ 16.650 Hz, resolution 5.408e-3 dB, rho 4.26e-4
+T0    30 | instantaneous: total 4.643e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.28e-3 it 4
+         | one-sample-delay: total 1.639e-2 dB @ 35.972 Hz, resolution 1.639e-2 dB, rho 1.28e-3
+T0   100 | instantaneous: total 1.514e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.26e-3 it 4
+         | one-sample-delay: total 4.234e-2 dB @ 77.716 Hz, resolution 4.236e-2 dB, rho 4.26e-3
+-- band 2, slow, 96000 Hz
+T0     0 | instantaneous: total 1.376e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.376e-4 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.390e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-7 it 2
+         | one-sample-delay: total 1.389e-4 dB @ 48000 Hz, resolution 4.371e-6 dB, rho 3.91e-7
+T0  0.03 | instantaneous: total 1.417e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-6 it 2
+         | one-sample-delay: total 1.417e-4 dB @ 48000 Hz, resolution 1.312e-5 dB, rho 1.17e-6
+T0   0.1 | instantaneous: total 1.513e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-6 it 2
+         | one-sample-delay: total 1.513e-4 dB @ 48000 Hz, resolution 4.378e-5 dB, rho 3.91e-6
+T0   0.3 | instantaneous: total 1.788e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-5 it 2
+         | one-sample-delay: total 1.788e-4 dB @ 48000 Hz, resolution 1.318e-4 dB, rho 1.17e-5
+T0     1 | instantaneous: total 2.751e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-5 it 3
+         | one-sample-delay: total 4.449e-4 dB @ 3.1112 Hz, resolution 4.449e-4 dB, rho 3.91e-5
+T0     2 | instantaneous: total 4.127e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 7.83e-5 it 3
+         | one-sample-delay: total 9.052e-4 dB @ 4.7140 Hz, resolution 9.052e-4 dB, rho 7.83e-5
+T0     3 | instantaneous: total 5.503e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-4 it 3
+         | one-sample-delay: total 1.380e-3 dB @ 6.3475 Hz, resolution 1.380e-3 dB, rho 1.17e-4
+T0    10 | instantaneous: total 1.513e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-4 it 3
+         | one-sample-delay: total 4.967e-3 dB @ 16.651 Hz, resolution 4.968e-3 dB, rho 3.91e-4
+T0    30 | instantaneous: total 4.266e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.17e-3 it 4
+         | one-sample-delay: total 1.505e-2 dB @ 35.942 Hz, resolution 1.506e-2 dB, rho 1.17e-3
+T0   100 | instantaneous: total 1.391e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.91e-3 it 4
+         | one-sample-delay: total 3.888e-2 dB @ 77.585 Hz, resolution 3.890e-2 dB, rho 3.91e-3
+-- band 2, fast-attack, 44100 Hz
+T0     0 | instantaneous: total 1.523e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.523e-1 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.538e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-4 it 3
+         | one-sample-delay: total 1.538e-1 dB @ 22050 Hz, resolution 2.225e-3 dB, rho 4.17e-4
+T0  0.03 | instantaneous: total 1.569e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.25e-3 it 4
+         | one-sample-delay: total 1.569e-1 dB @ 22050 Hz, resolution 6.689e-3 dB, rho 1.25e-3
+T0   0.1 | instantaneous: total 1.676e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-3 it 4
+         | one-sample-delay: total 1.676e-1 dB @ 22050 Hz, resolution 2.245e-2 dB, rho 4.17e-3
+T0   0.3 | instantaneous: total 1.985e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.25e-2 it 5
+         | one-sample-delay: total 1.985e-1 dB @ 22050 Hz, resolution 6.855e-2 dB, rho 1.25e-2
+T0     1 | instantaneous: total 3.071e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-2 it 7
+         | one-sample-delay: total 3.071e-1 dB @ 22050 Hz, resolution 2.396e-1 dB, rho 4.17e-2
+T0     2 | instantaneous: total 4.645e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.34e-2 it 9
+         | one-sample-delay: total 4.955e-1 dB @ 1186.6 Hz, resolution 5.067e-1 dB, rho 8.34e-2
+T0     3 | instantaneous: total 6.243e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.25e-1 it 10
+         | one-sample-delay: total 7.802e-1 dB @ 1604.9 Hz, resolution 8.016e-1 dB, rho 1.25e-1
+T0    10 | instantaneous: total 1.806e+0 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 4.17e-1 it 24
+         | one-sample-delay: total 4.020e+0 dB @ 4992.1 Hz, resolution 4.324e+0 dB, rho 4.17e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.250541493885744 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.250541493885744 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 4.168471646285814 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 4.168471646285814 >= 1)
+-- band 2, fast-attack, 48000 Hz
+T0     0 | instantaneous: total 1.398e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.398e-1 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.412e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-4 it 3
+         | one-sample-delay: total 1.412e-1 dB @ 24000 Hz, resolution 2.044e-3 dB, rho 3.84e-4
+T0  0.03 | instantaneous: total 1.440e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.15e-3 it 4
+         | one-sample-delay: total 1.440e-1 dB @ 24000 Hz, resolution 6.145e-3 dB, rho 1.15e-3
+T0   0.1 | instantaneous: total 1.539e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-3 it 4
+         | one-sample-delay: total 1.539e-1 dB @ 24000 Hz, resolution 2.062e-2 dB, rho 3.84e-3
+T0   0.3 | instantaneous: total 1.822e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.15e-2 it 5
+         | one-sample-delay: total 1.822e-1 dB @ 24000 Hz, resolution 6.293e-2 dB, rho 1.15e-2
+T0     1 | instantaneous: total 2.818e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-2 it 7
+         | one-sample-delay: total 2.818e-1 dB @ 24000 Hz, resolution 2.194e-1 dB, rho 3.84e-2
+T0     2 | instantaneous: total 4.259e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.68e-2 it 9
+         | one-sample-delay: total 4.527e-1 dB @ 1185.7 Hz, resolution 4.621e-1 dB, rho 7.68e-2
+T0     3 | instantaneous: total 5.721e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.15e-1 it 10
+         | one-sample-delay: total 7.100e-1 dB @ 1606.4 Hz, resolution 7.278e-1 dB, rho 1.15e-1
+T0    10 | instantaneous: total 1.650e+0 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.84e-1 it 22
+         | one-sample-delay: total 3.465e+0 dB @ 4956.5 Hz, resolution 3.703e+0 dB, rho 3.84e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.1515599690565494 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.1515599690565494 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 3.8385332301884985 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 3.8385332301884985 >= 1)
+-- band 2, fast-attack, 88200 Hz
+T0     0 | instantaneous: total 7.582e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 7.582e-2 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 7.658e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-4 it 3
+         | one-sample-delay: total 7.658e-2 dB @ 44100 Hz, resolution 1.113e-3 dB, rho 2.11e-4
+T0  0.03 | instantaneous: total 7.810e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-4 it 3
+         | one-sample-delay: total 7.810e-2 dB @ 44100 Hz, resolution 3.343e-3 dB, rho 6.34e-4
+T0   0.1 | instantaneous: total 8.343e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-3 it 4
+         | one-sample-delay: total 8.343e-2 dB @ 44100 Hz, resolution 1.121e-2 dB, rho 2.11e-3
+T0   0.3 | instantaneous: total 9.869e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-3 it 5
+         | one-sample-delay: total 9.869e-2 dB @ 44100 Hz, resolution 3.408e-2 dB, rho 6.34e-3
+T0     1 | instantaneous: total 1.523e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-2 it 6
+         | one-sample-delay: total 1.523e-1 dB @ 44100 Hz, resolution 1.173e-1 dB, rho 2.11e-2
+T0     2 | instantaneous: total 2.294e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.23e-2 it 7
+         | one-sample-delay: total 2.397e-1 dB @ 1178.7 Hz, resolution 2.423e-1 dB, rho 4.23e-2
+T0     3 | instantaneous: total 3.071e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-2 it 8
+         | one-sample-delay: total 3.688e-1 dB @ 1584.5 Hz, resolution 3.736e-1 dB, rho 6.34e-2
+T0    10 | instantaneous: total 8.686e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.11e-1 it 14
+         | one-sample-delay: total 1.456e+0 dB @ 4625.6 Hz, resolution 1.505e+0 dB, rho 2.11e-1
+T0    30 | instantaneous: total 2.617e+0 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 6.34e-1 it 46
+         | one-sample-delay: total 1.151e+1 dB @ 14210 Hz, resolution 1.298e+1 dB, rho 6.34e-1
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 2.1138925490960494 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 2.1138925490960494 >= 1)
+-- band 2, fast-attack, 96000 Hz
+T0     0 | instantaneous: total 6.963e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 6.963e-2 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 7.033e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-4 it 3
+         | one-sample-delay: total 7.033e-2 dB @ 48000 Hz, resolution 1.022e-3 dB, rho 1.94e-4
+T0  0.03 | instantaneous: total 7.173e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-4 it 3
+         | one-sample-delay: total 7.173e-2 dB @ 48000 Hz, resolution 3.072e-3 dB, rho 5.83e-4
+T0   0.1 | instantaneous: total 7.662e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-3 it 4
+         | one-sample-delay: total 7.662e-2 dB @ 48000 Hz, resolution 1.029e-2 dB, rho 1.94e-3
+T0   0.3 | instantaneous: total 9.063e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-3 it 5
+         | one-sample-delay: total 9.063e-2 dB @ 48000 Hz, resolution 3.129e-2 dB, rho 5.83e-3
+T0     1 | instantaneous: total 1.398e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-2 it 6
+         | one-sample-delay: total 1.398e-1 dB @ 48000 Hz, resolution 1.076e-1 dB, rho 1.94e-2
+T0     2 | instantaneous: total 2.105e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.89e-2 it 7
+         | one-sample-delay: total 2.197e-1 dB @ 1182.4 Hz, resolution 2.219e-1 dB, rho 3.89e-2
+T0     3 | instantaneous: total 2.818e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-2 it 8
+         | one-sample-delay: total 3.373e-1 dB @ 1575.8 Hz, resolution 3.414e-1 dB, rho 5.83e-2
+T0    10 | instantaneous: total 7.953e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.94e-1 it 13
+         | one-sample-delay: total 1.311e+0 dB @ 4603.9 Hz, resolution 1.351e+0 dB, rho 1.94e-1
+T0    30 | instantaneous: total 2.387e+0 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 5.83e-1 it 39
+         | one-sample-delay: total 8.609e+0 dB @ 14378 Hz, resolution 9.506e+0 dB, rho 5.83e-1
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.9443870803505723 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.9443870803505723 >= 1)
+-- band 3, slow, 44100 Hz
+T0     0 | instantaneous: total 6.509e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 6.509e-4 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 6.574e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-6 it 2
+         | one-sample-delay: total 6.574e-4 dB @ 22050 Hz, resolution 2.093e-5 dB, rho 1.86e-6
+T0  0.03 | instantaneous: total 6.705e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-6 it 2
+         | one-sample-delay: total 6.705e-4 dB @ 22050 Hz, resolution 6.281e-5 dB, rho 5.58e-6
+T0   0.1 | instantaneous: total 7.160e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-5 it 2
+         | one-sample-delay: total 7.160e-4 dB @ 22050 Hz, resolution 2.097e-4 dB, rho 1.86e-5
+T0   0.3 | instantaneous: total 8.462e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-5 it 3
+         | one-sample-delay: total 8.462e-4 dB @ 22050 Hz, resolution 6.316e-4 dB, rho 5.58e-5
+T0     1 | instantaneous: total 1.302e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-4 it 3
+         | one-sample-delay: total 2.135e-3 dB @ 6.8620 Hz, resolution 2.135e-3 dB, rho 1.86e-4
+T0     2 | instantaneous: total 1.953e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 3.72e-4 it 3
+         | one-sample-delay: total 4.352e-3 dB @ 10.381 Hz, resolution 4.353e-3 dB, rho 3.72e-4
+T0     3 | instantaneous: total 2.604e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-4 it 3
+         | one-sample-delay: total 6.646e-3 dB @ 13.904 Hz, resolution 6.647e-3 dB, rho 5.58e-4
+T0    10 | instantaneous: total 7.163e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-3 it 4
+         | one-sample-delay: total 2.402e-2 dB @ 35.943 Hz, resolution 2.403e-2 dB, rho 1.86e-3
+T0    30 | instantaneous: total 2.020e-2 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-3 it 4
+         | one-sample-delay: total 7.204e-2 dB @ 76.465 Hz, resolution 7.212e-2 dB, rho 5.58e-3
+T0   100 | instantaneous: total 6.599e-2 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-2 it 6
+         | one-sample-delay: total 1.835e-1 dB @ 165.87 Hz, resolution 1.839e-1 dB, rho 1.86e-2
+-- band 3, slow, 48000 Hz
+T0     0 | instantaneous: total 5.980e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 5.980e-4 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 6.040e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-6 it 2
+         | one-sample-delay: total 6.040e-4 dB @ 24000 Hz, resolution 1.923e-5 dB, rho 1.71e-6
+T0  0.03 | instantaneous: total 6.160e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-6 it 2
+         | one-sample-delay: total 6.160e-4 dB @ 24000 Hz, resolution 5.770e-5 dB, rho 5.12e-6
+T0   0.1 | instantaneous: total 6.579e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-5 it 2
+         | one-sample-delay: total 6.578e-4 dB @ 24000 Hz, resolution 1.926e-4 dB, rho 1.71e-5
+T0   0.3 | instantaneous: total 7.775e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-5 it 3
+         | one-sample-delay: total 7.775e-4 dB @ 24000 Hz, resolution 5.803e-4 dB, rho 5.12e-5
+T0     1 | instantaneous: total 1.196e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-4 it 3
+         | one-sample-delay: total 1.961e-3 dB @ 6.8531 Hz, resolution 1.962e-3 dB, rho 1.71e-4
+T0     2 | instantaneous: total 1.794e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.41e-4 it 3
+         | one-sample-delay: total 3.998e-3 dB @ 10.392 Hz, resolution 3.999e-3 dB, rho 3.41e-4
+T0     3 | instantaneous: total 2.392e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-4 it 3
+         | one-sample-delay: total 6.105e-3 dB @ 13.943 Hz, resolution 6.107e-3 dB, rho 5.12e-4
+T0    10 | instantaneous: total 6.581e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-3 it 4
+         | one-sample-delay: total 2.206e-2 dB @ 35.889 Hz, resolution 2.207e-2 dB, rho 1.71e-3
+T0    30 | instantaneous: total 1.856e-2 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-3 it 4
+         | one-sample-delay: total 6.613e-2 dB @ 76.311 Hz, resolution 6.620e-2 dB, rho 5.12e-3
+T0   100 | instantaneous: total 6.061e-2 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-2 it 6
+         | one-sample-delay: total 1.683e-1 dB @ 165.47 Hz, resolution 1.686e-1 dB, rho 1.71e-2
+-- band 3, slow, 88200 Hz
+T0     0 | instantaneous: total 3.255e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 3.255e-4 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.287e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-7 it 2
+         | one-sample-delay: total 3.287e-4 dB @ 44100 Hz, resolution 1.046e-5 dB, rho 9.27e-7
+T0  0.03 | instantaneous: total 3.352e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-6 it 2
+         | one-sample-delay: total 3.352e-4 dB @ 44100 Hz, resolution 3.140e-5 dB, rho 2.78e-6
+T0   0.1 | instantaneous: total 3.580e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-6 it 2
+         | one-sample-delay: total 3.580e-4 dB @ 44100 Hz, resolution 1.048e-4 dB, rho 9.27e-6
+T0   0.3 | instantaneous: total 4.231e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-5 it 2
+         | one-sample-delay: total 4.231e-4 dB @ 44100 Hz, resolution 3.158e-4 dB, rho 2.78e-5
+T0     1 | instantaneous: total 6.509e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-5 it 3
+         | one-sample-delay: total 1.067e-3 dB @ 6.8534 Hz, resolution 1.067e-3 dB, rho 9.27e-5
+T0     2 | instantaneous: total 9.764e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.85e-4 it 3
+         | one-sample-delay: total 2.175e-3 dB @ 10.413 Hz, resolution 2.176e-3 dB, rho 1.85e-4
+T0     3 | instantaneous: total 1.302e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-4 it 3
+         | one-sample-delay: total 3.321e-3 dB @ 13.927 Hz, resolution 3.322e-3 dB, rho 2.78e-4
+T0    10 | instantaneous: total 3.581e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-4 it 3
+         | one-sample-delay: total 1.199e-2 dB @ 35.972 Hz, resolution 1.199e-2 dB, rho 9.27e-4
+T0    30 | instantaneous: total 1.009e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-3 it 4
+         | one-sample-delay: total 3.583e-2 dB @ 76.146 Hz, resolution 3.585e-2 dB, rho 2.78e-3
+T0   100 | instantaneous: total 3.293e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-3 it 5
+         | one-sample-delay: total 9.066e-2 dB @ 165.35 Hz, resolution 9.075e-2 dB, rho 9.27e-3
+-- band 3, slow, 96000 Hz
+T0     0 | instantaneous: total 2.990e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.990e-4 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.020e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-7 it 2
+         | one-sample-delay: total 3.020e-4 dB @ 48000 Hz, resolution 9.613e-6 dB, rho 8.52e-7
+T0  0.03 | instantaneous: total 3.080e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-6 it 2
+         | one-sample-delay: total 3.080e-4 dB @ 48000 Hz, resolution 2.885e-5 dB, rho 2.55e-6
+T0   0.1 | instantaneous: total 3.289e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-6 it 2
+         | one-sample-delay: total 3.289e-4 dB @ 48000 Hz, resolution 9.631e-5 dB, rho 8.52e-6
+T0   0.3 | instantaneous: total 3.887e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-5 it 2
+         | one-sample-delay: total 3.887e-4 dB @ 48000 Hz, resolution 2.901e-4 dB, rho 2.55e-5
+T0     1 | instantaneous: total 5.980e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-5 it 3
+         | one-sample-delay: total 9.805e-4 dB @ 6.8552 Hz, resolution 9.806e-4 dB, rho 8.52e-5
+T0     2 | instantaneous: total 8.971e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.70e-4 it 3
+         | one-sample-delay: total 1.999e-3 dB @ 10.387 Hz, resolution 1.999e-3 dB, rho 1.70e-4
+T0     3 | instantaneous: total 1.196e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-4 it 3
+         | one-sample-delay: total 3.051e-3 dB @ 13.914 Hz, resolution 3.052e-3 dB, rho 2.55e-4
+T0    10 | instantaneous: total 3.290e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-4 it 3
+         | one-sample-delay: total 1.101e-2 dB @ 35.942 Hz, resolution 1.101e-2 dB, rho 8.52e-4
+T0    30 | instantaneous: total 9.274e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-3 it 4
+         | one-sample-delay: total 3.291e-2 dB @ 76.400 Hz, resolution 3.292e-2 dB, rho 2.55e-3
+T0   100 | instantaneous: total 3.025e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-3 it 5
+         | one-sample-delay: total 8.321e-2 dB @ 164.92 Hz, resolution 8.329e-2 dB, rho 8.52e-3
+-- band 3, fast-attack, 44100 Hz
+T0     0 | instantaneous: total 3.180e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 3.180e-1 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.212e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-4 it 3
+         | one-sample-delay: total 3.212e-1 dB @ 22050 Hz, resolution 4.339e-3 dB, rho 8.35e-4
+T0  0.03 | instantaneous: total 3.277e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.51e-3 it 4
+         | one-sample-delay: total 3.277e-1 dB @ 22050 Hz, resolution 1.307e-2 dB, rho 2.51e-3
+T0   0.1 | instantaneous: total 3.504e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-3 it 5
+         | one-sample-delay: total 3.504e-1 dB @ 22050 Hz, resolution 4.416e-2 dB, rho 8.35e-3
+T0   0.3 | instantaneous: total 4.155e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.51e-2 it 6
+         | one-sample-delay: total 4.155e-1 dB @ 22050 Hz, resolution 1.371e-1 dB, rho 2.51e-2
+T0     1 | instantaneous: total 6.466e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-2 it 9
+         | one-sample-delay: total 6.466e-1 dB @ 22050 Hz, resolution 5.037e-1 dB, rho 8.35e-2
+T0     2 | instantaneous: total 9.854e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.67e-1 it 12
+         | one-sample-delay: total 1.084e+0 dB @ 2524.4 Hz, resolution 1.139e+0 dB, rho 1.67e-1
+T0     3 | instantaneous: total 1.334e+0 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.51e-1 it 15
+         | one-sample-delay: total 1.829e+0 dB @ 3464.5 Hz, resolution 1.944e+0 dB, rho 2.51e-1
+T0    10 | instantaneous: total 3.978e+0 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-1 it 115
+         | one-sample-delay: THROWS (one-sample-delay error reaches the whole DC control level (relative error 1.3587541255898816); no dB bound exists)
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 2.505298679007856 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 2.505298679007856 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 8.350995596692854 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 8.350995596692854 >= 1)
+-- band 3, fast-attack, 48000 Hz
+T0     0 | instantaneous: total 2.917e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.917e-1 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 2.947e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-4 it 3
+         | one-sample-delay: total 2.947e-1 dB @ 24000 Hz, resolution 3.988e-3 dB, rho 7.71e-4
+T0  0.03 | instantaneous: total 3.006e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.31e-3 it 4
+         | one-sample-delay: total 3.006e-1 dB @ 24000 Hz, resolution 1.201e-2 dB, rho 2.31e-3
+T0   0.1 | instantaneous: total 3.214e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-3 it 5
+         | one-sample-delay: total 3.214e-1 dB @ 24000 Hz, resolution 4.056e-2 dB, rho 7.71e-3
+T0   0.3 | instantaneous: total 3.810e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.31e-2 it 6
+         | one-sample-delay: total 3.810e-1 dB @ 24000 Hz, resolution 1.258e-1 dB, rho 2.31e-2
+T0     1 | instantaneous: total 5.925e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-2 it 9
+         | one-sample-delay: total 5.925e-1 dB @ 24000 Hz, resolution 4.595e-1 dB, rho 7.71e-2
+T0     2 | instantaneous: total 9.020e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.54e-1 it 12
+         | one-sample-delay: total 9.835e-1 dB @ 2521.1 Hz, resolution 1.029e+0 dB, rho 1.54e-1
+T0     3 | instantaneous: total 1.220e+0 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.31e-1 it 15
+         | one-sample-delay: total 1.640e+0 dB @ 3449.4 Hz, resolution 1.734e+0 dB, rho 2.31e-1
+T0    10 | instantaneous: total 3.626e+0 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-1 it 80
+         | one-sample-delay: THROWS (one-sample-delay error reaches the whole DC control level (relative error 1.124851309590496); no dB bound exists)
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 2.312855065546285 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 2.312855065546285 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 7.709516885154286 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 7.709516885154286 >= 1)
+-- band 3, fast-attack, 88200 Hz
+T0     0 | instantaneous: total 1.576e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.576e-1 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.592e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-4 it 3
+         | one-sample-delay: total 1.592e-1 dB @ 44100 Hz, resolution 2.172e-3 dB, rho 4.30e-4
+T0  0.03 | instantaneous: total 1.624e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.29e-3 it 4
+         | one-sample-delay: total 1.624e-1 dB @ 44100 Hz, resolution 6.537e-3 dB, rho 1.29e-3
+T0   0.1 | instantaneous: total 1.735e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-3 it 4
+         | one-sample-delay: total 1.735e-1 dB @ 44100 Hz, resolution 2.202e-2 dB, rho 4.30e-3
+T0   0.3 | instantaneous: total 2.055e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.29e-2 it 5
+         | one-sample-delay: total 2.055e-1 dB @ 44100 Hz, resolution 6.781e-2 dB, rho 1.29e-2
+T0     1 | instantaneous: total 3.180e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-2 it 7
+         | one-sample-delay: total 3.180e-1 dB @ 44100 Hz, resolution 2.411e-1 dB, rho 4.30e-2
+T0     2 | instantaneous: total 4.811e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 8.61e-2 it 9
+         | one-sample-delay: total 5.033e-1 dB @ 2495.1 Hz, resolution 5.155e-1 dB, rho 8.61e-2
+T0     3 | instantaneous: total 6.467e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.29e-1 it 11
+         | one-sample-delay: total 7.978e-1 dB @ 3371.3 Hz, resolution 8.212e-1 dB, rho 1.29e-1
+T0    10 | instantaneous: total 1.874e+0 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-1 it 25
+         | one-sample-delay: total 4.249e+0 dB @ 10357 Hz, resolution 4.584e+0 dB, rho 4.30e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.290831736716389 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.290831736716389 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 4.302772455721297 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 4.302772455721297 >= 1)
+-- band 3, fast-attack, 96000 Hz
+T0     0 | instantaneous: total 1.447e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.447e-1 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.462e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-4 it 3
+         | one-sample-delay: total 1.462e-1 dB @ 48000 Hz, resolution 1.996e-3 dB, rho 3.96e-4
+T0  0.03 | instantaneous: total 1.491e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.19e-3 it 4
+         | one-sample-delay: total 1.491e-1 dB @ 48000 Hz, resolution 6.006e-3 dB, rho 1.19e-3
+T0   0.1 | instantaneous: total 1.593e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-3 it 4
+         | one-sample-delay: total 1.593e-1 dB @ 48000 Hz, resolution 2.023e-2 dB, rho 3.96e-3
+T0   0.3 | instantaneous: total 1.886e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.19e-2 it 5
+         | one-sample-delay: total 1.886e-1 dB @ 48000 Hz, resolution 6.224e-2 dB, rho 1.19e-2
+T0     1 | instantaneous: total 2.918e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-2 it 7
+         | one-sample-delay: total 2.918e-1 dB @ 48000 Hz, resolution 2.207e-1 dB, rho 3.96e-2
+T0     2 | instantaneous: total 4.411e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 7.93e-2 it 9
+         | one-sample-delay: total 4.599e-1 dB @ 2500.4 Hz, resolution 4.701e-1 dB, rho 7.93e-2
+T0     3 | instantaneous: total 5.926e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.19e-1 it 10
+         | one-sample-delay: total 7.259e-1 dB @ 3366.9 Hz, resolution 7.453e-1 dB, rho 1.19e-1
+T0    10 | instantaneous: total 1.711e+0 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-1 it 23
+         | one-sample-delay: total 3.647e+0 dB @ 10301 Hz, resolution 3.909e+0 dB, rho 3.96e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.1888979101931574 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.1888979101931574 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 3.962993033977192 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 3.962993033977192 >= 1)
+-- band 4, slow, 44100 Hz
+T0     0 | instantaneous: total 6.509e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 6.509e-4 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 6.574e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-6 it 2
+         | one-sample-delay: total 6.574e-4 dB @ 22050 Hz, resolution 2.093e-5 dB, rho 1.86e-6
+T0  0.03 | instantaneous: total 6.705e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-6 it 2
+         | one-sample-delay: total 6.705e-4 dB @ 22050 Hz, resolution 6.281e-5 dB, rho 5.58e-6
+T0   0.1 | instantaneous: total 7.160e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-5 it 2
+         | one-sample-delay: total 7.160e-4 dB @ 22050 Hz, resolution 2.097e-4 dB, rho 1.86e-5
+T0   0.3 | instantaneous: total 8.462e-4 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-5 it 3
+         | one-sample-delay: total 8.462e-4 dB @ 22050 Hz, resolution 6.316e-4 dB, rho 5.58e-5
+T0     1 | instantaneous: total 1.302e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-4 it 3
+         | one-sample-delay: total 2.135e-3 dB @ 6.8620 Hz, resolution 2.135e-3 dB, rho 1.86e-4
+T0     2 | instantaneous: total 1.953e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 3.72e-4 it 3
+         | one-sample-delay: total 4.352e-3 dB @ 10.381 Hz, resolution 4.353e-3 dB, rho 3.72e-4
+T0     3 | instantaneous: total 2.604e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-4 it 3
+         | one-sample-delay: total 6.646e-3 dB @ 13.904 Hz, resolution 6.647e-3 dB, rho 5.58e-4
+T0    10 | instantaneous: total 7.163e-3 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-3 it 4
+         | one-sample-delay: total 2.402e-2 dB @ 35.943 Hz, resolution 2.403e-2 dB, rho 1.86e-3
+T0    30 | instantaneous: total 2.020e-2 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 5.58e-3 it 4
+         | one-sample-delay: total 7.204e-2 dB @ 76.465 Hz, resolution 7.212e-2 dB, rho 5.58e-3
+T0   100 | instantaneous: total 6.599e-2 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.86e-2 it 6
+         | one-sample-delay: total 1.835e-1 dB @ 165.87 Hz, resolution 1.839e-1 dB, rho 1.86e-2
+-- band 4, slow, 48000 Hz
+T0     0 | instantaneous: total 5.980e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 5.980e-4 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 6.040e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-6 it 2
+         | one-sample-delay: total 6.040e-4 dB @ 24000 Hz, resolution 1.923e-5 dB, rho 1.71e-6
+T0  0.03 | instantaneous: total 6.160e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-6 it 2
+         | one-sample-delay: total 6.160e-4 dB @ 24000 Hz, resolution 5.770e-5 dB, rho 5.12e-6
+T0   0.1 | instantaneous: total 6.579e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-5 it 2
+         | one-sample-delay: total 6.578e-4 dB @ 24000 Hz, resolution 1.926e-4 dB, rho 1.71e-5
+T0   0.3 | instantaneous: total 7.775e-4 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-5 it 3
+         | one-sample-delay: total 7.775e-4 dB @ 24000 Hz, resolution 5.803e-4 dB, rho 5.12e-5
+T0     1 | instantaneous: total 1.196e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-4 it 3
+         | one-sample-delay: total 1.961e-3 dB @ 6.8531 Hz, resolution 1.962e-3 dB, rho 1.71e-4
+T0     2 | instantaneous: total 1.794e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 3.41e-4 it 3
+         | one-sample-delay: total 3.998e-3 dB @ 10.392 Hz, resolution 3.999e-3 dB, rho 3.41e-4
+T0     3 | instantaneous: total 2.392e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-4 it 3
+         | one-sample-delay: total 6.105e-3 dB @ 13.943 Hz, resolution 6.107e-3 dB, rho 5.12e-4
+T0    10 | instantaneous: total 6.581e-3 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-3 it 4
+         | one-sample-delay: total 2.206e-2 dB @ 35.889 Hz, resolution 2.207e-2 dB, rho 1.71e-3
+T0    30 | instantaneous: total 1.856e-2 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 5.12e-3 it 4
+         | one-sample-delay: total 6.613e-2 dB @ 76.311 Hz, resolution 6.620e-2 dB, rho 5.12e-3
+T0   100 | instantaneous: total 6.061e-2 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.71e-2 it 6
+         | one-sample-delay: total 1.683e-1 dB @ 165.47 Hz, resolution 1.686e-1 dB, rho 1.71e-2
+-- band 4, slow, 88200 Hz
+T0     0 | instantaneous: total 3.255e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 3.255e-4 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.287e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-7 it 2
+         | one-sample-delay: total 3.287e-4 dB @ 44100 Hz, resolution 1.046e-5 dB, rho 9.27e-7
+T0  0.03 | instantaneous: total 3.352e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-6 it 2
+         | one-sample-delay: total 3.352e-4 dB @ 44100 Hz, resolution 3.140e-5 dB, rho 2.78e-6
+T0   0.1 | instantaneous: total 3.580e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-6 it 2
+         | one-sample-delay: total 3.580e-4 dB @ 44100 Hz, resolution 1.048e-4 dB, rho 9.27e-6
+T0   0.3 | instantaneous: total 4.231e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-5 it 2
+         | one-sample-delay: total 4.231e-4 dB @ 44100 Hz, resolution 3.158e-4 dB, rho 2.78e-5
+T0     1 | instantaneous: total 6.509e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-5 it 3
+         | one-sample-delay: total 1.067e-3 dB @ 6.8534 Hz, resolution 1.067e-3 dB, rho 9.27e-5
+T0     2 | instantaneous: total 9.764e-4 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.85e-4 it 3
+         | one-sample-delay: total 2.175e-3 dB @ 10.413 Hz, resolution 2.176e-3 dB, rho 1.85e-4
+T0     3 | instantaneous: total 1.302e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-4 it 3
+         | one-sample-delay: total 3.321e-3 dB @ 13.927 Hz, resolution 3.322e-3 dB, rho 2.78e-4
+T0    10 | instantaneous: total 3.581e-3 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-4 it 3
+         | one-sample-delay: total 1.199e-2 dB @ 35.972 Hz, resolution 1.199e-2 dB, rho 9.27e-4
+T0    30 | instantaneous: total 1.009e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 2.78e-3 it 4
+         | one-sample-delay: total 3.583e-2 dB @ 76.146 Hz, resolution 3.585e-2 dB, rho 2.78e-3
+T0   100 | instantaneous: total 3.293e-2 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 9.27e-3 it 5
+         | one-sample-delay: total 9.066e-2 dB @ 165.35 Hz, resolution 9.075e-2 dB, rho 9.27e-3
+-- band 4, slow, 96000 Hz
+T0     0 | instantaneous: total 2.990e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.990e-4 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.020e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-7 it 2
+         | one-sample-delay: total 3.020e-4 dB @ 48000 Hz, resolution 9.613e-6 dB, rho 8.52e-7
+T0  0.03 | instantaneous: total 3.080e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-6 it 2
+         | one-sample-delay: total 3.080e-4 dB @ 48000 Hz, resolution 2.885e-5 dB, rho 2.55e-6
+T0   0.1 | instantaneous: total 3.289e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-6 it 2
+         | one-sample-delay: total 3.289e-4 dB @ 48000 Hz, resolution 9.631e-5 dB, rho 8.52e-6
+T0   0.3 | instantaneous: total 3.887e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-5 it 2
+         | one-sample-delay: total 3.887e-4 dB @ 48000 Hz, resolution 2.901e-4 dB, rho 2.55e-5
+T0     1 | instantaneous: total 5.980e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-5 it 3
+         | one-sample-delay: total 9.805e-4 dB @ 6.8552 Hz, resolution 9.806e-4 dB, rho 8.52e-5
+T0     2 | instantaneous: total 8.971e-4 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.70e-4 it 3
+         | one-sample-delay: total 1.999e-3 dB @ 10.387 Hz, resolution 1.999e-3 dB, rho 1.70e-4
+T0     3 | instantaneous: total 1.196e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-4 it 3
+         | one-sample-delay: total 3.051e-3 dB @ 13.914 Hz, resolution 3.052e-3 dB, rho 2.55e-4
+T0    10 | instantaneous: total 3.290e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-4 it 3
+         | one-sample-delay: total 1.101e-2 dB @ 35.942 Hz, resolution 1.101e-2 dB, rho 8.52e-4
+T0    30 | instantaneous: total 9.274e-3 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 2.55e-3 it 4
+         | one-sample-delay: total 3.291e-2 dB @ 76.400 Hz, resolution 3.292e-2 dB, rho 2.55e-3
+T0   100 | instantaneous: total 3.025e-2 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 8.52e-3 it 5
+         | one-sample-delay: total 8.321e-2 dB @ 164.92 Hz, resolution 8.329e-2 dB, rho 8.52e-3
+-- band 4, fast-attack, 44100 Hz
+T0     0 | instantaneous: total 3.180e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 3.180e-1 dB @ 22050 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 3.212e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-4 it 3
+         | one-sample-delay: total 3.212e-1 dB @ 22050 Hz, resolution 4.339e-3 dB, rho 8.35e-4
+T0  0.03 | instantaneous: total 3.277e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.51e-3 it 4
+         | one-sample-delay: total 3.277e-1 dB @ 22050 Hz, resolution 1.307e-2 dB, rho 2.51e-3
+T0   0.1 | instantaneous: total 3.504e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-3 it 5
+         | one-sample-delay: total 3.504e-1 dB @ 22050 Hz, resolution 4.416e-2 dB, rho 8.35e-3
+T0   0.3 | instantaneous: total 4.155e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.51e-2 it 6
+         | one-sample-delay: total 4.155e-1 dB @ 22050 Hz, resolution 1.371e-1 dB, rho 2.51e-2
+T0     1 | instantaneous: total 6.466e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-2 it 9
+         | one-sample-delay: total 6.466e-1 dB @ 22050 Hz, resolution 5.037e-1 dB, rho 8.35e-2
+T0     2 | instantaneous: total 9.854e-1 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 1.67e-1 it 12
+         | one-sample-delay: total 1.084e+0 dB @ 2524.4 Hz, resolution 1.139e+0 dB, rho 1.67e-1
+T0     3 | instantaneous: total 1.334e+0 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 2.51e-1 it 15
+         | one-sample-delay: total 1.829e+0 dB @ 3464.5 Hz, resolution 1.944e+0 dB, rho 2.51e-1
+T0    10 | instantaneous: total 3.978e+0 dB @ 22050 Hz, resolution 8.686e-9 dB, rho 8.35e-1 it 115
+         | one-sample-delay: THROWS (one-sample-delay error reaches the whole DC control level (relative error 1.3587541255898816); no dB bound exists)
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 2.505298679007856 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 2.505298679007856 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 8.350995596692854 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 8.350995596692854 >= 1)
+-- band 4, fast-attack, 48000 Hz
+T0     0 | instantaneous: total 2.917e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 2.917e-1 dB @ 24000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 2.947e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-4 it 3
+         | one-sample-delay: total 2.947e-1 dB @ 24000 Hz, resolution 3.988e-3 dB, rho 7.71e-4
+T0  0.03 | instantaneous: total 3.006e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.31e-3 it 4
+         | one-sample-delay: total 3.006e-1 dB @ 24000 Hz, resolution 1.201e-2 dB, rho 2.31e-3
+T0   0.1 | instantaneous: total 3.214e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-3 it 5
+         | one-sample-delay: total 3.214e-1 dB @ 24000 Hz, resolution 4.056e-2 dB, rho 7.71e-3
+T0   0.3 | instantaneous: total 3.810e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.31e-2 it 6
+         | one-sample-delay: total 3.810e-1 dB @ 24000 Hz, resolution 1.258e-1 dB, rho 2.31e-2
+T0     1 | instantaneous: total 5.925e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-2 it 9
+         | one-sample-delay: total 5.925e-1 dB @ 24000 Hz, resolution 4.595e-1 dB, rho 7.71e-2
+T0     2 | instantaneous: total 9.020e-1 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 1.54e-1 it 12
+         | one-sample-delay: total 9.835e-1 dB @ 2521.1 Hz, resolution 1.029e+0 dB, rho 1.54e-1
+T0     3 | instantaneous: total 1.220e+0 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 2.31e-1 it 15
+         | one-sample-delay: total 1.640e+0 dB @ 3449.4 Hz, resolution 1.734e+0 dB, rho 2.31e-1
+T0    10 | instantaneous: total 3.626e+0 dB @ 24000 Hz, resolution 8.686e-9 dB, rho 7.71e-1 it 80
+         | one-sample-delay: THROWS (one-sample-delay error reaches the whole DC control level (relative error 1.124851309590496); no dB bound exists)
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 2.312855065546285 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 2.312855065546285 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 7.709516885154286 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 7.709516885154286 >= 1)
+-- band 4, fast-attack, 88200 Hz
+T0     0 | instantaneous: total 1.576e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.576e-1 dB @ 44100 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.592e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-4 it 3
+         | one-sample-delay: total 1.592e-1 dB @ 44100 Hz, resolution 2.172e-3 dB, rho 4.30e-4
+T0  0.03 | instantaneous: total 1.624e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.29e-3 it 4
+         | one-sample-delay: total 1.624e-1 dB @ 44100 Hz, resolution 6.537e-3 dB, rho 1.29e-3
+T0   0.1 | instantaneous: total 1.735e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-3 it 4
+         | one-sample-delay: total 1.735e-1 dB @ 44100 Hz, resolution 2.202e-2 dB, rho 4.30e-3
+T0   0.3 | instantaneous: total 2.055e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.29e-2 it 5
+         | one-sample-delay: total 2.055e-1 dB @ 44100 Hz, resolution 6.781e-2 dB, rho 1.29e-2
+T0     1 | instantaneous: total 3.180e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-2 it 7
+         | one-sample-delay: total 3.180e-1 dB @ 44100 Hz, resolution 2.411e-1 dB, rho 4.30e-2
+T0     2 | instantaneous: total 4.811e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 8.61e-2 it 9
+         | one-sample-delay: total 5.033e-1 dB @ 2495.1 Hz, resolution 5.155e-1 dB, rho 8.61e-2
+T0     3 | instantaneous: total 6.467e-1 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 1.29e-1 it 11
+         | one-sample-delay: total 7.978e-1 dB @ 3371.3 Hz, resolution 8.212e-1 dB, rho 1.29e-1
+T0    10 | instantaneous: total 1.874e+0 dB @ 44100 Hz, resolution 8.686e-9 dB, rho 4.30e-1 it 25
+         | one-sample-delay: total 4.249e+0 dB @ 10357 Hz, resolution 4.584e+0 dB, rho 4.30e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.290831736716389 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.290831736716389 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 4.302772455721297 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 4.302772455721297 >= 1)
+-- band 4, fast-attack, 96000 Hz
+T0     0 | instantaneous: total 1.447e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 0.00e+0 it 1
+         | one-sample-delay: total 1.447e-1 dB @ 48000 Hz, resolution 0.000e+0 dB, rho 0.00e+0
+T0  0.01 | instantaneous: total 1.462e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-4 it 3
+         | one-sample-delay: total 1.462e-1 dB @ 48000 Hz, resolution 1.996e-3 dB, rho 3.96e-4
+T0  0.03 | instantaneous: total 1.491e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.19e-3 it 4
+         | one-sample-delay: total 1.491e-1 dB @ 48000 Hz, resolution 6.006e-3 dB, rho 1.19e-3
+T0   0.1 | instantaneous: total 1.593e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-3 it 4
+         | one-sample-delay: total 1.593e-1 dB @ 48000 Hz, resolution 2.023e-2 dB, rho 3.96e-3
+T0   0.3 | instantaneous: total 1.886e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.19e-2 it 5
+         | one-sample-delay: total 1.886e-1 dB @ 48000 Hz, resolution 6.224e-2 dB, rho 1.19e-2
+T0     1 | instantaneous: total 2.918e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-2 it 7
+         | one-sample-delay: total 2.918e-1 dB @ 48000 Hz, resolution 2.207e-1 dB, rho 3.96e-2
+T0     2 | instantaneous: total 4.411e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 7.93e-2 it 9
+         | one-sample-delay: total 4.599e-1 dB @ 2500.4 Hz, resolution 4.701e-1 dB, rho 7.93e-2
+T0     3 | instantaneous: total 5.926e-1 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 1.19e-1 it 10
+         | one-sample-delay: total 7.259e-1 dB @ 3366.9 Hz, resolution 7.453e-1 dB, rho 1.19e-1
+T0    10 | instantaneous: total 1.711e+0 dB @ 48000 Hz, resolution 8.686e-9 dB, rho 3.96e-1 it 23
+         | one-sample-delay: total 3.647e+0 dB @ 10301 Hz, resolution 3.909e+0 dB, rho 3.96e-1
+T0    30 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 1.1888979101931574 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 1.1888979101931574 >= 1)
+T0   100 | instantaneous: THROWS (instantaneous solve does not contract: per-sample loop gain crest·T0·h0 = 3.962993033977192 >= 1)
+         | one-sample-delay: THROWS (delayed loop is not convergent: per-sample loop gain crest·T0·h0 = 3.962993033977192 >= 1)

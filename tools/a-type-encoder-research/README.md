@@ -30,6 +30,15 @@ The scripts (the first two take several minutes each on an empty design cache; r
 - `scripts/realisation-feasibility.ts` writes `data/realisation-feasibility.txt`: per block and rate, the bound, the bilinear transform's error and the chosen realisation's error.
 - `scripts/oversampling-latency.ts` writes `data/oversampling-latency.txt`: Kaiser estimates of a 2x resampler's round-trip latency.
 
+Detector, rectifier and integrator (Task 4; write-up `docs/a-type-encoder/research/detector.md`). The modules:
+
+- `@/detector`: `DetectorBand` and `detectorBand(band)` (weights, amplifier gain, attack, release, evidence), the time-constant breakdown and the linearised chain per state.
+- `@/diode`: piecewise-linear diodes (Estimated) as tangents to the 1N914 and SFD108 models at a stated current.
+- `@/detector-amplifier`: Estimated corrections (finite Qn07 gain, coupling corners, rectifier rest point).
+- `@/detector-loop`: the loop-resolution error bound against the continuous loop as a function of the loop gain T0, for the instantaneous solve and the one-sample delay; throws on a non-convergent case.
+
+`scripts/detector-report.ts` writes `docs/a-type-encoder/research/data/detector-report.txt` (about 20 s).
+
 `bun test` takes several minutes on an empty design cache (the 44.1/48 kHz selection runs many designs) and seconds once the cache holds them.
 
 Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.
