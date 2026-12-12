@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Band } from "@/detector";
 import { detectorCircuit, integratorStep, type DetectorCircuit } from "@/detector-step";
-import { exponentialRestState } from "@/detector-exp";
+import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
 import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
 import { THERMAL_VOLTAGE, diodeCurrent, diodeModel } from "@/diode";
 
@@ -86,6 +86,12 @@ describe("exponential detector network (sensitivity)", () => {
         const out = exponentialIntegratorStep(c, d, prev, tp66, H);
         expect(Math.abs(out.line - (base + k * out.i06))).toBeLessThan(1e-12);
       }
+      // Cut-off with non-zero history.
+      const hist = { v10: 0, i10: 0, line: 1.5, i06: -1e-4, tp66: 0 };
+      const out = exponentialIntegratorStep(c, d, hist, -1, H);
+      expect(out.qn09Active).toBe(false);
+      expect(Math.abs(out.line - (hist.line + k * hist.i06 + k * out.i06))).toBeLessThan(1e-12);
+      expect(Math.abs(out.i06 - (c.eb - out.tp65) / c.rb)).toBeLessThan(1e-15);
     }
   });
 
@@ -100,7 +106,8 @@ describe("exponential detector network (sensitivity)", () => {
       const release = exponentialIntegratorStep(c, d, { v10: 0, i10: 0, line: 2, i06: 0, tp66: 0 }, 0, H);
       expect(release.line).toBeGreaterThan(0);
       expect(release.line).toBeLessThan(2);
-      if (!release.qn09Active) expect(release.tp65).toBeGreaterThanOrEqual(0 - 1e-12);
+      expect(release.qn09Active).toBe(false);
+      expect(release.tp65).toBeGreaterThanOrEqual(0 - 1e-12);
     }
   });
 
@@ -112,5 +119,50 @@ describe("exponential detector network (sensitivity)", () => {
     const dExp = exp.line - prev.line;
     const dPwl = pwl.line - prev.line;
     expect(Math.abs(dExp - dPwl)).toBeLessThanOrEqual(1e-2 * Math.abs(dPwl));
+  });
+
+  test("exponentialPreNetwork: di matches a central finite difference", () => {
+    const pair = diodePair("1N914", "1N914");
+    const pre = exponentialPreNetwork(pair);
+    for (const band of [1, 3] as const) {
+      const c = circuit(band);
+      const k = H / (2 * c.c10);
+      for (const p of [0.3, 1.0]) {
+        const delta = 1e-6;
+        const fd = (pre(c, p + delta, 0, k).i - pre(c, p - delta, 0, k).i) / (2 * delta);
+        const { di } = pre(c, p, 0, k);
+        expect(Math.abs(di - fd)).toBeLessThan(1e-5 * Math.abs(fd));
+      }
+    }
+  });
+
+  test("exponentialPreIntegratorStep with the exponential pre-network satisfies KCL at tp67 and Cn10", () => {
+    const pair = diodePair("1N914", "1N914");
+    for (const band of BANDS) {
+      const r = exponentialRectifier(band);
+      const c = exponentialCircuit(circuit(band), r);
+      const prev = exponentialRestState();
+      const k = H / (2 * c.c10);
+      const base = prev.v10 + k * prev.i10;
+      const s = 0.5;
+      const out = exponentialPreIntegratorStep(c, r, prev, s, H, exponentialPreNetwork(pair));
+      expect(Math.abs(out.v10 - (base + k * out.i10))).toBeLessThan(1e-15);
+      expect(Math.abs(out.tp66 - (out.v10 + c.r37 * out.i10))).toBeLessThan(1e-15);
+      // Recover tp67: x across Rn36 ∥ the pair carries i10, by bisection (monotone in x).
+      let lo = -2;
+      let hi = 2;
+      for (let n = 0; n < 200; n++) {
+        const mid = 0.5 * (lo + hi);
+        if (mid / c.r36 + pair.current(mid) < out.i10) lo = mid;
+        else hi = mid;
+      }
+      const p = out.tp66 + 0.5 * (lo + hi);
+      const u = r.anodeBiasV;
+      const kcl = diodeCurrent(r.diode, u + s - p) + diodeCurrent(r.diode, u - s - p) - (p - c.e35) / c.r35 - out.i10;
+      // tp67 is solved to 1e-13 V; times the rectifier and network conductances (under 1e-3 S)
+      // that bounds the KCL residual by 1e-16 A.
+      expect(out.i10).toBeGreaterThan(0);
+      expect(Math.abs(kcl)).toBeLessThan(1e-16);
+    }
   });
 });
