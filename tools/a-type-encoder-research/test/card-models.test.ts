@@ -59,6 +59,12 @@ describe("detector model parameters and rails in card values", () => {
     expect(get("BC169.BF").evidenceClass).toBe("Estimated");
   });
 
+  test("BC168 forward beta (Q530, Q531) is carried as an Estimated stand-in", () => {
+    expect(get("BC168.BF").value).toBe(400);
+    expect(get("BC168.BF").evidenceClass).toBe("Estimated");
+    expect(get("BC168.BF").source).toBe("lib/sim/models/BC168.spice");
+  });
+
   test("the rails are Documented nominal labels", () => {
     expect(get("rail_18v").value).toBe(18);
     expect(get("rail_9v1").value).toBe(9.1);
@@ -69,7 +75,7 @@ describe("detector model parameters and rails in card values", () => {
   });
 
   test("the revision check covers every model file the reader reads", () => {
-    for (const f of ["1N914", "SFD108", "BC169", "SPF321"]) {
+    for (const f of ["1N914", "SFD108", "BC168", "BC169", "SPF321"]) {
       expect(AUDITED_PATHS).toContain(`lib/sim/models/${f}.spice`);
     }
   });

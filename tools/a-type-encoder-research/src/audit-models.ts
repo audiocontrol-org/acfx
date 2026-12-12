@@ -19,7 +19,8 @@ interface ModelSpec {
 /**
  * The model files the reader reads. Each parameter is classed Estimated: SPF321 and SFD108
  * are stand-ins by their own headers; 1N914 is an alias of a manufacturer's 1N4148 model,
- * used here for a type, not a measured part; BC169 takes a stand-in parameter set.
+ * used here for a type, not a measured part; BC168 and BC169 take the same stand-in
+ * parameter set (Zetex BC414B).
  */
 export const MODEL_SPECS: readonly ModelSpec[] = [
   {
@@ -33,6 +34,7 @@ export const MODEL_SPECS: readonly ModelSpec[] = [
     header: /EVIDENCE CLASS: ESTIMATED/,
     params: [["IS", "A"], ["N", "none"], ["RS", "ohm"], ["ISR", "A"], ["NR", "none"]],
   },
+  { model: "BC168", header: /the PARAMETERS are a stand-in/, params: [["BF", "none"]] },
   { model: "BC169", header: /the PARAMETERS are a stand-in/, params: [["BF", "none"]] },
 ];
 
