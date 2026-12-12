@@ -3,6 +3,15 @@
 From: the acfx A-type encoder research write-up (branch feature/dolby-a-encoder).
 To: audio-circuits (oletizi/audio-circuits, `circuits/cat22`, public circuit pinned at auditCommit a53fdee55c0750528b93aba15ee6fc7ce9d9c344).
 
+**Planned in audio-circuits:** `docs/superpowers/plans/2026-12-11-cat22-gain-stage-sweep.md` (commit e819848a), awaiting operator approval. Its "Operator decisions" refine this request where the review found it open:
+- the sine rides on the stimulus node's own baseline DC, and Rn26 (the detector pick-off on that node) stays connected;
+- gain is measured output RMS over measured stimulus-node RMS;
+- attenuation is defined against the baseline control voltage, so the baseline is 0 dB attenuation by definition;
+- the settling rule includes C3's stop schedule (0.5, 1, 2, 4 s) and 64 points per cycle;
+- the control voltage steps upward, and the range finder throws if attenuation does not rise.
+
+It also caps each level sweep at the limiter knee. Where the plan and this request differ, the plan governs.
+
 This is a request. audio-circuits plans and runs the sweep under its own rules. The grid and the acceptance criteria below are proposals for the operator to approve in audio-circuits; nothing here is decided.
 
 ## Why
