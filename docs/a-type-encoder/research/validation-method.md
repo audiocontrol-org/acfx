@@ -7,16 +7,16 @@ This section states, for each reference curve C1-C6, the acfx measurement that m
 - The C6 code is `src/c6-measure.ts` and `src/c6-fixture.ts`, tested in `test/c6-measure.test.ts`.
 - Everything marked *Proposal* is for the operator to approve or override. An agent does not write the acceptance criteria for its own artifact (design record §4).
 
-## The test level scale (Proposal)
+## The test level scale (operator decision)
 
 The tests drive the DSP at one fixed, declared scale, so C1-C6 can be checked whether or not U37 closes (write-up design §5a). It is **not** the plugin calibration; that is [`calibration.md`](calibration.md).
 
-**Proposed scale: digital full scale is 1.0 V RMS at pin 10 (0 dBV).** It is declared once, in the test harness, and every test uses it. The operator may override it.
+**Scale: digital full scale is 1.0 V RMS at pin 10 (0 dBV), AES17 reading.** It is declared once, in the test harness, and every test uses it. The operator approved this scale and the AES17 reading below on 2026-12-11 (see [`README.md`](README.md), "Operator decisions").
 
 - "Full scale" is read as AES17 reads it: a full-scale sine (peak ±1.0 in sample units) is 0 dBFS RMS. So 0 dBFS RMS ↔ 0 dBV at pin 10, and a fixture level of L dBV is a sine of peak 10^(L/20) in sample units. dBV and dBFS RMS are then numerically equal.
 - Instantaneous pin 10 volts are √2 × the sample value. The output is read on the same scale, as volts at pin 4.
 - The fixtures reach +9.5 dBV (C3), a peak of 2.99 in sample units. The test harness runs in floating point, so values above 1.0 are carried, not clipped.
-- The other reading, one sample unit = 1 V instantaneous, makes a 0 dBV sine peak at √2. It is equally workable; which one is used is the operator's call. Ratios (C1, C2, C5) do not depend on the choice; C3, C4 and C6 do, through the level.
+- The other reading, one sample unit = 1 V instantaneous, makes a 0 dBV sine peak at √2. It was equally workable; the operator chose the AES17 reading. Ratios (C1, C2, C5) do not depend on the choice; C3, C4 and C6 do, through the level.
 
 ## Configurations
 
@@ -154,6 +154,7 @@ Input spec §9.3: "With all correction paths disabled, unity input and output ga
 - **Test.** All bands off, input and output gain at unity, the card's direct-path stages (input low-pass, output-sum gain, C541) bypassed. Over silence, a −80 dBV sine, a 0 dBV sine, white noise and a +9.5 dBV sine, at every supported sample rate: output equals input **bit-exact**. The path performs no arithmetic, so no tolerance is needed; any difference fails.
 - **Separately,** the card's direct path is checked against C1, C3 and C4 `direct-path` series (internal correctness, ±0.5 dB).
 - **For the operator.** Whether acfx exposes a "card direct path off" state at all, and under what name, is a product decision for Milestone 2. Without it, the §9.7 row cannot be met as written.
+- **Operator decision (2026-12-11).** Deferred to the Milestone 2 product design. The test above stands as the proposal that design takes up.
 
 ### Block-size independence
 
@@ -192,3 +193,5 @@ Design record §4 ("Phase is an acceptance criterion") asks for a tolerance on d
 - **(b) Add an at-level phase check.** `argNOverDDeg` is measured at C4's levels (−50 to −10 dBV) with **±3 deg** stock and **±2 deg** studio trick, the C2 tolerances carried over. This needs an at-level C2 fixture from audio-circuits, requested and approved under that repo's rules.
 
 (a) needs no new reference data; (b) tests directly what §4 names.
+
+**Operator decision (2026-12-11): (a).** C2 is the relative-phase criterion, and phase at level is covered through C4's magnitude; the validation report says so. If the Task 9 plausibility check or a later model check shows the correction path's phase moving with level, (b) is requested from audio-circuits then, with that evidence.

@@ -45,6 +45,8 @@ Input spec §6.4's other requirements are untouched by this choice: the referenc
 
 ## Proposal for the operator
 
+**Operator decision (2026-12-11): (A).** The operator approved the U37 working relation, with its classes as stated, and the −18 dBFS RMS default that follows from it. audio-circuits owns U37 and records the approval there under its own rules; until that closing commit exists, acfx cites this decision and keeps U37 marked open in audio-circuits.
+
 **(A) Approve the U37 working relation.**
 
 - Dolby Level = 300 mV RMS at pin 10 at 850 Hz (−10.46 dBV), with its classes: Documented at tp33, Simulated pin 10 → tp33, Estimated for RMS.

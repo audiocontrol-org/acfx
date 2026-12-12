@@ -44,6 +44,19 @@ bun scripts/check-designators.ts ../../docs/a-type-encoder/research/block-model.
 
 It exits 1 and lists every missing designator.
 
+## Operator decisions
+
+Decisions the operator made on the proposals in this write-up (2026-12-11):
+
+| Question | Decision | Where |
+|---|---|---|
+| Test level scale | Full scale = 1.0 V RMS at pin 10 (0 dBV), AES17 reading | [`validation-method.md`](validation-method.md), "The test level scale" |
+| Plugin calibration (U37) | (A): approve the working relation, Dolby Level ≈ 300 mV RMS at pin 10 at 850 Hz; default −18 dBFS RMS. audio-circuits records the U37 approval under its own rules. | [`calibration.md`](calibration.md), "Proposal for the operator" |
+| Direct-path unity | Deferred to the Milestone 2 product design (whether acfx has a "card direct path off" state) | [`validation-method.md`](validation-method.md), "Direct-path unity" |
+| Direct/correction-path relative phase at level | (a): C2 plus C4; (b) is requested only if the model shows phase moving with level | [`validation-method.md`](validation-method.md), "Direct/correction-path relative phase" |
+| Oversampling at 44.1/48 kHz | Zero latency stands; the question is taken up at Task 10 with the figures | [`filters.md`](filters.md), "Operator proposal: oversampling" |
+| Limiter lab | gain | [`block-model.md`](block-model.md) |
+
 ## Milestone 1 exit criteria
 
 These are the §11 Milestone 1 exit criteria as the write-up design states them (§2, Goals), plus the design record's addition (§9, item 1). The "where met" column is filled in at Task 10.

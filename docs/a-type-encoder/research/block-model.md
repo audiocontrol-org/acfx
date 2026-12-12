@@ -28,7 +28,7 @@ Labels: each block gives its sheet block (`sheet:`) or the vocabulary block of `
 - **gain**: the gain element and static curve;
 - **summation**: the correction-path summation.
 
-§6 names no lab for the limiter. Putting it in **gain** is a proposal for the operator, not a decision: it is a static non-linearity in the same band path, ahead of the mixing resistor.
+§6 names no lab for the limiter. It goes in **gain** (operator decision, 2026-12-11): it is a static non-linearity in the same band path, ahead of the mixing resistor.
 
 C2 taps are drawn as hexagons. In the C2 fixture, `relDeg` is arg(V(tp33) / V(pin 8)), and `argNOverDDeg` is arg(N/D) at pin 4, with N = T − D and D = pin 4 with every band off.
 

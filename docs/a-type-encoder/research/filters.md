@@ -252,7 +252,7 @@ Coefficients for every block and rate are at the end of [`data/filters-report.tx
 
 ## Operator proposal: oversampling at 44.1/48 kHz
 
-*Proposed, not decided.* The operator's present decision is zero latency, with no oversampling, and the realisation above follows it.
+*Proposed, not decided.* The operator's present decision is zero latency, with no oversampling, and the realisation above follows it. The operator decided (2026-12-11) to take this question up with the full write-up at Task 10, with these figures in front of them.
 
 **What oversampling would buy.** Running the band filters 2x oversampled (88.2/96 kHz internally) gives the full 20 Hz-20 kHz band within the filter budget, by the 88.2/96 kHz results above: worst 0.038 dB and 0.42 deg across blocks.
 
