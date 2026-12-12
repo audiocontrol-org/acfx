@@ -21,7 +21,9 @@ export interface Tolerance {
   note: string;
 }
 
-export type CurveId = "C1" | "C2" | "C3" | "C4" | "C5" | "C6";
+export type CurveId = "C1" | "C2" | "C3" | "C4" | "C5" | "C6" | "gain-stage";
+
+export const GAIN_STAGE_VALIDATION_CLASS = "fitting data (not an acceptance curve)";
 
 export interface Fixture {
   curve: CurveId;
@@ -37,6 +39,11 @@ export const FIXTURE_DIR: string = resolve(
   "../../../tests/fixtures/a-type-encoder/reference",
 );
 
+export const GAIN_STAGE_DIR: string = resolve(
+  import.meta.dir,
+  "../../../tests/fixtures/a-type-encoder/gain-stage",
+);
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -46,7 +53,7 @@ function isCell(v: unknown): v is Cell {
 }
 
 function isCurveId(v: unknown): v is CurveId {
-  return v === "C1" || v === "C2" || v === "C3" || v === "C4" || v === "C5" || v === "C6";
+  return v === "C1" || v === "C2" || v === "C3" || v === "C4" || v === "C5" || v === "C6" || v === "gain-stage";
 }
 
 function isStringArray(v: unknown): v is string[] {
@@ -134,16 +141,25 @@ export function loadFixture(path: string): Fixture {
   const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
   if (!isRecord(parsed)) return fail(path, "(root)", "must be an object");
   const curve = field(path, parsed, "curve", "");
-  if (!isCurveId(curve)) return fail(path, "curve", "must be one of C1..C6");
+  if (!isCurveId(curve)) return fail(path, "curve", "must be one of C1..C6 or gain-stage");
   const quantity = str(path, parsed, "quantity", "");
   const provenance = field(path, parsed, "provenance", "");
   if (!isRecord(provenance)) return fail(path, "provenance", "must be an object");
+  if (curve === "gain-stage") {
+    const vc = field(path, provenance, "validationClass", "provenance.");
+    if (vc !== GAIN_STAGE_VALIDATION_CLASS) {
+      return fail(path, "provenance.validationClass", `must be "${GAIN_STAGE_VALIDATION_CLASS}"`);
+    }
+  }
   const tols = field(path, parsed, "tolerances", "");
   if (!Array.isArray(tols)) return fail(path, "tolerances", "must be an array");
   const series = field(path, parsed, "series", "");
   if (!Array.isArray(series)) return fail(path, "series", "must be an array");
   const notes = field(path, parsed, "notes", "");
   if (!isStringArray(notes)) return fail(path, "notes", "must be an array of strings");
+  if (curve === "gain-stage" && tols.length > 0) {
+    return fail(path, "tolerances", "must be empty for a gain-stage fixture (fitting data)");
+  }
   return {
     curve,
     quantity,
