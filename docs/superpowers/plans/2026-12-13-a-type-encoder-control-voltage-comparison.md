@@ -22,7 +22,7 @@
 
 ## Operator decisions for this plan
 
-**Proposed; not yet approved.** Each is a recommendation from the controller. No task starts until the operator approves them; the approval is recorded here in its own commit.
+**Approved by the operator, 2026-12-13** ("yes": decisions 1-5 as revised in ecf7df1 after the review, and subagent-driven execution with a separate agent and reviewer per task). Each was a recommendation from the controller.
 
 1. **Vendoring.** As the gain-stage precedent:
    - Copy `control-voltage.json` and `docs/cat22/control-voltage.md` byte for byte from audio-circuits at dc68c49d to `tests/fixtures/a-type-encoder/control-voltage/`.
