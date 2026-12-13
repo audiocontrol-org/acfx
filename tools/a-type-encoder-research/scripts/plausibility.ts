@@ -151,7 +151,7 @@ const meanAt = (check: CurveCheck, level: number): number => {
 };
 const baseStock = stockGain(c3[0]);
 const detectorScaled = stockGain(checkC3(stockOnly(settledRunner(FS, { detectorGainScale: 10 ** (-0.97 / 20) }, "settled-detector-corrected")), limit)[0]);
-const expRect = stockGain(checkC3(stockOnly(settledRunner(FS, { rectifier: "exponential" }, "settled-exponential-rectifier")), limit)[0]);
+const expRect = stockGain(checkC3(stockOnly(settledRunner(FS, { diodeLaw: "exponential-rectifier" }, "settled-exponential-rectifier")), limit)[0]);
 out("C3 stock gain (568 judged cells): configuration, failed cells, failed within the band limit, mean error at -45/-40/-35/-30 dBV, worst");
 for (const [name, check] of [
   ["block model (PWL rectifier at 0.1 mA, ideal detector gain)", baseStock],
@@ -172,7 +172,7 @@ for (const band of [1, 2, 3, 4] as const) {
 out();
 c3ByLevel({ ...expRect, quantity: "exponential rectifier" }, "stock");
 log("sensitivity C6");
-const c6Exp = checkC6("48000 Hz", () => FS, { rectifier: "exponential" }, "c6-exponential-rectifier");
+const c6Exp = checkC6("48000 Hz", () => FS, { diodeLaw: "exponential-rectifier" }, "c6-exponential-rectifier");
 const expSummary = summarise(c6Exp.check);
 out(`C6 at 48 kHz with the exponential rectifier: ${expSummary.passed} of ${expSummary.judged} judged cells within ±10% ` +
   `(block model: ${summarise(c648.check).passed} of ${summarise(c648.check).judged}). Cell: block model error, exponential-rectifier error (%)`);

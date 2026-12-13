@@ -15,20 +15,25 @@
 import { bilinear } from "@/bilinear";
 import { detectorWeights, amplifierGain, type Band } from "@/detector";
 import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorCircuit, type DetectorState } from "@/detector-step";
+import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
 import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
 import { makeupTransfer } from "@/gain-element";
 import { attenuatorFactor, type GainLaw } from "@/gain-law";
 import { clip, limiterTable, type LimiterTable } from "@/limiter-table";
 import { abs as cabs, response } from "@/analog";
 
+export type DiodeLaw = "pwl" | "exponential-rectifier" | "exponential-all";
+
 export interface CompressorOptions {
   /** Scale on the ideal detector amplifier gain (1 = ideal; used only for sensitivity runs). */
   detectorGainScale?: number;
   /**
-   * The rectifier's diode law: "pwl" (the block model, the 0.1 mA tangent) or "exponential"
-   * (detector-exp.ts; a sensitivity only, not scored and not adopted).
+   * The detector's diode law: "pwl" (the block model, PWL tangents), "exponential-rectifier"
+   * (the rectifier diodes on the exponential junction law, detector-exp.ts) or "exponential-all"
+   * (the rectifier, the pre-integrator network (a 1N914 pair) and the integrator diodes all on the
+   * exponential law). The exponential laws are sensitivities only, not scored and not adopted.
    */
-  rectifier?: "pwl" | "exponential";
+  diodeLaw?: DiodeLaw;
 }
 
 export interface CompressorStats {
@@ -53,12 +58,21 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
   const band = law.band;
   const h = 1 / sampleRateHz;
   const pwlCircuit: DetectorCircuit = detectorCircuit(band, law.context.baselineControlV);
-  const exponential = options.rectifier === "exponential" ? exponentialRectifier(band) : null;
+  const diodeLaw = options.diodeLaw ?? "pwl";
+  const exponential = diodeLaw === "pwl" ? null : exponentialRectifier(band);
+  const preNetwork = diodeLaw === "exponential-all" ? exponentialPreNetwork(diodePair("1N914", "1N914")) : null;
+  const intDiodes = diodeLaw === "exponential-all" ? integratorDiodes() : null;
   const circuit: DetectorCircuit = exponential === null ? pwlCircuit : exponentialCircuit(pwlCircuit, exponential);
   const rest = exponential === null ? restLevel(circuit) : 0;
   let state: DetectorState = exponential === null ? restState(circuit) : exponentialRestState();
   const preStep = (s: number): { v10: number; i10: number; tp66: number } =>
-    exponential === null ? preIntegratorStep(circuit, state, s, h) : exponentialPreIntegratorStep(circuit, exponential, state, s, h);
+    exponential === null
+      ? preIntegratorStep(circuit, state, s, h)
+      : preNetwork === null
+        ? exponentialPreIntegratorStep(circuit, exponential, state, s, h)
+        : exponentialPreIntegratorStep(circuit, exponential, state, s, h, preNetwork);
+  const lineStep = (tp66: number): { line: number; i06: number } =>
+    intDiodes === null ? integratorStep(circuit, state, tp66, h) : exponentialIntegratorStep(circuit, intDiodes, state, tp66, h);
   const table: LimiterTable = limiterTable(band);
   const g0 = 10 ** (law.context.baselineGainDb1k / 20) / table.smallSignalGain;
   const m = makeupTransfer(band);
@@ -87,7 +101,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
     const y = clip(table, g0 * (b0 * u + z1));
     const s = Math.abs(gain * (w.input * x + w.output * y));
     trialPre = preStep(s);
-    trialLine = integratorStep(circuit, state, trialPre.tp66, h);
+    trialLine = lineStep(trialPre.tp66);
     trialU = u;
     trialY = y;
     return trialLine.line;
