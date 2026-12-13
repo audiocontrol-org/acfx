@@ -3,28 +3,33 @@ Diagnostic only. The card's control voltage is a diagnostic fixture (not fitting
 Nothing is fitted, tuned or adopted from these outcomes; no variant is adopted. What follows is the operator's call.
 Model fingerprint 9e5bcd44459e4e9d; time domain at 48000 Hz; comparison at 1000 Hz, -45, -40, -30 dBV.
 Vendored fixture: tests/fixtures/a-type-encoder/control-voltage/control-voltage.json, source commit dc68c49d10bc104565968b3238c6208c885b3afe, sha256 09ba1ae07dbd968674bf1f331c4f9266961eca3dde709d6f440d8bf8d6b58afe.
-Gain laws: a-type-encoder/research/data/gain-law-fit.json.
+Gain laws: docs/a-type-encoder/research/data/gain-law-fit.json.
 
-Comparison rules (plan decision 3, operator-approved, quoted). These are screening thresholds: they sort outcomes for
-reading, and none is a measured uncertainty of these nodes.
-  Why each limit: the 1 mV figure is the circuit's own settling scale, not an error bound. The 0.5 dB figure is C3's
-  tolerance on total encoder gain, not on the compressor's internal gain. The 10% figure is C6's tolerance on timing,
-  not on the detector's rise.
-  Raw figures: every raw difference is reported. Any cell within +/-50% of its threshold is marked "near the boundary".
-  (i) agrees when the difference is under 1 mV.
-  (iii) and (iv) agree within 0.5 dB.
-  (ii) agrees, for an eligible cell, within +/-10% of the circuit's rise where its |rise| is at least 10 mV; within 1 mV
-  absolute where its |rise| is under 10 mV.
-  Eligibility: a cell is scored only when the circuit's riseValid is true and the model is stable on comparable windows
-  (its last two 100 ms means agree within 1 mV, |lastWindowChangeVolts| < 0.001). An ineligible cell is never scored.
-  Readings (the loop is closed, so these support or weaken a hypothesis; they do not prove a cause):
-    (iii) and (iv) agree but (ii) does not, for a variant: supports the detector, under that variant, as a cause of A1.
-    (iii) does not agree: supports the gain law in the running loop as a cause only when the law's gain spread across the
-    circuit's ripple is under 0.25 dB (half the threshold). Otherwise the attribution is reported as unresolved: the
-    fixture cannot separate the law from the ripple and correlation effects.
-    (iv) does not agree: supports the level path ahead of the compressor.
-    (i) does not agree: weakens A3's mapping assumption.
-  No variant is adopted, and no parameter is tuned, from any outcome.
+The rules below are screening thresholds: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
+Decision 3 of the operator-approved plan, quoted verbatim from the plan file at run time:
+  | 3. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
+  |    - **Why each limit.**
+  |      - The 1 mV figure is the circuit's own settling scale, not an error bound.
+  |      - The 0.5 dB figure is C3's tolerance on total encoder gain, not on the compressor's internal gain.
+  |      - The 10% figure is C6's tolerance on timing, not on the detector's rise.
+  |      - They are offered because they are already approved scales in this work. What lets them tell the hypotheses apart is the gain effect: (ii)'s gain effect and (iii)'s residual are both in dB, beside A1's offset of about 2-3 dB.
+  |    - **Raw figures.** Every raw difference is reported. Any cell within ±50% of its threshold is marked "near the boundary", so the operator sees what a different limit would change.
+  |    - **(i) agrees** when the difference is under 1 mV.
+  |    - **(iii) and (iv) agree** within 0.5 dB.
+  |    - **(ii) agrees**, for an eligible cell (decision 2), in one of two ways:
+  |      - within ±10% of the circuit's rise, where its |rise| is at least 10 mV;
+  |      - within 1 mV absolute, where its |rise| is under 10 mV (bands 1 and 4 at these levels).
+  |    - **Readings.** Following the request's Expectations, the loop is closed, so these support or weaken a hypothesis; they do not prove a cause.
+  |      - (iii) and (iv) agree but (ii) does not, for a variant: supports the detector, under that variant, as a cause of A1.
+  |      - (iii) does not agree:
+  |        - It supports the gain law in the running loop as a cause only when the law's gain spread across the circuit's ripple is under 0.25 dB (half the threshold).
+  |        - Otherwise the attribution is reported as **unresolved**: the fixture cannot separate the law from the ripple and correlation effects.
+  |      - (iv) does not agree: supports the level path ahead of the compressor.
+  |      - (i) does not agree: weakens A3's mapping assumption.
+  |    - No variant is adopted, and no parameter is tuned, from any outcome. What follows is the operator's call.
+Decision 2's eligibility rule (not part of the decision 3 quote): a cell is scored only when the circuit's riseValid is true and
+the model is stable on comparable windows (its last two 100 ms means agree within 1 mV, |lastWindowChangeVolts| < 0.001). An ineligible
+cell is listed with its reason and never scored; counts are out of the eligible cells.
 
 (i) Baseline, per band: the model's rest (the gain law's baselineControlV) minus the circuit's zero-signal mean
     Independent of the detector variant. A3's assumption: the sweep's held operating point is the running card's zero-signal state.
@@ -38,6 +43,7 @@ reading, and none is a measured uncertainty of these nodes.
       control voltage need not reproduce a closed-loop RMS ratio, since the control voltage ripples and is correlated with the audio.
       The law's gain spread across the circuit's ripple (gainDb at controlMinVolts minus at controlMaxVolts) is reported beside the residual.
       Computed from the circuit's columns only; the same for every variant.
+      Where the ripple spread is 0 dB, the law is flat below its knee across the whole ripple, so the ripple test passes trivially rather than by measuring a small spread.
   -45 dBV band 1: residual +1.0790 dB; ripple spread +0.0000 dB; reading supports gain law
   -45 dBV band 2: residual +0.0021 dB; ripple spread +0.0000 dB; reading agrees
   -45 dBV band 3: residual +0.0686 dB; ripple spread +0.0000 dB; reading agrees
@@ -307,4 +313,4 @@ unresolved; "no reading applies" when no reading's condition is met. Each is a r
     -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
     -30 dBV band 4: no reading applies
 
-Run time 27 s.
+Run time 29 s.

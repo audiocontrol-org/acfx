@@ -7,7 +7,7 @@
 // variants are slower.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import {
   circuitCells,
   compareVariant,
@@ -35,6 +35,15 @@ const near = (b: boolean | null): string => (b === true ? " [near the boundary]"
 const yn = (b: boolean | null): string => (b === null ? "not scored" : b ? "agrees" : "does not agree");
 
 const t0 = Date.now();
+const REPO_ROOT = resolve(import.meta.dir, "../../..");
+if (relative(REPO_ROOT, GAIN_LAW_FIT_PATH).startsWith("..")) throw new Error(`gain-law-fit.json is outside the repo: ${GAIN_LAW_FIT_PATH}`);
+const PLAN_PATH = resolve(REPO_ROOT, ".superpowers/sdd/2026-12-13-a-type-encoder-control-voltage-comparison/decisions-and-constraints.md");
+const planLines = readFileSync(PLAN_PATH, "utf8").split("\n");
+const d3Start = planLines.findIndex((l) => l.startsWith("3. **Comparison rules.**"));
+const d3End = planLines.findIndex((l) => l.startsWith("4. **Documents.**"));
+if (d3Start < 0 || d3End <= d3Start) throw new Error(`decision 3 ("3. **Comparison rules.**" up to "4. **Documents.**") not found in ${PLAN_PATH}`);
+const DECISION_3_LINES = planLines.slice(d3Start, d3End);
+while (DECISION_3_LINES.length > 0 && DECISION_3_LINES[DECISION_3_LINES.length - 1] === "") DECISION_3_LINES.pop();
 const fixturePath = resolve(CONTROL_VOLTAGE_DIR, "control-voltage.json");
 const sha = createHash("sha256").update(readFileSync(fixturePath)).digest("hex");
 const vendored = readFileSync(resolve(CONTROL_VOLTAGE_DIR, "VENDORED.md"), "utf8");
@@ -53,28 +62,14 @@ out("Diagnostic only. The card's control voltage is a diagnostic fixture (not fi
 out("Nothing is fitted, tuned or adopted from these outcomes; no variant is adopted. What follows is the operator's call.");
 out(`Model fingerprint ${modelFingerprint()}; time domain at ${FS} Hz; comparison at 1000 Hz, ${DRIVEN_LEVELS.join(", ")} dBV.`);
 out(`Vendored fixture: tests/fixtures/a-type-encoder/control-voltage/control-voltage.json, source commit ${sourceCommit}, sha256 ${sha}.`);
-out(`Gain laws: ${GAIN_LAW_FIT_PATH.split("/docs/")[1] ?? GAIN_LAW_FIT_PATH}.`);
+out(`Gain laws: ${relative(REPO_ROOT, GAIN_LAW_FIT_PATH)}.`);
 out();
-out("Comparison rules (plan decision 3, operator-approved, quoted). These are screening thresholds: they sort outcomes for");
-out("reading, and none is a measured uncertainty of these nodes.");
-out("  Why each limit: the 1 mV figure is the circuit's own settling scale, not an error bound. The 0.5 dB figure is C3's");
-out("  tolerance on total encoder gain, not on the compressor's internal gain. The 10% figure is C6's tolerance on timing,");
-out("  not on the detector's rise.");
-out("  Raw figures: every raw difference is reported. Any cell within +/-50% of its threshold is marked \"near the boundary\".");
-out("  (i) agrees when the difference is under 1 mV.");
-out("  (iii) and (iv) agree within 0.5 dB.");
-out("  (ii) agrees, for an eligible cell, within +/-10% of the circuit's rise where its |rise| is at least 10 mV; within 1 mV");
-out("  absolute where its |rise| is under 10 mV.");
-out("  Eligibility: a cell is scored only when the circuit's riseValid is true and the model is stable on comparable windows");
-out("  (its last two 100 ms means agree within 1 mV, |lastWindowChangeVolts| < 0.001). An ineligible cell is never scored.");
-out("  Readings (the loop is closed, so these support or weaken a hypothesis; they do not prove a cause):");
-out("    (iii) and (iv) agree but (ii) does not, for a variant: supports the detector, under that variant, as a cause of A1.");
-out("    (iii) does not agree: supports the gain law in the running loop as a cause only when the law's gain spread across the");
-out("    circuit's ripple is under 0.25 dB (half the threshold). Otherwise the attribution is reported as unresolved: the");
-out("    fixture cannot separate the law from the ripple and correlation effects.");
-out("    (iv) does not agree: supports the level path ahead of the compressor.");
-out("    (i) does not agree: weakens A3's mapping assumption.");
-out("  No variant is adopted, and no parameter is tuned, from any outcome.");
+out("The rules below are screening thresholds: they sort outcomes for reading, and none is a measured uncertainty of these nodes.");
+out("Decision 3 of the operator-approved plan, quoted verbatim from the plan file at run time:");
+for (const l of DECISION_3_LINES) out(l === "" ? "" : `  | ${l}`);
+out("Decision 2's eligibility rule (not part of the decision 3 quote): a cell is scored only when the circuit's riseValid is true and");
+out("the model is stable on comparable windows (its last two 100 ms means agree within 1 mV, |lastWindowChangeVolts| < 0.001). An ineligible");
+out("cell is listed with its reason and never scored; counts are out of the eligible cells.");
 out();
 
 // Model runs: per variant, per level.
@@ -116,6 +111,7 @@ out("      minus the circuit's compressorGainDb. An operating-point proxy, not a
 out("      control voltage need not reproduce a closed-loop RMS ratio, since the control voltage ripples and is correlated with the audio.");
 out("      The law's gain spread across the circuit's ripple (gainDb at controlMinVolts minus at controlMaxVolts) is reported beside the residual.");
 out("      Computed from the circuit's columns only; the same for every variant.");
+out("      Where the ripple spread is 0 dB, the law is flat below its knee across the whole ripple, so the ripple test passes trivially rather than by measuring a small spread.");
 for (const level of DRIVEN_LEVELS) {
   for (const band of BANDS) {
     const row = rowsOf(first.id).find((r) => r.band === band && r.inputDbv === level);
