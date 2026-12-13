@@ -38,7 +38,9 @@ const t0 = Date.now();
 const REPO_ROOT = resolve(import.meta.dir, "../../..");
 if (relative(REPO_ROOT, GAIN_LAW_FIT_PATH).startsWith("..")) throw new Error(`gain-law-fit.json is outside the repo: ${GAIN_LAW_FIT_PATH}`);
 const PLAN_PATH = resolve(REPO_ROOT, "docs/superpowers/plans/2026-12-13-a-type-encoder-control-voltage-comparison.md");
-const planLines = readFileSync(PLAN_PATH, "utf8").split("\n");
+const planBytes = readFileSync(PLAN_PATH);
+const planBlobHash = createHash("sha1").update(`blob ${planBytes.length}\0`).update(planBytes).digest("hex");
+const planLines = planBytes.toString("utf8").split("\n");
 const d3Start = planLines.findIndex((l) => l.startsWith("3. **Comparison rules.**"));
 const d3End = planLines.findIndex((l) => l.startsWith("4. **Documents.**"));
 if (d3Start < 0 || d3End <= d3Start) throw new Error(`decision 3 ("3. **Comparison rules.**" up to "4. **Documents.**") not found in ${PLAN_PATH}`);
@@ -65,6 +67,7 @@ out(`Vendored fixture: tests/fixtures/a-type-encoder/control-voltage/control-vol
 out(`Gain laws: ${relative(REPO_ROOT, GAIN_LAW_FIT_PATH)}.`);
 out();
 out("The rules below are screening thresholds: they sort outcomes for reading, and none is a measured uncertainty of these nodes.");
+out(`Plan file read at run time: docs/superpowers/plans/2026-12-13-a-type-encoder-control-voltage-comparison.md, git blob hash ${planBlobHash}.`);
 out("Decision 3 of the operator-approved plan, quoted verbatim from the plan file at run time:");
 for (const l of DECISION_3_LINES) out(l === "" ? "" : `  | ${l}`);
 out("Decision 2's eligibility rule (not part of the decision 3 quote): a cell is scored only when the circuit's riseValid is true and");
@@ -96,8 +99,10 @@ const first = DETECTOR_VARIANTS[0];
 if (first === undefined) throw new Error("no detector variants");
 
 // (i) per band: independent of the variant (the model's rest is the law's baselineControlV by construction).
-out("(i) Baseline, per band: the model's rest (the gain law's baselineControlV) minus the circuit's zero-signal mean");
-out("    Independent of the detector variant. A3's assumption: the sweep's held operating point is the running card's zero-signal state.");
+out("(i) Baseline, per band: the gain law's baselineControlV minus the circuit's zero-signal mean");
+out("    The model's rest is mapped onto baselineControlV by construction, and baselineControlV is the card's own unforced .op (the first row of the card's gain-stage sweep).");
+out("    So (i) compares two card results, the sweep's held .op and the zero-signal transient mean, card against card: it tests A3's mapping assumption");
+out("    (the sweep's held operating point is the running card's zero-signal state) and says nothing about the model's detector rest. Independent of the detector variant.");
 for (const band of BANDS) {
   const row = rowsOf(first.id).find((r) => r.band === band);
   if (row === undefined) throw new Error(`no row for band ${band}`);

@@ -6,6 +6,7 @@ Vendored fixture: tests/fixtures/a-type-encoder/control-voltage/control-voltage.
 Gain laws: docs/a-type-encoder/research/data/gain-law-fit.json.
 
 The rules below are screening thresholds: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
+Plan file read at run time: docs/superpowers/plans/2026-12-13-a-type-encoder-control-voltage-comparison.md, git blob hash 8c5a359acd33dbb01328e78ccdf67287ee2456b3.
 Decision 3 of the operator-approved plan, quoted verbatim from the plan file at run time:
   | 3. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
   |    - **Why each limit.**
@@ -31,8 +32,10 @@ Decision 2's eligibility rule (not part of the decision 3 quote): a cell is scor
 the model is stable on comparable windows (its last two 100 ms means agree within 1 mV, |lastWindowChangeVolts| < 0.001). An ineligible
 cell is listed with its reason and never scored; counts are out of the eligible cells.
 
-(i) Baseline, per band: the model's rest (the gain law's baselineControlV) minus the circuit's zero-signal mean
-    Independent of the detector variant. A3's assumption: the sweep's held operating point is the running card's zero-signal state.
+(i) Baseline, per band: the gain law's baselineControlV minus the circuit's zero-signal mean
+    The model's rest is mapped onto baselineControlV by construction, and baselineControlV is the card's own unforced .op (the first row of the card's gain-stage sweep).
+    So (i) compares two card results, the sweep's held .op and the zero-signal transient mean, card against card: it tests A3's mapping assumption
+    (the sweep's held operating point is the running card's zero-signal state) and says nothing about the model's detector rest. Independent of the detector variant.
   band 1: difference +0.0000 mV, (i) agrees
   band 2: difference +0.0000 mV, (i) agrees
   band 3: difference +0.0000 mV, (i) agrees
