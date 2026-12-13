@@ -2,7 +2,7 @@
 // detector-exp-network.ts, detector-exp-integrator.ts): the junction law as an explicit function
 // of junction voltage, SPICE's junction-voltage limiting, a bracketed scalar Newton (rtsafe) and
 // a small dense linear solve. None of these nest a root solve inside another.
-import { THERMAL_VOLTAGE, diodeCurrent, type DiodeModel } from "@/diode";
+import { THERMAL_VOLTAGE, diodeConductance, diodeCurrent, type DiodeModel } from "@/diode";
 
 export interface Point {
   /** Residual. */
@@ -47,9 +47,7 @@ export function solveIncreasing(f: (x: number) => Point, lo0: number, hi0: numbe
 
 /** Junction current and conductance at junction voltage vj (series resistance excluded). */
 export function junctionIV(m: DiodeModel, vj: number): { i: number; g: number } {
-  const vt = THERMAL_VOLTAGE;
-  const g = (m.is / (m.n * vt)) * Math.exp(vj / (m.n * vt)) + (m.isr / (m.nr * vt)) * Math.exp(vj / (m.nr * vt));
-  return { i: diodeCurrent(m, vj), g };
+  return { i: diodeCurrent(m, vj), g: diodeConductance(m, vj) };
 }
 
 export interface JunctionLimit {

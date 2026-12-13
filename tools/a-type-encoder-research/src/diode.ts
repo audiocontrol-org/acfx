@@ -47,15 +47,22 @@ export function diodeModel(type: DiodeType): DiodeModel {
   };
 }
 
-/** Current through the junction at junction voltage vj (series resistance excluded). */
+/**
+ * Current through the junction at junction voltage vj (series resistance excluded). A model with
+ * no recombination term (isr = 0, the 1N914) omits it: its exponential overflows to Infinity
+ * above about 18 V at nr = 1, and 0·Infinity would be NaN.
+ */
 export function diodeCurrent(m: DiodeModel, vj: number): number {
   const vt = THERMAL_VOLTAGE;
-  return m.is * Math.expm1(vj / (m.n * vt)) + m.isr * Math.expm1(vj / (m.nr * vt));
+  const main = m.is * Math.expm1(vj / (m.n * vt));
+  return m.isr === 0 ? main : main + m.isr * Math.expm1(vj / (m.nr * vt));
 }
 
-function diodeConductance(m: DiodeModel, vj: number): number {
+/** dI/dVj at junction voltage vj; the recombination term omitted when isr = 0, as in diodeCurrent. */
+export function diodeConductance(m: DiodeModel, vj: number): number {
   const vt = THERMAL_VOLTAGE;
-  return (m.is / (m.n * vt)) * Math.exp(vj / (m.n * vt)) + (m.isr / (m.nr * vt)) * Math.exp(vj / (m.nr * vt));
+  const main = (m.is / (m.n * vt)) * Math.exp(vj / (m.n * vt));
+  return m.isr === 0 ? main : main + (m.isr / (m.nr * vt)) * Math.exp(vj / (m.nr * vt));
 }
 
 /** Junction voltage at current i, by bisection (the current is monotone in vj). */

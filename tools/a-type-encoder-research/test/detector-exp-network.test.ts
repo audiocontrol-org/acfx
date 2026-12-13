@@ -4,6 +4,7 @@ import { detectorCircuit, integratorStep, type DetectorCircuit } from "@/detecto
 import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
 import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
 import { THERMAL_VOLTAGE, diodeCurrent, diodeModel } from "@/diode";
+import { junctionIV } from "@/junction-newton";
 
 const H = 1 / 48000;
 const BANDS: readonly Band[] = [1, 2, 3, 4];
@@ -151,6 +152,28 @@ describe("exponential detector network (sensitivity)", () => {
           last = out.tp66;
         }
       }
+    }
+  });
+
+  test("a 1N914 (no ISR term) gives a number, not NaN, at a junction voltage whose ISR exponential overflows", () => {
+    const m = diodeModel("1N914");
+    expect(m.isr).toBe(0);
+    for (const vj of [18.5, 25]) {
+      expect(Number.isNaN(diodeCurrent(m, vj))).toBe(false);
+      const j = junctionIV(m, vj);
+      expect(Number.isNaN(j.i)).toBe(false);
+      expect(Number.isNaN(j.g)).toBe(false);
+    }
+  });
+
+  test("exponentialPreIntegratorStep with the exponential pre-network brackets a 36 V drive (exponential-all C3 run)", () => {
+    const pre = exponentialPreNetwork(diodePair("1N914", "1N914"));
+    for (const band of BANDS) {
+      const r = exponentialRectifier(band);
+      const c = exponentialCircuit(circuit(band), r);
+      const v10 = 0.5174323054438107;
+      const out = exponentialPreIntegratorStep(c, r, { v10, i10: 0, line: 0, i06: 0, tp66: v10 }, 36.189576841066405, H, pre);
+      expect(Number.isFinite(out.tp66)).toBe(true);
     }
   });
 
