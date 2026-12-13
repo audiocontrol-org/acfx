@@ -313,4 +313,4 @@ unresolved; "no reading applies" when no reading's condition is met. Each is a r
     -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
     -30 dBV band 4: no reading applies
 
-Run time 29 s.
+Run time 30 s.

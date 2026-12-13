@@ -37,7 +37,7 @@ const yn = (b: boolean | null): string => (b === null ? "not scored" : b ? "agre
 const t0 = Date.now();
 const REPO_ROOT = resolve(import.meta.dir, "../../..");
 if (relative(REPO_ROOT, GAIN_LAW_FIT_PATH).startsWith("..")) throw new Error(`gain-law-fit.json is outside the repo: ${GAIN_LAW_FIT_PATH}`);
-const PLAN_PATH = resolve(REPO_ROOT, ".superpowers/sdd/2026-12-13-a-type-encoder-control-voltage-comparison/decisions-and-constraints.md");
+const PLAN_PATH = resolve(REPO_ROOT, "docs/superpowers/plans/2026-12-13-a-type-encoder-control-voltage-comparison.md");
 const planLines = readFileSync(PLAN_PATH, "utf8").split("\n");
 const d3Start = planLines.findIndex((l) => l.startsWith("3. **Comparison rules.**"));
 const d3End = planLines.findIndex((l) => l.startsWith("4. **Documents.**"));
