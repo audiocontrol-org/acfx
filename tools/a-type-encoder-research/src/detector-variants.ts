@@ -113,8 +113,19 @@ const WINDOW_SECONDS = 0.1;
 interface WindowSums {
   previous: number;
   last: number;
-  input: number;
-  inputSquares: number;
+  /** The compressor input over the last window, in sample order. */
+  inputs: Float64Array;
+  filled: number;
+}
+
+/** AC RMS about the mean, in two passes: the mean, then the mean squared deviation. */
+function acRms(x: Float64Array): number {
+  let sum = 0;
+  for (const v of x) sum += v;
+  const mean = sum / x.length;
+  let squares = 0;
+  for (const v of x) squares += (v - mean) * (v - mean);
+  return Math.sqrt(squares / x.length);
 }
 
 /**
@@ -133,12 +144,12 @@ export function controlVoltsAt(options: CompressorOptions, frequencyHz: number, 
       if (!inLast) return;
       const s = sums.get(band);
       if (s === undefined) throw new Error(`no window sums for band ${band}`);
-      s.input += x;
-      s.inputSquares += x * x;
+      if (s.filled >= s.inputs.length) throw new Error(`band ${band}: more compressor inputs than the ${s.inputs.length}-sample window`);
+      s.inputs[s.filled++] = x;
     },
   };
   const model = createBlockModel({ bandsOn: BANDS_ON.stock }, sampleRateHz, options, observer);
-  for (const c of model.compressors) sums.set(c.band, { previous: 0, last: 0, input: 0, inputSquares: 0 });
+  for (const c of model.compressors) sums.set(c.band, { previous: 0, last: 0, inputs: new Float64Array(w), filled: 0 });
   const input = testSineVolts(levelDbv, frequencyHz, sampleRateHz, 0, n);
   const one = new Float64Array(1);
   for (let i = 0; i < n; i++) {
@@ -157,14 +168,12 @@ export function controlVoltsAt(options: CompressorOptions, frequencyHz: number, 
   return model.compressors.map((c) => {
     const s = sums.get(c.band);
     if (s === undefined) throw new Error(`no window sums for band ${c.band}`);
-    const inputMean = s.input / w;
-    // E[x²] − E[x]²; the clamp only removes a negative rounding residue at silence.
-    const variance = s.inputSquares / w - inputMean * inputMean;
+    if (s.filled !== w) throw new Error(`band ${c.band}: ${s.filled} compressor inputs observed, expected ${w}`);
     return {
       band: c.band,
       meanVolts: s.last / w,
       lastWindowChangeVolts: (s.last - s.previous) / w,
-      compressorInputRms: Math.sqrt(Math.max(0, variance)),
+      compressorInputRms: acRms(s.inputs),
     };
   });
 }

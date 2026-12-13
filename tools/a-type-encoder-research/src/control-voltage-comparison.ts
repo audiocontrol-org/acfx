@@ -72,16 +72,16 @@ export function rippleGainSpreadDb(law: GainLaw, cell: CircuitCell): number {
 }
 
 /**
- * (ii): what a rise difference d (model minus circuit, volts) means in gain: the law's gain at the
- * circuit's mean control voltage plus d, minus at that voltage, at the circuit's input level.
- * Sign: a positive result is gain the model's control voltage would add over the circuit's; since
- * the gain falls as the control voltage rises, a model rise above the circuit's (d > 0) gives a
- * negative effect, the model compressing more.
+ * (ii), plan decision 2: what a rise difference d (model minus circuit, volts) means in gain: the
+ * law's gain at the circuit's mean control voltage minus at that voltage plus d, at the circuit's
+ * input level. Sign: the result is the gain the model loses relative to the card at that
+ * operating point. The law's gain falls as the control voltage rises, so a positive d (the model
+ * rising more than the card) gives a positive effect.
  */
 export function riseGainEffectDb(law: GainLaw, cell: CircuitCell, riseDifferenceVolts: number): number {
   checkBand(law, cell);
   const inDbv = dbv(cell.compressorInputRms);
-  return gainDb(law, cell.controlMeanVolts + riseDifferenceVolts, inDbv, COMPARISON_HZ) - gainDb(law, cell.controlMeanVolts, inDbv, COMPARISON_HZ);
+  return gainDb(law, cell.controlMeanVolts, inDbv, COMPARISON_HZ) - gainDb(law, cell.controlMeanVolts + riseDifferenceVolts, inDbv, COMPARISON_HZ);
 }
 
 /**

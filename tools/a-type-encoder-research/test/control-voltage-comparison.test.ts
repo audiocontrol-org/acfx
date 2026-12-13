@@ -184,8 +184,13 @@ describe("control-voltage comparison", () => {
       const inDbv = 20 * Math.log10(c.compressorInputRms);
       expect(gainLawResidualDb(law, c)).toBe(gainDb(law, c.controlMeanVolts, inDbv, 1000) - c.compressorGainDb);
       expect(rippleGainSpreadDb(law, c)).toBe(gainDb(law, c.controlMinVolts, inDbv, 1000) - gainDb(law, c.controlMaxVolts, inDbv, 1000));
-      expect(riseGainEffectDb(law, c, 0.01)).toBe(gainDb(law, c.controlMeanVolts + 0.01, inDbv, 1000) - gainDb(law, c.controlMeanVolts, inDbv, 1000));
+      expect(riseGainEffectDb(law, c, 0.01)).toBe(gainDb(law, c.controlMeanVolts, inDbv, 1000) - gainDb(law, c.controlMeanVolts + 0.01, inDbv, 1000));
+      // The model rising more than the card loses gain: never a negative effect (the law is
+      // flat below its control-voltage knee, so many cells give exactly 0).
+      expect(riseGainEffectDb(law, c, 0.01)).toBeGreaterThanOrEqual(0);
     }
+    // Where the law is active (band 2 at -40 dBV), a positive difference gives a positive effect.
+    expect(riseGainEffectDb(lawFor(laws, 2), cellAt(driven, 2, -40), 0.01)).toBeGreaterThan(0);
     expect(() => gainLawResidualDb(lawFor(laws, 1), cellAt(driven, 2, -40))).toThrow(/band/);
   });
 
