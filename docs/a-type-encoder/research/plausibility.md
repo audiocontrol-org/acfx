@@ -14,7 +14,7 @@ Sources:
 
 - The model: `tools/a-type-encoder-research/src/block-sim.ts`, `src/compressor-sim.ts`, `src/detector-step.ts`, `src/summing-network.ts` and `src/mna.ts`, on [`data/gain-law-fit.json`](data/gain-law-fit.json). Tested by `test/block-sim.test.ts` and `test/detector-step.test.ts`.
 - The checks: `scripts/plausibility.ts`, with `src/plausibility-ac.ts` (C1, C2, C5), `src/plausibility-settled.ts` (C3, C4) and `src/plausibility-c6.ts` (C6).
-- Every figure here is from [`data/plausibility-report.txt`](data/plausibility-report.txt), which lists every failing cell, every C6 cell, and the per-level error tables. The exception is the detector sensitivities, which are from [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) (`scripts/detector-sensitivity.ts`, variants in `src/detector-variants.ts`).
+- Every figure here is from [`data/plausibility-report.txt`](data/plausibility-report.txt), which lists every failing cell, every C6 cell, and the per-level error tables. The exception is the detector sensitivities, which are from [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) (`scripts/detector-sensitivity.ts`, variants in `src/detector-variants.ts`), and the control-voltage comparison, which is from [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt) (`scripts/control-voltage-comparison.ts`).
 - Fixtures: `tests/fixtures/a-type-encoder/reference/C1.json`-`C6.json`. Quantities and tolerances are as [`validation-method.md`](validation-method.md) defines them.
 
 ## How each curve is computed
@@ -160,6 +160,42 @@ What the data says, to inform that choice:
 2. Rule on the 48 kHz band-limit proposal: the 213 above-limit C3 gain cells, the 142 boost cells and the 30 C4 cells are reported both ways here.
 
 Both are now decided ([`README.md`](README.md), P8 and P9). Under P8, option (c) was run first; it leaves a gap ("Sensitivities", above), so the control-voltage request (b) is the next step.
+
+## Control voltage against the card
+
+The card's control voltage, from audio-circuits at `dc68c49d10bc104565968b3238c6208c885b3afe` in answer to request (b), is vendored at `tests/fixtures/a-type-encoder/control-voltage/` ([`control-voltage.json`](../../../tests/fixtures/a-type-encoder/control-voltage/control-voltage.json); provenance in [`VENDORED.md`](../../../tests/fixtures/a-type-encoder/control-voltage/VENDORED.md)) as a diagnostic fixture: not fitting data, not an acceptance curve. The model's control voltage is set beside it under each of the six detector variants, at stock, 1 kHz, −45, −40 and −30 dBV, in [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt) (model fingerprint 9e5bcd44459e4e9d). Every figure here is from that report.
+
+- **The rules.** Decision 3 of the operator-approved plan, quoted in the report. They are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes. The 1 mV figure is the circuit's own settling scale, the 0.5 dB figure is C3's tolerance on total encoder gain, and the 10% figure is C6's tolerance on timing. Cells within ±50% of a threshold are marked "near the boundary" in the report.
+- **The loop is closed**, so a reading supports or weakens a hypothesis; it does not find a cause.
+
+**(i) Baseline.** The model's rest (the gain law's baselineControlV) minus the card's zero-signal mean is +0.0000 mV in all four bands: (i) agrees. It is the same for every variant. The reading "weakens A3's mapping assumption" does not apply.
+
+**(iii) The gain law at the card's own operating point.** The law's gain at the card's mean control voltage and compressor input level, minus the card's compressor gain. It is computed from the card's columns only, so it is the same for every variant. **It is an operating-point proxy, not an isolation of the gain law**: the open-loop law at the mean control voltage need not reproduce a closed-loop RMS ratio, since the control voltage ripples and is correlated with the audio.
+
+- It does not agree in three cells: −45 dBV band 1 (+1.0790 dB), −45 dBV band 4 (+0.7400 dB, near the boundary) and −40 dBV band 1 (+0.5998 dB, near the boundary). The law's ripple spread is +0.0000 dB in each, under 0.25 dB, so the reading is "supports the gain law in the running loop as a cause".
+- A 0 dB ripple spread passes trivially: the law is flat below its knee across the whole ripple, so the test is not measuring a small spread.
+- The other nine cells agree. The largest residual among them is +0.4117 dB (−40 dBV band 4, near the boundary). Band 2's ripple spread is +0.5586 dB at −40 dBV and +0.3129 dB at −30 dBV (near the boundary); its residuals there agree (+0.0266 and −0.0203 dB).
+
+**(iv) Compressor input level.** The running model's level at each compressor input agrees with the card's in every cell under every variant: model minus card is +0.0680 to +0.1638 dB, the same for all six variants. The reading "supports the level path ahead of the compressor" applies nowhere. The analog design's level is a separate diagnostic in the report and scores nothing.
+
+**(ii) Rise.** Every cell is eligible under decision 2's rule (excluded 0 of 12 for each variant). The gain effect is the law's gain change, at the card's input level and mean control voltage, from the rise difference; positive means the model loses gain relative to the card. The gain law is flat below a control-voltage knee, so many gain effects are exactly 0 dB: that is the law's result, not a measured agreement. Here every gain effect outside band 2 is +0.0000 dB.
+
+| Detector variant | (ii) agrees (of 12 eligible) | Band 2 gain effect at −45 / −40 / −30 dBV (dB) | "Supports the detector, under this variant, as a cause of A1" | No reading applies |
+|---|---|---|---|---|
+| block-model | 0 | +2.8430 / +2.7774 / +2.3354 | every cell except the three (iii) cells | none |
+| gain-corrected | 2 | +2.0531 / +2.0160 / +1.6057 | as block-model, except band 2 at −45 and −40 dBV | band 2 at −45 and −40 dBV |
+| exponential-rectifier | 8 | +1.3003 / +1.4232 / +1.3363 | band 3 at every level; band 4 at −30 dBV | band 2 at every level; band 4 at −40 dBV; band 1 at −30 dBV |
+| gain-corrected-exponential-rectifier | 9 | +0.4738 / +0.6255 / +0.5747 | band 3 at every level | band 2 at every level; band 4 at −40 and −30 dBV; band 1 at −30 dBV |
+| exponential-all | 8 | +1.3007 / +1.4236 / +1.3369 | band 3 at every level; band 4 at −30 dBV | band 2 at every level; band 4 at −40 dBV; band 1 at −30 dBV |
+| gain-corrected-exponential-all | 9 | +0.4742 / +0.6259 / +0.5752 | band 3 at every level | band 2 at every level; band 4 at −40 and −30 dBV; band 1 at −30 dBV |
+
+- In the three (iii) cells every variant reads "supports the gain law in the running loop as a cause" instead.
+- Every rise difference is positive: in every cell of every variant the model's rise is larger than the card's.
+- Band 3 does not agree under any variant: the ratio model/card is 3.6442, 2.5814 and 1.7160 at −45, −40 and −30 dBV under block-model, and 1.1405, 1.1274 and 1.1119 (each near the boundary) under gain-corrected-exponential-rectifier. Its gain effects are +0.0000 dB.
+- Band 2's gain effects sit beside A1's offset of about 2-3 dB, as decision 3 sets them: (ii)'s gain effect and (iii)'s residual are both in dB.
+- No cell reads "weakens" or "unresolved".
+
+These are readings of the outcomes under the approved rules, not a cause found. No variant is adopted, and nothing is fitted or tuned from them. What follows for A1 is the operator's call ([`open-questions.md`](open-questions.md), A1-A3, "Since compared").
 
 ## Carry items checked here
 
