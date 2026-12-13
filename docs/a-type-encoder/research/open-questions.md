@@ -34,6 +34,7 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
     - gain-corrected-exponential-rectifier and gain-corrected-exponential-all: "supports the detector, under this variant, as a cause of A1" in band 3 at all three levels only; no reading applies in band 2 at all three levels, band 4 at −40 and −30 dBV and band 1 at −30 dBV.
 
     No cell reads "weakens" or "unresolved". No variant is adopted and nothing is tuned from these outcomes. What follows for A1 is the operator's call.
+- **Next (operator delegated the choice, 2026-12-13).** Measure rather than tune: the detector's stage-by-stage voltages in the running card, at the same runs ([`detector-stages-request.md`](detector-stages-request.md)). They would place band 2's remaining excess rise in the amplifier (A2), the rectifier (A3) or the integrator. No variant is adopted meanwhile.
 - **Source.** Task 9 (plausibility.md, "What this means").
 
 ### A2. The detector amplifier's finite gain: ideal or corrected
