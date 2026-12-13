@@ -1,0 +1,310 @@
+Control voltage: the block model beside the CAT22 card, per detector variant
+Diagnostic only. The card's control voltage is a diagnostic fixture (not fitting data, not an acceptance curve).
+Nothing is fitted, tuned or adopted from these outcomes; no variant is adopted. What follows is the operator's call.
+Model fingerprint 9e5bcd44459e4e9d; time domain at 48000 Hz; comparison at 1000 Hz, -45, -40, -30 dBV.
+Vendored fixture: tests/fixtures/a-type-encoder/control-voltage/control-voltage.json, source commit dc68c49d10bc104565968b3238c6208c885b3afe, sha256 09ba1ae07dbd968674bf1f331c4f9266961eca3dde709d6f440d8bf8d6b58afe.
+Gain laws: a-type-encoder/research/data/gain-law-fit.json.
+
+Comparison rules (plan decision 3, operator-approved, quoted). These are screening thresholds: they sort outcomes for
+reading, and none is a measured uncertainty of these nodes.
+  Why each limit: the 1 mV figure is the circuit's own settling scale, not an error bound. The 0.5 dB figure is C3's
+  tolerance on total encoder gain, not on the compressor's internal gain. The 10% figure is C6's tolerance on timing,
+  not on the detector's rise.
+  Raw figures: every raw difference is reported. Any cell within +/-50% of its threshold is marked "near the boundary".
+  (i) agrees when the difference is under 1 mV.
+  (iii) and (iv) agree within 0.5 dB.
+  (ii) agrees, for an eligible cell, within +/-10% of the circuit's rise where its |rise| is at least 10 mV; within 1 mV
+  absolute where its |rise| is under 10 mV.
+  Eligibility: a cell is scored only when the circuit's riseValid is true and the model is stable on comparable windows
+  (its last two 100 ms means agree within 1 mV, |lastWindowChangeVolts| < 0.001). An ineligible cell is never scored.
+  Readings (the loop is closed, so these support or weaken a hypothesis; they do not prove a cause):
+    (iii) and (iv) agree but (ii) does not, for a variant: supports the detector, under that variant, as a cause of A1.
+    (iii) does not agree: supports the gain law in the running loop as a cause only when the law's gain spread across the
+    circuit's ripple is under 0.25 dB (half the threshold). Otherwise the attribution is reported as unresolved: the
+    fixture cannot separate the law from the ripple and correlation effects.
+    (iv) does not agree: supports the level path ahead of the compressor.
+    (i) does not agree: weakens A3's mapping assumption.
+  No variant is adopted, and no parameter is tuned, from any outcome.
+
+(i) Baseline, per band: the model's rest (the gain law's baselineControlV) minus the circuit's zero-signal mean
+    Independent of the detector variant. A3's assumption: the sweep's held operating point is the running card's zero-signal state.
+  band 1: difference +0.0000 mV, (i) agrees
+  band 2: difference +0.0000 mV, (i) agrees
+  band 3: difference +0.0000 mV, (i) agrees
+  band 4: difference +0.0000 mV, (i) agrees
+
+(iii) Gain law at the circuit's own operating point, per band and level: the law's gainDb(law, controlMeanVolts, 20*log10(compressorInputRms), 1000)
+      minus the circuit's compressorGainDb. An operating-point proxy, not an isolation of the gain law: the open-loop law at the mean
+      control voltage need not reproduce a closed-loop RMS ratio, since the control voltage ripples and is correlated with the audio.
+      The law's gain spread across the circuit's ripple (gainDb at controlMinVolts minus at controlMaxVolts) is reported beside the residual.
+      Computed from the circuit's columns only; the same for every variant.
+  -45 dBV band 1: residual +1.0790 dB; ripple spread +0.0000 dB; reading supports gain law
+  -45 dBV band 2: residual +0.0021 dB; ripple spread +0.0000 dB; reading agrees
+  -45 dBV band 3: residual +0.0686 dB; ripple spread +0.0000 dB; reading agrees
+  -45 dBV band 4: residual +0.7400 dB [near the boundary]; ripple spread +0.0000 dB; reading supports gain law
+  -40 dBV band 1: residual +0.5998 dB [near the boundary]; ripple spread +0.0000 dB; reading supports gain law
+  -40 dBV band 2: residual +0.0266 dB; ripple spread +0.5586 dB; reading agrees
+  -40 dBV band 3: residual +0.0390 dB; ripple spread +0.0000 dB; reading agrees
+  -40 dBV band 4: residual +0.4117 dB [near the boundary]; ripple spread +0.0000 dB; reading agrees
+  -30 dBV band 1: residual +0.1419 dB; ripple spread +0.0000 dB; reading agrees
+  -30 dBV band 2: residual -0.0203 dB; ripple spread +0.3129 dB [near the boundary]; reading agrees
+  -30 dBV band 3: residual +0.0096 dB; ripple spread +0.0000 dB; reading agrees
+  -30 dBV band 4: residual +0.0932 dB; ripple spread +0.0000 dB; reading agrees
+
+(iv) Compressor input level, per variant, band and level: the running model's AC RMS at the compressor input (last 100 ms),
+     20*log10(RMS) in dBV, beside 20*log10(the circuit's compressorInputRms). Model minus circuit. The analog design's level
+     (|inputLowPass * bandFilter(n)| at 1 kHz + the pin-10 level) is a separate diagnostic column and scores nothing.
+  block-model:
+    -45 dBV band 1: model -88.6678 dBV; circuit -88.7535 dBV; difference +0.0858 dB, (iv) agrees; analog design -88.6882 dBV (diagnostic)
+    -45 dBV band 2: model -44.0683 dBV; circuit -44.2077 dBV; difference +0.1394 dB, (iv) agrees; analog design -44.0922 dBV (diagnostic)
+    -45 dBV band 3: model -64.0216 dBV; circuit -64.1526 dBV; difference +0.1310 dB, (iv) agrees; analog design -64.0217 dBV (diagnostic)
+    -45 dBV band 4: model -84.2372 dBV; circuit -84.3052 dBV; difference +0.0680 dB, (iv) agrees; analog design -84.2350 dBV (diagnostic)
+    -40 dBV band 1: model -83.6678 dBV; circuit -83.7539 dBV; difference +0.0862 dB, (iv) agrees; analog design -83.6882 dBV (diagnostic)
+    -40 dBV band 2: model -39.0683 dBV; circuit -39.2196 dBV; difference +0.1512 dB, (iv) agrees; analog design -39.0922 dBV (diagnostic)
+    -40 dBV band 3: model -59.0216 dBV; circuit -59.1534 dBV; difference +0.1318 dB, (iv) agrees; analog design -59.0217 dBV (diagnostic)
+    -40 dBV band 4: model -79.2372 dBV; circuit -79.3055 dBV; difference +0.0684 dB, (iv) agrees; analog design -79.2350 dBV (diagnostic)
+    -30 dBV band 1: model -73.6678 dBV; circuit -73.7544 dBV; difference +0.0866 dB, (iv) agrees; analog design -73.6882 dBV (diagnostic)
+    -30 dBV band 2: model -29.0683 dBV; circuit -29.2322 dBV; difference +0.1638 dB, (iv) agrees; analog design -29.0922 dBV (diagnostic)
+    -30 dBV band 3: model -49.0216 dBV; circuit -49.1541 dBV; difference +0.1325 dB, (iv) agrees; analog design -49.0217 dBV (diagnostic)
+    -30 dBV band 4: model -69.2372 dBV; circuit -69.3059 dBV; difference +0.0688 dB, (iv) agrees; analog design -69.2350 dBV (diagnostic)
+  gain-corrected:
+    -45 dBV band 1: model -88.6678 dBV; circuit -88.7535 dBV; difference +0.0858 dB, (iv) agrees; analog design -88.6882 dBV (diagnostic)
+    -45 dBV band 2: model -44.0683 dBV; circuit -44.2077 dBV; difference +0.1394 dB, (iv) agrees; analog design -44.0922 dBV (diagnostic)
+    -45 dBV band 3: model -64.0216 dBV; circuit -64.1526 dBV; difference +0.1310 dB, (iv) agrees; analog design -64.0217 dBV (diagnostic)
+    -45 dBV band 4: model -84.2372 dBV; circuit -84.3052 dBV; difference +0.0680 dB, (iv) agrees; analog design -84.2350 dBV (diagnostic)
+    -40 dBV band 1: model -83.6678 dBV; circuit -83.7539 dBV; difference +0.0862 dB, (iv) agrees; analog design -83.6882 dBV (diagnostic)
+    -40 dBV band 2: model -39.0683 dBV; circuit -39.2196 dBV; difference +0.1512 dB, (iv) agrees; analog design -39.0922 dBV (diagnostic)
+    -40 dBV band 3: model -59.0216 dBV; circuit -59.1534 dBV; difference +0.1318 dB, (iv) agrees; analog design -59.0217 dBV (diagnostic)
+    -40 dBV band 4: model -79.2372 dBV; circuit -79.3055 dBV; difference +0.0684 dB, (iv) agrees; analog design -79.2350 dBV (diagnostic)
+    -30 dBV band 1: model -73.6678 dBV; circuit -73.7544 dBV; difference +0.0866 dB, (iv) agrees; analog design -73.6882 dBV (diagnostic)
+    -30 dBV band 2: model -29.0683 dBV; circuit -29.2322 dBV; difference +0.1638 dB, (iv) agrees; analog design -29.0922 dBV (diagnostic)
+    -30 dBV band 3: model -49.0216 dBV; circuit -49.1541 dBV; difference +0.1325 dB, (iv) agrees; analog design -49.0217 dBV (diagnostic)
+    -30 dBV band 4: model -69.2372 dBV; circuit -69.3059 dBV; difference +0.0688 dB, (iv) agrees; analog design -69.2350 dBV (diagnostic)
+  exponential-rectifier:
+    -45 dBV band 1: model -88.6678 dBV; circuit -88.7535 dBV; difference +0.0858 dB, (iv) agrees; analog design -88.6882 dBV (diagnostic)
+    -45 dBV band 2: model -44.0683 dBV; circuit -44.2077 dBV; difference +0.1394 dB, (iv) agrees; analog design -44.0922 dBV (diagnostic)
+    -45 dBV band 3: model -64.0216 dBV; circuit -64.1526 dBV; difference +0.1310 dB, (iv) agrees; analog design -64.0217 dBV (diagnostic)
+    -45 dBV band 4: model -84.2372 dBV; circuit -84.3052 dBV; difference +0.0680 dB, (iv) agrees; analog design -84.2350 dBV (diagnostic)
+    -40 dBV band 1: model -83.6678 dBV; circuit -83.7539 dBV; difference +0.0862 dB, (iv) agrees; analog design -83.6882 dBV (diagnostic)
+    -40 dBV band 2: model -39.0683 dBV; circuit -39.2196 dBV; difference +0.1512 dB, (iv) agrees; analog design -39.0922 dBV (diagnostic)
+    -40 dBV band 3: model -59.0216 dBV; circuit -59.1534 dBV; difference +0.1318 dB, (iv) agrees; analog design -59.0217 dBV (diagnostic)
+    -40 dBV band 4: model -79.2372 dBV; circuit -79.3055 dBV; difference +0.0684 dB, (iv) agrees; analog design -79.2350 dBV (diagnostic)
+    -30 dBV band 1: model -73.6678 dBV; circuit -73.7544 dBV; difference +0.0866 dB, (iv) agrees; analog design -73.6882 dBV (diagnostic)
+    -30 dBV band 2: model -29.0683 dBV; circuit -29.2322 dBV; difference +0.1638 dB, (iv) agrees; analog design -29.0922 dBV (diagnostic)
+    -30 dBV band 3: model -49.0216 dBV; circuit -49.1541 dBV; difference +0.1325 dB, (iv) agrees; analog design -49.0217 dBV (diagnostic)
+    -30 dBV band 4: model -69.2372 dBV; circuit -69.3059 dBV; difference +0.0688 dB, (iv) agrees; analog design -69.2350 dBV (diagnostic)
+  gain-corrected-exponential-rectifier:
+    -45 dBV band 1: model -88.6678 dBV; circuit -88.7535 dBV; difference +0.0858 dB, (iv) agrees; analog design -88.6882 dBV (diagnostic)
+    -45 dBV band 2: model -44.0683 dBV; circuit -44.2077 dBV; difference +0.1394 dB, (iv) agrees; analog design -44.0922 dBV (diagnostic)
+    -45 dBV band 3: model -64.0216 dBV; circuit -64.1526 dBV; difference +0.1310 dB, (iv) agrees; analog design -64.0217 dBV (diagnostic)
+    -45 dBV band 4: model -84.2372 dBV; circuit -84.3052 dBV; difference +0.0680 dB, (iv) agrees; analog design -84.2350 dBV (diagnostic)
+    -40 dBV band 1: model -83.6678 dBV; circuit -83.7539 dBV; difference +0.0862 dB, (iv) agrees; analog design -83.6882 dBV (diagnostic)
+    -40 dBV band 2: model -39.0683 dBV; circuit -39.2196 dBV; difference +0.1512 dB, (iv) agrees; analog design -39.0922 dBV (diagnostic)
+    -40 dBV band 3: model -59.0216 dBV; circuit -59.1534 dBV; difference +0.1318 dB, (iv) agrees; analog design -59.0217 dBV (diagnostic)
+    -40 dBV band 4: model -79.2372 dBV; circuit -79.3055 dBV; difference +0.0684 dB, (iv) agrees; analog design -79.2350 dBV (diagnostic)
+    -30 dBV band 1: model -73.6678 dBV; circuit -73.7544 dBV; difference +0.0866 dB, (iv) agrees; analog design -73.6882 dBV (diagnostic)
+    -30 dBV band 2: model -29.0683 dBV; circuit -29.2322 dBV; difference +0.1638 dB, (iv) agrees; analog design -29.0922 dBV (diagnostic)
+    -30 dBV band 3: model -49.0216 dBV; circuit -49.1541 dBV; difference +0.1325 dB, (iv) agrees; analog design -49.0217 dBV (diagnostic)
+    -30 dBV band 4: model -69.2372 dBV; circuit -69.3059 dBV; difference +0.0688 dB, (iv) agrees; analog design -69.2350 dBV (diagnostic)
+  exponential-all:
+    -45 dBV band 1: model -88.6678 dBV; circuit -88.7535 dBV; difference +0.0858 dB, (iv) agrees; analog design -88.6882 dBV (diagnostic)
+    -45 dBV band 2: model -44.0683 dBV; circuit -44.2077 dBV; difference +0.1394 dB, (iv) agrees; analog design -44.0922 dBV (diagnostic)
+    -45 dBV band 3: model -64.0216 dBV; circuit -64.1526 dBV; difference +0.1310 dB, (iv) agrees; analog design -64.0217 dBV (diagnostic)
+    -45 dBV band 4: model -84.2372 dBV; circuit -84.3052 dBV; difference +0.0680 dB, (iv) agrees; analog design -84.2350 dBV (diagnostic)
+    -40 dBV band 1: model -83.6678 dBV; circuit -83.7539 dBV; difference +0.0862 dB, (iv) agrees; analog design -83.6882 dBV (diagnostic)
+    -40 dBV band 2: model -39.0683 dBV; circuit -39.2196 dBV; difference +0.1512 dB, (iv) agrees; analog design -39.0922 dBV (diagnostic)
+    -40 dBV band 3: model -59.0216 dBV; circuit -59.1534 dBV; difference +0.1318 dB, (iv) agrees; analog design -59.0217 dBV (diagnostic)
+    -40 dBV band 4: model -79.2372 dBV; circuit -79.3055 dBV; difference +0.0684 dB, (iv) agrees; analog design -79.2350 dBV (diagnostic)
+    -30 dBV band 1: model -73.6678 dBV; circuit -73.7544 dBV; difference +0.0866 dB, (iv) agrees; analog design -73.6882 dBV (diagnostic)
+    -30 dBV band 2: model -29.0683 dBV; circuit -29.2322 dBV; difference +0.1638 dB, (iv) agrees; analog design -29.0922 dBV (diagnostic)
+    -30 dBV band 3: model -49.0216 dBV; circuit -49.1541 dBV; difference +0.1325 dB, (iv) agrees; analog design -49.0217 dBV (diagnostic)
+    -30 dBV band 4: model -69.2372 dBV; circuit -69.3059 dBV; difference +0.0688 dB, (iv) agrees; analog design -69.2350 dBV (diagnostic)
+  gain-corrected-exponential-all:
+    -45 dBV band 1: model -88.6678 dBV; circuit -88.7535 dBV; difference +0.0858 dB, (iv) agrees; analog design -88.6882 dBV (diagnostic)
+    -45 dBV band 2: model -44.0683 dBV; circuit -44.2077 dBV; difference +0.1394 dB, (iv) agrees; analog design -44.0922 dBV (diagnostic)
+    -45 dBV band 3: model -64.0216 dBV; circuit -64.1526 dBV; difference +0.1310 dB, (iv) agrees; analog design -64.0217 dBV (diagnostic)
+    -45 dBV band 4: model -84.2372 dBV; circuit -84.3052 dBV; difference +0.0680 dB, (iv) agrees; analog design -84.2350 dBV (diagnostic)
+    -40 dBV band 1: model -83.6678 dBV; circuit -83.7539 dBV; difference +0.0862 dB, (iv) agrees; analog design -83.6882 dBV (diagnostic)
+    -40 dBV band 2: model -39.0683 dBV; circuit -39.2196 dBV; difference +0.1512 dB, (iv) agrees; analog design -39.0922 dBV (diagnostic)
+    -40 dBV band 3: model -59.0216 dBV; circuit -59.1534 dBV; difference +0.1318 dB, (iv) agrees; analog design -59.0217 dBV (diagnostic)
+    -40 dBV band 4: model -79.2372 dBV; circuit -79.3055 dBV; difference +0.0684 dB, (iv) agrees; analog design -79.2350 dBV (diagnostic)
+    -30 dBV band 1: model -73.6678 dBV; circuit -73.7544 dBV; difference +0.0866 dB, (iv) agrees; analog design -73.6882 dBV (diagnostic)
+    -30 dBV band 2: model -29.0683 dBV; circuit -29.2322 dBV; difference +0.1638 dB, (iv) agrees; analog design -29.0922 dBV (diagnostic)
+    -30 dBV band 3: model -49.0216 dBV; circuit -49.1541 dBV; difference +0.1325 dB, (iv) agrees; analog design -49.0217 dBV (diagnostic)
+    -30 dBV band 4: model -69.2372 dBV; circuit -69.3059 dBV; difference +0.0688 dB, (iv) agrees; analog design -69.2350 dBV (diagnostic)
+
+(ii) Rise, per variant, band and level: the model's rise (its 2 s probe mean minus baselineControlV) beside the circuit's controlRiseVolts.
+     Difference is model minus circuit, in mV; ratio is model/circuit (null where the circuit's |rise| is under 10 mV);
+     gain effect is the law's gainDb at the circuit's mean control voltage minus at that voltage plus the difference, at the circuit's
+     input level, in dB (positive: the model loses gain relative to the card). The gain law is flat below a control-voltage knee, so many
+     gain effects are exactly 0 dB; that is the law's result.
+  block-model:
+    -45 dBV band 1: model mean 2.983725 V; model rise 2.7426 mV; circuit rise 0.0476 mV; difference +2.6950 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -45 dBV band 2: model mean 3.404506 V; model rise 423.5276 mV; circuit rise 377.5684 mV; difference +45.9593 mV; ratio 1.1217; rule relative-10pct; gain effect +2.8430 dB; (ii) does not agree [near the boundary]
+    -45 dBV band 3: model mean 3.007565 V; model rise 53.3529 mV; circuit rise 14.6404 mV; difference +38.7125 mV; ratio 3.6442; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -45 dBV band 4: model mean 2.958816 V; model rise 4.5465 mV; circuit rise 0.1387 mV; difference +4.4078 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 1: model mean 2.985860 V; model rise 4.8771 mV; circuit rise 0.1697 mV; difference +4.7074 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 2: model mean 3.477723 V; model rise 496.7444 mV; circuit rise 442.6788 mV; difference +54.0656 mV; ratio 1.1221; rule relative-10pct; gain effect +2.7774 dB; (ii) does not agree [near the boundary]
+    -40 dBV band 3: model mean 3.054281 V; model rise 100.0689 mV; circuit rise 38.7652 mV; difference +61.3036 mV; ratio 2.5814; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 4: model mean 2.962354 V; model rise 8.0849 mV; circuit rise 0.4696 mV; difference +7.6153 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 1: model mean 2.996627 V; model rise 15.6447 mV; circuit rise 1.8348 mV; difference +13.8099 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 2: model mean 3.732689 V; model rise 751.7099 mV; circuit rise 651.8668 mV; difference +99.8432 mV; ratio 1.1532; rule relative-10pct; gain effect +2.3354 dB; (ii) does not agree
+    -30 dBV band 3: model mean 3.290724 V; model rise 336.5125 mV; circuit rise 196.1011 mV; difference +140.4114 mV; ratio 1.7160; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 4: model mean 2.981533 V; model rise 27.2636 mV; circuit rise 4.8352 mV; difference +22.4284 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+  gain-corrected:
+    -45 dBV band 1: model mean 2.983436 V; model rise 2.4528 mV; circuit rise 0.0476 mV; difference +2.4052 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -45 dBV band 2: model mean 3.393091 V; model rise 412.1126 mV; circuit rise 377.5684 mV; difference +34.5442 mV; ratio 1.0915; rule relative-10pct; gain effect +2.0531 dB; (ii) agrees [near the boundary]
+    -45 dBV band 3: model mean 3.001283 V; model rise 47.0709 mV; circuit rise 14.6404 mV; difference +32.4304 mV; ratio 3.2151; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -45 dBV band 4: model mean 2.958335 V; model rise 4.0661 mV; circuit rise 0.1387 mV; difference +3.9274 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 1: model mean 2.985345 V; model rise 4.3617 mV; circuit rise 0.1697 mV; difference +4.1921 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 2: model mean 3.461402 V; model rise 480.4234 mV; circuit rise 442.6788 mV; difference +37.7446 mV; ratio 1.0853; rule relative-10pct; gain effect +2.0160 dB; (ii) agrees [near the boundary]
+    -40 dBV band 3: model mean 3.042802 V; model rise 88.5896 mV; circuit rise 38.7652 mV; difference +49.8244 mV; ratio 2.2853; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 4: model mean 2.961500 V; model rise 7.2306 mV; circuit rise 0.4696 mV; difference +6.7610 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 1: model mean 2.994876 V; model rise 13.8929 mV; circuit rise 1.8348 mV; difference +12.0581 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 2: model mean 3.698872 V; model rise 717.8934 mV; circuit rise 651.8668 mV; difference +66.0266 mV; ratio 1.1013; rule relative-10pct; gain effect +1.6057 dB; (ii) does not agree [near the boundary]
+    -30 dBV band 3: model mean 3.253929 V; model rise 299.7170 mV; circuit rise 196.1011 mV; difference +103.6160 mV; ratio 1.5284; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 4: model mean 2.978330 V; model rise 24.0603 mV; circuit rise 4.8352 mV; difference +19.2250 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+  exponential-rectifier:
+    -45 dBV band 1: model mean 2.981066 V; model rise 0.0835 mV; circuit rise 0.0476 mV; difference +0.0359 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -45 dBV band 2: model mean 3.383014 V; model rise 402.0349 mV; circuit rise 377.5684 mV; difference +24.4665 mV; ratio 1.0648; rule relative-10pct; gain effect +1.3003 dB; (ii) agrees [near the boundary]
+    -45 dBV band 3: model mean 2.974520 V; model rise 20.3085 mV; circuit rise 14.6404 mV; difference +5.6681 mV; ratio 1.3872; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -45 dBV band 4: model mean 2.954497 V; model rise 0.2272 mV; circuit rise 0.1387 mV; difference +0.0886 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 1: model mean 2.981246 V; model rise 0.2637 mV; circuit rise 0.1697 mV; difference +0.0940 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 2: model mean 3.449516 V; model rise 468.5377 mV; circuit rise 442.6788 mV; difference +25.8589 mV; ratio 1.0584; rule relative-10pct; gain effect +1.4232 dB; (ii) agrees [near the boundary]
+    -40 dBV band 3: model mean 3.006160 V; model rise 51.9485 mV; circuit rise 38.7652 mV; difference +13.1833 mV; ratio 1.3401; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 4: model mean 2.954985 V; model rise 0.7155 mV; circuit rise 0.4696 mV; difference +0.2459 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -30 dBV band 1: model mean 2.983567 V; model rise 2.5838 mV; circuit rise 1.8348 mV; difference +0.7490 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees [near the boundary]
+    -30 dBV band 2: model mean 3.687021 V; model rise 706.0427 mV; circuit rise 651.8668 mV; difference +54.1759 mV; ratio 1.0831; rule relative-10pct; gain effect +1.3363 dB; (ii) agrees [near the boundary]
+    -30 dBV band 3: model mean 3.205012 V; model rise 250.7998 mV; circuit rise 196.1011 mV; difference +54.6987 mV; ratio 1.2789; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 4: model mean 2.961062 V; model rise 6.7927 mV; circuit rise 4.8352 mV; difference +1.9575 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+  gain-corrected-exponential-rectifier:
+    -45 dBV band 1: model mean 2.981050 V; model rise 0.0668 mV; circuit rise 0.0476 mV; difference +0.0192 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -45 dBV band 2: model mean 3.372784 V; model rise 391.8051 mV; circuit rise 377.5684 mV; difference +14.2368 mV; ratio 1.0377; rule relative-10pct; gain effect +0.4738 dB; (ii) agrees
+    -45 dBV band 3: model mean 2.970910 V; model rise 16.6976 mV; circuit rise 14.6404 mV; difference +2.0572 mV; ratio 1.1405; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree [near the boundary]
+    -45 dBV band 4: model mean 2.954451 V; model rise 0.1818 mV; circuit rise 0.1387 mV; difference +0.0432 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 1: model mean 2.981194 V; model rise 0.2110 mV; circuit rise 0.1697 mV; difference +0.0413 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 2: model mean 3.434577 V; model rise 453.5988 mV; circuit rise 442.6788 mV; difference +10.9199 mV; ratio 1.0247; rule relative-10pct; gain effect +0.6255 dB; (ii) agrees
+    -40 dBV band 3: model mean 2.997917 V; model rise 43.7054 mV; circuit rise 38.7652 mV; difference +4.9402 mV; ratio 1.1274; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree [near the boundary]
+    -40 dBV band 4: model mean 2.954842 V; model rise 0.5730 mV; circuit rise 0.4696 mV; difference +0.1034 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -30 dBV band 1: model mean 2.983059 V; model rise 2.0758 mV; circuit rise 1.8348 mV; difference +0.2409 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -30 dBV band 2: model mean 3.655238 V; model rise 674.2595 mV; circuit rise 651.8668 mV; difference +22.3927 mV; ratio 1.0344; rule relative-10pct; gain effect +0.5747 dB; (ii) agrees
+    -30 dBV band 3: model mean 3.172249 V; model rise 218.0374 mV; circuit rise 196.1011 mV; difference +21.9364 mV; ratio 1.1119; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree [near the boundary]
+    -30 dBV band 4: model mean 2.959762 V; model rise 5.4927 mV; circuit rise 4.8352 mV; difference +0.6574 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees [near the boundary]
+  exponential-all:
+    -45 dBV band 1: model mean 2.981066 V; model rise 0.0835 mV; circuit rise 0.0476 mV; difference +0.0359 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -45 dBV band 2: model mean 3.383018 V; model rise 402.0397 mV; circuit rise 377.5684 mV; difference +24.4714 mV; ratio 1.0648; rule relative-10pct; gain effect +1.3007 dB; (ii) agrees [near the boundary]
+    -45 dBV band 3: model mean 2.974521 V; model rise 20.3086 mV; circuit rise 14.6404 mV; difference +5.6682 mV; ratio 1.3872; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -45 dBV band 4: model mean 2.954497 V; model rise 0.2272 mV; circuit rise 0.1387 mV; difference +0.0886 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 1: model mean 2.981246 V; model rise 0.2637 mV; circuit rise 0.1697 mV; difference +0.0940 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 2: model mean 3.449524 V; model rise 468.5455 mV; circuit rise 442.6788 mV; difference +25.8667 mV; ratio 1.0584; rule relative-10pct; gain effect +1.4236 dB; (ii) agrees [near the boundary]
+    -40 dBV band 3: model mean 3.006161 V; model rise 51.9492 mV; circuit rise 38.7652 mV; difference +13.1840 mV; ratio 1.3401; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -40 dBV band 4: model mean 2.954985 V; model rise 0.7155 mV; circuit rise 0.4696 mV; difference +0.2459 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -30 dBV band 1: model mean 2.983567 V; model rise 2.5838 mV; circuit rise 1.8348 mV; difference +0.7490 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees [near the boundary]
+    -30 dBV band 2: model mean 3.687045 V; model rise 706.0663 mV; circuit rise 651.8668 mV; difference +54.1995 mV; ratio 1.0831; rule relative-10pct; gain effect +1.3369 dB; (ii) agrees [near the boundary]
+    -30 dBV band 3: model mean 3.205018 V; model rise 250.8064 mV; circuit rise 196.1011 mV; difference +54.7053 mV; ratio 1.2790; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree
+    -30 dBV band 4: model mean 2.961062 V; model rise 6.7927 mV; circuit rise 4.8352 mV; difference +1.9575 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) does not agree
+  gain-corrected-exponential-all:
+    -45 dBV band 1: model mean 2.981050 V; model rise 0.0668 mV; circuit rise 0.0476 mV; difference +0.0192 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -45 dBV band 2: model mean 3.372788 V; model rise 391.8095 mV; circuit rise 377.5684 mV; difference +14.2412 mV; ratio 1.0377; rule relative-10pct; gain effect +0.4742 dB; (ii) agrees
+    -45 dBV band 3: model mean 2.970910 V; model rise 16.6977 mV; circuit rise 14.6404 mV; difference +2.0573 mV; ratio 1.1405; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree [near the boundary]
+    -45 dBV band 4: model mean 2.954451 V; model rise 0.1818 mV; circuit rise 0.1387 mV; difference +0.0432 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 1: model mean 2.981194 V; model rise 0.2110 mV; circuit rise 0.1697 mV; difference +0.0413 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -40 dBV band 2: model mean 3.434584 V; model rise 453.6058 mV; circuit rise 442.6788 mV; difference +10.9270 mV; ratio 1.0247; rule relative-10pct; gain effect +0.6259 dB; (ii) agrees
+    -40 dBV band 3: model mean 2.997918 V; model rise 43.7059 mV; circuit rise 38.7652 mV; difference +4.9406 mV; ratio 1.1275; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree [near the boundary]
+    -40 dBV band 4: model mean 2.954842 V; model rise 0.5730 mV; circuit rise 0.4696 mV; difference +0.1034 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -30 dBV band 1: model mean 2.983059 V; model rise 2.0758 mV; circuit rise 1.8348 mV; difference +0.2409 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees
+    -30 dBV band 2: model mean 3.655259 V; model rise 674.2804 mV; circuit rise 651.8668 mV; difference +22.4136 mV; ratio 1.0344; rule relative-10pct; gain effect +0.5752 dB; (ii) agrees
+    -30 dBV band 3: model mean 3.172255 V; model rise 218.0428 mV; circuit rise 196.1011 mV; difference +21.9418 mV; ratio 1.1119; rule relative-10pct; gain effect +0.0000 dB; (ii) does not agree [near the boundary]
+    -30 dBV band 4: model mean 2.959762 V; model rise 5.4927 mV; circuit rise 4.8352 mV; difference +0.6575 mV; ratio null; rule absolute-1mV; gain effect +0.0000 dB; (ii) agrees [near the boundary]
+
+(ii) Excluded cells and counts, per variant (counts are out of the eligible cells)
+  block-model: (ii) agrees in 0 of 12 eligible cells; excluded 0 of 12
+  gain-corrected: (ii) agrees in 2 of 12 eligible cells; excluded 0 of 12
+  exponential-rectifier: (ii) agrees in 8 of 12 eligible cells; excluded 0 of 12
+  gain-corrected-exponential-rectifier: (ii) agrees in 9 of 12 eligible cells; excluded 0 of 12
+  exponential-all: (ii) agrees in 8 of 12 eligible cells; excluded 0 of 12
+  gain-corrected-exponential-all: (ii) agrees in 9 of 12 eligible cells; excluded 0 of 12
+
+Readings of decision 3 that each variant's outcomes meet, per band and level. Words as decision 3 assigns them: supports, weakens,
+unresolved; "no reading applies" when no reading's condition is met. Each is a reading of the outcome, not a cause found.
+  (i) is the same for every variant; (iii) is the same for every variant; (iv) and (ii) depend on the variant.
+  block-model:
+    -45 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -45 dBV band 2: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 4: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 2: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 4: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 1: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 2: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 4: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+  gain-corrected:
+    -45 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -45 dBV band 2: no reading applies
+    -45 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 4: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 2: no reading applies
+    -40 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 4: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 1: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 2: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 4: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+  exponential-rectifier:
+    -45 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -45 dBV band 2: no reading applies
+    -45 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 4: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 2: no reading applies
+    -40 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 4: no reading applies
+    -30 dBV band 1: no reading applies
+    -30 dBV band 2: no reading applies
+    -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 4: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+  gain-corrected-exponential-rectifier:
+    -45 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -45 dBV band 2: no reading applies
+    -45 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 4: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 2: no reading applies
+    -40 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 4: no reading applies
+    -30 dBV band 1: no reading applies
+    -30 dBV band 2: no reading applies
+    -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 4: no reading applies
+  exponential-all:
+    -45 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -45 dBV band 2: no reading applies
+    -45 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 4: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 2: no reading applies
+    -40 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 4: no reading applies
+    -30 dBV band 1: no reading applies
+    -30 dBV band 2: no reading applies
+    -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 4: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+  gain-corrected-exponential-all:
+    -45 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -45 dBV band 2: no reading applies
+    -45 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -45 dBV band 4: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 1: (iii) does not agree, ripple spread under 0.25 dB: supports the gain law in the running loop as a cause
+    -40 dBV band 2: no reading applies
+    -40 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -40 dBV band 4: no reading applies
+    -30 dBV band 1: no reading applies
+    -30 dBV band 2: no reading applies
+    -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
+    -30 dBV band 4: no reading applies
+
+Run time 27 s.
