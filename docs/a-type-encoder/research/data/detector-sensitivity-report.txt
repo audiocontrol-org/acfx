@@ -2,7 +2,7 @@ Detector sensitivity: the block model's Estimated detector elements, one replace
 Sensitivities: not scored, not adopted, and not used to tune. No variant's parameters were chosen or adjusted
 to fit C1-C6. Each variant reruns C3 (stock gain) and C6 at 48 kHz, and probes the control voltage.
 Studio-trick C3 cells reuse the block model's runs, since only stock is reported; direct-path runs have no compressor.
-Model fingerprint 5c5b7ea0e42203b7; time domain at 48000 Hz; input low-pass band limit 12201 Hz.
+Model fingerprint 9e5bcd44459e4e9d; time domain at 48000 Hz; input low-pass band limit 12201 Hz.
 
 Variants:
   block-model: block model (PWL diodes, rectifier at 0.1 mA, ideal detector gain)
@@ -527,4 +527,4 @@ Control voltage at stock, 1 kHz, after 2 s: per band, mean over the last 100 ms 
     -40 dBV: band 1 2.981194 (-2.25e-12); band 2 3.434584 (-1.03e-13); band 3 2.997918 (0.00e+0); band 4 2.954842 (0.00e+0)
     -30 dBV: band 1 2.983059 (-1.47e-11); band 2 3.655259 (-8.78e-13); band 3 3.172255 (0.00e+0); band 4 2.959762 (3.79e-16)
 
-Run time 2774 s.
+Run time 2890 s.
