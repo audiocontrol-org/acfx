@@ -1,8 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FIXTURE_DIR, GAIN_STAGE_DIR, column, loadFixture, type CurveId } from "@/fixtures";
+import { CONTROL_VOLTAGE_DIR, CONTROL_VOLTAGE_VALIDATION_CLASS, FIXTURE_DIR, GAIN_STAGE_DIR, column, loadFixture, type CurveId } from "@/fixtures";
 
 const made: string[] = [];
 /** A temporary directory, removed after the file's tests. */
@@ -87,5 +88,59 @@ describe("fixtures", () => {
     const p = join(tempDir(), "bad.json");
     writeFileSync(p, JSON.stringify(copy));
     expect(() => loadFixture(p)).toThrow(/validationClass/);
+  });
+  const CV_PATH = join(CONTROL_VOLTAGE_DIR, "control-voltage.json");
+
+  function cvRecord(): Record<string, unknown> {
+    const raw: unknown = JSON.parse(readFileSync(CV_PATH, "utf8"));
+    if (typeof raw !== "object" || raw === null) throw new Error("bad control-voltage fixture");
+    return Object.fromEntries(Object.entries(raw));
+  }
+
+  test("control-voltage fixture loads with the diagnostic class and four band series", () => {
+    const f = loadFixture(CV_PATH);
+    expect(f.curve).toBe("control-voltage");
+    expect(f.tolerances).toEqual([]);
+    expect(f.provenance["validationClass"]).toBe(CONTROL_VOLTAGE_VALIDATION_CLASS);
+    expect(f.series.map((s) => s.coordinates)).toEqual([
+      { band: 1, frequencyHz: 1000 },
+      { band: 2, frequencyHz: 1000 },
+      { band: 3, frequencyHz: 1000 },
+      { band: 4, frequencyHz: 1000 },
+    ]);
+    const first = f.series[0];
+    if (first === undefined) throw new Error("no series");
+    expect(column(first, "run")).toEqual(["zero-signal", "driven", "driven", "driven"]);
+    expect(column(first, "inputDbv")[0]).toBeNull();
+    expect(column(first, "riseValid")[0]).toBeNull();
+    expect(column(first, "riseValid")[1]).toBe(true);
+    expect(column(first, "settled")[0]).toBe(true);
+  });
+
+  test("control-voltage with another class is refused", () => {
+    const rec = cvRecord();
+    const prov = rec["provenance"];
+    if (typeof prov !== "object" || prov === null) throw new Error("no provenance");
+    const copy = { ...rec, provenance: { ...Object.fromEntries(Object.entries(prov)), validationClass: "fitting data (not an acceptance curve)" } };
+    const p = join(tempDir(), "bad.json");
+    writeFileSync(p, JSON.stringify(copy));
+    expect(() => loadFixture(p)).toThrow(/validationClass/);
+  });
+
+  test("control-voltage with tolerances is refused", () => {
+    const tol = { quantity: "q", plusMinus: 1, unit: "dB", appliesTo: "x", status: "provisional", note: "n" };
+    const p = join(tempDir(), "bad.json");
+    writeFileSync(p, JSON.stringify({ ...cvRecord(), tolerances: [tol] }));
+    expect(() => loadFixture(p)).toThrow(/tolerances/);
+  });
+
+  test("vendored control-voltage files match the sha256 in VENDORED.md", () => {
+    const doc = readFileSync(join(CONTROL_VOLTAGE_DIR, "VENDORED.md"), "utf8");
+    for (const name of ["control-voltage.json", "control-voltage.md"]) {
+      const sha = createHash("sha256").update(readFileSync(join(CONTROL_VOLTAGE_DIR, name))).digest("hex");
+      const row = doc.split("\n").find((l) => l.startsWith(`| ${name} |`));
+      if (row === undefined) throw new Error(`VENDORED.md has no row for ${name}`);
+      expect(row).toContain(sha);
+    }
   });
 });
