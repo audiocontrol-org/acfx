@@ -46,7 +46,7 @@ The zero-signal run reports V(control) only. The pin-4 gain and the RMS ratios a
   - each band's mean V(control) over the last 100 cycles agrees, within 1 mV, with its mean over the 100 cycles before.
 - Every measured quantity is read at that one stop, so they share one window.
 - If that stop is later than C3's own stop for the cell, record both stops. Record the pin-4 gain at the later stop beside C3's published value, as data, without judging it. (C3.json gives `settled` and `relativeChange` per row but not the stop, so C3's stop is found by C3's rule.)
-- **The zero-signal run.** A transient at zero drive, with the same stop schedule. It is settled when each band's mean V(control) over the last 100 ms agrees, within 1 mV, with the 100 ms before. This is a DC stability check.
+- **The zero-signal run.** A transient at zero drive, with the same stop schedule. Proposed: it uses the driven runs' time step (64 points per 1 kHz cycle, a maximum step of 15.625 µs). It is settled when each band's mean V(control) over the last 100 ms agrees, within 1 mV, with the 100 ms before. This is a DC stability check.
 - A run that does not settle by 4 s is recorded with settled false and its last change, never dropped.
 
 ## Runs (proposed)
