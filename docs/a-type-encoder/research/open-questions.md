@@ -20,6 +20,8 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
   - making the pre-integrator and integrator diodes exponential as well leaves C3 practically unchanged (−1.367 dB without the gain correction, −0.742 dB with it, and the same cell counts), and moves C6 at 48 kHz from 1 to 6 of 18 cells within ±10%, or from 3 to 7 of 18 with the gain correction. Dn07's law there is the SFD108 stand-in, on which no threshold claim rests.
 
   **A gap remains.** With every detector diode exponential and the gain correction, 30 of 497 stock C3 cells within the band limit still fail, and C6 has only 7 of 18 judged cells within ±10%. So, under P8, the next step is the audio-circuits request above, compared with the model's control voltages in the report (stock, 1 kHz, −45, −40 and −30 dBV, per band; at −40 dBV the block model gives 2.985860, 3.477723, 3.054281 and 2.962354 V in bands 1-4). No variant is adopted, and no figure here is a pass of C3 or C6.
+
+  The request is [`control-voltage-request.md`](control-voltage-request.md).
 - **Source.** Task 9 (plausibility.md, "What this means").
 
 ### A2. The detector amplifier's finite gain: ideal or corrected
@@ -38,7 +40,7 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
   - As a sensitivity (not scored, not adopted), the exponential rectifier moves C3's stock mean error at −40 dBV from −2.29 to −1.37 dB, and 190 of 568 stock cells fail against 232 ([`plausibility.md`](plausibility.md)). It accounts for part of A1. With the amplifier-gain correction (A2) as well, the mean error is −0.742 dB and 101 of 568 fail; a gap remains (A1).
   - The model's control voltages at stock, 1 kHz, −45, −40 and −30 dBV are now in [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) for every variant, ready to compare with V(control) from audio-circuits. So are the exponential rest points above.
 - **Blocks.** The absolute onset of compression in the detector lab; A1.
-- **Would close it.** V(control) at zero signal and at the A1 cells in the running card model, against the sweep's baseline Vc0 (2.98098 V in bands 1-2, 2.954 V in bands 3-4).
+- **Would close it.** V(control) at zero signal and at the A1 cells in the running card model, against the sweep's baseline Vc0 (2.98098 V in bands 1-2, 2.954 V in bands 3-4). Requested in [`control-voltage-request.md`](control-voltage-request.md).
 - **Source.** Task 4 carry (b).
 
 ### A4. The fast attack's sensitivity to the integrator diodes
