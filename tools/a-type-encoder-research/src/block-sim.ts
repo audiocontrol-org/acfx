@@ -66,6 +66,11 @@ function iir(f: DigitalFilter): Iir {
   };
 }
 
+/** Sees each running compressor's input sample, exactly as passed to its step; it changes nothing. */
+export interface BlockObserver {
+  compressorInput(band: Band, x: number): void;
+}
+
 export interface BlockModel {
   /** Runs the next samples of pin 10 (volts); state carries over between calls. */
   process(pin10: Float64Array): Taps;
@@ -73,7 +78,12 @@ export interface BlockModel {
 }
 
 /** A streaming block model from rest. */
-export function createBlockModel(config: BlockConfig, sampleRateHz: number, options: CompressorOptions = {}): BlockModel {
+export function createBlockModel(
+  config: BlockConfig,
+  sampleRateHz: number,
+  options: CompressorOptions = {},
+  observer?: BlockObserver,
+): BlockModel {
   const on = onBands(config);
   const laws = loadGainLaws();
   const lowPass = iir(discretise(inputLowPass(), sampleRateHz));
@@ -98,7 +108,15 @@ export function createBlockModel(config: BlockConfig, sampleRateHz: number, opti
       for (let i = 0; i < n; i++) {
         const v33 = lowPass.step(pin10[i] ?? NaN);
         ys.fill(0);
-        for (const b of bands) ys[b.band - 1] = b.compressor.step(b.filter.step(v33));
+        if (observer === undefined) {
+          for (const b of bands) ys[b.band - 1] = b.compressor.step(b.filter.step(v33));
+        } else {
+          for (const b of bands) {
+            const x = b.filter.step(v33);
+            observer.compressorInput(b.band, x);
+            ys[b.band - 1] = b.compressor.step(x);
+          }
+        }
         line.step(ys);
         lineIn[0] = line.voltages[lineIndex] ?? NaN;
         addition.step(lineIn);

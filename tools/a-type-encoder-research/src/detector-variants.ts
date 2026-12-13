@@ -5,7 +5,7 @@
 //
 // SFD108 restriction: Dn07's SFD108 law (in "exponential-all") is a stand-in model. No claim about
 // the detector's absolute threshold may rest on it.
-import { createBlockModel } from "@/block-sim";
+import { createBlockModel, type BlockObserver } from "@/block-sim";
 import { BANDS_ON, runKey } from "@/c3-measure";
 import type { CompressorOptions } from "@/compressor-sim";
 import type { Band } from "@/detector";
@@ -103,39 +103,68 @@ export interface BandControl {
   band: Band;
   meanVolts: number;
   lastWindowChangeVolts: number;
+  /** AC RMS of the compressor input over the last 100 ms (the meanVolts window), about its window mean. */
+  compressorInputRms: number;
 }
 
 const PROBE_SECONDS = 2;
 const WINDOW_SECONDS = 0.1;
 
+interface WindowSums {
+  previous: number;
+  last: number;
+  input: number;
+  inputSquares: number;
+}
+
 /**
  * The stock configuration run for 2 s from rest on a sine at levelDbv: each band's mean
- * controlVolts() over the last 100 ms, and the change between the means of the last two 100 ms
- * windows (last minus the one before).
+ * controlVolts() over the last 100 ms, the change between the means of the last two 100 ms
+ * windows (last minus the one before), and the AC RMS of each compressor's input over the last
+ * 100 ms (observed as passed to the compressor; the observer changes no model output).
  */
 export function controlVoltsAt(options: CompressorOptions, frequencyHz: number, levelDbv: number, sampleRateHz: number): BandControl[] {
   const n = Math.round(PROBE_SECONDS * sampleRateHz);
   const w = Math.round(WINDOW_SECONDS * sampleRateHz);
-  const model = createBlockModel({ bandsOn: BANDS_ON.stock }, sampleRateHz, options);
+  const sums = new Map<Band, WindowSums>();
+  let inLast = false;
+  const observer: BlockObserver = {
+    compressorInput(band: Band, x: number): void {
+      if (!inLast) return;
+      const s = sums.get(band);
+      if (s === undefined) throw new Error(`no window sums for band ${band}`);
+      s.input += x;
+      s.inputSquares += x * x;
+    },
+  };
+  const model = createBlockModel({ bandsOn: BANDS_ON.stock }, sampleRateHz, options, observer);
+  for (const c of model.compressors) sums.set(c.band, { previous: 0, last: 0, input: 0, inputSquares: 0 });
   const input = testSineVolts(levelDbv, frequencyHz, sampleRateHz, 0, n);
-  const sums = model.compressors.map(() => ({ previous: 0, last: 0 }));
   const one = new Float64Array(1);
   for (let i = 0; i < n; i++) {
     one[0] = input[i] ?? NaN;
+    inLast = i >= n - w;
     model.process(one);
     const inPrevious = i >= n - 2 * w && i < n - w;
-    const inLast = i >= n - w;
     if (!inPrevious && !inLast) continue;
-    model.compressors.forEach((c, k) => {
-      const s = sums[k];
-      if (s === undefined) throw new Error(`no window sums for compressor ${k}`);
+    for (const c of model.compressors) {
+      const s = sums.get(c.band);
+      if (s === undefined) throw new Error(`no window sums for band ${c.band}`);
       if (inLast) s.last += c.controlVolts();
       else s.previous += c.controlVolts();
-    });
+    }
   }
-  return model.compressors.map((c, k) => {
-    const s = sums[k];
-    if (s === undefined) throw new Error(`no window sums for compressor ${k}`);
-    return { band: c.band, meanVolts: s.last / w, lastWindowChangeVolts: (s.last - s.previous) / w };
+  return model.compressors.map((c) => {
+    const s = sums.get(c.band);
+    if (s === undefined) throw new Error(`no window sums for band ${c.band}`);
+    const inputMean = s.input / w;
+    // E[x²] − E[x]²; the clamp only removes a negative rounding residue at silence.
+    const variance = s.inputSquares / w - inputMean * inputMean;
+    return {
+      band: c.band,
+      meanVolts: s.last / w,
+      lastWindowChangeVolts: (s.last - s.previous) / w,
+      compressorInputRms: Math.sqrt(Math.max(0, variance)),
+    };
   });
 }

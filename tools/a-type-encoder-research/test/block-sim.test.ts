@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { abs, arg, div } from "@/analog";
-import { simulate, smallSignal } from "@/block-sim";
+import { createBlockModel, simulate, smallSignal } from "@/block-sim";
 import { c3Boost, measureC3Cell, runKey, type SettledRun } from "@/c3-measure";
 import { output2Gain } from "@/output-sum";
 
@@ -74,6 +74,25 @@ describe("block model", () => {
     const viaPin4 = (arg(div(t33, p4)) * 180) / Math.PI;
     // The two phases differ by about 0.3 deg at 1 kHz; merged branches would make them equal.
     expect(Math.abs(viaPin8 - viaPin4)).toBeGreaterThan(0.1);
+  });
+
+  test("observer does not change the model", () => {
+    const input = sine(10 ** (-40 / 20), 1000, 0.2);
+    const plain = createBlockModel({ bandsOn: ALL_ON }, FS);
+    const seen: number[] = [];
+    const observed = createBlockModel({ bandsOn: ALL_ON }, FS, {}, { compressorInput: (_band, x) => seen.push(x) });
+    const chunk = 480;
+    for (let start = 0; start < input.length; start += chunk) {
+      const part = input.subarray(start, Math.min(input.length, start + chunk));
+      const a = plain.process(part);
+      const b = observed.process(part);
+      expect(Array.from(b.tp33)).toEqual(Array.from(a.tp33));
+      expect(Array.from(b.pin8)).toEqual(Array.from(a.pin8));
+      expect(Array.from(b.pin4)).toEqual(Array.from(a.pin4));
+      expect(observed.compressors.map((c) => c.controlVolts())).toEqual(plain.compressors.map((c) => c.controlVolts()));
+    }
+    // One call per sample per running compressor.
+    expect(seen.length).toBe(input.length * 4);
   });
 
   test("all-off baseline is generated", () => {
