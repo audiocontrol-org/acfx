@@ -14,7 +14,7 @@ Sources:
 
 - The model: `tools/a-type-encoder-research/src/block-sim.ts`, `src/compressor-sim.ts`, `src/detector-step.ts`, `src/summing-network.ts` and `src/mna.ts`, on [`data/gain-law-fit.json`](data/gain-law-fit.json). Tested by `test/block-sim.test.ts` and `test/detector-step.test.ts`.
 - The checks: `scripts/plausibility.ts`, with `src/plausibility-ac.ts` (C1, C2, C5), `src/plausibility-settled.ts` (C3, C4) and `src/plausibility-c6.ts` (C6).
-- Every figure here is from [`data/plausibility-report.txt`](data/plausibility-report.txt), which lists every failing cell, every C6 cell, and the per-level error tables.
+- Every figure here is from [`data/plausibility-report.txt`](data/plausibility-report.txt), which lists every failing cell, every C6 cell, and the per-level error tables. The exception is the detector sensitivities, which are from [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) (`scripts/detector-sensitivity.ts`, variants in `src/detector-variants.ts`).
 - Fixtures: `tests/fixtures/a-type-encoder/reference/C1.json`-`C6.json`. Quantities and tolerances are as [`validation-method.md`](validation-method.md) defines them.
 
 ## How each curve is computed
@@ -92,18 +92,26 @@ So the C3 and C4 failures are not a band-limit effect.
     - (a) the finite detector-amplifier gain;
     - (b) the absolute offset between the rectifier's rest and the control voltage, which the mapping takes from the sweep's baseline;
     - the PWL diode thresholds at the reference currents.
-  - **Sensitivities** (not scored, not adopted, not tuning). Each replaces one Estimated detector element and reruns C3's 568 stock gain cells (the report's "Sensitivities"):
+  - **Sensitivities** (not scored, not adopted, not tuning). Each variant replaces Estimated detector elements, one at a time and combined, and reruns C3's 568 stock gain cells and C6 at 48 kHz, and probes the control voltage. This is option (c) of P8 ([`README.md`](README.md)). Every figure is from [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt); the per-level and per-cell tables are there.
 
-    | Detector variant | Stock cells failing (of 568) | Within the band limit (of 497) | Mean error at −45 / −40 / −35 / −30 dBV (dB) | C6 at 48 kHz within ±10% |
-    |---|---|---|---|---|
-    | Block model (PWL rectifier at 0.1 mA, ideal amplifier gain) | 232 | 161 | −1.46 / −2.29 / −1.80 / −1.28 | 2 of 18 |
-    | Amplifier gain −0.97 dB (Task 4 item a, Estimated) | 209 | 138 | −1.00 / −1.75 / −1.39 / −0.99 | not run |
-    | Exponential rectifier diodes (1N914 junction law) | 190 | 119 | −0.72 / −1.37 / −1.14 / −0.87 | 1 of 18 |
+    | Detector variant | Stock cells failing (of 568) | Within the band limit (of 497) | Mean error at −45 / −40 / −35 / −30 dBV (dB) | C6 at 48 kHz within ±10% | Control voltage, stock, 1 kHz, −40 dBV, bands 1 / 2 / 3 / 4 (V) |
+    |---|---|---|---|---|---|
+    | block-model: PWL diodes, rectifier at 0.1 mA, ideal amplifier gain | 232 | 161 | −1.457 / −2.291 / −1.804 / −1.277 | 2 of 18 | 2.985860 / 3.477723 / 3.054281 / 2.962354 |
+    | gain-corrected: amplifier gain −0.97 dB (Task 4 item a, Estimated), PWL diodes | 209 | 138 | −0.997 / −1.752 / −1.386 / −0.988 | 1 of 18 | 2.985345 / 3.461402 / 3.042802 / 2.961500 |
+    | exponential-rectifier: rectifier diodes on the 1N914 junction law, ideal gain | 190 | 119 | −0.719 / −1.366 / −1.143 / −0.867 | 1 of 18 | 2.981246 / 3.449516 / 3.006160 / 2.954985 |
+    | gain-corrected-exponential-rectifier: both of the above | 101 | 30 | −0.431 / −0.742 / −0.677 / −0.538 | 3 of 18 | 2.981194 / 3.434577 / 2.997917 / 2.954842 |
+    | exponential-all: rectifier, pre-integrator pair and integrator diodes exponential (Dn07 on the SFD108 stand-in), ideal gain | 190 | 119 | −0.719 / −1.367 / −1.143 / −0.867 | 6 of 18 | 2.981246 / 3.449524 / 3.006161 / 2.954985 |
+    | gain-corrected-exponential-all: the gain correction and every detector diode exponential | 101 | 30 | −0.431 / −0.742 / −0.677 / −0.538 | 7 of 18 | 2.981194 / 3.434584 / 2.997918 / 2.954842 |
 
     - Why the rectifier was tried: its PWL tangent is set at 0.1 mA, while the rest current through Rn35 is 0.686 µA (bands 1-2) and 1.306 µA (bands 3-4) ([`detector.md`](detector.md), "Rectifier"). At low drive, the onset region, the real diodes sit in their exponential knee.
-    - The exponential rectifier moves the onset error about 0.9 dB toward the fixture at −40 dBV, more than the amplifier-gain correction (0.54 dB). Neither, alone, removes it.
-    - On C6 it shrinks the release errors (steps back: from +45 to +129% down to +6 to +47%). It does not fix attack: stock 1 kHz up10/away t10 goes from −40% to +31%, and the 20 dB steps away keep t90 errors of +72 to +137%. One cell passes, against two (the per-cell table is in the report).
-    - So the PWL rectifier and the ideal amplifier gain each account for part of the onset offset. Their combination was not run. These results are diagnostics: no variant is adopted, and none was chosen to fit C1-C6.
+    - Alone, the exponential rectifier moves the onset error about 0.9 dB toward the fixture at −40 dBV, more than the amplifier-gain correction (0.54 dB). Neither, alone, removes it.
+    - Combined, they take the −40 dBV stock mean error to −0.742 dB, with 101 of 568 stock cells failing and 30 of 497 within the band limit. The worst stock cell is −3.217 dB (15 kHz, −39 dBV, above the band limit).
+    - **An observation on the other diodes.** On C3 static gain, exponential-all is practically the same as exponential-rectifier: the same 190 and 119 failing cells, and mean errors that differ only at −40 dBV, in the third decimal (−1.366 against −1.367 dB). The same holds for the two gain-corrected variants. The exponential pre-integrator and integrator diodes move C6 instead: from 1 to 6 of 18 cells within ±10% without the gain correction, and from 3 to 7 of 18 with it.
+    - On C6, the exponential rectifier alone shrinks the release errors (steps back: from +45 to +129% down to +6 to +47%), but does not fix attack: stock 1 kHz up10/away t10 goes from −40% to +31%, and the 20 dB steps away keep t90 errors of +72 to +137%. With every diode exponential and the gain correction, the steps back run from −7.443 to +22.791%, and the worst cell is +91.986% (studio trick, 5 kHz, up20/away t90).
+    - Dn07's SFD108 law in the exponential-all variants is a stand-in model (audio-circuits `docs/cat22/devices.md`, "SFD108"). No claim about the detector's absolute threshold rests on it.
+    - The control voltages are the model's control line at stock, 1 kHz, after 2 s: the mean over the last 100 ms. The report gives each one's change from the 100 ms before, and at −45 and −30 dBV as well as −40 dBV.
+    - **Outcome against the P8 rule: a gap remains.** With gain-corrected-exponential-all, 30 of 497 stock C3 cells within the band limit still fail, and C6 at 48 kHz has only 7 of 18 judged cells within ±10%. So the next step the operator approved under P8 applies: the audio-circuits control-voltage request (b), at stock, 1 kHz, −45, −40 and −30 dBV, compared with the control voltages now in the report.
+    - These results are diagnostics. No variant is adopted, none was chosen to fit C1-C6, and no figure here is a pass of C3 or C6.
   - No fixture records the control voltage, so the data cannot separate the detector from the onset region of the gain law. A FET stage whose onset differs between the sweep's .op condition and the running loop would also show this way.
 - Above the band limit (15 kHz, −60 dBV), a further −1.5 to −2.1 dB comes from the 48 kHz realisation near Nyquist. C1 at 15 kHz passes in the analog domain.
 
@@ -115,6 +123,7 @@ So the C3 and C4 failures are not a band-limit effect.
 - **Responsible block:** the detector's attack and release (Task 4, the pre-integrator and integrator networks).
   - The C3 offset feeds into this too: a step between −50 and −40 dBV straddles the onset, and the model's onset is about 3 dB off. So the start and end of each step sit at different points on the gain curve from the fixture's.
   - The timing error cannot be separated from that static error with this data.
+  - As sensitivities (above; not adopted), exponential detector diodes change C6 more than C3: with every diode exponential, 6 of 18 cells are within ±10%, and 7 of 18 with the gain correction as well. The exponential rectifier alone gives 1 of 18, so the change comes with the pre-integrator and integrator diodes. C6 still fails with every variant.
 
 ### Model behaviour reported for completeness
 
@@ -149,6 +158,8 @@ What the data says, to inform that choice:
 
 1. Proceed to the hybrid (design §3 fallback); or first request the control-voltage diagnostic from audio-circuits; or first run the in-acfx diagnostics further (the exponential rectifier with the amplifier-gain correction, and the remaining PWL diodes made exponential), as sensitivities, to see how much of the onset offset the detector's Estimated diodes and gain account for before choosing.
 2. Rule on the 48 kHz band-limit proposal: the 213 above-limit C3 gain cells, the 142 boost cells and the 30 C4 cells are reported both ways here.
+
+Both are now decided ([`README.md`](README.md), P8 and P9). Under P8, option (c) was run first; it leaves a gap ("Sensitivities", above), so the control-voltage request (b) is the next step.
 
 ## Carry items checked here
 

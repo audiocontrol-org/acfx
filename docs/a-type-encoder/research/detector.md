@@ -73,10 +73,10 @@ The rectifier's two anodes carry 3.8 V ± amplifierGain·v_mix. The common catho
 **The rest current is sub-µA, far below the tangent.** At rest the rectifier carries only what Rn35 draws toward 3.2 V.
 
 - Solving the 1N914 junction law self-consistently, 2·I(3.8 V − v) = (v − 3.2 V)/Rn35, gives **0.686 µA** in bands 1-2 (Rn35 560K) and **1.306 µA** in bands 3-4 (270K). That is roughly 75-150 times below the 0.1 mA reference current of the PWL tangent.
-- The rest cathode is then **3.584 V** (bands 1-2) and **3.553 V** (bands 3-4), against the PWL 3.353 and 3.352 V (`scripts/plausibility.ts`, "Exponential-rectifier rest point").
+- The rest cathode is then **3.584 V** (bands 1-2) and **3.553 V** (bands 3-4), against the PWL 3.353 and 3.352 V ([`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt), "Exponential-rectifier rest point", from `scripts/detector-sensitivity.ts`).
 - These figures leave out the diodes' RS and the anode bias resistors Rn33/Rn34, which shift the rest cathode by about 2 mV.
 - So at rest and at low drive the real diodes sit deep in their exponential knee, which the 0.1 mA tangent replaces with a straight line. Low drive is where the compression onset (−45 to −35 dBV) lies.
-- **Sensitivity, not scored and not adopted.** `src/detector-exp.ts` replaces Dn02-Dn03 with the exponential law (everything after tp67 unchanged), and [`plausibility.md`](plausibility.md) reports the result: C3's stock mean error at −40 dBV moves from −2.29 to −1.37 dB, and 190 of 568 stock cells fail against 232. The knee therefore accounts for part of the onset offset, and not all of it.
+- **Sensitivity, not scored and not adopted.** `src/detector-exp.ts` replaces Dn02-Dn03 with the exponential law (everything after tp67 unchanged), and [`plausibility.md`](plausibility.md) reports the result: C3's stock mean error at −40 dBV moves from −2.29 to −1.37 dB, and 190 of 568 stock cells fail against 232. The knee therefore accounts for part of the onset offset, and not all of it. With the amplifier-gain correction as well, and with the other detector diodes made exponential, the results are in [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) and [`plausibility.md`](plausibility.md), "Sensitivities": a gap remains.
 
 ### Pre-integrator (rectifier conducting)
 
@@ -104,6 +104,8 @@ The linearised chain the loop sees, while the rectifier conducts, is H(s) = H_pr
 - "fast-attack": Dn04-Dn05 and Dn06-Dn07 on.
 
 When the rectifier is off (release), or Qn09 is cut off (Dn08 release), the control line does not depend on y at all. The loop is open, and only the decay is left.
+
+**Sensitivity, not scored and not adopted.** The exponential-all variants replace the pre-integrator pair (Dn04-Dn05) and the integrator diodes (Dn06-Dn08) with exponential laws from their card values, Dn07 on the SFD108 stand-in (no threshold claim rests on it). On C3 static gain they are practically the same as the exponential rectifier alone; they move C6 at 48 kHz instead (from 1 to 6 of 18 cells within ±10%, or from 3 to 7 of 18 with the amplifier-gain correction). C6 still fails. See [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) and [`plausibility.md`](plausibility.md), "Sensitivities".
 
 ### Diodes (Estimated)
 
