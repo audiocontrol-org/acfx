@@ -39,18 +39,36 @@
    - **(ii) Rise.** The model's rise beside the circuit's `controlRiseVolts`.
      - The model's rise is the variant's `controlVoltsAt` mean after 2 s (the probe of `data/detector-sensitivity-report.txt`) minus `baselineControlV`.
      - The table gives the difference in mV and the ratio model/circuit.
+     - **Eligibility.** A cell is scored only when both hold:
+       - the circuit's `riseValid` is true;
+       - the model is stable on comparable windows: its last two 100 ms means agree within 1 mV (|`lastWindowChangeVolts`| < 0.001), the circuit's own control rule.
+     - An ineligible cell is listed separately with its reason and is never scored. Counts are out of the eligible cells.
+     - The ratio is null when the circuit's |rise| is under 10 mV.
+     - **Gain effect.** Each rise difference is also given as a gain effect in dB. That is the law's `gainDb` at the circuit's mean control voltage minus at that voltage plus the difference, at the circuit's input level. This shows what the difference means against A1's offset of about 2-3 dB.
    - **(iii) Gain law at the circuit's own operating point.** The law's `gainDb(law, controlMeanVolts, 20·log10(compressorInputRms), 1000)` minus the circuit's `compressorGainDb`.
      - It is computed from the circuit's columns only, so it is the same for every variant.
-     - The circuit's control ripple (`controlMaxVolts − controlMinVolts`) is shown beside it, because the law is evaluated at the mean.
-   - **(iv) Compressor input level.** The model's level at band n's compressor input, 20·log10(|inputLowPass · bandFilter(n)| at 1 kHz) + the pin-10 level, beside 20·log10(the circuit's `compressorInputRms`).
-     - This is the linear path of `createBlockModel`, ahead of the compressor.
-3. **Comparison rules** (proposed; they state when a quantity "agrees", and what an outcome supports):
-   - **(i) agrees** when the difference is under 1 mV, the request's control-agreement figure.
-   - **(iii) and (iv) agree** within 0.5 dB, C3's approved tolerance for static gain.
-   - **(ii) agrees** within ±10% of the circuit's rise, C6's approved model-agreement tolerance, where that rise is at least 10 mV. Below 10 mV (bands 1 and 4 at these levels), it agrees within 1 mV absolute.
+     - **It is an operating-point proxy, not an isolation of the gain law.** The open-loop law at the mean control voltage need not reproduce a closed-loop RMS ratio: the control voltage ripples and is correlated with the audio.
+     - So the law's gain spread across the circuit's ripple is reported beside the residual: `gainDb` at `controlMinVolts` minus at `controlMaxVolts`.
+   - **(iv) Compressor input level, in the running model.** The AC RMS at band n's compressor input, measured during the same `controlVoltsAt` probe over its last 100 ms, as 20·log10(RMS). It is set beside 20·log10(the circuit's `compressorInputRms`).
+     - The probe measures what the realised digital filters at 48 kHz actually feed the compressor, not the analog design.
+     - The analog design's level, 20·log10(|inputLowPass · bandFilter(n)| at 1 kHz) + the pin-10 level, is reported beside it as a separate diagnostic, and scores nothing.
+3. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
+   - **Why each limit.**
+     - The 1 mV figure is the circuit's own settling scale, not an error bound.
+     - The 0.5 dB figure is C3's tolerance on total encoder gain, not on the compressor's internal gain.
+     - The 10% figure is C6's tolerance on timing, not on the detector's rise.
+     - They are offered because they are already approved scales in this work. What lets them tell the hypotheses apart is the gain effect: (ii)'s gain effect and (iii)'s residual are both in dB, beside A1's offset of about 2-3 dB.
+   - **Raw figures.** Every raw difference is reported. Any cell within ±50% of its threshold is marked "near the boundary", so the operator sees what a different limit would change.
+   - **(i) agrees** when the difference is under 1 mV.
+   - **(iii) and (iv) agree** within 0.5 dB.
+   - **(ii) agrees**, for an eligible cell (decision 2), in one of two ways:
+     - within ±10% of the circuit's rise, where its |rise| is at least 10 mV;
+     - within 1 mV absolute, where its |rise| is under 10 mV (bands 1 and 4 at these levels).
    - **Readings.** Following the request's Expectations, the loop is closed, so these support or weaken a hypothesis; they do not prove a cause.
      - (iii) and (iv) agree but (ii) does not, for a variant: supports the detector, under that variant, as a cause of A1.
-     - (iii) does not agree: supports the gain law in the running loop as a cause.
+     - (iii) does not agree:
+       - It supports the gain law in the running loop as a cause only when the law's gain spread across the circuit's ripple is under 0.25 dB (half the threshold).
+       - Otherwise the attribution is reported as **unresolved**: the fixture cannot separate the law from the ripple and correlation effects.
      - (iv) does not agree: supports the level path ahead of the compressor.
      - (i) does not agree: weakens A3's mapping assumption.
    - No variant is adopted, and no parameter is tuned, from any outcome. What follows is the operator's call.
@@ -87,8 +105,13 @@
 1. **Null cells.** The zero-signal rows hold null for the rise, `riseValid`, the compressor fields and the pin-4 fields. A reader that turns null into 0 would make a zero-signal "rise". Test: the comparison module refuses a null where it needs a number, naming the column, and never reads the compressor fields of a zero-signal row (Task 2).
 2. **Band and row order.** Each series is one band, and its rows are runs, zero signal first. A comparison keyed by position would pair the wrong band or level. Test: rows are selected by the `band` coordinate and the `run`/`inputDbv` columns, and a fixture with its series reordered gives the same comparison (Task 2).
 3. **Wrong file.** A different file under the vendored name must not load silently. Test: the loader refuses a `control-voltage` curve whose class is not diagnostic or whose tolerances are not empty, and the vendoring test checks each file's sha256 against VENDORED.md (Task 1).
-4. **Small rises.** A ratio of rises below 10 mV is unstable. Test: the rule picks the absolute 1 mV test for a circuit rise under 10 mV and the ±10% test at or above it, with a case at exactly 10 mV taking ±10% (Task 2).
-5. **Stale reports.** A report generated before the src change would carry an old fingerprint. Test: Task 4's check that all three reports print the same fingerprint as `modelFingerprint()` (Task 4).
+4. **Ineligible and small rises.** A rise from an unsettled baseline or a drifting model must not be scored. A ratio of rises near zero is unstable. Tests (Task 2):
+   - a cell with `riseValid` false is excluded, with its reason;
+   - a model band with |`lastWindowChangeVolts`| ≥ 1 mV is excluded, with its reason;
+   - a zero circuit rise gives a null ratio and the absolute rule;
+   - the rule is chosen by |rise|, and exactly 10 mV takes ±10%;
+   - counts use the eligible denominator.
+5. **The probe changes what it measures.** Adding the compressor-input measurement to the block model must not change any model output, or every committed figure would move. Test: `createBlockModel` with and without the observer gives bit-identical taps and control voltages over the same input (Task 2). Task 4's report diffs check the same at full scale.
 
 ---
 
@@ -117,40 +140,65 @@
 - [ ] **Step 5: Run the test and typecheck.** Expected: PASS.
 - [ ] **Step 6: Commit and push.** Message: "Vendor the CAT22 control-voltage fixture (diagnostic)".
 
-### Task 2: The comparison module
+### Task 2: The probe's input measurement and the comparison module
 
 **Files:**
+- Modify: `tools/a-type-encoder-research/src/block-sim.ts` (an optional observer), `src/detector-variants.ts` (`controlVoltsAt` measures compressor-input RMS).
 - Create: `tools/a-type-encoder-research/src/control-voltage-comparison.ts`.
-- Test: `tools/a-type-encoder-research/test/control-voltage-comparison.test.ts`.
+- Test: `test/control-voltage-comparison.test.ts`, `test/detector-variants.test.ts`, `test/block-sim.test.ts`.
 
 **Interfaces:**
-- Consumes: Task 1's loader and `column`; `gainDb` and `GainLaw` (gain-law.ts); `loadGainLaws` and `lawFor` (gain-law-file.ts); `inputLowPass`; `bandFilter` (block-sim.ts); the analog `response` that `smallSignal` uses; `BandControl` (detector-variants.ts).
-- Produces:
+- Consumes:
+  - Task 1's loader and `column`;
+  - `gainDb` and `GainLaw` (gain-law.ts); `loadGainLaws` and `lawFor` (gain-law-file.ts);
+  - `inputLowPass`, `bandFilter` (block-sim.ts), and the analog `response` (analog.ts), for the analog diagnostic only;
+  - `discretise` and `digitalResponse` (digital.ts), for the test.
+- Produces (probe):
+  - `interface BlockObserver { compressorInput(band: Band, x: number): void }`;
+  - `createBlockModel(config, sampleRateHz, options?, observer?: BlockObserver)`, which calls the observer with each compressor's input and changes nothing else;
+  - `BandControl` gains `compressorInputRms: number`. It is the AC RMS of the compressor input over the same last 100 ms window as `meanVolts`: RMS about the window mean.
+  - `detector-sensitivity.ts`'s printed lines do not change.
+- Produces (comparison):
   - `type DrivenLevel = -45 | -40 | -30`.
   - `interface CircuitCell { band: Band; inputDbv: DrivenLevel; controlMeanVolts; controlMinVolts; controlMaxVolts; controlRiseVolts: number; riseValid: boolean; compressorInputRms; compressorGainDb: number }`.
   - `interface CircuitZero { band: Band; controlMeanVolts: number }`.
   - `circuitCells(fixture: Fixture): { driven: readonly CircuitCell[]; zero: readonly CircuitZero[] }`. It selects rows by the `band` coordinate and the `run`/`inputDbv` columns, and throws on a missing band, run or column, or on a null where a number is needed.
-  - `modelCompressorInputDbv(band: Band, pin10Dbv: number, frequencyHz: number): number`.
-  - `gainLawResidualDb(law: GainLaw, cell: CircuitCell): number`.
+  - `analogCompressorInputDbv(band: Band, pin10Dbv: number, frequencyHz: number): number` (diagnostic only).
+  - `gainLawResidualDb(law: GainLaw, cell: CircuitCell): number`, and `rippleGainSpreadDb(law: GainLaw, cell: CircuitCell): number` (`gainDb` at the minimum minus at the maximum control voltage, at the cell's input level).
+  - `riseGainEffectDb(law: GainLaw, cell: CircuitCell, riseDifferenceVolts: number): number`.
   - `type Rule = "absolute-1mV" | "relative-10pct"`.
-  - `riseAgreement(modelRiseVolts: number, circuitRiseVolts: number): { rule: Rule; differenceVolts: number; ratio: number; agrees: boolean }`. The rule is absolute below 0.010 V and relative at or above it.
+  - `riseAgreement(modelRiseVolts: number, circuitRiseVolts: number): { rule: Rule; differenceVolts: number; ratio: number | null; agrees: boolean }`. The rule is absolute when |circuit rise| < 0.010 V and relative otherwise; the ratio is null when the rule is absolute.
+  - `type Exclusion = "circuit rise not valid" | "model not stable"`.
   - `baselineAgrees(differenceVolts: number): boolean` (|d| < 0.001), and `levelAgrees(differenceDb: number): boolean` (|d| ≤ 0.5).
-  - `interface ComparisonRow { variant: string; band: Band; inputDbv: DrivenLevel; baselineDifferenceVolts; modelRiseVolts; circuitRiseVolts; riseDifferenceVolts; riseRatio: number; riseRule: Rule; riseAgrees: boolean; gainLawResidualDb; rippleVolts; inputLevelDifferenceDb: number; gainLawAgrees; inputLevelAgrees; baselineAgrees: boolean }`.
+  - `nearBoundary(value: number, threshold: number): boolean` (|value| within ±50% of the threshold).
+  - `type GainLawReading = "agrees" | "supports gain law" | "unresolved"`. It is "unresolved" when the residual exceeds 0.5 dB and the ripple spread is at least 0.25 dB.
+  - `interface ComparisonRow`:
+    - `variant`, `band`, `inputDbv`;
+    - `baselineDifferenceVolts`;
+    - `excluded: Exclusion | null`;
+    - `modelRiseVolts`, `circuitRiseVolts`, `riseDifferenceVolts`, `riseRatio: number | null`, `riseRule`, `riseAgrees: boolean | null` (null when excluded), `riseGainEffectDb`;
+    - `gainLawResidualDb`, `rippleGainSpreadDb`, `gainLawReading`;
+    - `modelInputDbv`, `circuitInputDbv`, `inputLevelDifferenceDb`, `analogInputDbv`;
+    - the agreement flags;
+    - a `nearBoundary` flag per scored quantity.
   - `compareVariant(variant: string, model: readonly BandControl[], level: DrivenLevel, circuit: ReturnType<typeof circuitCells>, laws): ComparisonRow[]`.
+  - `eligibleCounts(rows: readonly ComparisonRow[]): { eligible: number; agrees: number; excluded: readonly { row: ComparisonRow; reason: Exclusion }[] }`.
 
 - [ ] **Step 1: Write the failing tests:**
+  - `observer does not change the model`: bit-identical taps and `controlVolts()` with and without it, over 0.2 s of a −40 dBV 1 kHz sine at 48 kHz (Review Focus 5);
+  - `controlVoltsAt compressorInputRms matches the realised filters`: within 0.01 dB of |digitalResponse(discretise(inputLowPass)) · digitalResponse(discretise(bandFilter(n)))| at 1 kHz times the pin-10 RMS, at −40 dBV (the filters ahead of the compressor are linear and see no feedback);
   - `circuitCells reads the published -40 dBV control means and rises` (Global Constraints values; rise 0.4426788 V for band 2, to 1e-7);
   - `circuitCells reads the zero-signal means`;
   - `circuitCells refuses a null where a number is needed, naming the column` (Review Focus 1);
   - `circuitCells gives the same cells when the series are reordered` (Review Focus 2);
-  - `riseAgreement uses absolute 1 mV below 10 mV and ±10% at and above, exactly 10 mV relative` (Review Focus 4);
+  - the Review Focus 4 cases: `a cell with riseValid false is excluded`, `a drifting model band is excluded`, `a zero circuit rise gives a null ratio and the absolute rule`, `exactly 10 mV takes the relative rule`, `eligibleCounts uses the eligible denominator`;
   - `gainLawResidualDb is the law's gain at the circuit's mean control voltage and input level minus the circuit's gain`. Check against `gainDb` called directly;
-  - `modelCompressorInputDbv equals 20·log10 of |inputLowPass · bandFilter| at 1 kHz plus the pin-10 level`;
+  - `gain-law reading is unresolved when the ripple spread is at least 0.25 dB`;
   - `compareVariant on the block model's -40 dBV report values gives band 2 model rise 0.496744 V`. This is 3.477723 − band 2's `baselineControlV` from gain-law-fit.json; assert against that file's value.
 - [ ] **Step 2: Run the test.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the test and typecheck.** Expected: PASS.
-- [ ] **Step 5: Commit and push.** Message: "Research: control-voltage comparison module".
+- [ ] **Step 5: Commit and push.** Message: "Research: compressor-input probe and control-voltage comparison module".
 
 ### Task 3: The comparison report
 
@@ -161,12 +209,17 @@
 - Consumes: Task 2; `DETECTOR_VARIANTS` and `controlVoltsAt` (at 48000 Hz, 1000 Hz, each driven level); `modelFingerprint()`.
 
 - [ ] **Step 1: Write the script.** Its report states:
-  - its header: the fingerprint, the vendored fixture's source commit and sha256, and decision 3's rules verbatim;
+  - its header:
+    - the fingerprint;
+    - the vendored fixture's source commit and sha256;
+    - decision 3's rules verbatim, with the line that they are screening thresholds;
   - (i) per band;
-  - (iii) and (iv) per band and level, with the ripple;
-  - (ii) per variant, band and level, with the rule used and agree / does not agree;
-  - a count per variant of cells where (ii) agrees, out of 12;
-  - the readings of decision 3 that each variant's outcomes meet, stated as "supports" or "weakens", never as a cause found.
+  - (iii) per band and level, with the ripple spread and its reading ("agrees", "supports gain law" or "unresolved"), labelled an operating-point proxy;
+  - (iv) per variant, band and level, the running model's level beside the circuit's, with the analog design's level as a separate diagnostic column;
+  - (ii) per variant, band and level, with the rule used, the ratio (or null), the gain effect in dB, and agree / does not agree;
+  - every raw difference, with "near the boundary" marks;
+  - per variant, the excluded cells with their reasons, and the count of cells where (ii) agrees out of the eligible cells;
+  - the readings of decision 3 that each variant's outcomes meet, stated as "supports", "weakens" or "unresolved", never as a cause found.
 - [ ] **Step 2: Run it** (`bun scripts/control-voltage-comparison.ts`). Check that its block-model means equal `data/detector-sensitivity-report.txt`'s to the printed digits.
 - [ ] **Step 3: Commit and push** the script and the report. Message: "Research: the model's control voltage beside the card's".
 
