@@ -46,6 +46,7 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
 - **Question.** The fast attack depends on the PWL diodes' reference current, which is Estimated. Over 0.1, 1 and 10 mA, band 1's attack is 2.548, 0.531 and 0.313 ms, and band 3's 1.232, 0.315 and 0.216 ms ([`detector.md`](detector.md), "Attack and release per band"). Dn07 is the SFD108, a germanium stand-in on which audio-circuits allows no detector-threshold claim (audio-circuits `devices.md`, "SFD108"; U31, "SFD108: modelled").
 - **Blocks.** The detector lab's attack; C6's steps away.
 - **Would close it.** C6 agreement once A1 is settled, which is the test the write-up set for these diodes; or exponential diode models in place of the PWL tangents (the hybrid's detector). A Documented or measured SFD108 characteristic would replace the stand-in (audio-circuits U31).
+- **Since run.** Exponential diode models were run as a sensitivity (not adopted): C6 at 48 kHz is at best 7 of 18 within ±10% (gain-corrected-exponential-all), so it does not close the question, with Dn07 on the SFD108 stand-in ([`plausibility.md`](plausibility.md), "Sensitivities").
 - **Source.** Task 4 carry (c).
 
 ### A5. The C6 timing failure
@@ -53,6 +54,7 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
 - **Question.** C6 passes 2 of 18 cells at both render rates. On steps away the model starts sooner (t10 −40 to −79%) and finishes later at 20 dB (t90 +57 to +165%); on steps back it is slower throughout (+45 to +129%). The worst is +164.6% (studio trick, 5 kHz, up20/away t90, +38.3 cycles) ([`plausibility.md`](plausibility.md), "C6: detector timing"). The 48 kHz and 64-samples-per-cycle renders agree within a few percent, so it is not a sampling effect. The C3 onset offset (A1) feeds into it, and the data cannot separate the two.
 - **Blocks.** C6 agreement; the detector lab's attack and release; the §9.7 timing target.
 - **Would close it.** A rerun of C6 once A1 is localised and fixed. If C6 still fails then, the pre-integrator and integrator networks (A4) are the next suspects.
+- **Since run.** Exponential detector diodes were run as a sensitivity (not adopted): C6 at 48 kHz is at best 7 of 18 within ±10% (gain-corrected-exponential-all), so it does not close the question, with Dn07 on the SFD108 stand-in ([`plausibility.md`](plausibility.md), "Sensitivities").
 - **Source.** Task 9.
 
 ### A6. The detector chain's bilinear error near Nyquist

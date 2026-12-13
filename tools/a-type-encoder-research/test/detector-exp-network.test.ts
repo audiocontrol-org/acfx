@@ -20,7 +20,7 @@ describe("exponential detector network (sensitivity)", () => {
       }
       // -5 V cannot round-trip in doubles: the true current is -IS·(1 - e^-50) or closer, and the
       // next double above -IS already maps back to -3.55 V (1N914 pair) or -1.78 V (with the
-      // SFD108). The current is returned to double resolution: within one ulp of -IS.
+      // SFD108). The current is returned to double resolution: within 2*EPSILON*IS (two ulp at IS) of -IS.
       const is = diodeModel("1N914").is;
       const deep = pair.current(-5);
       expect(Number.isFinite(deep)).toBe(true);
