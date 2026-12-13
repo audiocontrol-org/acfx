@@ -18,13 +18,24 @@
 // SFD108 restriction: Dn07's SFD108 law is a stand-in model. No claim about the detector's
 // absolute threshold may rest on it.
 //
+// Solving (ruling R5): the per-sample path never nests a root solve. The pre-integrator is
+// solved in the Dn04-Dn05 junction voltage (both junctions are identical, so every network
+// quantity is explicit in it; detector-exp.ts solves tp67 the same way when the network carries
+// its junction), and the integrator is one Newton system in the line, tp65 and the junction
+// voltages (detector-exp-integrator.ts). DiodePair's voltage/current/conductance remain for
+// tests and inspection; they solve per call and are not on the per-sample path.
+//
 // Numerical note: a diode pair's current is a double, and in deep reverse bias it sits within
 // one ulp of minus the saturation current; there the current is returned to double resolution,
 // and the voltage it maps back to is bounded (about −3.6 V for a 1N914 pair).
 import { THERMAL_VOLTAGE, diodeCurrent, diodeModel, type DiodeModel, type DiodeType } from "@/diode";
 import type { DetectorCircuit, DetectorState } from "@/detector-step";
+import { exponentialIntegratorStepJunctions } from "@/detector-exp-integrator";
+import { junctionIV, solveIncreasing, type Point } from "@/junction-newton";
 
 export interface DiodePair {
+  /** The junctions in series, forward from the first to the last; each with its RS. */
+  readonly junctions: readonly DiodeModel[];
   /** Voltage across the pair at current i (forward from the first diode to the second). */
   voltage(i: number): number;
   /** Current through the pair at voltage v. */
@@ -33,60 +44,26 @@ export interface DiodePair {
   conductance(v: number): number;
 }
 
-/** Current into Rn37 and Cn10 for relative tp67 voltage p, and its derivative in p. */
-export type PreNetwork = (c: DetectorCircuit, p: number, base: number, k: number) => { i: number; di: number };
+/**
+ * Current into Rn37 and Cn10 for relative tp67 voltage p, and its derivative in p. When
+ * junction is set, the network is Rn36 ∥ two identical such junctions in series, and
+ * exponentialPreIntegratorStep solves tp67 in that junction voltage instead of calling it.
+ */
+export interface PreNetwork {
+  (c: DetectorCircuit, p: number, base: number, k: number): { i: number; di: number };
+  readonly junction?: DiodeModel;
+}
 
 export interface IntegratorDiodes {
   attack: DiodePair;
   release: DiodePair;
 }
 
-interface Point {
-  v: number;
-  d: number;
-}
-
-/**
- * Root of an increasing function on [lo, hi] (f(lo) <= 0 <= f(hi)): Newton safeguarded by the
- * bracket (rtsafe). Converged when the step is under xTol, the residual under fTol, or the
- * bracket cannot be split any further in doubles.
- */
-function solveIncreasing(f: (x: number) => Point, lo0: number, hi0: number, x0: number, xTol: number, fTol: number, label: string): number {
-  let lo = lo0;
-  let hi = hi0;
-  if (!(lo <= hi)) throw new Error(`${label}: empty bracket ${lo0}..${hi0}`);
-  if (lo === hi) return lo;
-  let x = x0 > lo && x0 < hi ? x0 : 0.5 * (lo + hi);
-  let dxOld = hi - lo;
-  let dx = dxOld;
-  for (let it = 0; it < 500; it++) {
-    const y = f(x);
-    if (!Number.isFinite(y.v)) throw new Error(`${label}: non-finite residual at ${x} (bracket ${lo}..${hi})`);
-    if (Math.abs(y.v) <= fTol) return x;
-    if (y.v < 0) lo = x;
-    else hi = x;
-    const newton = x - y.v / y.d;
-    const usable = Number.isFinite(newton) && newton > lo && newton < hi && Math.abs(2 * y.v) <= Math.abs(dxOld * y.d);
-    dxOld = dx;
-    const next = usable ? newton : 0.5 * (lo + hi);
-    if (next === lo || next === hi || next === x) return x;
-    dx = next - x;
-    x = next;
-    if (Math.abs(dx) < xTol) return x;
-  }
-  throw new Error(`${label}: did not converge (bracket ${lo}..${hi})`);
-}
-
-const vt = THERMAL_VOLTAGE;
-
-function junctionConductance(m: DiodeModel, vj: number): number {
-  return (m.is / (m.n * vt)) * Math.exp(vj / (m.n * vt)) + (m.isr / (m.nr * vt)) * Math.exp(vj / (m.nr * vt));
-}
-
-/** Junction voltage at current i, for i above −(IS + ISR). */
+/** Junction voltage at current i, for i above −(IS + ISR). Used by DiodePair only. */
 function junctionVoltage(m: DiodeModel, i: number): number {
   const floor = m.is + m.isr;
   if (!(i > -floor)) throw new Error(`${m.type}: current ${i} A is at or below the saturation current −${floor} A`);
+  const vt = THERMAL_VOLTAGE;
   if (m.isr === 0) return m.n * vt * Math.log1p(i / m.is);
   if (i === 0) return 0;
   // Each term alone bounds the root: on the side of zero the root lies on, the sum exceeds
@@ -105,7 +82,10 @@ function junctionVoltage(m: DiodeModel, i: number): number {
       lo *= 2;
     }
   }
-  const f = (vj: number): Point => ({ v: diodeCurrent(m, vj) - i, d: junctionConductance(m, vj) });
+  const f = (vj: number): Point => {
+    const j = junctionIV(m, vj);
+    return { v: j.i - i, d: j.g };
+  };
   return solveIncreasing(f, lo, hi, 0.5 * (lo + hi), 1e-16, 0, `${m.type} junction voltage at ${i} A`);
 }
 
@@ -116,7 +96,9 @@ function seriesDiodes(models: readonly DiodeModel[], name: string): DiodePair {
     if (!(i > -floor)) throw new Error(`${name}: current ${i} A is at or below −${floor} A`);
     return models.reduce((s, m) => s + junctionVoltage(m, i), rs * i);
   };
-  const slope = (i: number): number => models.reduce((s, m) => s + 1 / junctionConductance(m, junctionVoltage(m, i)), rs);
+  const slope = (i: number): number => models.reduce((s, m) => s + 1 / junctionIV(m, junctionVoltage(m, i)).g, rs);
+  // One-entry memo: conductance(v) straight after current(v) reuses that solve. The pair is
+  // otherwise stateless; the memo cannot return a value for a different v.
   let lastV = NaN;
   let lastI = NaN;
   const current = (v: number): number => {
@@ -142,7 +124,7 @@ function seriesDiodes(models: readonly DiodeModel[], name: string): DiodePair {
     lastI = i;
     return i;
   };
-  return { voltage, current, conductance: (v: number): number => 1 / slope(current(v)) };
+  return { junctions: models, voltage, current, conductance: (v: number): number => 1 / slope(current(v)) };
 }
 
 /** Two diodes in series, forward from a to b, each with its RS. */
@@ -155,70 +137,68 @@ export function singleDiode(a: DiodeType): DiodePair {
   return seriesDiodes([diodeModel(a)], a);
 }
 
-/** Rn36 ∥ the pair, in series with Rn37 and Cn10 (trapezoidal: history base, k = h/(2·Cn10)). */
+/** The pre-integrator network at junction voltage vj of each of its two identical diodes. */
+export interface PreAtJunction {
+  /** tp67, relative, and its derivative in vj. */
+  p: number;
+  dp: number;
+  /** Current into Rn37 and Cn10, and its derivative in vj. */
+  i: number;
+  di: number;
+}
+
+/**
+ * Rn36 ∥ (two junctions m in series, with their RS), into Rn37 and Cn10 (trapezoidal: history
+ * base, k = h/(2·Cn10)). Every quantity is explicit in the junction voltage vj.
+ */
+export function preAtJunction(c: DetectorCircuit, m: DiodeModel, vj: number, base: number, k: number): PreAtJunction {
+  const j = junctionIV(m, vj);
+  const x = 2 * vj + 2 * m.rs * j.i;
+  const dx = 2 + 2 * m.rs * j.g;
+  const i = x / c.r36 + j.i;
+  const di = dx / c.r36 + j.g;
+  const r = k + c.r37;
+  return { p: base + x + r * i, dp: dx + r * di, i, di };
+}
+
+/**
+ * Rn36 ∥ the pair, in series with Rn37 and Cn10. The pair's two junctions must be identical
+ * (Dn04-Dn05 are both 1N914): then p is explicit in their junction voltage, and i(p) is one
+ * bracketed scalar solve in it. For p − base = u the root lies between 0 and u/2, since
+ * |p − base| >= 2·|vj| with the same sign.
+ */
 export function exponentialPreNetwork(pair: DiodePair): PreNetwork {
-  return (c, p, base, k) => {
-    const r = k + c.r37;
-    const u = p - base;
-    const gx = (x: number): number => 1 / c.r36 + pair.conductance(x);
-    // F(i) = i − x/Rn36 − pair(x), x = u − r·i; increasing in i. F(0) has the sign of −u and
-    // F(u/r) = u/r, so the root lies between 0 and u/r.
-    const f = (i: number): Point => {
-      const x = u - r * i;
-      return { v: i - x / c.r36 - pair.current(x), d: 1 + gx(x) * r };
+  const [m, other, ...rest] = pair.junctions;
+  if (m === undefined || other === undefined || rest.length > 0 || other.type !== m.type) {
+    throw new Error(`exponential pre-integrator: needs two identical junctions, got ${pair.junctions.map((j) => j.type).join("-")}`);
+  }
+  const evaluate = (c: DetectorCircuit, p: number, base: number, k: number): { i: number; di: number } => {
+    const half = 0.5 * (p - base);
+    const f = (vj: number): Point => {
+      const q = preAtJunction(c, m, vj, base, k);
+      return { v: q.p - p, d: q.dp, scale: q.dp };
     };
-    const i0 = u / r;
-    const i = solveIncreasing(f, Math.min(0, i0), Math.max(0, i0), u / (c.r36 + r), 1e-13, 0, `exponential pre-integrator at p ${p} V, base ${base} V`);
-    const g = gx(u - r * i);
-    return { i, di: g / (1 + g * r) };
+    const vj = solveIncreasing(f, Math.min(0, half), Math.max(0, half), half / (1 + (k + c.r37) / c.r36), 1e-15, 0, `exponential pre-integrator at p ${p} V, base ${base} V`);
+    const q = preAtJunction(c, m, vj, base, k);
+    return { i: q.i, di: q.di / q.dp };
   };
+  return Object.assign(evaluate, { junction: m });
 }
 
 export function integratorDiodes(): IntegratorDiodes {
   return { attack: diodePair("1N914", "SFD108"), release: singleDiode("1N914") };
 }
 
-const EPS = 1e-12;
-
-/** Integrator step with exponential bypass diodes; Qn09 active (tp65 = tp66) or cut off. */
+/**
+ * Integrator step with exponential bypass diodes; Qn09 active (tp65 = tp66) or cut off. One
+ * Newton system in the line, tp65 and the junction voltages (detector-exp-integrator.ts).
+ */
 export function exponentialIntegratorStep(
   c: DetectorCircuit, dio: IntegratorDiodes, prev: DetectorState, tp66: number, h: number,
 ): { line: number; i06: number; tp65: number; qn09Active: boolean } {
-  const k = h / (2 * c.c06);
-  const base = prev.line + k * prev.i06;
-  // Cn06's current for d = tp65 − line, and its derivative in d.
-  const branch = (d: number): Point => ({
-    v: d / c.r40 + dio.attack.current(d) - dio.release.current(-d),
-    d: 1 / c.r40 + dio.attack.conductance(d) + dio.release.conductance(-d),
-  });
-  // Qn09 active: tp65 = tp66. G(line) = line − base − k·i(tp66 − line), increasing; the root
-  // lies between base (G has the sign of base − tp66) and tp66 (G = tp66 − base).
-  {
-    const t = tp66;
-    const g = (line: number): Point => {
-      const b = branch(t - line);
-      return { v: line - base - k * b.v, d: 1 + k * b.d };
-    };
-    const line = solveIncreasing(g, Math.min(base, t), Math.max(base, t), base, 1e-14, 0, `exponential integrator (Qn09 active) at tp66 ${t} V`);
-    const i = branch(t - line).v;
-    if ((t - c.eb) / c.rb + i >= -EPS) return { line, i06: i, tp65: t, qn09Active: true };
-  }
-  // Qn09 cut off: tp65 solves (eb − tp65)/rb = i(tp65 − line), between line and eb.
-  const tp65For = (line: number): number => {
-    const f = (t: number): Point => {
-      const b = branch(t - line);
-      return { v: b.v - (c.eb - t) / c.rb, d: b.d + 1 / c.rb };
-    };
-    return solveIncreasing(f, Math.min(line, c.eb), Math.max(line, c.eb), line, 1e-14, 0, `exponential integrator tp65 at line ${line} V`);
-  };
-  // G(line) = line − base − k·(eb − tp65(line))/rb, increasing; the root lies between base and eb.
-  const g = (line: number): Point => {
-    const t = tp65For(line);
-    const gd = branch(t - line).d;
-    return { v: line - base - (k * (c.eb - t)) / c.rb, d: 1 + (k * gd) / (1 + c.rb * gd) };
-  };
-  const line = solveIncreasing(g, Math.min(base, c.eb), Math.max(base, c.eb), base, 1e-14, 0, `exponential integrator (Qn09 cut off) at tp66 ${tp66} V`);
-  const tp65 = tp65For(line);
-  if (tp65 >= tp66 - EPS) return { line, i06: (c.eb - tp65) / c.rb, tp65, qn09Active: false };
-  throw new Error(`exponential integrator: no consistent Qn09 region for tp66 ${tp66} V, line at ${prev.line} V`);
+  const [a1, a2, ...more] = dio.attack.junctions;
+  const [r, ...moreR] = dio.release.junctions;
+  if (a1 === undefined || a2 === undefined || more.length > 0) throw new Error(`exponential integrator: the attack string needs two junctions, got ${dio.attack.junctions.length}`);
+  if (r === undefined || moreR.length > 0) throw new Error(`exponential integrator: the release needs one junction, got ${dio.release.junctions.length}`);
+  return exponentialIntegratorStepJunctions(c, { attack: [a1, a2], release: r }, prev, tp66, h);
 }

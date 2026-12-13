@@ -121,6 +121,39 @@ describe("exponential detector network (sensitivity)", () => {
     expect(Math.abs(dExp - dPwl)).toBeLessThanOrEqual(1e-2 * Math.abs(dPwl));
   });
 
+  test("exponentialIntegratorStep: converges and moves continuously over a grid of states", () => {
+    const d = integratorDiodes();
+    for (const band of [1, 3] as const) {
+      const c = circuit(band);
+      for (let line = -1; line <= 4; line += 0.25) {
+        for (const i06 of [-1e-4, 0, 1e-4]) {
+          let last = NaN;
+          for (let t = -1; t <= 5; t += 0.01) {
+            const out = exponentialIntegratorStep(c, d, { v10: 0, i10: 0, line, i06, tp66: t }, t, H);
+            if (!Number.isNaN(last)) expect(Math.abs(out.line - last)).toBeLessThan(5e-3);
+            last = out.line;
+          }
+        }
+      }
+    }
+  });
+
+  test("exponentialPreIntegratorStep with the exponential pre-network converges and is monotone in drive", () => {
+    const pre = exponentialPreNetwork(diodePair("1N914", "1N914"));
+    for (const band of [1, 3] as const) {
+      const r = exponentialRectifier(band);
+      const c = exponentialCircuit(circuit(band), r);
+      for (let v10 = -1; v10 <= 3; v10 += 0.5) {
+        let last = -Infinity;
+        for (let s = 0; s <= 15; s += 0.01) {
+          const out = exponentialPreIntegratorStep(c, r, { v10, i10: 0, line: 0, i06: 0, tp66: v10 }, s, H, pre);
+          expect(out.tp66).toBeGreaterThanOrEqual(last - 1e-12);
+          last = out.tp66;
+        }
+      }
+    }
+  });
+
   test("exponentialPreNetwork: di matches a central finite difference", () => {
     const pair = diodePair("1N914", "1N914");
     const pre = exponentialPreNetwork(pair);

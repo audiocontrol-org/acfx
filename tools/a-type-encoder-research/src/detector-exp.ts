@@ -17,7 +17,8 @@ import { cardValue } from "@/card-values";
 import type { Band } from "@/detector";
 import { THERMAL_VOLTAGE, diodeCurrent, diodeModel, type DiodeModel } from "@/diode";
 import type { DetectorCircuit, DetectorState } from "@/detector-step";
-import type { PreNetwork } from "@/detector-exp-network";
+import { preAtJunction, type PreNetwork } from "@/detector-exp-network";
+import { solveIncreasing, type Point } from "@/junction-newton";
 
 export interface ExponentialRectifier {
   diode: DiodeModel;
@@ -100,6 +101,7 @@ export function exponentialPreIntegratorStep(
   };
   let lo = Math.min(c.e35, base) - 1;
   let hi = Math.max(u + s, base, c.e35) + 1;
+  if (pre.junction !== undefined) return junctionPreStep(c, r, pre.junction, base, k, s, lo, hi, prev.tp66);
   if (!(f(lo).v > 0) || !(f(hi).v < 0)) throw new Error(`exponential rectifier: tp67 not bracketed for drive ${s} V`);
   // Newton safeguarded by the bracket (rtsafe): bisect when Newton leaves the bracket or does
   // not halve the step. To 1e-13 V.
@@ -121,6 +123,35 @@ export function exponentialPreIntegratorStep(
   }
   if (!converged) throw new Error(`exponential rectifier: tp67 did not converge for drive ${s} V (bracket ${lo}..${hi})`);
   const i = pre(c, p, base, k).i;
+  const v = base + k * i;
+  return { v10: v, i10: i, tp66: v + c.r37 * i };
+}
+
+/**
+ * The step for a pre-integrator network of two identical junctions m (exponentialPreNetwork):
+ * solved in their junction voltage vj, of which tp67 and the network current are explicit
+ * (preAtJunction), so no solve is nested. KCL at tp67 as above, as an increasing function of vj
+ * (p and the network current both rise with vj); converged when the step in p is under 1e-13 V.
+ * The p bracket [pLo, pHi] maps to vj in [min(0, (pLo − base)/2), max(0, (pHi − base)/2)],
+ * because |p − base| >= 2·|vj| with the same sign.
+ */
+function junctionPreStep(
+  c: DetectorCircuit, r: ExponentialRectifier, m: DiodeModel, base: number, k: number, s: number, pLo: number, pHi: number, pGuess: number,
+): { v10: number; i10: number; tp66: number } {
+  const u = r.anodeBiasV;
+  const g = (vj: number): Point => {
+    const q = preAtJunction(c, m, vj, base, k);
+    const d1 = junction(r.diode, u + s - q.p);
+    const d2 = junction(r.diode, u - s - q.p);
+    return { v: q.i + (q.p - c.e35) / c.r35 - d1.i - d2.i, d: q.di + (1 / c.r35 + d1.g + d2.g) * q.dp, scale: q.dp };
+  };
+  const lo = Math.min(0, 0.5 * (pLo - base));
+  const hi = Math.max(0, 0.5 * (pHi - base));
+  const label = `exponential rectifier and pre-integrator: tp67 for drive ${s} V, Cn10 history ${base} V`;
+  if (!(g(lo).v < 0) || !(g(hi).v > 0)) throw new Error(`${label}: not bracketed in vj ${lo}..${hi}`);
+  const guess = (0.5 * (Math.min(Math.max(pGuess, pLo), pHi) - base)) / (1 + (k + c.r37) / c.r36);
+  const vj = solveIncreasing(g, lo, hi, guess, 1e-13, 0, label);
+  const i = preAtJunction(c, m, vj, base, k).i;
   const v = base + k * i;
   return { v10: v, i10: i, tp66: v + c.r37 * i };
 }
