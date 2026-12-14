@@ -1,6 +1,7 @@
 // Provenance rows for the detector, rectifier and integrator (Task 4, detector.md) and the
 // detector's rest point that the block model maps onto the control voltage (gain-law.md,
 // "Composition").
+import { cardValue } from "@/card-values";
 import { amplifierGain, BANDS, DIODE_REFERENCE_CURRENTS, detectorTimeConstants, detectorWeights, type Band } from "@/detector";
 import { finiteAmplifierGain } from "@/detector-amplifier";
 import { detectorCircuit, restLevel } from "@/detector-step";
@@ -208,6 +209,51 @@ function restRows(): RowSpec[] {
   }));
 }
 
+/**
+ * Qn09's BC169 stand-in parameters, read only by the detector-elements variants (plan
+ * 2026-12-14-a-type-encoder-detector-elements, decisions 1 and 2(b)).
+ */
+function qn09Rows(): RowSpec[] {
+  const limits =
+    "Read from the BC169 model file, whose parameters are a stand-in (the Zetex BC414B set; the drawing prints BC169C). No claim rests on the absolute Vbe";
+  const row = (name: string, key: string, unit: string, purpose: string): RowSpec => ({
+    group: GROUP,
+    name,
+    value: sig(cardValue(key), 4),
+    unit,
+    card: [key],
+    method: "card value",
+    obtained: `${limits}; ${purpose}`,
+    source: "`src/qn09.ts`; detector-omissions design §4, as amended by the detector-elements plan's decision 2(b)",
+  });
+  return [
+    row(
+      "all bands: Qn09 saturation current IS (detector-elements variants only; enters the increments only through ln(1 + I_C/IS))",
+      "BC169.IS",
+      "A",
+      "I_C = IS·(e^(Vbe/(NF·V_T)) − 1)",
+    ),
+    row(
+      "all bands: Qn09 emission coefficient NF (detector-elements variants only; sets the Vbe slope NF·V_T)",
+      "BC169.NF",
+      "none",
+      "the collector current's emission coefficient",
+    ),
+    row(
+      "all bands: Qn09 base-emitter recombination saturation current ISE (detector-elements variants only; the base current's second term ISE·(e^(Vbe/(NE·V_T)) − 1))",
+      "BC169.ISE",
+      "A",
+      "I_B = I_C/BF + ISE·(e^(Vbe/(NE·V_T)) − 1)",
+    ),
+    row(
+      "all bands: Qn09 base-emitter recombination emission coefficient NE (detector-elements variants only)",
+      "BC169.NE",
+      "none",
+      "the recombination term's emission coefficient",
+    ),
+  ];
+}
+
 export function detectorRows(): RowSpec[] {
-  return [...mixRows(), ...diodeRows(), ...timingRows([1, 2]), ...timingRows([3, 4]), ...restRows()];
+  return [...mixRows(), ...diodeRows(), ...timingRows([1, 2]), ...timingRows([3, 4]), ...restRows(), ...qn09Rows()];
 }

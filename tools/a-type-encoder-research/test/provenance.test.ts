@@ -63,6 +63,18 @@ describe("provenance rows", () => {
       if (r.inputs.some((k) => estimated.has(k))) expect(r.evidenceClass).toBe("Estimated");
     }
   });
+
+  test("Qn09's BC169 stand-in parameters each have one Estimated card-value row in the detector group", () => {
+    for (const key of ["BC169.IS", "BC169.NF", "BC169.ISE", "BC169.NE"]) {
+      const found = rows.filter((r) => r.inputs.length === 1 && r.inputs[0] === key);
+      expect(found.length).toBe(1);
+      const r = found[0];
+      expect(r?.group).toBe("Detector, rectifier and integrator");
+      expect(r?.method).toBe("card value");
+      expect(r?.evidenceClass).toBe("Estimated");
+      expect(r?.name).toContain("detector-elements variants only");
+    }
+  });
 });
 
 describe("classFor", () => {
