@@ -1,7 +1,7 @@
 Control voltage: the block model beside the CAT22 card, per detector variant
 Diagnostic only. The card's control voltage is a diagnostic fixture (not fitting data, not an acceptance curve).
 Nothing is fitted, tuned or adopted from these outcomes; no variant is adopted. What follows is the operator's call.
-Model fingerprint 9e5bcd44459e4e9d; time domain at 48000 Hz; comparison at 1000 Hz, -45, -40, -30 dBV.
+Model fingerprint 02009fe0a2ec58c4; time domain at 48000 Hz; comparison at 1000 Hz, -45, -40, -30 dBV.
 Vendored fixture: tests/fixtures/a-type-encoder/control-voltage/control-voltage.json, source commit dc68c49d10bc104565968b3238c6208c885b3afe, sha256 09ba1ae07dbd968674bf1f331c4f9266961eca3dde709d6f440d8bf8d6b58afe.
 Gain laws: docs/a-type-encoder/research/data/gain-law-fit.json.
 
@@ -316,4 +316,4 @@ unresolved; "no reading applies" when no reading's condition is met. Each is a r
     -30 dBV band 3: (iii) and (iv) agree, (ii) does not: supports the detector, under this variant, as a cause of A1
     -30 dBV band 4: no reading applies
 
-Run time 28 s.
+Run time 81 s.

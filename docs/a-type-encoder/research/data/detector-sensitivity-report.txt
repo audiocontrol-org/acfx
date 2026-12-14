@@ -2,7 +2,7 @@ Detector sensitivity: the block model's Estimated detector elements, one replace
 Sensitivities: not scored, not adopted, and not used to tune. No variant's parameters were chosen or adjusted
 to fit C1-C6. Each variant reruns C3 (stock gain) and C6 at 48 kHz, and probes the control voltage.
 Studio-trick C3 cells reuse the block model's runs, since only stock is reported; direct-path runs have no compressor.
-Model fingerprint 9e5bcd44459e4e9d; time domain at 48000 Hz; input low-pass band limit 12201 Hz.
+Model fingerprint 02009fe0a2ec58c4; time domain at 48000 Hz; input low-pass band limit 12201 Hz.
 
 Variants:
   block-model: block model (PWL diodes, rectifier at 0.1 mA, ideal detector gain)
@@ -503,28 +503,28 @@ C6 at 48 kHz per judged cell: error (%) of block-model, then gain-corrected, exp
 
 Control voltage at stock, 1 kHz, after 2 s: per band, mean over the last 100 ms (V) and its change from the 100 ms before (V)
   block-model:
-    -45 dBV: band 1 2.983725 (2.07e-11); band 2 3.404506 (7.20e-15); band 3 3.007565 (-3.79e-16); band 4 2.958816 (1.52e-15)
-    -40 dBV: band 1 2.985860 (3.61e-11); band 2 3.477723 (1.52e-15); band 3 3.054281 (7.58e-16); band 4 2.962354 (1.06e-14)
-    -30 dBV: band 1 2.996627 (8.91e-11); band 2 3.732689 (1.14e-14); band 3 3.290724 (0.00e+0); band 4 2.981533 (3.79e-16)
+    -45 dBV: band 1 2.983725 (2.07e-11); band 2 3.404506 (-4.55e-15); band 3 3.007565 (0.00e+0); band 4 2.958816 (1.10e-14)
+    -40 dBV: band 1 2.985860 (3.61e-11); band 2 3.477723 (1.36e-14); band 3 3.054281 (3.79e-16); band 4 2.962354 (2.27e-15)
+    -30 dBV: band 1 2.996627 (8.91e-11); band 2 3.732689 (3.79e-15); band 3 3.290724 (-2.65e-15); band 4 2.981533 (7.58e-16)
   gain-corrected:
-    -45 dBV: band 1 2.983436 (1.85e-11); band 2 3.393091 (1.52e-14); band 3 3.001283 (3.79e-16); band 4 2.958335 (0.00e+0)
-    -40 dBV: band 1 2.985345 (3.25e-11); band 2 3.461402 (9.85e-15); band 3 3.042802 (-3.79e-15); band 4 2.961500 (3.79e-16)
-    -30 dBV: band 1 2.994876 (8.24e-11); band 2 3.698872 (8.34e-15); band 3 3.253929 (0.00e+0); band 4 2.978330 (2.61e-14)
+    -45 dBV: band 1 2.983436 (1.85e-11); band 2 3.393091 (-2.27e-15); band 3 3.001283 (0.00e+0); band 4 2.958335 (3.26e-14)
+    -40 dBV: band 1 2.985345 (3.25e-11); band 2 3.461402 (1.44e-14); band 3 3.042802 (-3.79e-16); band 4 2.961500 (5.68e-15)
+    -30 dBV: band 1 2.994876 (8.24e-11); band 2 3.698872 (1.36e-14); band 3 3.253929 (-3.79e-16); band 4 2.978330 (2.01e-14)
   exponential-rectifier:
-    -45 dBV: band 1 2.981066 (-1.10e-12); band 2 3.383014 (-4.81e-14); band 3 2.974520 (0.00e+0); band 4 2.954497 (0.00e+0)
-    -40 dBV: band 1 2.981246 (-3.11e-12); band 2 3.449516 (-1.31e-13); band 3 3.006160 (0.00e+0); band 4 2.954985 (0.00e+0)
-    -30 dBV: band 1 2.983567 (-1.91e-11); band 2 3.687021 (-1.10e-12); band 3 3.205012 (-3.37e-14); band 4 2.961062 (0.00e+0)
+    -45 dBV: band 1 2.981066 (-1.10e-12); band 2 3.383014 (-5.27e-14); band 3 2.974520 (0.00e+0); band 4 2.954497 (0.00e+0)
+    -40 dBV: band 1 2.981246 (-3.11e-12); band 2 3.449516 (-1.23e-13); band 3 3.006160 (7.58e-16); band 4 2.954985 (0.00e+0)
+    -30 dBV: band 1 2.983567 (-1.91e-11); band 2 3.687021 (-1.10e-12); band 3 3.205012 (-6.82e-15); band 4 2.961062 (0.00e+0)
   gain-corrected-exponential-rectifier:
-    -45 dBV: band 1 2.981050 (-7.97e-13); band 2 3.372784 (-4.74e-14); band 3 2.970910 (0.00e+0); band 4 2.954451 (0.00e+0)
-    -40 dBV: band 1 2.981194 (-2.53e-12); band 2 3.434577 (-1.21e-13); band 3 2.997917 (0.00e+0); band 4 2.954842 (0.00e+0)
-    -30 dBV: band 1 2.983059 (-1.66e-11); band 2 3.655238 (-8.94e-13); band 3 3.172249 (0.00e+0); band 4 2.959762 (0.00e+0)
+    -45 dBV: band 1 2.981050 (-8.05e-13); band 2 3.372784 (-7.05e-14); band 3 2.970910 (0.00e+0); band 4 2.954451 (0.00e+0)
+    -40 dBV: band 1 2.981194 (-2.54e-12); band 2 3.434577 (-1.13e-13); band 3 2.997917 (0.00e+0); band 4 2.954842 (0.00e+0)
+    -30 dBV: band 1 2.983059 (-1.66e-11); band 2 3.655238 (-8.88e-13); band 3 3.172249 (-2.27e-15); band 4 2.959762 (0.00e+0)
   exponential-all:
-    -45 dBV: band 1 2.981066 (-9.63e-13); band 2 3.383018 (-4.89e-14); band 3 2.974521 (0.00e+0); band 4 2.954497 (0.00e+0)
-    -40 dBV: band 1 2.981246 (-2.72e-12); band 2 3.449524 (-1.33e-13); band 3 3.006161 (0.00e+0); band 4 2.954985 (0.00e+0)
-    -30 dBV: band 1 2.983567 (-1.69e-11); band 2 3.687045 (-1.08e-12); band 3 3.205018 (2.65e-15); band 4 2.961062 (0.00e+0)
+    -45 dBV: band 1 2.981066 (-9.59e-13); band 2 3.383018 (-5.46e-14); band 3 2.974521 (0.00e+0); band 4 2.954497 (0.00e+0)
+    -40 dBV: band 1 2.981246 (-2.70e-12); band 2 3.449524 (-1.22e-13); band 3 3.006161 (0.00e+0); band 4 2.954985 (0.00e+0)
+    -30 dBV: band 1 2.983567 (-1.69e-11); band 2 3.687045 (-1.11e-12); band 3 3.205018 (3.03e-15); band 4 2.961062 (0.00e+0)
   gain-corrected-exponential-all:
-    -45 dBV: band 1 2.981050 (-6.99e-13); band 2 3.372788 (-1.52e-14); band 3 2.970910 (0.00e+0); band 4 2.954451 (0.00e+0)
-    -40 dBV: band 1 2.981194 (-2.25e-12); band 2 3.434584 (-1.03e-13); band 3 2.997918 (0.00e+0); band 4 2.954842 (0.00e+0)
-    -30 dBV: band 1 2.983059 (-1.47e-11); band 2 3.655259 (-8.78e-13); band 3 3.172255 (0.00e+0); band 4 2.959762 (3.79e-16)
+    -45 dBV: band 1 2.981050 (-7.00e-13); band 2 3.372788 (-2.92e-14); band 3 2.970910 (0.00e+0); band 4 2.954451 (0.00e+0)
+    -40 dBV: band 1 2.981194 (-2.26e-12); band 2 3.434584 (-1.24e-13); band 3 2.997918 (0.00e+0); band 4 2.954842 (0.00e+0)
+    -30 dBV: band 1 2.983059 (-1.47e-11); band 2 3.655259 (-9.08e-13); band 3 3.172255 (0.00e+0); band 4 2.959762 (0.00e+0)
 
-Run time 2890 s.
+Run time 7852 s.

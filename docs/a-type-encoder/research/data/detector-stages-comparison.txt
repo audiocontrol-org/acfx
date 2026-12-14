@@ -10,7 +10,7 @@ Control-voltage cells (the gain effect's operating point): tests/fixtures/a-type
 Gain laws: docs/a-type-encoder/research/data/gain-law-fit.json.
 
 The rules below are screening thresholds: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
-Plan file read at run time: docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md, git blob hash 74287386b92799875650153a0395c0bf9c59ab21.
+Plan file read at run time: docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md, git blob hash 4a06701d45c5b82c6a87d29dbd02161c38eedf0b.
 Decision 4 of the operator-approved plan, quoted verbatim from the plan file at run time:
   | 4. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes. Revised after the review (finding 1): the ±10% rise rule is coarser than the excess being placed (band 2's remainder under gain-corrected-exponential-rectifier is 2.5-3.8% of the rise, +10.9 mV at −40 dBV), so the screen is in dB of the band's gain.
   |    - **Gain effect for every stage.** Each stage difference is turned into its equivalent control-line difference, and that into a gain effect in dB by `riseGainEffectDb`, at the card's operating point, beside A1's offset of about 2-3 dB.
@@ -1936,4 +1936,4 @@ and the (C) ratios that are 1 by construction give none (each is R3's omission, 
 Check (plan Task 6, Step 2): the (C) model line means (line rise plus baselineControlV, 6 decimals) against docs/a-type-encoder/research/data/control-voltage-comparison.txt's (ii) model means:
   72 of 72 equal to the printed digits.
 
-Run time 89 s.
+Run time 93 s.
