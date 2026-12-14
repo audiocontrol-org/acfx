@@ -1,0 +1,248 @@
+// The detector-stages comparison, closed loop (plan
+// docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md, decisions 3 (C)
+// and 4, operator-approved): the running model's stages (detectorStagesAt) under a detector
+// variant beside the card's, over the last 100 ms. The loop is closed, so every stage sees the
+// compressor output the whole loop sets; no stage is named as where an excess arises.
+//
+// Readings come only from the transfer ratios and the rectifier efficiency; the rises, the mix and
+// the running gain are reported, not read. A cell (variant, band, level) reads every card stage
+// node, the control line and, for the drive, the splitter outputs; it is excluded when any is not
+// stable, or when any of the model's four nodes moves by 1 mV or more between its last two 100 ms
+// windows.
+import { acRms } from "@/ac-rms";
+import { levelAgrees, nearBoundary, riseAgreement, riseGainEffectDb, type CircuitCell, type CircuitCells, type DrivenLevel, type Rule } from "@/control-voltage-comparison";
+import { BANDS, type Band } from "@/detector";
+import { modelGainDb } from "@/detector-replay";
+import { cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell } from "@/detector-stages-card";
+import {
+  C_READINGS,
+  checkSameCell,
+  discriminating,
+  gainAgrees,
+  GAIN_LIMIT_DB,
+  lineEquivalentVolts,
+  MIX_LIMIT_DB,
+  NOT_DISCRIMINATING,
+  ratioLineEquivalentVolts,
+  splittersStable,
+  STABLE_LIMIT_V,
+  stageAgrees,
+  STAGE_LIMIT_DB,
+  stagesStable,
+  type CReading,
+  type ScoredRow,
+  type StageExclusion,
+} from "@/detector-stages-rules";
+import type { StageTrace } from "@/detector-stages-traces";
+import { DETECTOR_VARIANTS, STAGE_NODES, type BandStages } from "@/detector-variants";
+import type { GainLaw } from "@/gain-law";
+import { lawFor } from "@/gain-law-file";
+
+/** What (C) needs of the card's traces at a driven level. */
+export interface CardDriveCell {
+  band: Band;
+  inputDbv: DrivenLevel;
+  /** AC RMS of the Thevenin mix w_in·compressorInput + w_out·compressorOutput. */
+  theveninMixRms: number;
+  theveninGainDb: { emitter: number; collector: number };
+  /** AC RMS of a = (emitter − collector)/2, the replay drive. */
+  differentialRms: number;
+}
+
+const isDrivenLevel = (x: number | null): x is DrivenLevel => x === -45 || x === -40 || x === -30;
+
+/** The card's Thevenin mix level, Thevenin gains and drive at a driven trace. */
+export function cardDriveCell(trace: StageTrace): CardDriveCell {
+  const level = trace.inputDbv;
+  if (trace.run !== "driven" || !isDrivenLevel(level)) {
+    throw new Error(`cardDriveCell needs a driven trace at -45, -40 or -30 dBV; band ${trace.band} is ${trace.run} at ${level} dBV`);
+  }
+  return {
+    band: trace.band,
+    inputDbv: level,
+    theveninMixRms: acRms(theveninMix(trace)),
+    theveninGainDb: cardTheveninGainDb(trace),
+    differentialRms: replayDrive(trace).differentialRms,
+  };
+}
+
+interface ClosedLoopBase extends ScoredRow {
+  variant: string;
+}
+
+export interface ClosedLoopMixRow extends ClosedLoopBase {
+  kind: "mix";
+  quantity: "thevenin mix";
+  modelDbv: number;
+  cardDbv: number;
+  /** Model minus card. */
+  differenceDb: number;
+  nearBoundary: boolean | null;
+  reading: null;
+}
+
+export interface ClosedLoopGainRow extends ClosedLoopBase {
+  kind: "gain";
+  quantity: "running gain (emitter)" | "running gain (collector)";
+  /** Drive RMS over Thevenin-mix RMS. */
+  modelDb: number;
+  cardDb: number;
+  /** Model minus card. */
+  differenceDb: number;
+  /** The variant's amplifier gain by definition: the running gain duplicates it (drive = gain·mix). */
+  definedGainDb: number;
+  nearBoundary: boolean | null;
+  reading: null;
+}
+
+interface ClosedLoopStageBase extends ClosedLoopBase {
+  model: number;
+  card: number;
+  /** Model minus card, in the quantity's own unit. */
+  difference: number;
+  differencePercent: number;
+  lineEquivalentVolts: number;
+  gainEffectDb: number;
+  nearBoundary: boolean | null;
+}
+
+export interface ClosedLoopRiseRow extends ClosedLoopStageBase {
+  kind: "rise";
+  quantity: "tp67 rise" | "tp66 rise" | "tp65 rise" | "line rise";
+  /** The control-voltage comparison's rule (ii), descriptive only. */
+  rule: Rule;
+  ruleRatio: number | null;
+  ruleAgrees: boolean;
+  /** Rises are reported, not read: only the not-discriminating mark. */
+  reading: typeof NOT_DISCRIMINATING | null;
+}
+
+export interface ClosedLoopTransferRow extends ClosedLoopStageBase {
+  kind: "transfer";
+  quantity: "rectifier efficiency" | "tp66/tp67" | "tp65/tp66" | "line/tp65";
+  reading: CReading | typeof NOT_DISCRIMINATING | null;
+}
+
+export type ClosedLoopRow = ClosedLoopMixRow | ClosedLoopGainRow | ClosedLoopRiseRow | ClosedLoopTransferRow;
+
+function only<T extends { band: Band; inputDbv: number }>(cells: readonly T[], band: Band, level: DrivenLevel, what: string): T {
+  const found = cells.filter((c) => c.band === band && c.inputDbv === level);
+  const [first] = found;
+  if (found.length > 1) throw new Error(`compareClosedLoop: ${found.length} ${what} for band ${band} at ${level} dBV`);
+  if (first === undefined) throw new Error(`compareClosedLoop: no ${what} for band ${band} at ${level} dBV`);
+  return first;
+}
+
+function stagesFor(stages: readonly BandStages[], band: Band): BandStages {
+  const found = stages.filter((s) => s.band === band);
+  const [first] = found;
+  if (found.length > 1) throw new Error(`compareClosedLoop: ${found.length} model stage entries for band ${band}`);
+  if (first === undefined) throw new Error(`compareClosedLoop: no model stages for band ${band}`);
+  return first;
+}
+
+function variantScale(variant: string): number {
+  const v = DETECTOR_VARIANTS.find((x) => x.id === variant);
+  if (v === undefined) throw new Error(`compareClosedLoop: unknown detector variant "${variant}"`);
+  // The compressor's own meaning of an absent scale: the ideal gain (compressor-sim.ts).
+  return v.options.detectorGainScale ?? 1;
+}
+
+const dbv = (rms: number): number => 20 * Math.log10(rms);
+
+/** One row per quantity per band for a variant's detectorStagesAt result at a driven level. */
+export function compareClosedLoop(
+  variant: string,
+  stages: readonly BandStages[],
+  level: DrivenLevel,
+  card: readonly CardStageCell[],
+  drives: readonly CardDriveCell[],
+  circuits: CircuitCells,
+  laws: ReadonlyMap<Band, GainLaw>,
+): ClosedLoopRow[] {
+  const scale = variantScale(variant);
+  return BANDS.flatMap((band) => {
+    const c = only(card, band, level, "card stage cells");
+    const circuit = circuitCellFor(circuits, band, level);
+    checkSameCell(c, circuit);
+    return bandRows(variant, scale, stagesFor(stages, band), level, c, only(drives, band, level, "card drive cells"), circuit, lawFor(laws, band));
+  });
+}
+
+function bandRows(
+  variant: string, scale: number, m: BandStages, level: DrivenLevel, c: CardStageCell, d: CardDriveCell, circuit: CircuitCell, law: GainLaw,
+): ClosedLoopRow[] {
+  const band = c.band;
+  const excluded: StageExclusion | null = !(stagesStable(c, circuit) && splittersStable(c))
+    ? "card node not stable"
+    : STAGE_NODES.some((k) => Math.abs(m.lastWindowChanges[k]) >= STABLE_LIMIT_V)
+      ? "model not stable"
+      : null;
+  const base = { variant, band, inputDbv: level, excluded };
+  const rows: ClosedLoopRow[] = [];
+
+  const mixDiff = dbv(m.theveninMixRms) - dbv(d.theveninMixRms);
+  rows.push({
+    ...base, kind: "mix", quantity: "thevenin mix", modelDbv: dbv(m.theveninMixRms), cardDbv: dbv(d.theveninMixRms), differenceDb: mixDiff,
+    discriminating: null, agrees: excluded === null ? levelAgrees(mixDiff) : null,
+    nearBoundary: excluded === null ? nearBoundary(mixDiff, MIX_LIMIT_DB) : null, reading: null,
+  });
+  const runningDb = 20 * Math.log10(m.driveRms / m.theveninMixRms);
+  for (const output of ["emitter", "collector"] as const) {
+    const differenceDb = runningDb - d.theveninGainDb[output];
+    rows.push({
+      ...base, kind: "gain", quantity: output === "emitter" ? "running gain (emitter)" : "running gain (collector)",
+      modelDb: runningDb, cardDb: d.theveninGainDb[output], differenceDb, definedGainDb: modelGainDb(band, scale),
+      discriminating: null, agrees: excluded === null ? gainAgrees(differenceDb) : null,
+      nearBoundary: excluded === null ? nearBoundary(differenceDb, GAIN_LIMIT_DB) : null, reading: null,
+    });
+  }
+
+  const t = cardTransfers(c);
+  const down = { tp67: [t.tp66OverTp67, t.tp65OverTp66, t.lineOverTp65], tp66: [t.tp65OverTp66, t.lineOverTp65], tp65: [t.lineOverTp65], line: [] };
+  const scoredStage = (lineEq: number, cardRise: number) => {
+    const gainEffectDb = riseGainEffectDb(law, circuit, lineEq);
+    const disc = discriminating(law, circuit, cardRise);
+    const scored = excluded === null && disc;
+    return {
+      lineEquivalentVolts: lineEq, gainEffectDb, discriminating: disc,
+      agrees: scored ? stageAgrees(gainEffectDb) : null,
+      nearBoundary: scored ? nearBoundary(gainEffectDb, STAGE_LIMIT_DB) : null,
+    };
+  };
+  const rises: { quantity: ClosedLoopRiseRow["quantity"]; model: number; card: number; downstream: readonly number[] }[] = [
+    { quantity: "tp67 rise", model: m.rises.tp67, card: c.rises.rectifier, downstream: down.tp67 },
+    { quantity: "tp66 rise", model: m.rises.tp66, card: c.rises.preIntegrator, downstream: down.tp66 },
+    { quantity: "tp65 rise", model: m.rises.tp65, card: c.rises.follower, downstream: down.tp65 },
+    { quantity: "line rise", model: m.rises.line, card: c.rises.control, downstream: down.line },
+  ];
+  for (const r of rises) {
+    const rule = riseAgreement(r.model, r.card);
+    const s = scoredStage(lineEquivalentVolts(rule.differenceVolts, r.downstream), r.card);
+    rows.push({
+      ...base, kind: "rise", quantity: r.quantity, model: r.model, card: r.card, difference: rule.differenceVolts,
+      differencePercent: (100 * rule.differenceVolts) / r.card, ...s,
+      rule: rule.rule, ruleRatio: rule.ratio, ruleAgrees: rule.agrees,
+      reading: excluded === null && !s.discriminating ? NOT_DISCRIMINATING : null,
+    });
+  }
+
+  // The rectifier efficiency: tp67's rise over the drive's AC RMS (the card's: over a's), its
+  // difference carried from the drive into the rectifier at the card's a.
+  const transfers: { quantity: ClosedLoopTransferRow["quantity"]; model: number; card: number; riseInto: number; cardRise: number; downstream: readonly number[] }[] = [
+    { quantity: "rectifier efficiency", model: m.rises.tp67 / m.driveRms, card: c.rises.rectifier / d.differentialRms, riseInto: d.differentialRms, cardRise: c.rises.rectifier, downstream: down.tp67 },
+    { quantity: "tp66/tp67", model: m.rises.tp66 / m.rises.tp67, card: t.tp66OverTp67, riseInto: c.rises.rectifier, cardRise: c.rises.rectifier, downstream: down.tp66 },
+    { quantity: "tp65/tp66", model: m.rises.tp65 / m.rises.tp66, card: t.tp65OverTp66, riseInto: c.rises.preIntegrator, cardRise: c.rises.preIntegrator, downstream: down.tp65 },
+    { quantity: "line/tp65", model: m.rises.line / m.rises.tp65, card: t.lineOverTp65, riseInto: c.rises.follower, cardRise: c.rises.follower, downstream: down.line },
+  ];
+  for (const r of transfers) {
+    const s = scoredStage(ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream), r.cardRise);
+    const difference = r.model - r.card;
+    rows.push({
+      ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference,
+      differencePercent: (100 * difference) / r.card, ...s,
+      reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : s.agrees === true ? C_READINGS.weakens : C_READINGS.supports,
+    });
+  }
+  return rows;
+}

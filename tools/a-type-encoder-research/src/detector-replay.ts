@@ -172,16 +172,19 @@ function integratorStepFor(law: IntegratorLaw, circuit: DetectorCircuit): (state
  * Decision 3, R3: the integrator under the law, driven by the card's follower as the model's tp66
  * (its follower being unity), already rebased onto integratorRestVolts (replayFollower). The line
  * over the last 100 cycles, with its ripple (min and max over that window, relative to the rest),
- * and the number of samples of the whole 2 s run in which Qn09 is cut off.
+ * the window itself (relative to the rest, for its harmonics), and the number of samples of the
+ * whole 2 s run in which Qn09 is cut off.
  */
 export function replayIntegrator(
   band: Band, law: IntegratorLaw, follower: Float64Array,
-): { line: ReplayWindow; lineMinVolts: number; lineMaxVolts: number; qn09CutOffSamples: number } {
+): { line: ReplayWindow; lineMinVolts: number; lineMaxVolts: number; qn09CutOffSamples: number; lineWindowVolts: Float64Array } {
   checkInput(follower, `replayIntegrator band ${band} ${law}`);
   const f = frame(band, law !== "pwl");
   let state = f.state;
   const lineStep = integratorStepFor(law, f.circuit);
   const line = new Windows();
+  const lineWindowVolts = new Float64Array(REPLAY_WINDOW_SAMPLES);
+  const windowStart = REPLAY_SAMPLES - REPLAY_WINDOW_SAMPLES;
   let qn09CutOffSamples = 0;
   for (let n = 0; n < REPLAY_SAMPLES; n++) {
     const tp66 = periodic(follower, n);
@@ -190,8 +193,9 @@ export function replayIntegrator(
     // As createCompressor's step(): the line and Cn06's current move; Cn10 is not stepped here.
     state = { v10: state.v10, i10: state.i10, tp66, line: r.line, i06: r.i06 };
     line.add(n, r.line);
+    if (n >= windowStart) lineWindowVolts[n - windowStart] = r.line - f.rest;
   }
-  return { line: line.read(f.rest), lineMinVolts: line.min - f.rest, lineMaxVolts: line.max - f.rest, qn09CutOffSamples };
+  return { line: line.read(f.rest), lineMinVolts: line.min - f.rest, lineMaxVolts: line.max - f.rest, qn09CutOffSamples, lineWindowVolts };
 }
 
 /** Decision 3, R1: the model's amplifier gain from the Thevenin mix, 20·log10(amplifierGain·scale). */

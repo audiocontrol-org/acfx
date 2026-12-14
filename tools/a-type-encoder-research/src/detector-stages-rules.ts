@@ -1,0 +1,171 @@
+// The detector-stages comparison's rules (plan
+// docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md, decisions 3 and 4,
+// operator-approved 2026-12-14). The thresholds are screening thresholds: they sort outcomes for
+// reading, and none is a measured uncertainty of these nodes. Nothing here is fitted, tuned or
+// adopted from an outcome.
+//
+//   - A stage agrees when |gain effect| ≤ 0.25 dB; a gain agrees within ±0.25 dB; a Thevenin mix
+//     level agrees within 0.5 dB (levelAgrees, control-voltage-comparison.ts).
+//   - A stage difference (model minus card) is carried to the control line at the card's own
+//     downstream transfer: the product of the card's later transfer ratios. A transfer-ratio
+//     difference is (model ratio − card ratio) × the card's rise into that stage, carried the same
+//     way. The gain effect is riseGainEffectDb at the card's operating point.
+//   - Eligibility: every card node the cell reads is stable (|change| and |zero-signal change|
+//     under 1 mV; the control line also keeps its riseValid); the model output's last two windows
+//     agree within 1 mV; for the time-stepped replays, no trace seam.
+//   - Discriminating: the law's gain effect at +1 mV is non-zero at the card's operating point,
+//     and the card's rise is at least 10 mV. Only discriminating cells give a supports or weakens
+//     reading; the others are marked "not discriminating at this level".
+import { riseGainEffectDb, type CircuitCell, type DrivenLevel } from "@/control-voltage-comparison";
+import { BANDS, type Band } from "@/detector";
+import { STAGES, type CardStageCell } from "@/detector-stages-card";
+import type { GainLaw } from "@/gain-law";
+
+/** Decision 4: a stage's gain effect, and a gain inside the detector (R1, (C) running gain). */
+export const STAGE_LIMIT_DB = 0.25;
+export const GAIN_LIMIT_DB = 0.25;
+/** Decision 4: the Thevenin mix level, the control-voltage comparison's rule (iv). */
+export const MIX_LIMIT_DB = 0.5;
+/** Decision 3: card and model stability. */
+export const STABLE_LIMIT_V = 0.001;
+/** Decision 3: the card's rise at and above which a cell can discriminate. */
+export const DISCRIMINATING_FROM_V = 0.01;
+/** Decision 3: the probe of the gain law's slope at the card's operating point. */
+const PROBE_DIFFERENCE_V = 0.001;
+
+export type StageExclusion = "card node not stable" | "model not stable" | "trace seam";
+
+export const NOT_DISCRIMINATING = "not discriminating at this level";
+
+/** Decision 4, R1: each stated as such. */
+export const R1_READINGS = {
+  ideal: "the card's gain agrees with the ideal",
+  corrected: "the card's gain agrees with the corrected",
+  both: "the card's gain agrees with both",
+  neither: "the card's gain agrees with neither",
+} as const;
+
+/** Decision 4, R2. */
+export const R2_READINGS = {
+  weakens: "weakens the rectifier stage as modelled, under this law, as a source of the excess",
+  supports: "supports the rectifier stage as modelled, under this law, as a source of the excess",
+  departsBelow: "the rectifier stage as modelled, under this law, departs below the card",
+} as const;
+
+/** Decision 4, (C): a transfer ratio or the rectifier efficiency. */
+export const C_READINGS = {
+  supports: "supports that stage, under that variant, as a source of the excess",
+  weakens: "weakens that stage, under that variant, as a source of the excess",
+} as const;
+
+type ValueOf<T> = T[keyof T];
+export type R1Reading = ValueOf<typeof R1_READINGS>;
+export type R2Reading = ValueOf<typeof R2_READINGS>;
+export type CReading = ValueOf<typeof C_READINGS>;
+export type StageReading = R1Reading | R2Reading | CReading | typeof NOT_DISCRIMINATING;
+
+/** What eligibleCounts needs of a row. */
+export interface ScoredRow {
+  band: Band;
+  inputDbv: DrivenLevel;
+  /** Null when eligible. */
+  excluded: StageExclusion | null;
+  /** Null where the discriminating rule does not apply (a gain or a mix level, not read through the gain law). */
+  discriminating: boolean | null;
+  /** Null when excluded or not discriminating. */
+  agrees: boolean | null;
+}
+
+/** |d| ≤ 0.25 dB. */
+export function gainAgrees(differenceDb: number): boolean {
+  return Math.abs(differenceDb) <= GAIN_LIMIT_DB;
+}
+
+/** |e| ≤ 0.25 dB. */
+export function stageAgrees(gainEffectDb: number): boolean {
+  return Math.abs(gainEffectDb) <= STAGE_LIMIT_DB;
+}
+
+/** A stage difference carried to the line by the product of the card's later transfer ratios. */
+export function lineEquivalentVolts(stageDifferenceVolts: number, downstream: readonly number[]): number {
+  return downstream.reduce((v, ratio) => v * ratio, stageDifferenceVolts);
+}
+
+/** (model ratio − card ratio) × the card's rise into the stage, carried by the card's later ratios. */
+export function ratioLineEquivalentVolts(modelRatio: number, cardRatio: number, cardRiseIntoStage: number, downstream: readonly number[]): number {
+  return lineEquivalentVolts((modelRatio - cardRatio) * cardRiseIntoStage, downstream);
+}
+
+/** Decision 3: the law's +1 mV gain effect is non-zero at the card's operating point, and the card's rise is at least 10 mV. */
+export function discriminating(law: GainLaw, cell: CircuitCell, cardRiseVolts: number): boolean {
+  return riseGainEffectDb(law, cell, PROBE_DIFFERENCE_V) !== 0 && cardRiseVolts >= DISCRIMINATING_FROM_V;
+}
+
+const stableChange = (c: { at: number; zeroSignal: number }): boolean =>
+  Math.abs(c.at) < STABLE_LIMIT_V && Math.abs(c.zeroSignal) < STABLE_LIMIT_V;
+
+/** The card's splitter outputs are stable (R1, R2 and the (C) drive). */
+export function splittersStable(card: CardStageCell): boolean {
+  return stableChange(card.splitterChanges.emitter) && stableChange(card.splitterChanges.collector);
+}
+
+/** The card's four stage nodes are stable, and the control line keeps its riseValid. */
+export function stagesStable(card: CardStageCell, circuit: CircuitCell): boolean {
+  checkSameCell(card, circuit);
+  return STAGES.every((s) => stableChange(card.changes[s])) && circuit.riseValid;
+}
+
+/** Refuses a card cell and a control-voltage cell from different bands or levels. */
+export function checkSameCell(card: CardStageCell, circuit: CircuitCell): void {
+  if (card.band !== circuit.band || card.inputDbv !== circuit.inputDbv) {
+    throw new Error(`card cell band ${card.band} ${card.inputDbv} dBV beside control-voltage cell band ${circuit.band} ${circuit.inputDbv} dBV`);
+  }
+}
+
+/** Refuses a cell for another band or level than asked. */
+export function checkCell(what: string, cell: { band: Band; inputDbv: number }, band: Band, level: DrivenLevel): void {
+  if (cell.band !== band || cell.inputDbv !== level) {
+    throw new Error(`${what}: the cell is band ${cell.band} at ${cell.inputDbv} dBV, asked for band ${band} at ${level} dBV`);
+  }
+}
+
+/** Refuses a gain law for another band. */
+export function checkLaw(law: GainLaw, band: Band): void {
+  if (law.band !== band) throw new Error(`gain law for band ${law.band} applied to band ${band}`);
+}
+
+export interface Counts {
+  eligible: number;
+  /** Eligible rows that can be scored: discriminating, or not subject to the discriminating rule (a gain, a mix level). */
+  discriminating: number;
+  agrees: number;
+}
+
+/**
+ * Agreement counted out of the eligible rows, per band (bands with rows, in band order) and in
+ * total; the excluded rows listed with their reasons.
+ */
+export function eligibleCounts<R extends ScoredRow>(rows: readonly R[]): {
+  perBand: ReadonlyMap<Band, Counts>;
+  total: Counts;
+  excluded: readonly { row: R; reason: StageExclusion }[];
+} {
+  const perBand = new Map<Band, Counts>();
+  for (const band of BANDS) if (rows.some((r) => r.band === band)) perBand.set(band, { eligible: 0, discriminating: 0, agrees: 0 });
+  const total: Counts = { eligible: 0, discriminating: 0, agrees: 0 };
+  const excluded: { row: R; reason: StageExclusion }[] = [];
+  for (const row of rows) {
+    if (row.excluded !== null) {
+      excluded.push({ row, reason: row.excluded });
+      continue;
+    }
+    const band = perBand.get(row.band);
+    if (band === undefined) throw new Error(`eligibleCounts: no counts for band ${row.band}`);
+    for (const c of [band, total]) {
+      c.eligible++;
+      if (row.discriminating !== false) c.discriminating++;
+      if (row.agrees === true) c.agrees++;
+    }
+  }
+  return { perBand, total, excluded };
+}

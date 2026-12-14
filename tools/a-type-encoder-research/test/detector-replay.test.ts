@@ -170,6 +170,19 @@ describe("replay of the vendored band 2 -40 dBV trace", () => {
       expect(r.lineMaxVolts).toBeGreaterThanOrEqual(r.line.meanVolts);
     }
   });
+
+  test("replayIntegrator returns the last window's line, relative to the rest (for its harmonics)", () => {
+    const t = traceFor(traces, 2, -40);
+    for (const law of INTEGRATOR_LAWS) {
+      const r = replayIntegrator(2, law, replayFollower(t, zeroFollower(2), integratorRestVolts(2, law)));
+      expect(r.lineWindowVolts.length).toBe(REPLAY_WINDOW_SAMPLES);
+      let sum = 0;
+      for (const v of r.lineWindowVolts) sum += v;
+      expect(Math.abs(sum / REPLAY_WINDOW_SAMPLES - r.line.meanVolts)).toBeLessThan(1e-12);
+      expect(Math.min(...r.lineWindowVolts)).toBe(r.lineMinVolts);
+      expect(Math.max(...r.lineWindowVolts)).toBe(r.lineMaxVolts);
+    }
+  });
 });
 
 describe("modelGainDb", () => {

@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { abs, mul } from "@/analog";
 import { inputLowPass } from "@/band-filters";
 import { bandFilter } from "@/block-sim";
-import { controlVoltsAt, DETECTOR_VARIANTS } from "@/detector-variants";
+import { controlVoltsAt, DETECTOR_VARIANTS, detectorStagesAt, GAIN_CORRECTION } from "@/detector-variants";
+import { amplifierGain } from "@/detector";
+import { lawFor, loadGainLaws } from "@/gain-law-file";
 import { digitalResponse } from "@/digital";
 import { discretise } from "@/realisation";
 
@@ -48,5 +50,39 @@ describe("detector variants", () => {
       const expectedDb = 20 * Math.log10(h * pin10Rms);
       expect(Math.abs(20 * Math.log10(b.compressorInputRms) - expectedDb)).toBeLessThan(0.01);
     }
+  });
+
+  test("detectorStagesAt's line agrees with controlVoltsAt to 1e-12 V", () => {
+    const laws = loadGainLaws();
+    for (const v of DETECTOR_VARIANTS) {
+      const control = controlVoltsAt(v.options, 1000, -40, FS);
+      const stages = detectorStagesAt(v.options, 1000, -40, FS);
+      expect(stages.map((s) => s.band)).toEqual([1, 2, 3, 4]);
+      for (const s of stages) {
+        const c = control.find((x) => x.band === s.band);
+        if (c === undefined) throw new Error(`no control for band ${s.band}`);
+        const baseline = lawFor(laws, s.band).context.baselineControlV;
+        expect(Math.abs(s.rises.line + baseline - c.meanVolts)).toBeLessThan(1e-12);
+        expect(Math.abs(s.lastWindowChanges.line - c.lastWindowChangeVolts)).toBeLessThan(1e-12);
+        // drive = gain·mix exactly in the model.
+        const gain = amplifierGain(s.band) * (v.options.detectorGainScale ?? 1);
+        expect(Math.abs(s.driveRms / s.theveninMixRms - gain)).toBeLessThan(1e-9 * gain);
+        expect(s.theveninMixRms).toBeGreaterThan(0);
+      }
+    }
+  }, 600_000);
+
+  test("detectorStagesAt's stages rise in signal order at -40 dBV in band 2", () => {
+    const b2 = detectorStagesAt({}, 1000, -40, FS).find((s) => s.band === 2);
+    if (b2 === undefined) throw new Error("no band 2");
+    expect(b2.rises.tp67).toBeGreaterThan(0.1);
+    expect(b2.rises.tp66).toBeGreaterThan(0.1);
+    expect(b2.rises.tp65).toBe(b2.rises.tp66);
+    const nodes: readonly ("tp67" | "tp66" | "tp65" | "line")[] = ["tp67", "tp66", "tp65", "line"];
+    for (const k of nodes) expect(Math.abs(b2.lastWindowChanges[k])).toBeLessThan(1e-3);
+  }, 120_000);
+
+  test("GAIN_CORRECTION is the gain-corrected variant's scale", () => {
+    expect(DETECTOR_VARIANTS.find((v) => v.id === "gain-corrected")?.options.detectorGainScale).toBe(GAIN_CORRECTION);
   });
 });

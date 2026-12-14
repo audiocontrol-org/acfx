@@ -8,7 +8,7 @@
 import { acRms } from "@/ac-rms";
 import { createBlockModel, type BlockObserver } from "@/block-sim";
 import { BANDS_ON, runKey } from "@/c3-measure";
-import type { CompressorOptions } from "@/compressor-sim";
+import type { CompressorOptions, DetectorSample } from "@/compressor-sim";
 import type { Band } from "@/detector";
 import type { CurveCheck } from "@/plausibility-check";
 import type { SettledRunner } from "@/plausibility-settled";
@@ -23,7 +23,7 @@ export interface DetectorVariant {
 }
 
 /** The Estimated finite-gain correction on the ideal detector amplifier gain (detector.md). */
-const GAIN_CORRECTION = 10 ** (-0.97 / 20);
+export const GAIN_CORRECTION = 10 ** (-0.97 / 20);
 
 export const DETECTOR_VARIANTS: readonly DetectorVariant[] = [
   {
@@ -165,6 +165,95 @@ export function controlVoltsAt(options: CompressorOptions, frequencyHz: number, 
       meanVolts: s.last / w,
       lastWindowChangeVolts: (s.last - s.previous) / w,
       compressorInputRms: acRms(s.inputs),
+    };
+  });
+}
+
+/** The detector nodes the closed-loop probe reads (the model's tp67, tp66, tp65 and control line). */
+export type StageNode = "tp67" | "tp66" | "tp65" | "line";
+export const STAGE_NODES: readonly StageNode[] = ["tp67", "tp66", "tp65", "line"];
+
+export interface BandStages {
+  band: Band;
+  /** AC RMS of the Thevenin mix w_in·x + w_out·y over the last 100 ms, about its window mean. */
+  theveninMixRms: number;
+  /** AC RMS of the amplifier's drive gain·mix over the last 100 ms, about its window mean. */
+  driveRms: number;
+  /** Each node's mean over the last 100 ms less the compressor's restVolts() (a rise in the model's frame). */
+  rises: Record<StageNode, number>;
+  /** Each node's last 100 ms mean less the mean of the 100 ms before. */
+  lastWindowChanges: Record<StageNode, number>;
+}
+
+interface StageSums {
+  previous: Record<StageNode, number>;
+  last: Record<StageNode, number>;
+  mix: Float64Array;
+  drive: Float64Array;
+  filled: number;
+}
+
+const zeroNodes = (): Record<StageNode, number> => ({ tp67: 0, tp66: 0, tp65: 0, line: 0 });
+
+function addSample(into: Record<StageNode, number>, s: Readonly<DetectorSample>): void {
+  into.tp67 += s.tp67;
+  into.tp66 += s.tp66;
+  into.tp65 += s.tp65;
+  into.line += s.line;
+}
+
+/**
+ * The controlVoltsAt run (the stock configuration for 2 s from rest on a sine at levelDbv, the
+ * same windows) with the detector observer: each band's detector stages over the last 100 ms
+ * (plan 2026-12-13-a-type-encoder-detector-stages-comparison, decision 3 (C)). The observer
+ * changes no model output, so the line's rise plus the law's baselineControlV is controlVoltsAt's
+ * mean.
+ */
+export function detectorStagesAt(options: CompressorOptions, frequencyHz: number, levelDbv: number, sampleRateHz: number): BandStages[] {
+  const n = Math.round(PROBE_SECONDS * sampleRateHz);
+  const w = Math.round(WINDOW_SECONDS * sampleRateHz);
+  const sums = new Map<Band, StageSums>();
+  let window: "none" | "previous" | "last" = "none";
+  const observer: BlockObserver = {
+    compressorInput(): void {},
+    detector(band: Band, sample: Readonly<DetectorSample>): void {
+      if (window === "none") return;
+      const s = sums.get(band);
+      if (s === undefined) throw new Error(`no stage sums for band ${band}`);
+      if (window === "previous") {
+        addSample(s.previous, sample);
+        return;
+      }
+      if (s.filled >= s.mix.length) throw new Error(`band ${band}: more detector samples than the ${s.mix.length}-sample window`);
+      addSample(s.last, sample);
+      s.mix[s.filled] = sample.mix;
+      s.drive[s.filled] = sample.drive;
+      s.filled++;
+    },
+  };
+  const model = createBlockModel({ bandsOn: BANDS_ON.stock }, sampleRateHz, options, observer);
+  for (const c of model.compressors) {
+    sums.set(c.band, { previous: zeroNodes(), last: zeroNodes(), mix: new Float64Array(w), drive: new Float64Array(w), filled: 0 });
+  }
+  const input = testSineVolts(levelDbv, frequencyHz, sampleRateHz, 0, n);
+  const one = new Float64Array(1);
+  for (let i = 0; i < n; i++) {
+    one[0] = input[i] ?? NaN;
+    window = i >= n - w ? "last" : i >= n - 2 * w ? "previous" : "none";
+    model.process(one);
+  }
+  return model.compressors.map((c) => {
+    const s = sums.get(c.band);
+    if (s === undefined) throw new Error(`no stage sums for band ${c.band}`);
+    if (s.filled !== w) throw new Error(`band ${c.band}: ${s.filled} detector samples observed, expected ${w}`);
+    const rest = c.restVolts();
+    const per = (f: (node: StageNode) => number): Record<StageNode, number> => ({ tp67: f("tp67"), tp66: f("tp66"), tp65: f("tp65"), line: f("line") });
+    return {
+      band: c.band,
+      theveninMixRms: acRms(s.mix),
+      driveRms: acRms(s.drive),
+      rises: per((k) => s.last[k] / w - rest),
+      lastWindowChanges: per((k) => (s.last[k] - s.previous[k]) / w),
     };
   });
 }
