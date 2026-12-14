@@ -34,6 +34,15 @@ describe("SPICE number parsing", () => {
     expect(modelLineParameter(line, "NR", "f")).toBe(1.954);
     expect(() => modelLineParameter(line, "BF", "f")).toThrow(/BF/);
   });
+
+  test("a parameter matches its whole name, not a longer name it prefixes", () => {
+    const line = ".model X NPN(ISE=5.0E-14 IS=1.8E-14 NE=1.46 NF=0.9955)";
+    expect(modelLineParameter(line, "IS", "f")).toBe(1.8e-14);
+    expect(modelLineParameter(line, "ISE", "f")).toBe(5.0e-14);
+    expect(modelLineParameter(line, "NF", "f")).toBe(0.9955);
+    expect(modelLineParameter(line, "NE", "f")).toBe(1.46);
+    expect(() => modelLineParameter(line, "N", "f")).toThrow(/N/);
+  });
 });
 
 describe("detector model parameters and rails in card values", () => {
