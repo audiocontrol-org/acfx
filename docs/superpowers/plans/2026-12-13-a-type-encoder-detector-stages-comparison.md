@@ -25,7 +25,7 @@
 
 ## Operator decisions for this plan
 
-**Not yet approved.** Scope (both closed loop and replay) and the A2 gain definition (the Thevenin gain from the traces) were chosen by the operator on 2026-12-13. Each decision below is a recommendation from the controller, for the operator to approve or change. Decisions 3, 4, 6 and 8 were revised after the review ([2026-12-13-a-type-encoder-detector-stages-comparison-review.md](2026-12-13-a-type-encoder-detector-stages-comparison-review.md)); every finding is addressed there or listed in decision 8.
+**Approved by the operator, 2026-12-14** ("approved": decisions 1-8 as revised in fcd1bb9 after the review, with option 8(a) taken and 8(b) left out as recommended, and subagent-driven execution with a separate agent and reviewer per task). Scope (both closed loop and replay) and the A2 gain definition (the Thevenin gain from the traces) were chosen by the operator on 2026-12-13. Each decision below is a recommendation from the controller, for the operator to approve or change. Decisions 3, 4, 6 and 8 were revised after the review ([2026-12-13-a-type-encoder-detector-stages-comparison-review.md](2026-12-13-a-type-encoder-detector-stages-comparison-review.md)); every finding is addressed there or listed in decision 8.
 
 1. **Vendoring.** As the control-voltage precedent:
    - Copy `detector-stages.json`, `detector-stages-traces.json` and `docs/cat22/detector-stages.md` byte for byte from audio-circuits at d751e113 to `tests/fixtures/a-type-encoder/detector-stages/`.
@@ -93,8 +93,8 @@
 6. **Fingerprint.** `modelFingerprint()` hashes all of `src/`, so Tasks 1-5 each move it. `data/plausibility-report.txt`, `data/detector-sensitivity-report.txt` and `data/control-voltage-comparison.txt` are regenerated at the final fingerprint in Task 7. The run caches are keyed by the fingerprint, so Task 7 is a full recompute, not a resume. No `src/` change follows Task 7; any that does requires another regeneration. Only the reports' fingerprint and run-time lines may change; any other change is reported to the operator, not explained away.
 7. **Execution.** Subagent-driven, with a separate implementer and reviewer per task, as the previous plan.
 8. **Options the review raised (Commandment 5: the operator's call).** Each is listed with the controller's recommendation; none is in the tasks until the operator chooses.
-   - **(a) Qn07's operating point.** The fixture gives its collector at 4.437 V and 1.0009 mA; `amplifierOperatingPoint` gives 4.378 V and 1.023 mA (review, scratch). A2's "Would close it" names this. Recommended: report both, unscored, in the R1 section and in A2 (a small addition to Tasks 3 and 6).
-   - **(b) A replay variant with the anode bias resistors.** R2 with Rn33/Rn34 and Cn08/Cn09 included would separate the rectifier law from the omitted DC path (decision 3, R2). It is a new model element, used only in replay. Recommended: not in this plan; the per-cell estimate is printed instead, and the variant is proposed in a later plan if R2's readings depend on it.
+   - **(a) Qn07's operating point.** The fixture gives its collector at 4.437 V and 1.0009 mA; `amplifierOperatingPoint` gives 4.378 V and 1.023 mA (review, scratch). A2's "Would close it" names this. Recommended: report both, unscored, in the R1 section and in A2 (a small addition to Tasks 3 and 6). **Taken.**
+   - **(b) A replay variant with the anode bias resistors.** R2 with Rn33/Rn34 and Cn08/Cn09 included would separate the rectifier law from the omitted DC path (decision 3, R2). It is a new model element, used only in replay. Recommended: not in this plan; the per-cell estimate is printed instead, and the variant is proposed in a later plan if R2's readings depend on it. **Left out, as recommended.**
    - **(c) The splitter outputs' stability.** Added to eligibility (decision 3), because R1, R2 and the (C) drive read those nodes. Listed here because the review found the plan had left it out.
 
 ## Global Constraints
@@ -200,7 +200,8 @@
   - `seamCheck(trace, node: TraceNode): { seamStep: number; periodicStep: number; departure: number; flagged: boolean }`: seamStep = v[0] − v[N−1], periodicStep = v[64] − v[63], flagged when |seamStep − periodicStep| > 0.01·|periodicStep|;
   - `anodeBiasEstimateVolts(cell: CardStageCell, band: Band): number`: Rn33 times ((tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36), from the card's means (decision 3, R2);
   - `cardTransfers(cell): { tp66OverTp67: number; tp65OverTp66: number; lineOverTp65: number }` (decision 3, R3 and C);
-  - `circuitCellFor(controlVoltage: CircuitCells, band: Band, level: DrivenLevel): CircuitCell` (Review Focus 8).
+  - `circuitCellFor(controlVoltage: CircuitCells, band: Band, level: DrivenLevel): CircuitCell` (Review Focus 8);
+  - `cardOperatingPoint(fixture, band: Band): { collectorVolts: number; collectorCurrentAmps: number }` from the zero-signal row's `ampCollectorMeanVolts` and `ampCollectorCurrentAmps` (decision 8(a), unscored).
 - [ ] **Step 1: Write the failing tests:**
   - `cardStageCells reads the pinned band 2 -40 dBV rises` and `the zero-signal rectifier means` (Global Constraints);
   - `cardStageCells refuses a null where a number is needed, naming the column` (Review Focus 5);
@@ -285,7 +286,7 @@
 
 - [ ] **Step 1: Write the script.** Its report states:
   - its header: the fingerprint; the vendored files' source commit and sha256; decision 4's rules verbatim, with the line that they are screening thresholds;
-  - (R1) per band and level: the card's Thevenin gain (emitter and collector), the model's ideal and corrected gains, the differences, and the fixture's `ampGainEmitterDb` unscored, with the definitional note;
+  - (R1) per band and level: the card's Thevenin gain (emitter and collector), the model's ideal and corrected gains, the differences, and the fixture's `ampGainEmitterDb` unscored, with the definitional note; and per band, Qn07's operating point, the card's beside `amplifierOperatingPoint`'s, unscored (decision 8(a));
   - (R2) per law, band and level: the drive's common-mode diagnostic; tp67 and tp66 rises beside the card's, with the line-equivalent difference, gain effect, descriptive rule (ii) columns, agreement and reading; the anode-bias estimate and its gain effect beside each row; the Cn08/Cn09 and Rn33/Rn34 omission stated;
   - (R3) per band and level: the three omissions with the card's transfer, line-equivalent mV and gain effect, unscored; and per integrator law, the replayed line's ripple and stability beside the card's control ripple;
   - (C) per variant, band and level: the Thevenin mix level and the running gain, the four rises, the rectifier efficiency and the transfer ratios, each with its line-equivalent difference and gain effect; no "first stage";
@@ -308,7 +309,7 @@ No new code.
 ### Task 8: Record the outcomes
 
 **Files:**
-- Modify: `docs/a-type-encoder/research/open-questions.md` (A1, A2, A3), `plausibility.md`, `README.md`.
+- Modify: `docs/a-type-encoder/research/open-questions.md` (A1, A2 (including Qn07's operating point, decision 8(a)), A3), `plausibility.md`, `README.md`.
 
 - [ ] **Step 1: Write decision 5's additions.** Every figure is quoted from `data/detector-stages-comparison.txt`. Every reading is one of decision 4's, applied as written. Nothing is adopted or concluded beyond it.
 - [ ] **Step 2: Check every figure in the additions against the report** (a script, not by eye). Expected: all match.
