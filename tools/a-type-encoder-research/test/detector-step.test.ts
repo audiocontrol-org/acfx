@@ -9,6 +9,13 @@ import {
   integratorStep as frozenIntegratorStep,
   preIntegratorStep as frozenPreIntegratorStep,
 } from "./frozen/detector-steps-41bb7ca";
+import {
+  exponentialIntegratorStep as frozen03ac4ecExponentialIntegratorStep,
+  exponentialPreIntegratorStep as frozen03ac4ecExponentialPreIntegratorStep,
+  exponentialPreNetwork as frozen03ac4ecExponentialPreNetwork,
+  integratorStep as frozen03ac4ecIntegratorStep,
+  preIntegratorStep as frozen03ac4ecPreIntegratorStep,
+} from "./frozen/detector-steps-03ac4ec";
 
 const H = 1 / 48000;
 
@@ -95,6 +102,35 @@ function frozenStepRun(law: StepLaw, band: Band, peak: number): DetectorState[] 
   return out;
 }
 
+/**
+ * The same chain through the frozen 03ac4ec step functions (test/frozen), pre-integrator network
+ * and integrator included, before the detector elements: every returned value per sample.
+ */
+function frozen03ac4ecStepRun(law: StepLaw, band: Band, peak: number): StepSample[] {
+  const pwl = detectorCircuit(band, band <= 2 ? 2.981 : 2.954);
+  const rect = law === "pwl" ? null : exponentialRectifier(band);
+  const c = rect === null ? pwl : exponentialCircuit(pwl, rect);
+  const pre = law === "exponential-all" ? frozen03ac4ecExponentialPreNetwork(diodePair("1N914", "1N914")) : null;
+  const dio = law === "exponential-all" ? integratorDiodes() : null;
+  const k = STEP_H / (2 * c.c10);
+  let state: DetectorState = rect === null ? restState(c) : exponentialRestState();
+  const samples: StepSample[] = [];
+  for (let i = 0; i < STEP_SAMPLES; i++) {
+    const s = recordedDrive(i, peak);
+    const base = state.v10 + k * state.i10;
+    const p =
+      rect === null
+        ? frozen03ac4ecPreIntegratorStep(c, state, s, STEP_H)
+        : pre === null
+          ? frozen03ac4ecExponentialPreIntegratorStep(c, rect, state, s, STEP_H)
+          : frozen03ac4ecExponentialPreIntegratorStep(c, rect, state, s, STEP_H, pre);
+    const l = dio === null ? frozen03ac4ecIntegratorStep(c, state, p.tp66, STEP_H) : frozen03ac4ecExponentialIntegratorStep(c, dio, state, p.tp66, STEP_H);
+    state = { v10: p.v10, i10: p.i10, tp66: p.tp66, line: l.line, i06: l.i06 };
+    samples.push({ s, base, v10: p.v10, i10: p.i10, tp66: p.tp66, tp67: p.tp67, line: l.line, i06: l.i06, tp65: l.tp65 });
+  }
+  return samples;
+}
+
 describe("detector step", () => {
   test("rest is an equilibrium", () => {
     const c = detectorCircuit(1, 2.981);
@@ -144,6 +180,31 @@ describe("detector step", () => {
           expect(p.tp66).toBe(f.tp66);
           expect(p.line).toBe(f.line);
           expect(p.i06).toBe(f.i06);
+        });
+      }
+    }
+  });
+
+  test("the step functions' outputs are unchanged against the frozen 03ac4ec copies", () => {
+    // Side by side on the running machine against the copies frozen before the detector elements
+    // (the pre-integrator network and the integrator frozen too), so the comparison does not
+    // depend on the platform's libm.
+    for (const law of STEP_LAWS) {
+      for (const band of [2, 3] as const) {
+        const now = stepRun(law, band, 4).samples;
+        const before = frozen03ac4ecStepRun(law, band, 4);
+        expect(now.length).toBe(STEP_SAMPLES);
+        expect(before.length).toBe(STEP_SAMPLES);
+        now.forEach((p, i) => {
+          const f = before[i];
+          if (f === undefined) throw new Error(`${law} band ${band}: no frozen 03ac4ec sample ${i}`);
+          expect(p.v10).toBe(f.v10);
+          expect(p.i10).toBe(f.i10);
+          expect(p.tp66).toBe(f.tp66);
+          expect(p.tp67).toBe(f.tp67);
+          expect(p.line).toBe(f.line);
+          expect(p.i06).toBe(f.i06);
+          expect(p.tp65).toBe(f.tp65);
         });
       }
     }
