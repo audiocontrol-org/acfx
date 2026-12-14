@@ -21,10 +21,11 @@ export interface Tolerance {
   note: string;
 }
 
-export type CurveId = "C1" | "C2" | "C3" | "C4" | "C5" | "C6" | "gain-stage" | "control-voltage";
+export type CurveId = "C1" | "C2" | "C3" | "C4" | "C5" | "C6" | "gain-stage" | "control-voltage" | "detector-stages";
 
 export const GAIN_STAGE_VALIDATION_CLASS = "fitting data (not an acceptance curve)";
 export const CONTROL_VOLTAGE_VALIDATION_CLASS = "diagnostic (not fitting data, not an acceptance curve)";
+export const DETECTOR_STAGES_VALIDATION_CLASS = "diagnostic (not fitting data, not an acceptance curve)";
 
 export interface Fixture {
   curve: CurveId;
@@ -50,6 +51,11 @@ export const CONTROL_VOLTAGE_DIR: string = resolve(
   "../../../tests/fixtures/a-type-encoder/control-voltage",
 );
 
+export const DETECTOR_STAGES_DIR: string = resolve(
+  import.meta.dir,
+  "../../../tests/fixtures/a-type-encoder/detector-stages",
+);
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -59,7 +65,11 @@ function isCell(v: unknown): v is Cell {
 }
 
 function isCurveId(v: unknown): v is CurveId {
-  return v === "C1" || v === "C2" || v === "C3" || v === "C4" || v === "C5" || v === "C6" || v === "gain-stage" || v === "control-voltage";
+  return (
+    v === "C1" || v === "C2" || v === "C3" || v === "C4" || v === "C5" || v === "C6" || v === "gain-stage" ||
+    v === "control-voltage" ||
+    v === "detector-stages"
+  );
 }
 
 function isStringArray(v: unknown): v is string[] {
@@ -147,7 +157,7 @@ export function loadFixture(path: string): Fixture {
   const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
   if (!isRecord(parsed)) return fail(path, "(root)", "must be an object");
   const curve = field(path, parsed, "curve", "");
-  if (!isCurveId(curve)) return fail(path, "curve", "must be one of C1..C6, gain-stage or control-voltage");
+  if (!isCurveId(curve)) return fail(path, "curve", "must be one of C1..C6, gain-stage, control-voltage or detector-stages");
   const quantity = str(path, parsed, "quantity", "");
   const provenance = field(path, parsed, "provenance", "");
   if (!isRecord(provenance)) return fail(path, "provenance", "must be an object");
@@ -163,6 +173,12 @@ export function loadFixture(path: string): Fixture {
       return fail(path, "provenance.validationClass", `must be "${CONTROL_VOLTAGE_VALIDATION_CLASS}"`);
     }
   }
+  if (curve === "detector-stages") {
+    const vc = field(path, provenance, "validationClass", "provenance.");
+    if (vc !== DETECTOR_STAGES_VALIDATION_CLASS) {
+      return fail(path, "provenance.validationClass", `must be "${DETECTOR_STAGES_VALIDATION_CLASS}"`);
+    }
+  }
   const tols = field(path, parsed, "tolerances", "");
   if (!Array.isArray(tols)) return fail(path, "tolerances", "must be an array");
   const series = field(path, parsed, "series", "");
@@ -174,6 +190,9 @@ export function loadFixture(path: string): Fixture {
   }
   if (curve === "control-voltage" && tols.length > 0) {
     return fail(path, "tolerances", "must be empty for a control-voltage fixture (diagnostic)");
+  }
+  if (curve === "detector-stages" && tols.length > 0) {
+    return fail(path, "tolerances", "must be empty for a detector-stages fixture (diagnostic)");
   }
   return {
     curve,
