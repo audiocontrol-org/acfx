@@ -5,6 +5,7 @@
 //
 // SFD108 restriction: Dn07's SFD108 law (in "exponential-all") is a stand-in model. No claim about
 // the detector's absolute threshold may rest on it.
+import { acRms } from "@/ac-rms";
 import { createBlockModel, type BlockObserver } from "@/block-sim";
 import { BANDS_ON, runKey } from "@/c3-measure";
 import type { CompressorOptions } from "@/compressor-sim";
@@ -116,16 +117,6 @@ interface WindowSums {
   /** The compressor input over the last window, in sample order. */
   inputs: Float64Array;
   filled: number;
-}
-
-/** AC RMS about the mean, in two passes: the mean, then the mean squared deviation. */
-function acRms(x: Float64Array): number {
-  let sum = 0;
-  for (const v of x) sum += v;
-  const mean = sum / x.length;
-  let squares = 0;
-  for (const v of x) squares += (v - mean) * (v - mean);
-  return Math.sqrt(squares / x.length);
 }
 
 /**
