@@ -335,6 +335,17 @@ describe("R1: the amplifier gain", () => {
   });
 });
 
+describe("R2: the tp66 row's note (operator, 2026-12-14, Task 6 review I1)", () => {
+  test("the tp66 row carries the Qn09 base-current omission with its gain effect for the cell; tp67 carries none", () => {
+    const c = cardAt(2, -40);
+    const rows = rectifierRows(2, -40, replayOf(c, 0.01, 0.01));
+    const [base] = omissions(2, -40, c, circuitCellFor(circuits, 2, -40), lawFor(laws, 2));
+    if (base === undefined) throw new Error("no Qn09 base current omission");
+    expect(rowFor(rows, "tp66").omissionNote).toEqual({ omission: "Qn09 base current", lineEquivalentVolts: base.lineEquivalentVolts, gainEffectDb: base.gainEffectDb });
+    expect(rowFor(rows, "tp67").omissionNote).toBeNull();
+  });
+});
+
 describe("R3: the model's omissions and the integrator", () => {
   test("omissions report the card's transfers with their gain effects and carry no reading", () => {
     const c = cardAt(2, -40);

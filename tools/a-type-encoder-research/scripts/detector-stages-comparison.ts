@@ -147,7 +147,10 @@ out("  - R3 integrator: the card control's 1 kHz and 2 kHz components and the mo
 out("  - Discrimination: whether a row is discriminating depends on its own difference. A row is discriminating when the gain law's effect of that row's own");
 out("    line-equivalent difference, at the card's operating point, is non-zero, and the card's rise is at least 10 mV. Below the law's knee every");
 out("    control-line difference has a +0.0000 dB effect: that is the law's result, not a measured agreement.");
-out("  - (C): a transfer ratio or the rectifier efficiency that does not agree, with the model below the card, reads \"<quantity>, under this variant, departs below the card\".");
+out("  - (C): the rectifier efficiency, where it does not agree with the model below the card, reads \"rectifier efficiency, under this variant, departs below the card\".");
+out("  - (C) (Task 6 review I1): tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by construction and give no reading; each row reads \"no reading: the model's");
+out("    ratio is 1 by construction; this is R3's omission '<omission>', sized there (same in every variant)\", with its raw figures. Only the rectifier");
+out("    efficiency reads in (C). The R2 tp66 row carries a note that it includes the Qn09 base-current omission, with that omission's gain effect.");
 out();
 
 // R1.
@@ -260,7 +263,8 @@ out("    over the last 100 ms. The loop is closed, so every stage sees the compr
 out("    The running gain is drive RMS over Thevenin-mix RMS; in the model drive = gain·mix exactly, so it duplicates R1 and is shown so.");
 out("    The rectifier efficiency is tp67's rise over the drive's AC RMS (the card's: its rectifier rise over a's AC RMS). A rise difference is carried");
 out("    to the line at the card's later transfer ratios; a ratio difference is (model − card) × the card's rise into that stage, carried the same way.");
-out("    The rises, the mix and the running gain are reported, not read; readings come only from the transfer ratios and the rectifier efficiency.");
+out("    The rises, the mix and the running gain are reported, not read. tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by construction:");
+out("    their raw figures are given, and they give no reading (each is R3's omission, sized there). Readings come only from the rectifier efficiency.");
 const drives = cells.map(({ band, level }) => cardDriveCell(traceFor(traces, band, level)));
 const cByVariant = new Map<string, ClosedLoopRow[]>();
 const modelLineMeans = new Map<string, string>();
@@ -283,7 +287,7 @@ for (const v of DETECTOR_VARIANTS) {
   }
   cByVariant.set(v.id, rows);
 }
-out("  (C) non-discriminating rises, transfer ratios and efficiencies, per variant:");
+out("  (C) non-discriminating rises and rectifier efficiencies, per variant:");
 for (const [id, rows] of cByVariant) {
   const nd = rows.filter((r) => r.excluded === null && r.discriminating === false);
   out(`    ${id}:${nd.length === 0 ? " none" : ""}`);
@@ -302,7 +306,8 @@ out();
 
 // Readings.
 out("Readings of decision 4 that the outcomes meet, from eligible, discriminating rows only. Each supports or weakens a hypothesis, or states a");
-out("departure below the card; none finds a cause. R3 gives no readings; the (C) rises, mix and running gain give none.");
+out("departure below the card; none finds a cause. R3 gives no readings; the (C) rises, mix and running gain give none,");
+out("and the (C) ratios that are 1 by construction give none (each is R3's omission, sized there). Only the rectifier efficiency reads in (C).");
 out("  R1 (per splitter output, against the ideal and the corrected gain):");
 for (const r of r1Rows.filter((x) => x.model === "ideal")) {
   const corrected = r1Rows.filter((x) => x.model === "corrected" && x.band === r.band && x.inputDbv === r.inputDbv && x.output === r.output);

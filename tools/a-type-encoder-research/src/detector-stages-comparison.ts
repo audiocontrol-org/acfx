@@ -87,6 +87,12 @@ export interface ReplayStageRow extends ScoredRow {
   anodeBiasIncrementVolts: number;
   anodeBiasLineEquivalentVolts: number;
   anodeBiasGainEffectDb: number;
+  /**
+   * tp66 only (null for tp67): the model's tp66 includes R3's Qn09 base-current omission (its
+   * tp66/tp67 is 1 by construction); that omission's size for the cell, unscored (operator,
+   * 2026-12-14, Task 6 review I1).
+   */
+  omissionNote: { omission: "Qn09 base current"; lineEquivalentVolts: number; gainEffectDb: number } | null;
   /** Null when excluded or not discriminating. */
   nearBoundary: boolean | null;
   reading: R2Reading | typeof NOT_DISCRIMINATING | null;
@@ -221,6 +227,9 @@ export function compareReplayRectifier(
   const down = downstreamOf(card);
   const anodeBiasIncrementVolts = anodeBias.drivenVolts - anodeBias.zeroSignalVolts;
   const anodeBiasLineEquivalentVolts = lineEquivalentVolts(anodeBiasIncrementVolts, down.tp67);
+  const t = cardTransfers(card);
+  const baseLineEq = ratioLineEquivalentVolts(1, t.tp66OverTp67, card.rises.rectifier, down.tp66);
+  const baseNote = { omission: "Qn09 base current" as const, lineEquivalentVolts: baseLineEq, gainEffectDb: riseGainEffectDb(gainLaw, circuit, baseLineEq) };
   const nodes = [
     { node: "tp67" as const, model: replay.tp67, cardRise: card.rises.rectifier, downstream: down.tp67 },
     { node: "tp66" as const, model: replay.tp66, cardRise: card.rises.preIntegrator, downstream: down.tp66 },
@@ -253,6 +262,7 @@ export function compareReplayRectifier(
       anodeBiasIncrementVolts,
       anodeBiasLineEquivalentVolts,
       anodeBiasGainEffectDb: riseGainEffectDb(gainLaw, circuit, anodeBiasLineEquivalentVolts),
+      omissionNote: node === "tp66" ? baseNote : null,
       excluded,
       discriminating: disc,
       agrees,

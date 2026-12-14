@@ -75,7 +75,9 @@ export function rectifierRowLine(r: ReplayStageRow): string {
   const status = r.excluded !== null ? `excluded: ${r.excluded}` : `${yn(r.agrees)}${near(r.nearBoundary)}; reading: ${r.reading ?? "none"}`;
   return `      ${r.node}: model rise ${mv(r.modelRiseVolts)} mV; card rise ${mv(r.cardRiseVolts)} mV; difference ${smv(r.differenceVolts)} mV (${signed(r.differencePercent, 2)} %); ` +
     `model last-window change ${smv(r.modelLastWindowChangeVolts)} mV; line-equivalent ${smv(r.lineEquivalentVolts)} mV; gain effect ${signed(r.gainEffectDb, 4)} dB; ` +
-    `rule (ii) ${r.rule}, ratio ${ratio}, ${r.ruleAgrees ? "within" : "outside"} (descriptive); ${status}`;
+    `rule (ii) ${r.rule}, ratio ${ratio}, ${r.ruleAgrees ? "within" : "outside"} (descriptive); ${status}` +
+    (r.omissionNote === null ? "" : `; note: includes the Qn09 base-current omission (R3): line-equivalent ${smv(r.omissionNote.lineEquivalentVolts)} mV, ` +
+      `gain effect ${signed(r.omissionNote.gainEffectDb, 4)} dB`);
 }
 
 /** R2: the anode-bias estimate beside the cell's rows (the same for both nodes). */
@@ -122,6 +124,10 @@ export function closedLoopRowLine(r: ClosedLoopRow, modelLineMeanVolts: number):
         `line-equivalent ${smv(r.lineEquivalentVolts)} mV; gain effect ${signed(r.gainEffectDb, 4)} dB; rule (ii) ${r.rule}, ratio ${ratio}, ` +
         `${r.ruleAgrees ? "within" : "outside"} (descriptive); ${status} (reported, not read)${mark}${mean}`;
     }
+    case "constructed":
+      return `      ${r.quantity}: model ${r.model.toFixed(6)}; card ${r.card.toFixed(6)}; difference ${signed(r.difference, 6)} (${signed(r.differencePercent, 2)} %); ` +
+        `line-equivalent ${smv(r.lineEquivalentVolts)} mV; gain effect ${signed(r.gainEffectDb, 4)} dB; ` +
+        (r.excluded !== null ? `excluded: ${r.excluded}` : `reading: ${r.reading ?? "none"}`);
     case "transfer":
       return `      ${r.quantity}: model ${r.model.toFixed(6)}; card ${r.card.toFixed(6)}; difference ${signed(r.difference, 6)} (${signed(r.differencePercent, 2)} %); ` +
         `line-equivalent ${smv(r.lineEquivalentVolts)} mV; gain effect ${signed(r.gainEffectDb, 4)} dB; ${status}; reading: ${r.reading ?? "none"}`;
@@ -142,12 +148,13 @@ const KIND_LABEL: Record<RowKind, string> = {
   rectifier: "rectifier-stage nodes",
   mix: "Thevenin mix levels",
   rise: "rises",
-  transfer: "transfer ratios and the rectifier efficiency",
+  transfer: "the rectifier efficiency",
+  constructed: "transfer ratios that are 1 in the model by construction (no reading; not subject to the discriminating rule)",
 };
 
-const countText = (c: Counts): string =>
+const countText = (c: Counts, kind: RowKind): string =>
   `eligible ${c.eligible}, discriminating ${c.discriminating}, not subject to the discriminating rule ${c.notSubject}, ` +
-  `agrees ${c.agrees}${c.reportedOnly ? " (reported, not read)" : ""}`;
+  (kind === "constructed" ? "agrees not applicable (no reading)" : `agrees ${c.agrees}${c.reportedOnly ? " (reported, not read)" : ""}`);
 
 /**
  * Counts per row kind, per band and in total (out of the eligible rows), and the excluded rows with
@@ -159,8 +166,8 @@ export function countLines<R extends ScoredRow>(rows: readonly R[], label: (r: R
   for (const [kind, k] of c.byKind) {
     const total = rows.filter((r) => r.kind === kind).length;
     out.push(`${indent}${KIND_LABEL[kind]} (${total} rows):`);
-    for (const [band, b] of k.perBand) out.push(`${indent}  band ${band}: ${countText(b)}`);
-    out.push(`${indent}  total: ${countText(k.total)}`);
+    for (const [band, b] of k.perBand) out.push(`${indent}  band ${band}: ${countText(b, kind)}`);
+    out.push(`${indent}  total: ${countText(k.total, kind)}`);
   }
   if (c.excluded.length === 0) out.push(`${indent}excluded rows: none`);
   for (const e of c.excluded) out.push(`${indent}excluded: ${label(e.row)}: ${e.reason}`);

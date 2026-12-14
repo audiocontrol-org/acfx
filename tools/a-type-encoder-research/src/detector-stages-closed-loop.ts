@@ -4,9 +4,12 @@
 // variant beside the card's, over the last 100 ms. The loop is closed, so every stage sees the
 // compressor output the whole loop sets; no stage is named as where an excess arises.
 //
-// Readings come only from the transfer ratios and the rectifier efficiency: agrees weakens; a
-// positive gain effect supports; a negative one "<quantity>, under this variant, departs below the
-// card" (operator, 2026-12-14). The rises, the mix and the running gain are reported, not read.
+// Readings come only from the rectifier efficiency: agrees weakens; a positive gain effect
+// supports; a negative one "<quantity>, under this variant, departs below the card" (operator,
+// 2026-12-14). The transfer ratios tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by
+// construction: they give no reading, each naming R3's omission that sizes it (operator,
+// 2026-12-14, Task 6 review I1); their raw figures are still given. The rises, the mix and the
+// running gain are reported, not read.
 //
 // Eligibility is per row, on the nodes the row reads (decision 3, "every card node the cell
 // reads"). A card node is stable when |change| and |zero-signal change| are under 1 mV (the control
@@ -44,6 +47,9 @@ import {
   stageAgrees,
   STAGE_LIMIT_DB,
   stagesStable,
+  byConstructionReading,
+  type ByConstructionReading,
+  type ConstructedOmission,
   type CReading,
   type ScoredRow,
   type StageExclusion,
@@ -134,7 +140,7 @@ export interface ClosedLoopRiseRow extends ClosedLoopStageBase {
 
 export interface ClosedLoopTransferRow extends ClosedLoopStageBase {
   kind: "transfer";
-  quantity: "rectifier efficiency" | "tp66/tp67" | "tp65/tp66" | "line/tp65";
+  quantity: "rectifier efficiency";
   /** The card's rise the discriminating rule takes (the rise into the stage; for the efficiency, the card's tp67 rise). */
   cardRiseVolts: number;
   reading: CReading<ClosedLoopTransferRow["quantity"]> | typeof NOT_DISCRIMINATING | null;
@@ -146,7 +152,19 @@ function transferReading(agrees: boolean, gainEffectDb: number, quantity: Closed
   return gainEffectDb > 0 ? cSupports(quantity) : cDepartsBelow(quantity);
 }
 
-export type ClosedLoopRow = ClosedLoopMixRow | ClosedLoopGainRow | ClosedLoopRiseRow | ClosedLoopTransferRow;
+/** A transfer ratio that is 1 in the model by construction: raw figures, no reading (operator, 2026-12-14, Task 6 review I1). */
+export interface ClosedLoopConstructedRow extends ClosedLoopStageBase {
+  kind: "constructed";
+  quantity: "tp66/tp67" | "tp65/tp66" | "line/tp65";
+  /** R3's omission that sizes it. */
+  omission: ConstructedOmission;
+  /** The card's rise into the stage. */
+  cardRiseVolts: number;
+  /** Null when excluded. */
+  reading: ByConstructionReading | null;
+}
+
+export type ClosedLoopRow = ClosedLoopMixRow | ClosedLoopGainRow | ClosedLoopRiseRow | ClosedLoopTransferRow | ClosedLoopConstructedRow;
 
 function only<T extends { band: Band; inputDbv: number }>(cells: readonly T[], band: Band, level: DrivenLevel, what: string): T {
   const found = cells.filter((c) => c.band === band && c.inputDbv === level);
@@ -255,32 +273,43 @@ function bandRows(
 
   // The rectifier efficiency: tp67's rise over the drive's AC RMS (the card's: over a's), its
   // difference carried from the drive into the rectifier at the card's a.
-  const transfers: ({ quantity: ClosedLoopTransferRow["quantity"]; model: number; card: number; riseInto: number; cardRise: number; downstream: readonly number[] } & Gate)[] = [
+  {
+    const model = m.rises.tp67 / m.driveRms;
+    const cardEff = c.rises.rectifier / d.differentialRms;
+    const excluded = exclusionOf(["rectifier"], true, ["tp67", "line"]);
+    const s = scoredStage(ratioLineEquivalentVolts(model, cardEff, d.differentialRms, down.tp67), c.rises.rectifier, excluded);
+    const difference = model - cardEff;
+    rows.push({
+      ...base, kind: "transfer", quantity: "rectifier efficiency", model, card: cardEff, difference, cardRiseVolts: c.rises.rectifier,
+      differencePercent: (100 * difference) / cardEff, ...s,
+      reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : transferReading(s.agrees === true, s.gainEffectDb, "rectifier efficiency"),
+    });
+  }
+
+  // The ratios that are 1 by construction: raw figures and gain effect, no reading.
+  const constructed: ({ quantity: ClosedLoopConstructedRow["quantity"]; omission: ConstructedOmission; model: number; card: number; riseInto: number; downstream: readonly number[] } & Gate)[] = [
     {
-      quantity: "rectifier efficiency", model: m.rises.tp67 / m.driveRms, card: c.rises.rectifier / d.differentialRms, riseInto: d.differentialRms,
-      cardRise: c.rises.rectifier, downstream: down.tp67, cardStages: ["rectifier"], splitters: true, modelNodes: ["tp67", "line"],
+      quantity: "tp66/tp67", omission: "Qn09 base current", model: m.rises.tp66 / m.rises.tp67, card: t.tp66OverTp67, riseInto: c.rises.rectifier,
+      downstream: down.tp66, cardStages: ["rectifier", "preIntegrator"], splitters: false, modelNodes: ["tp67", "tp66"],
     },
     {
-      quantity: "tp66/tp67", model: m.rises.tp66 / m.rises.tp67, card: t.tp66OverTp67, riseInto: c.rises.rectifier,
-      cardRise: c.rises.rectifier, downstream: down.tp66, cardStages: ["rectifier", "preIntegrator"], splitters: false, modelNodes: ["tp67", "tp66"],
+      quantity: "tp65/tp66", omission: "follower Vbe", model: m.rises.tp65 / m.rises.tp66, card: t.tp65OverTp66, riseInto: c.rises.preIntegrator,
+      downstream: down.tp65, cardStages: ["preIntegrator", "follower"], splitters: false, modelNodes: ["tp66", "tp65"],
     },
     {
-      quantity: "tp65/tp66", model: m.rises.tp65 / m.rises.tp66, card: t.tp65OverTp66, riseInto: c.rises.preIntegrator,
-      cardRise: c.rises.preIntegrator, downstream: down.tp65, cardStages: ["preIntegrator", "follower"], splitters: false, modelNodes: ["tp66", "tp65"],
-    },
-    {
-      quantity: "line/tp65", model: m.rises.line / m.rises.tp65, card: t.lineOverTp65, riseInto: c.rises.follower,
-      cardRise: c.rises.follower, downstream: down.line, cardStages: ["follower", "control"], splitters: false, modelNodes: ["tp65", "line"],
+      quantity: "line/tp65", omission: "control-line leak", model: m.rises.line / m.rises.tp65, card: t.lineOverTp65, riseInto: c.rises.follower,
+      downstream: down.line, cardStages: ["follower", "control"], splitters: false, modelNodes: ["tp65", "line"],
     },
   ];
-  for (const r of transfers) {
+  for (const r of constructed) {
     const excluded = exclusionOf(r.cardStages, r.splitters, r.modelNodes);
-    const s = scoredStage(ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream), r.cardRise, excluded);
+    const lineEq = ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream);
     const difference = r.model - r.card;
     rows.push({
-      ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference, cardRiseVolts: r.cardRise,
-      differencePercent: (100 * difference) / r.card, ...s,
-      reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : transferReading(s.agrees === true, s.gainEffectDb, r.quantity),
+      ...base, kind: "constructed", quantity: r.quantity, omission: r.omission, model: r.model, card: r.card, difference, cardRiseVolts: r.riseInto,
+      differencePercent: (100 * difference) / r.card, excluded, lineEquivalentVolts: lineEq, gainEffectDb: riseGainEffectDb(law, circuit, lineEq),
+      discriminating: null, agrees: null, nearBoundary: null,
+      reading: excluded !== null ? null : byConstructionReading(r.omission),
     });
   }
   return rows;

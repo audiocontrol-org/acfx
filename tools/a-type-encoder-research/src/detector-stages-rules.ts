@@ -70,17 +70,28 @@ export function cDepartsBelow<Q extends string>(stage: Q): CDepartsBelow<Q> {
   return `${stage}, under this variant, departs below the card`;
 }
 
+/** The model's omissions that make a (C) transfer ratio 1 by construction (R3). */
+export type ConstructedOmission = "Qn09 base current" | "follower Vbe" | "control-line leak";
+
+/** Decision 4, (C) (operator, 2026-12-14, Task 6 review I1): a ratio that is 1 by construction gives no reading. */
+export type ByConstructionReading<O extends ConstructedOmission = ConstructedOmission> =
+  `no reading: the model's ratio is 1 by construction; this is R3's omission '${O}', sized there (same in every variant)`;
+export function byConstructionReading<O extends ConstructedOmission>(omission: O): ByConstructionReading<O> {
+  return `no reading: the model's ratio is 1 by construction; this is R3's omission '${omission}', sized there (same in every variant)`;
+}
+
 type ValueOf<T> = T[keyof T];
 export type R1Reading = ValueOf<typeof R1_READINGS>;
 export type R2Reading = ValueOf<typeof R2_READINGS>;
 export type CReading<Q extends string = string> = CSupports<Q> | CWeakens<Q> | CDepartsBelow<Q>;
-export type StageReading = R1Reading | R2Reading | CReading | typeof NOT_DISCRIMINATING;
+export type StageReading = R1Reading | R2Reading | CReading | ByConstructionReading | typeof NOT_DISCRIMINATING;
 
 /**
- * The row kinds: R1 and (C) running gains, R2 rectifier nodes, the (C) mix level, (C) rises and
- * (C) transfer ratios with the rectifier efficiency.
+ * The row kinds: R1 and (C) running gains, R2 rectifier nodes, the (C) mix level, (C) rises, the
+ * (C) rectifier efficiency ("transfer"), and the (C) transfer ratios that are 1 in the model by
+ * construction ("constructed": no reading, operator 2026-12-14, Task 6 review I1).
  */
-export type RowKind = "gain" | "rectifier" | "mix" | "rise" | "transfer";
+export type RowKind = "gain" | "rectifier" | "mix" | "rise" | "transfer" | "constructed";
 /** Decision 4: "The rises and the mix are reported, not read": their agreement is counted, labelled reported, not read. */
 const REPORTED_ONLY: readonly RowKind[] = ["mix", "rise"];
 

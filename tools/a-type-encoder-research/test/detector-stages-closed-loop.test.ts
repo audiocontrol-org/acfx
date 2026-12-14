@@ -6,6 +6,7 @@ import { BANDS, type Band } from "@/detector";
 import { modelGainDb } from "@/detector-replay";
 import { cardStageCells, cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell } from "@/detector-stages-card";
 import {
+  byConstructionReading,
   cSupports,
   cWeakens,
   cardDriveCell,
@@ -85,26 +86,31 @@ describe("(C) closed loop", () => {
     for (const r of rows) expect(r.variant).toBe("block-model");
   });
 
-  test("a model close to the card agrees, and its transfer ratios read \"weakens ...\" where discriminating", () => {
+  test("a model close to the card agrees; the ratios that are 1 by construction give no reading (operator, 2026-12-14, Task 6 review I1)", () => {
     const rows = compareClosedLoop("block-model", cardLike(-40, 0, 1.001), -40, card.driven, drives, circuits, laws);
     const mix = rowOf(rows, 2, "thevenin mix");
     expect(mix.kind).toBe("mix");
     expect(mix.agrees).toBe(true);
-    for (const q of ["tp66/tp67", "tp65/tp66"] as const) {
-      const r = rowOf(rows, 2, q);
-      expect(r.discriminating).toBe(true);
-      expect(r.agrees).toBe(true);
-      expect(r.reading).toBe(cWeakens(q));
-      expect(String(r.reading)).toBe(`weakens ${q}, under this variant, as a source of the excess`);
+    const omission = { "tp66/tp67": "Qn09 base current", "tp65/tp66": "follower Vbe", "line/tp65": "control-line leak" } as const;
+    for (const band of BANDS) {
+      for (const [q, o] of Object.entries(omission)) {
+        const r = rowOf(rows, band, q);
+        expect(r.kind).toBe("constructed");
+        expect(r.discriminating).toBeNull();
+        expect(r.agrees).toBeNull();
+        expect(r.nearBoundary).toBeNull();
+        expect(String(r.reading)).toBe(`no reading: the model's ratio is 1 by construction; this is R3's omission '${o}', sized there (same in every variant)`);
+      }
     }
-    expect(cWeakens("tp66/tp67")).toBe("weakens tp66/tp67, under this variant, as a source of the excess");
-    expect(cSupports("line/tp65")).toBe("supports line/tp65, under this variant, as a source of the excess");
+    expect(byConstructionReading("follower Vbe")).toBe("no reading: the model's ratio is 1 by construction; this is R3's omission 'follower Vbe', sized there (same in every variant)");
+    expect(cWeakens("rectifier efficiency")).toBe("weakens rectifier efficiency, under this variant, as a source of the excess");
+    expect(cSupports("rectifier efficiency")).toBe("supports rectifier efficiency, under this variant, as a source of the excess");
     const rise = rowOf(rows, 2, "tp66 rise");
     expect(rise.agrees).toBe(true);
     expect(rise.reading).toBeNull();
     // Equal to the card exactly: no difference to read (operator, 2026-12-14).
-    for (const q of ["tp67 rise", "line/tp65", "rectifier efficiency"]) expect(rowOf(rows, 2, q).reading).toBe(NOT_DISCRIMINATING);
-    for (const q of ["tp66 rise", "tp66/tp67"]) {
+    for (const q of ["tp67 rise", "rectifier efficiency"]) expect(rowOf(rows, 2, q).reading).toBe(NOT_DISCRIMINATING);
+    for (const q of ["tp66 rise", "rectifier efficiency"]) {
       const flat = rowOf(rows, 1, q);
       expect(flat.discriminating).toBe(false);
       expect(flat.agrees).toBeNull();
@@ -112,34 +118,46 @@ describe("(C) closed loop", () => {
     }
   });
 
-  test("a transfer ratio below the card that does not agree reads \"<stage>, under this variant, departs below the card\"", () => {
-    const rows = compareClosedLoop("gain-corrected", cardLike(-40, 0, 0.97), -40, card.driven, drives, circuits, laws);
-    const r = rowOf(rows, 2, "tp66/tp67");
-    if (r.kind !== "transfer") throw new Error("tp66/tp67 is a transfer row");
-    expect(r.gainEffectDb).toBeLessThan(-0.25);
-    expect(r.agrees).toBe(false);
-    expect(r.reading).toBe("tp66/tp67, under this variant, departs below the card");
-    const up = rowOf(rows, 2, "tp65/tp66");
-    expect(up.reading).toBe("supports tp65/tp66, under this variant, as a source of the excess");
+  test("the rectifier efficiency close to the card reads \"weakens rectifier efficiency, ...\"", () => {
+    const stages = cardLike(-40).map((s) => (s.band === 2 ? { ...s, rises: { ...s.rises, tp67: s.rises.tp67 * 1.001 } } : s));
+    const r = rowOf(compareClosedLoop("block-model", stages, -40, card.driven, drives, circuits, laws), 2, "rectifier efficiency");
+    expect(r.discriminating).toBe(true);
+    expect(r.agrees).toBe(true);
+    expect(r.reading).toBe(cWeakens("rectifier efficiency"));
   });
 
-  test("a transfer ratio that does not agree reads \"supports ...\", carried at the card's rise into that stage", () => {
-    const rows = compareClosedLoop("gain-corrected", cardLike(-40, 0, 1.03), -40, card.driven, drives, circuits, laws);
+  test("the rectifier efficiency below the card that does not agree reads \"rectifier efficiency, under this variant, departs below the card\"", () => {
+    const stages = cardLike(-40).map((s) => (s.band === 2 ? { ...s, rises: { ...s.rises, tp67: s.rises.tp67 * 0.97 } } : s));
+    const r = rowOf(compareClosedLoop("gain-corrected", stages, -40, card.driven, drives, circuits, laws), 2, "rectifier efficiency");
+    if (r.kind !== "transfer") throw new Error("rectifier efficiency is a transfer row");
+    expect(r.gainEffectDb).toBeLessThan(-0.25);
+    expect(r.agrees).toBe(false);
+    expect(r.reading).toBe("rectifier efficiency, under this variant, departs below the card");
+  });
+
+  test("the rectifier efficiency above the card that does not agree reads \"supports ...\", carried at the card's a; the ratios carry their raw figures", () => {
+    const stages = cardLike(-40, 0, 1.03).map((s) => (s.band === 2 ? { ...s, rises: { ...s.rises, tp67: s.rises.tp67 * 1.03 } } : s));
+    const rows = compareClosedLoop("gain-corrected", stages, -40, card.driven, drives, circuits, laws);
     const c = cardAt(2, -40);
+    const d = driveAt(2, -40);
     const t = cardTransfers(c);
+    const e = rowOf(rows, 2, "rectifier efficiency");
+    if (e.kind !== "transfer") throw new Error("rectifier efficiency is a transfer row");
+    expect(e.lineEquivalentVolts).toBeCloseTo((e.model - e.card) * d.differentialRms * t.tp66OverTp67 * t.tp65OverTp66 * t.lineOverTp65, 12);
+    expect(e.agrees).toBe(false);
+    expect(e.reading).toBe("supports rectifier efficiency, under this variant, as a source of the excess");
+    expect(e.cardRiseVolts).toBe(c.rises.rectifier);
     const r = rowOf(rows, 2, "tp66/tp67");
-    if (r.kind !== "transfer") throw new Error("tp66/tp67 is a transfer row");
-    expect(r.model).toBeCloseTo((1.03 * c.rises.preIntegrator) / c.rises.rectifier, 12);
+    if (r.kind !== "constructed") throw new Error("tp66/tp67 is a by-construction row");
+    expect(r.model).toBeCloseTo(c.rises.preIntegrator / c.rises.rectifier, 12);
     expect(r.card).toBe(t.tp66OverTp67);
     expect(r.lineEquivalentVolts).toBeCloseTo((r.model - r.card) * c.rises.rectifier * t.tp65OverTp66 * t.lineOverTp65, 12);
     expect(r.gainEffectDb).toBe(riseGainEffectDb(lawFor(laws, 2), circuitCellFor(circuits, 2, -40), r.lineEquivalentVolts));
-    expect(r.agrees).toBe(false);
-    expect(r.reading).toBe("supports tp66/tp67, under this variant, as a source of the excess");
-    expect(r.cardRiseVolts).toBe(c.rises.rectifier);
-    const byQuantity = { "rectifier efficiency": c.rises.rectifier, "tp66/tp67": c.rises.rectifier, "tp65/tp66": c.rises.preIntegrator, "line/tp65": c.rises.follower };
+    expect(r.omission).toBe("Qn09 base current");
+    const byQuantity = { "tp66/tp67": c.rises.rectifier, "tp65/tp66": c.rises.preIntegrator, "line/tp65": c.rises.follower };
     for (const [q, rise] of Object.entries(byQuantity)) {
       const x = rowOf(rows, 2, q);
-      if (x.kind !== "transfer") throw new Error(`${q} is a transfer row`);
+      if (x.kind !== "constructed") throw new Error(`${q} is a by-construction row`);
       expect(x.cardRiseVolts).toBe(rise);
     }
     const rise = rowOf(rows, 2, "tp66 rise");
@@ -174,14 +192,16 @@ describe("(C) closed loop", () => {
     }
     const counts = eligibleCounts(rows);
     expect(counts.byKind.get("transfer")?.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
+    expect(counts.byKind.get("constructed")?.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
     expect(counts.excluded.length).toBe(11);
-    expect(counts.byKind.get("transfer")?.total.eligible).toBe(12);
+    expect(counts.byKind.get("transfer")?.total.eligible).toBe(3);
+    expect(counts.byKind.get("constructed")?.total.eligible).toBe(9);
   });
 
   test("counts are by row kind: gains and the mix are not subject to the rule, and the rises' and mix's agreement is counted as reported, not read", () => {
     const rows4 = compareClosedLoop("block-model", cardLike(-40, 0, 1.001), -40, card.driven, drives, circuits, laws);
     const counts = eligibleCounts(rows4);
-    expect([...counts.byKind.keys()]).toEqual(["mix", "gain", "rise", "transfer"]);
+    expect([...counts.byKind.keys()]).toEqual(["mix", "gain", "rise", "transfer", "constructed"]);
     const mix = counts.byKind.get("mix")?.total;
     expect(mix).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: 4, reportedOnly: true });
     const gain = counts.byKind.get("gain")?.total;
@@ -193,7 +213,9 @@ describe("(C) closed loop", () => {
     expect(rise?.agrees).toBe(rows4.filter((r) => r.kind === "rise" && r.agrees === true).length);
     expect(rise?.notSubject).toBe(0);
     expect(rise?.discriminating).toBe(1);
-    expect(counts.byKind.get("transfer")?.total).toEqual({ eligible: 16, discriminating: 2, notSubject: 0, agrees: 2, reportedOnly: false });
+    expect(counts.byKind.get("transfer")?.total).toEqual({ eligible: 4, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
+    // The ratios that are 1 by construction: not subject to the rule, never agreeing (operator, 2026-12-14, Task 6 review I1).
+    expect(counts.byKind.get("constructed")?.total).toEqual({ eligible: 12, discriminating: 0, notSubject: 12, agrees: 0, reportedOnly: false });
   });
 
   test("each row is gated on the nodes it reads", () => {
