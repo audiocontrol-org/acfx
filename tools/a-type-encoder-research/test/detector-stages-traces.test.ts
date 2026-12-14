@@ -83,15 +83,26 @@ describe("detector-stages traces", () => {
 
   test("a traces file of another format is refused", () => {
     const p = writeCopy({ format: "cat22-reference-curve" });
-    expect(() => loadDetectorStagesTraces(p)).toThrow(/format/);
+    expect(() => loadDetectorStagesTraces(p)).toThrow(/format must be "cat22-detector-stages-traces", found "cat22-reference-curve"/);
   });
 
   test("a non-uniform timebase is refused", () => {
     const e = firstEntry();
     const tb = numbers(e["timebaseSeconds"], "timebaseSeconds");
-    tb[100] = (tb[100] ?? 0) + 1e-7;
+    // 1e-12 s is about 6.4e-8 of the 1/64000 s step: above the 1e-9 tolerance, far below any visible error.
+    tb[100] = (tb[100] ?? 0) + 1e-12;
     const p = writeCopy({ traces: [{ ...e, timebaseSeconds: tb }] });
-    expect(() => loadDetectorStagesTraces(p)).toThrow(/timebaseSeconds/);
+    expect(() => loadDetectorStagesTraces(p)).toThrow(/traces\[0\]\.timebaseSeconds is not uniform at 64 points per cycle: step 10[01] /);
+  });
+
+  test("traces with another validation class are refused", () => {
+    const { root } = rawTraces();
+    const prov = root["provenance"];
+    if (!isRecord(prov)) throw new Error("no provenance");
+    const p = writeCopy({ provenance: { ...prov, validationClass: "fitting data (not an acceptance curve)" } });
+    expect(() => loadDetectorStagesTraces(p)).toThrow(
+      /provenance\.validationClass must be "diagnostic \(not fitting data, not an acceptance curve\)"/,
+    );
   });
 
   test("a missing node is refused, naming it", () => {

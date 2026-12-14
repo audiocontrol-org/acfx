@@ -199,7 +199,7 @@ describe("fixtures", () => {
     const tol = { quantity: "q", plusMinus: 1, unit: "dB", appliesTo: "x", status: "provisional", note: "n" };
     const p = join(tempDir(), "bad.json");
     writeFileSync(p, JSON.stringify({ ...dsRecord(), tolerances: [tol] }));
-    expect(() => loadFixture(p)).toThrow(/tolerances/);
+    expect(() => loadFixture(p)).toThrow(/"tolerances" must be empty for a detector-stages fixture \(diagnostic\)/);
   });
 
   test("vendored detector-stages files match the sha256 in VENDORED.md", () => {

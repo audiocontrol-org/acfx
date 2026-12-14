@@ -4,7 +4,7 @@ These files are copied byte for byte from the audio-circuits repository (oletizi
 
 Source commit: `d751e113212453b7effe0f859d7a99626db6462b`
 
-The fixture, its traces and the report were approved at `81ac05a8450f817b3251ce5e8ceda2404b8d4f2e`; the source commit carries the report with the operator's approval note. The fixture and the traces also carry their own measurement and writer commits in their `provenance` blocks: measurementCommit `00ac417dd82513263828cc92c5b0cfe1d54ef9ea`, writerCommit `e563f9dc1cce73f6ceb17900cc759cfa319ee36a`. Each trace entry's `launchCommit` is the measurement commit.
+The fixture, its traces and the report were approved at `81ac05a8450f817b3251ce5e8ceda2404b8d4f2e`. The fixture and the traces are identical at `81ac05a8` and `d751e113`: the source commit only adds the operator's approval note to the report (`git diff --stat 81ac05a8 d751e113` in audio-circuits lists docs/cat22/detector-stages.md alone). The fixture and the traces also carry their own measurement and writer commits in their `provenance` blocks: measurementCommit `00ac417dd82513263828cc92c5b0cfe1d54ef9ea`, writerCommit `e563f9dc1cce73f6ceb17900cc759cfa319ee36a`. Each trace entry's `launchCommit` is the measurement commit.
 
 ## Files and sha256
 

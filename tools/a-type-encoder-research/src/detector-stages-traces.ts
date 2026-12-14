@@ -8,6 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 import { isBand, type Band } from "@/detector";
+import { DETECTOR_STAGES_VALIDATION_CLASS } from "@/fixtures";
 
 export const DETECTOR_STAGES_TRACES_FORMAT = "cat22-detector-stages-traces";
 
@@ -155,7 +156,7 @@ function parseEntry(file: string, v: unknown, where: string): StageTrace {
   };
 }
 
-/** Loads the replay traces, refusing another format, a missing node, unequal lengths or a non-uniform timebase. */
+/** Loads the replay traces, refusing another format or validation class, a missing node, unequal lengths or a non-uniform timebase. */
 export function loadDetectorStagesTraces(path: string): readonly StageTrace[] {
   const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
   if (!isRecord(parsed)) return fail(path, "(root)", "must be an object");
@@ -165,6 +166,12 @@ export function loadDetectorStagesTraces(path: string): readonly StageTrace[] {
   }
   const curve = field(path, parsed, "curve", "");
   if (curve !== "detector-stages") return fail(path, "curve", `must be "detector-stages", found ${JSON.stringify(curve)}`);
+  const provenance = field(path, parsed, "provenance", "");
+  if (!isRecord(provenance)) return fail(path, "provenance", "must be an object");
+  const validationClass = field(path, provenance, "validationClass", "provenance.");
+  if (validationClass !== DETECTOR_STAGES_VALIDATION_CLASS) {
+    return fail(path, "provenance.validationClass", `must be "${DETECTOR_STAGES_VALIDATION_CLASS}", found ${JSON.stringify(validationClass)}`);
+  }
   const traces = field(path, parsed, "traces", "");
   if (!Array.isArray(traces)) return fail(path, "traces", "must be an array");
   return traces.map((e: unknown, i: number) => parseEntry(path, e, `traces[${i}]`));
