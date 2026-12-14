@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NOT_DISCRIMINATING } from "@/detector-stages-comparison";
-import { dbPercent, notDiscriminatingReason, operatorNotes, planSection } from "@/detector-stages-report";
+import { controlVoltageModelMeans, dbPercent, lineMeanMismatches, notDiscriminatingReason, operatorNotes, planSection } from "@/detector-stages-report";
 
 const PLAN = resolve(import.meta.dir, "../../../docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md");
 
@@ -35,5 +35,36 @@ describe("detector-stages report formatting", () => {
   test("dbPercent gives the gain ratio's change", () => {
     expect(dbPercent(20 * Math.log10(1.1))).toBe("+10.00 %");
     expect(dbPercent(0)).toBe("+0.00 %");
+  });
+
+  const CV = [
+    "(i) Baseline",
+    "",
+    "(ii) Rise, per variant, band and level: description.",
+    "     more description.",
+    "  block-model:",
+    "    -45 dBV band 1: model mean 2.983725 V; model rise 2.7426 mV; rest",
+    "    -40 dBV band 2: model mean 3.477723 V; model rise 1 mV",
+    "",
+    "(ii) Excluded cells",
+  ];
+
+  test("controlVoltageModelMeans reads the (ii) section's model means by variant, level and band", () => {
+    expect([...controlVoltageModelMeans(CV, "cv.txt")]).toEqual([["block-model -45 1", "2.983725"], ["block-model -40 2", "3.477723"]]);
+  });
+
+  test("the Step 2 check fails on a mismatched digit", () => {
+    const cv = controlVoltageModelMeans(CV, "cv.txt");
+    const ok = new Map([["block-model -45 1", "2.983725"], ["block-model -40 2", "3.477723"]]);
+    expect(lineMeanMismatches(ok, cv, "cv.txt")).toEqual([]);
+    const off = new Map([["block-model -45 1", "2.983725"], ["block-model -40 2", "3.477724"]]);
+    expect(lineMeanMismatches(off, cv, "cv.txt")).toEqual([{ key: "block-model -40 2", run: "3.477724", printed: "3.477723" }]);
+    expect(() => lineMeanMismatches(new Map([["block-model -45 1", "2.983725"]]), cv, "cv.txt")).toThrow(/2 model means, this run has 1/);
+  });
+
+  test("the Step 2 parser fails on an unexpected (ii) line and on a missing section", () => {
+    const bad = [...CV.slice(0, 6), "    -40 dBV band 2: model mean 3.4777 V;", ...CV.slice(7)];
+    expect(() => controlVoltageModelMeans(bad, "cv.txt")).toThrow(/unexpected line in \(ii\)/);
+    expect(() => controlVoltageModelMeans(["nothing"], "cv.txt")).toThrow(/no "\(ii\) Rise, per variant" section/);
   });
 });

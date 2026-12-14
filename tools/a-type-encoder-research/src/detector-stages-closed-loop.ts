@@ -28,8 +28,9 @@ import { BANDS, type Band } from "@/detector";
 import { modelGainDb } from "@/detector-replay";
 import { cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell, type Stage } from "@/detector-stages-card";
 import {
-  C_READINGS,
   cDepartsBelow,
+  cSupports,
+  cWeakens,
   checkSameCell,
   discriminating,
   gainAgrees,
@@ -43,7 +44,6 @@ import {
   stageAgrees,
   STAGE_LIMIT_DB,
   stagesStable,
-  type CDepartsBelow,
   type CReading,
   type ScoredRow,
   type StageExclusion,
@@ -135,13 +135,15 @@ export interface ClosedLoopRiseRow extends ClosedLoopStageBase {
 export interface ClosedLoopTransferRow extends ClosedLoopStageBase {
   kind: "transfer";
   quantity: "rectifier efficiency" | "tp66/tp67" | "tp65/tp66" | "line/tp65";
-  reading: CReading | CDepartsBelow<ClosedLoopTransferRow["quantity"]> | typeof NOT_DISCRIMINATING | null;
+  /** The card's rise the discriminating rule takes (the rise into the stage; for the efficiency, the card's tp67 rise). */
+  cardRiseVolts: number;
+  reading: CReading<ClosedLoopTransferRow["quantity"]> | typeof NOT_DISCRIMINATING | null;
 }
 
 /** Decision 4, (C) (operator, 2026-12-14): agrees weakens; otherwise a positive gain effect supports, a negative one departs below. */
 function transferReading(agrees: boolean, gainEffectDb: number, quantity: ClosedLoopTransferRow["quantity"]): ClosedLoopTransferRow["reading"] {
-  if (agrees) return C_READINGS.weakens;
-  return gainEffectDb > 0 ? C_READINGS.supports : cDepartsBelow(quantity);
+  if (agrees) return cWeakens(quantity);
+  return gainEffectDb > 0 ? cSupports(quantity) : cDepartsBelow(quantity);
 }
 
 export type ClosedLoopRow = ClosedLoopMixRow | ClosedLoopGainRow | ClosedLoopRiseRow | ClosedLoopTransferRow;
@@ -276,7 +278,7 @@ function bandRows(
     const s = scoredStage(ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream), r.cardRise, excluded);
     const difference = r.model - r.card;
     rows.push({
-      ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference,
+      ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference, cardRiseVolts: r.cardRise,
       differencePercent: (100 * difference) / r.card, ...s,
       reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : transferReading(s.agrees === true, s.gainEffectDb, r.quantity),
     });

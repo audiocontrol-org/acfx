@@ -52,11 +52,17 @@ export const R2_READINGS = {
   departsBelow: "the rectifier stage as modelled, under this law, departs below the card",
 } as const;
 
-/** Decision 4, (C): a transfer ratio or the rectifier efficiency. */
-export const C_READINGS = {
-  supports: "supports that stage, under that variant, as a source of the excess",
-  weakens: "weakens that stage, under that variant, as a source of the excess",
-} as const;
+/** Decision 4, (C): a transfer ratio or the rectifier efficiency that supports, named by its quantity. */
+export type CSupports<Q extends string> = `supports ${Q}, under this variant, as a source of the excess`;
+export function cSupports<Q extends string>(stage: Q): CSupports<Q> {
+  return `supports ${stage}, under this variant, as a source of the excess`;
+}
+
+/** Decision 4, (C): a transfer ratio or the rectifier efficiency that agrees weakens it, named by its quantity. */
+export type CWeakens<Q extends string> = `weakens ${Q}, under this variant, as a source of the excess`;
+export function cWeakens<Q extends string>(stage: Q): CWeakens<Q> {
+  return `weakens ${stage}, under this variant, as a source of the excess`;
+}
 
 /** Decision 4, (C) (operator, 2026-12-14): a transfer ratio or the efficiency that departs below the card, named by its quantity. */
 export type CDepartsBelow<Q extends string> = `${Q}, under this variant, departs below the card`;
@@ -67,7 +73,7 @@ export function cDepartsBelow<Q extends string>(stage: Q): CDepartsBelow<Q> {
 type ValueOf<T> = T[keyof T];
 export type R1Reading = ValueOf<typeof R1_READINGS>;
 export type R2Reading = ValueOf<typeof R2_READINGS>;
-export type CReading = ValueOf<typeof C_READINGS>;
+export type CReading<Q extends string = string> = CSupports<Q> | CWeakens<Q> | CDepartsBelow<Q>;
 export type StageReading = R1Reading | R2Reading | CReading | typeof NOT_DISCRIMINATING;
 
 /**
@@ -75,7 +81,7 @@ export type StageReading = R1Reading | R2Reading | CReading | typeof NOT_DISCRIM
  * (C) transfer ratios with the rectifier efficiency.
  */
 export type RowKind = "gain" | "rectifier" | "mix" | "rise" | "transfer";
-/** Decision 4: "The rises and the mix are reported, not read": their agreement is not counted. */
+/** Decision 4: "The rises and the mix are reported, not read": their agreement is counted, labelled reported, not read. */
 const REPORTED_ONLY: readonly RowKind[] = ["mix", "rise"];
 
 /** What eligibleCounts needs of a row. */
@@ -158,8 +164,10 @@ export interface Counts {
   discriminating: number;
   /** Eligible rows the discriminating rule does not apply to (a gain, a mix level: not read through the gain law). */
   notSubject: number;
-  /** Eligible rows that agree; null for the kinds whose agreement is reported, not read (the mix, the rises). */
-  agrees: number | null;
+  /** Eligible rows that agree. */
+  agrees: number;
+  /** The kind's agreement is reported, not read (the mix, the rises): it gives no reading. */
+  reportedOnly: boolean;
 }
 
 export interface KindCounts {
@@ -168,11 +176,11 @@ export interface KindCounts {
   total: Counts;
 }
 
-const emptyCounts = (kind: RowKind): Counts => ({ eligible: 0, discriminating: 0, notSubject: 0, agrees: REPORTED_ONLY.includes(kind) ? null : 0 });
+const emptyCounts = (kind: RowKind): Counts => ({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: REPORTED_ONLY.includes(kind) });
 
 /**
  * Counted out of the eligible rows, per row kind (so a gain is never counted as discriminating, and
- * a reported-only agreement never as a read one), per band and in total; the excluded rows listed
+ * a reported-only agreement is labelled as such, never as a read one), per band and in total; the excluded rows listed
  * with their reasons.
  */
 export function eligibleCounts<R extends ScoredRow>(rows: readonly R[]): {
@@ -200,7 +208,7 @@ export function eligibleCounts<R extends ScoredRow>(rows: readonly R[]): {
       c.eligible++;
       if (row.discriminating === true) c.discriminating++;
       if (row.discriminating === null) c.notSubject++;
-      if (c.agrees !== null && row.agrees === true) c.agrees++;
+      if (row.agrees === true) c.agrees++;
     }
   }
   for (const k of byKind.values()) k.perBand = new Map(BANDS.flatMap((b): [Band, Counts][] => {

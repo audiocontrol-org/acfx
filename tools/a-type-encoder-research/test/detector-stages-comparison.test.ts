@@ -253,9 +253,9 @@ describe("eligibility (Review Focus 5)", () => {
     expect([...counts.byKind.keys()]).toEqual(["rectifier"]);
     const k = counts.byKind.get("rectifier");
     if (k === undefined) throw new Error("no rectifier counts");
-    expect(k.total).toEqual({ eligible: 6, discriminating: 4, notSubject: 0, agrees: 2 });
-    expect(k.perBand.get(2)).toEqual({ eligible: 4, discriminating: 4, notSubject: 0, agrees: 2 });
-    expect(k.perBand.get(3)).toEqual({ eligible: 2, discriminating: 0, notSubject: 0, agrees: 0 });
+    expect(k.total).toEqual({ eligible: 6, discriminating: 4, notSubject: 0, agrees: 2, reportedOnly: false });
+    expect(k.perBand.get(2)).toEqual({ eligible: 4, discriminating: 4, notSubject: 0, agrees: 2, reportedOnly: false });
+    expect(k.perBand.get(3)).toEqual({ eligible: 2, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
     expect(k.perBand.has(1)).toBe(false);
     expect(counts.excluded.map((e) => e.reason)).toEqual(["trace seam", "trace seam"]);
     expect(counts.excluded.every((e) => e.row.band === 2 && e.row.inputDbv === -45)).toBe(true);
@@ -310,7 +310,7 @@ describe("R1: the amplifier gain", () => {
     expect(at("collector", "corrected").nearBoundary).toBe(true);
     expect(at("emitter", "ideal").discriminating).toBeNull();
     const gainCounts = eligibleCounts(rows).byKind.get("gain");
-    expect(gainCounts?.total).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: 2 });
+    expect(gainCounts?.total).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: 2, reportedOnly: false });
     const neither = compareReplayGain(2, -40, c, { emitter: ideal + 1, collector: ideal + 1 });
     for (const r of neither) expect(r.reading).toBe(R1_READINGS.neither);
     expect(R1_READINGS).toEqual({

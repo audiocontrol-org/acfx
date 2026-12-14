@@ -1,7 +1,7 @@
 Detector stages: the block model beside the CAT22 card, open-loop replay and closed loop
 Diagnostic only. The card's detector stages are a diagnostic fixture (not fitting data, not an acceptance curve).
 Nothing is fitted, tuned or adopted from these outcomes; no variant is adopted. What follows is the operator's call.
-Model fingerprint 19211a2005d9c1c1; replay at 64000 Hz (2 s, last 100 cycles); closed loop at 48000 Hz (2 s, last 100 ms); 1000 Hz, -45, -40, -30 dBV.
+Model fingerprint 008a8f316dbfbe5e; replay at 64000 Hz (2 s, last 100 cycles); closed loop at 48000 Hz (2 s, last 100 ms); 1000 Hz, -45, -40, -30 dBV.
 Vendored files: tests/fixtures/a-type-encoder/detector-stages/, source commit d751e113212453b7effe0f859d7a99626db6462b (audio-circuits), each sha256 checked against VENDORED.md:
   detector-stages.json: sha256 bed4aea63c2c2652b816fba7a9401558b448d207841f3b7f8df5751f82bfb5b5
   detector-stages-traces.json: sha256 5332d97cc6f91e3057a33ebc4e2955fba808b5b84437962fadeadffddc9ab3f5
@@ -10,7 +10,7 @@ Control-voltage cells (the gain effect's operating point): tests/fixtures/a-type
 Gain laws: docs/a-type-encoder/research/data/gain-law-fit.json.
 
 The rules below are screening thresholds: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
-Plan file read at run time: docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md, git blob hash 23a440f8e198b65ec112c7e8fa713c4f55bec7dd.
+Plan file read at run time: docs/superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md, git blob hash 74287386b92799875650153a0395c0bf9c59ab21.
 Decision 4 of the operator-approved plan, quoted verbatim from the plan file at run time:
   | 4. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes. Revised after the review (finding 1): the ±10% rise rule is coarser than the excess being placed (band 2's remainder under gain-corrected-exponential-rectifier is 2.5-3.8% of the rise, +10.9 mV at −40 dBV), so the screen is in dB of the band's gain.
   |    - **Gain effect for every stage.** Each stage difference is turned into its equivalent control-line difference, and that into a gain effect in dB by `riseGainEffectDb`, at the card's operating point, beside A1's offset of about 2-3 dB.
@@ -27,7 +27,7 @@ Decision 4 of the operator-approved plan, quoted verbatim from the plan file at 
   |      - R1: the card's gain agrees with the ideal, the corrected, both or neither; each is stated as such.
   |      - R2: agrees: "weakens the rectifier stage as modelled, under this law, as a source of the excess"; does not agree with the model above the card: "supports ..."; below: "the rectifier stage as modelled, under this law, departs below the card".
   |      - R3: no readings. Each omission's gain effect is stated beside the 0.25 dB screen, as a size, not a verdict.
-  |      - (C): a transfer ratio or the rectifier efficiency that does not agree, with the model above the card, supports that stage, under that variant, as a source of the excess; with the model below the card, "<stage>, under this variant, departs below the card" (**operator, 2026-12-14**, Task 5 review I3); one that agrees weakens it. The rises and the mix are reported, not read.
+  |      - (C): a transfer ratio or the rectifier efficiency that does not agree, with the model above the card, supports that stage, under that variant, as a source of the excess; with the model below the card, "<stage>, under this variant, departs below the card" (**operator, 2026-12-14**, Task 5 review I3); one that agrees weakens it. The rises and the mix are reported, not read. **Operator, 2026-12-14 (Task 6 review I1):** the three ratios whose model value is 1 by construction (tp66/tp67, tp65/tp66, line/tp65) give no reading in (C). Each row reads "no reading: the model's ratio is 1 by construction; this is R3's omission '<Qn09 base current | follower Vbe | control-line leak>', sized there (same in every variant)". Only the rectifier efficiency reads in (C). The R2 tp66 row carries a note that it includes the Qn09 base-current omission, with that omission's gain effect.
   |    - No variant is adopted, and no parameter is tuned, from any outcome. What follows is the operator's call.
 Decision 3's eligibility and discriminating rules (with the operator's 2026-12-14 notes on them), quoted verbatim from the plan file:
   |    - **Eligibility.** A cell is scored only when every one of these holds. Otherwise it is listed with its reason, never scored, and counts are out of the eligible cells:
@@ -42,6 +42,7 @@ The operator's 2026-12-14 notes in decision 3's R2 and R3, quoted verbatim from 
   | **Operator, 2026-12-14:** the gain effect carries the increment, the driven drop minus the zero-signal drop, because the zero-signal drop cancels in every rise; the whole drop and its zero-signal value are printed beside it (Task 5 review I2). The R2 reading is worded "the rectifier stage as modelled (law, with Cn08/Cn09 and Rn33/Rn34 omitted)".
   | **Operator, 2026-12-14:** beside the min/max ripple, the report gives the card control's 1 kHz and 2 kHz components and the model line's 2 kHz component (each as the amplitude of that harmonic over the window), with a note that the card's control ripple is almost all at 1 kHz, which a full-wave rectifier through an RC integrator cannot produce, so it arrives by another path (Task 4 review: card tp48 4.724 mV at 1 kHz, 0.046 mV at 2 kHz; model about 32 µV at 2 kHz).
 How these notes apply here:
+  - R2: each R2 reading is headed "the rectifier stage as modelled: <law>, with Cn08/Cn09 and Rn33/Rn34 omitted".
   - R2: the anode-bias gain effect carries the increment (driven drop minus zero-signal drop); the whole drop and its zero-signal value are printed beside it.
   - R3 integrator: a follower trace with a seam departure over 1% is flagged "trace seam" beside its row, with its seam figures, and not excluded (it gives no reading).
     For R2 the seam rule excludes, as approved.
@@ -532,9 +533,9 @@ How these notes apply here:
       tp66 rise: model 423.5276 mV; card 393.3438 mV; difference +30.1838 mV (+7.67 %); line-equivalent +28.9733 mV; gain effect +1.6439 dB; rule (ii) relative-10pct, ratio 1.0767, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 423.5276 mV; card 383.9738 mV; difference +39.5538 mV (+10.30 %); line-equivalent +38.8939 mV; gain effect +2.3614 dB; rule (ii) relative-10pct, ratio 1.1030, outside (descriptive); does not agree (reported, not read)
       line rise: model 423.5276 mV; card 377.5684 mV; difference +45.9593 mV (+12.17 %); line-equivalent +45.9593 mV; gain effect +2.8430 dB; rule (ii) relative-10pct, ratio 1.1217, outside (descriptive); does not agree (reported, not read); model line mean 3.404506 V
-      rectifier efficiency: model 1.166977; card 0.925971; difference +0.241006 (+26.03 %); line-equivalent +98.2714 mV; gain effect +5.8365 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.166977; card 0.925971; difference +0.241006 (+26.03 %); line-equivalent +98.2714 mV; gain effect +5.8365 dB; does not agree; reading: supports rectifier efficiency, under this variant, as a source of the excess
       tp66/tp67: model 1.000000; card 0.997661; difference +0.002339 (+0.23 %); line-equivalent +0.8851 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
-      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens tp65/tp66, under this variant, as a source of the excess
       line/tp65: model 1.000000; card 0.983318; difference +0.016682 (+1.70 %); line-equivalent +6.4055 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
     -45 dBV band 3:
       Thevenin mix: model -47.9596 dBV (3.9996 mV); card -48.1575 dBV (3.9096 mV); difference +0.1979 dB (+2.30 %); agrees (reported, not read)
@@ -580,10 +581,10 @@ How these notes apply here:
       tp66 rise: model 496.7444 mV; card 460.8221 mV; difference +35.9223 mV (+7.80 %); line-equivalent +34.5080 mV; gain effect +1.8579 dB; rule (ii) relative-10pct, ratio 1.0780, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 496.7444 mV; card 450.1269 mV; difference +46.6175 mV (+10.36 %); line-equivalent +45.8461 mV; gain effect +2.4011 dB; rule (ii) relative-10pct, ratio 1.1036, outside (descriptive); does not agree (reported, not read)
       line rise: model 496.7444 mV; card 442.6788 mV; difference +54.0656 mV (+12.21 %); line-equivalent +54.0656 mV; gain effect +2.7774 dB; rule (ii) relative-10pct, ratio 1.1221, outside (descriptive); does not agree (reported, not read); model line mean 3.477723 V
-      rectifier efficiency: model 1.171447; card 0.948176; difference +0.223271 (+23.55 %); line-equivalent +104.2394 mV; gain effect +4.8132 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.171447; card 0.948176; difference +0.223271 (+23.55 %); line-equivalent +104.2394 mV; gain effect +4.8132 dB; does not agree; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports line/tp65, under this variant, as a source of the excess
     -40 dBV band 3:
       Thevenin mix: model -42.9596 dBV (7.1124 mV); card -43.1296 dBV (6.9746 mV); difference +0.1699 dB (+1.98 %); agrees (reported, not read)
       running gain (emitter): model 22.2586 dB (the variant's gain by definition, 22.2586 dB: drive = gain·mix); card 21.1262 dB; difference +1.1325 dB (+13.93 %); does not agree (reported, not read)
@@ -628,10 +629,10 @@ How these notes apply here:
       tp66 rise: model 751.7099 mV; card 677.2929 mV; difference +74.4170 mV (+10.99 %); line-equivalent +71.6233 mV; gain effect +1.7303 dB; rule (ii) relative-10pct, ratio 1.1099, outside (descriptive); does not agree (reported, not read)
       tp65 rise: model 751.7099 mV; card 662.7349 mV; difference +88.9750 mV (+13.43 %); line-equivalent +87.5159 mV; gain effect +2.0757 dB; rule (ii) relative-10pct, ratio 1.1343, outside (descriptive); does not agree (reported, not read)
       line rise: model 751.7099 mV; card 651.8668 mV; difference +99.8432 mV (+15.32 %); line-equivalent +99.8432 mV; gain effect +2.3354 dB; rule (ii) relative-10pct, ratio 1.1532, outside (descriptive); does not agree (reported, not read); model line mean 3.732689 V
-      rectifier efficiency: model 1.180500; card 0.996370; difference +0.184129 (+18.48 %); line-equivalent +120.4651 mV; gain effect +2.7545 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.180500; card 0.996370; difference +0.184129 (+18.48 %); line-equivalent +120.4651 mV; gain effect +2.7545 dB; does not agree; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports line/tp65, under this variant, as a source of the excess
     -30 dBV band 3:
       Thevenin mix: model -32.9607 dBV (22.4887 mV); card -33.0978 dBV (22.1366 mV); difference +0.1370 dB (+1.59 %); agrees (reported, not read)
       running gain (emitter): model 22.2586 dB (the variant's gain by definition, 22.2586 dB: drive = gain·mix); card 21.1257 dB; difference +1.1330 dB (+13.93 %); does not agree (reported, not read)
@@ -677,9 +678,9 @@ How these notes apply here:
       tp66 rise: model 412.1126 mV; card 393.3438 mV; difference +18.7688 mV (+4.77 %); line-equivalent +18.0160 mV; gain effect +0.7871 dB; rule (ii) relative-10pct, ratio 1.0477, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 412.1126 mV; card 383.9738 mV; difference +28.1387 mV (+7.33 %); line-equivalent +27.6693 mV; gain effect +1.5457 dB; rule (ii) relative-10pct, ratio 1.0733, within (descriptive); does not agree (reported, not read)
       line rise: model 412.1126 mV; card 377.5684 mV; difference +34.5442 mV (+9.15 %); line-equivalent +34.5442 mV; gain effect +2.0531 dB; rule (ii) relative-10pct, ratio 1.0915, within (descriptive); does not agree (reported, not read); model line mean 3.393091 V
-      rectifier efficiency: model 1.166131; card 0.925971; difference +0.240161 (+25.94 %); line-equivalent +97.9265 mV; gain effect +5.8193 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.166131; card 0.925971; difference +0.240161 (+25.94 %); line-equivalent +97.9265 mV; gain effect +5.8193 dB; does not agree; reading: supports rectifier efficiency, under this variant, as a source of the excess
       tp66/tp67: model 1.000000; card 0.997661; difference +0.002339 (+0.23 %); line-equivalent +0.8851 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
-      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens tp65/tp66, under this variant, as a source of the excess
       line/tp65: model 1.000000; card 0.983318; difference +0.016682 (+1.70 %); line-equivalent +6.4055 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
     -45 dBV band 3:
       Thevenin mix: model -47.9596 dBV (3.9996 mV); card -48.1575 dBV (3.9096 mV); difference +0.1979 dB (+2.30 %); agrees (reported, not read)
@@ -725,10 +726,10 @@ How these notes apply here:
       tp66 rise: model 480.4234 mV; card 460.8221 mV; difference +19.6013 mV (+4.25 %); line-equivalent +18.8296 mV; gain effect +1.0556 dB; rule (ii) relative-10pct, ratio 1.0425, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 480.4234 mV; card 450.1269 mV; difference +30.2965 mV (+6.73 %); line-equivalent +29.7952 mV; gain effect +1.6234 dB; rule (ii) relative-10pct, ratio 1.0673, within (descriptive); does not agree (reported, not read)
       line rise: model 480.4234 mV; card 442.6788 mV; difference +37.7446 mV (+8.53 %); line-equivalent +37.7446 mV; gain effect +2.0160 dB; rule (ii) relative-10pct, ratio 1.0853, within (descriptive); does not agree (reported, not read); model line mean 3.461402 V
-      rectifier efficiency: model 1.170556; card 0.948176; difference +0.222379 (+23.45 %); line-equivalent +103.8231 mV; gain effect +4.7979 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.170556; card 0.948176; difference +0.222379 (+23.45 %); line-equivalent +103.8231 mV; gain effect +4.7979 dB; does not agree; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports line/tp65, under this variant, as a source of the excess
     -40 dBV band 3:
       Thevenin mix: model -42.9596 dBV (7.1124 mV); card -43.1296 dBV (6.9746 mV); difference +0.1699 dB (+1.98 %); agrees (reported, not read)
       running gain (emitter): model 21.2886 dB (the variant's gain by definition, 21.2886 dB: drive = gain·mix); card 21.1262 dB; difference +0.1625 dB (+1.89 %); agrees [near the boundary] (reported, not read)
@@ -773,10 +774,10 @@ How these notes apply here:
       tp66 rise: model 717.8934 mV; card 677.2929 mV; difference +40.6004 mV (+5.99 %); line-equivalent +39.0762 mV; gain effect +0.9819 dB; rule (ii) relative-10pct, ratio 1.0599, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 717.8934 mV; card 662.7349 mV; difference +55.1584 mV (+8.32 %); line-equivalent +54.2539 mV; gain effect +1.3381 dB; rule (ii) relative-10pct, ratio 1.0832, within (descriptive); does not agree (reported, not read)
       line rise: model 717.8934 mV; card 651.8668 mV; difference +66.0266 mV (+10.13 %); line-equivalent +66.0266 mV; gain effect +1.6057 dB; rule (ii) relative-10pct, ratio 1.1013, outside (descriptive); does not agree (reported, not read); model line mean 3.698872 V
-      rectifier efficiency: model 1.179517; card 0.996370; difference +0.183147 (+18.38 %); line-equivalent +119.8223 mV; gain effect +2.7417 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.179517; card 0.996370; difference +0.183147 (+18.38 %); line-equivalent +119.8223 mV; gain effect +2.7417 dB; does not agree; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports line/tp65, under this variant, as a source of the excess
     -30 dBV band 3:
       Thevenin mix: model -32.9607 dBV (22.4887 mV); card -33.0978 dBV (22.1366 mV); difference +0.1370 dB (+1.59 %); agrees (reported, not read)
       running gain (emitter): model 21.2886 dB (the variant's gain by definition, 21.2886 dB: drive = gain·mix); card 21.1257 dB; difference +0.1630 dB (+1.89 %); agrees [near the boundary] (reported, not read)
@@ -824,7 +825,7 @@ How these notes apply here:
       line rise: model 402.0349 mV; card 377.5684 mV; difference +24.4665 mV (+6.48 %); line-equivalent +24.4665 mV; gain effect +1.3003 dB; rule (ii) relative-10pct, ratio 1.0648, within (descriptive); does not agree (reported, not read); model line mean 3.383014 V
       rectifier efficiency: model 0.937756; card 0.925971; difference +0.011785 (+1.27 %); line-equivalent +4.8054 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
       tp66/tp67: model 1.000000; card 0.997661; difference +0.002339 (+0.23 %); line-equivalent +0.8851 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
-      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens tp65/tp66, under this variant, as a source of the excess
       line/tp65: model 1.000000; card 0.983318; difference +0.016682 (+1.70 %); line-equivalent +6.4055 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
     -45 dBV band 3:
       Thevenin mix: model -47.9596 dBV (3.9996 mV); card -48.1575 dBV (3.9096 mV); difference +0.1979 dB (+2.30 %); agrees (reported, not read)
@@ -870,10 +871,10 @@ How these notes apply here:
       tp66 rise: model 468.5377 mV; card 460.8221 mV; difference +7.7156 mV (+1.67 %); line-equivalent +7.4118 mV; gain effect +0.4287 dB; rule (ii) relative-10pct, ratio 1.0167, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 468.5377 mV; card 450.1269 mV; difference +18.4108 mV (+4.09 %); line-equivalent +18.1062 mV; gain effect +1.0170 dB; rule (ii) relative-10pct, ratio 1.0409, within (descriptive); does not agree (reported, not read)
       line rise: model 468.5377 mV; card 442.6788 mV; difference +25.8589 mV (+5.84 %); line-equivalent +25.8589 mV; gain effect +1.4232 dB; rule (ii) relative-10pct, ratio 1.0584, within (descriptive); does not agree (reported, not read); model line mean 3.449516 V
-      rectifier efficiency: model 0.959605; card 0.948176; difference +0.011429 (+1.21 %); line-equivalent +5.3359 mV; gain effect +0.3104 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 0.959605; card 0.948176; difference +0.011429 (+1.21 %); line-equivalent +5.3359 mV; gain effect +0.3104 dB; does not agree [near the boundary]; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports line/tp65, under this variant, as a source of the excess
     -40 dBV band 3:
       Thevenin mix: model -42.9596 dBV (7.1124 mV); card -43.1296 dBV (6.9746 mV); difference +0.1699 dB (+1.98 %); agrees (reported, not read)
       running gain (emitter): model 22.2586 dB (the variant's gain by definition, 22.2586 dB: drive = gain·mix); card 21.1262 dB; difference +1.1325 dB (+13.93 %); does not agree (reported, not read)
@@ -918,10 +919,10 @@ How these notes apply here:
       tp66 rise: model 706.0427 mV; card 677.2929 mV; difference +28.7497 mV (+4.24 %); line-equivalent +27.6704 mV; gain effect +0.7053 dB; rule (ii) relative-10pct, ratio 1.0424, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 706.0427 mV; card 662.7349 mV; difference +43.3077 mV (+6.53 %); line-equivalent +42.5975 mV; gain effect +1.0657 dB; rule (ii) relative-10pct, ratio 1.0653, within (descriptive); does not agree (reported, not read)
       line rise: model 706.0427 mV; card 651.8668 mV; difference +54.1759 mV (+8.31 %); line-equivalent +54.1759 mV; gain effect +1.3363 dB; rule (ii) relative-10pct, ratio 1.0831, within (descriptive); does not agree (reported, not read); model line mean 3.687021 V
-      rectifier efficiency: model 1.012024; card 0.996370; difference +0.015654 (+1.57 %); line-equivalent +10.2413 mV; gain effect +0.2670 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.012024; card 0.996370; difference +0.015654 (+1.57 %); line-equivalent +10.2413 mV; gain effect +0.2670 dB; does not agree [near the boundary]; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports line/tp65, under this variant, as a source of the excess
     -30 dBV band 3:
       Thevenin mix: model -32.9607 dBV (22.4887 mV); card -33.0978 dBV (22.1366 mV); difference +0.1370 dB (+1.59 %); agrees (reported, not read)
       running gain (emitter): model 22.2586 dB (the variant's gain by definition, 22.2586 dB: drive = gain·mix); card 21.1257 dB; difference +1.1330 dB (+13.93 %); does not agree (reported, not read)
@@ -969,7 +970,7 @@ How these notes apply here:
       line rise: model 391.8051 mV; card 377.5684 mV; difference +14.2368 mV (+3.77 %); line-equivalent +14.2368 mV; gain effect +0.4738 dB; rule (ii) relative-10pct, ratio 1.0377, within (descriptive); does not agree (reported, not read); model line mean 3.372784 V
       rectifier efficiency: model 0.933951; card 0.925971; difference +0.007980 (+0.86 %); line-equivalent +3.2538 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
       tp66/tp67: model 1.000000; card 0.997661; difference +0.002339 (+0.23 %); line-equivalent +0.8851 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
-      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens tp65/tp66, under this variant, as a source of the excess
       line/tp65: model 1.000000; card 0.983318; difference +0.016682 (+1.70 %); line-equivalent +6.4055 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
     -45 dBV band 3:
       Thevenin mix: model -47.9596 dBV (3.9996 mV); card -48.1575 dBV (3.9096 mV); difference +0.1979 dB (+2.30 %); agrees (reported, not read)
@@ -1015,10 +1016,10 @@ How these notes apply here:
       tp66 rise: model 453.5988 mV; card 460.8221 mV; difference -7.2234 mV (-1.57 %); line-equivalent -6.9390 mV; gain effect -0.4184 dB; rule (ii) relative-10pct, ratio 0.9843, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 453.5988 mV; card 450.1269 mV; difference +3.4718 mV (+0.77 %); line-equivalent +3.4144 mV; gain effect +0.1997 dB; rule (ii) relative-10pct, ratio 1.0077, within (descriptive); agrees [near the boundary] (reported, not read)
       line rise: model 453.5988 mV; card 442.6788 mV; difference +10.9199 mV (+2.47 %); line-equivalent +10.9199 mV; gain effect +0.6255 dB; rule (ii) relative-10pct, ratio 1.0247, within (descriptive); does not agree (reported, not read); model line mean 3.434577 V
-      rectifier efficiency: model 0.955073; card 0.948176; difference +0.006897 (+0.73 %); line-equivalent +3.2201 mV; gain effect +0.1885 dB; agrees [near the boundary]; reading: weakens that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 0.955073; card 0.948176; difference +0.006897 (+0.73 %); line-equivalent +3.2201 mV; gain effect +0.1885 dB; agrees [near the boundary]; reading: weakens rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997669; difference +0.002331 (+0.23 %); line-equivalent +1.0342 mV; gain effect +0.0609 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983453; difference +0.016547 (+1.68 %); line-equivalent +7.4481 mV; gain effect +0.4307 dB; does not agree; reading: supports line/tp65, under this variant, as a source of the excess
     -40 dBV band 3:
       Thevenin mix: model -42.9596 dBV (7.1124 mV); card -43.1296 dBV (6.9746 mV); difference +0.1699 dB (+1.98 %); agrees (reported, not read)
       running gain (emitter): model 21.2886 dB (the variant's gain by definition, 21.2886 dB: drive = gain·mix); card 21.1262 dB; difference +0.1625 dB (+1.89 %); agrees [near the boundary] (reported, not read)
@@ -1063,10 +1064,10 @@ How these notes apply here:
       tp66 rise: model 674.2595 mV; card 677.2929 mV; difference -3.0334 mV (-0.45 %); line-equivalent -2.9196 mV; gain effect -0.0775 dB; rule (ii) relative-10pct, ratio 0.9955, within (descriptive); agrees (reported, not read)
       tp65 rise: model 674.2595 mV; card 662.7349 mV; difference +11.5246 mV (+1.74 %); line-equivalent +11.3356 mV; gain effect +0.2951 dB; rule (ii) relative-10pct, ratio 1.0174, within (descriptive); does not agree [near the boundary] (reported, not read)
       line rise: model 674.2595 mV; card 651.8668 mV; difference +22.3927 mV (+3.44 %); line-equivalent +22.3927 mV; gain effect +0.5747 dB; rule (ii) relative-10pct, ratio 1.0344, within (descriptive); does not agree (reported, not read); model line mean 3.655238 V
-      rectifier efficiency: model 1.006564; card 0.996370; difference +0.010193 (+1.02 %); line-equivalent +6.6688 mV; gain effect +0.1747 dB; agrees [near the boundary]; reading: weakens that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.006564; card 0.996370; difference +0.010193 (+1.02 %); line-equivalent +6.6688 mV; gain effect +0.1747 dB; agrees [near the boundary]; reading: weakens rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000000; card 0.997692; difference +0.002308 (+0.23 %); line-equivalent +1.5079 mV; gain effect +0.0398 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000000; card 0.983601; difference +0.016399 (+1.67 %); line-equivalent +10.8682 mV; gain effect +0.2831 dB; does not agree [near the boundary]; reading: supports line/tp65, under this variant, as a source of the excess
     -30 dBV band 3:
       Thevenin mix: model -32.9607 dBV (22.4887 mV); card -33.0978 dBV (22.1366 mV); difference +0.1370 dB (+1.59 %); agrees (reported, not read)
       running gain (emitter): model 21.2886 dB (the variant's gain by definition, 21.2886 dB: drive = gain·mix); card 21.1257 dB; difference +0.1630 dB (+1.89 %); agrees [near the boundary] (reported, not read)
@@ -1114,7 +1115,7 @@ How these notes apply here:
       line rise: model 402.0397 mV; card 377.5684 mV; difference +24.4714 mV (+6.48 %); line-equivalent +24.4714 mV; gain effect +1.3007 dB; rule (ii) relative-10pct, ratio 1.0648, within (descriptive); does not agree (reported, not read); model line mean 3.383018 V
       rectifier efficiency: model 0.937786; card 0.925971; difference +0.011815 (+1.28 %); line-equivalent +4.8177 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
       tp66/tp67: model 1.000008; card 0.997661; difference +0.002347 (+0.24 %); line-equivalent +0.8882 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
-      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens tp65/tp66, under this variant, as a source of the excess
       line/tp65: model 1.000012; card 0.983318; difference +0.016694 (+1.70 %); line-equivalent +6.4101 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
     -45 dBV band 3:
       Thevenin mix: model -47.9596 dBV (3.9996 mV); card -48.1575 dBV (3.9096 mV); difference +0.1979 dB (+2.30 %); agrees (reported, not read)
@@ -1160,10 +1161,10 @@ How these notes apply here:
       tp66 rise: model 468.5379 mV; card 460.8221 mV; difference +7.7158 mV (+1.67 %); line-equivalent +7.4120 mV; gain effect +0.4287 dB; rule (ii) relative-10pct, ratio 1.0167, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 468.5379 mV; card 450.1269 mV; difference +18.4110 mV (+4.09 %); line-equivalent +18.1064 mV; gain effect +1.0170 dB; rule (ii) relative-10pct, ratio 1.0409, within (descriptive); does not agree (reported, not read)
       line rise: model 468.5455 mV; card 442.6788 mV; difference +25.8667 mV (+5.84 %); line-equivalent +25.8667 mV; gain effect +1.4236 dB; rule (ii) relative-10pct, ratio 1.0584, within (descriptive); does not agree (reported, not read); model line mean 3.449524 V
-      rectifier efficiency: model 0.959637; card 0.948176; difference +0.011461 (+1.21 %); line-equivalent +5.3509 mV; gain effect +0.3113 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000009; card 0.997669; difference +0.002340 (+0.23 %); line-equivalent +1.0382 mV; gain effect +0.0611 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000016; card 0.983453; difference +0.016563 (+1.68 %); line-equivalent +7.4554 mV; gain effect +0.4312 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 0.959637; card 0.948176; difference +0.011461 (+1.21 %); line-equivalent +5.3509 mV; gain effect +0.3113 dB; does not agree [near the boundary]; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000009; card 0.997669; difference +0.002340 (+0.23 %); line-equivalent +1.0382 mV; gain effect +0.0611 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000016; card 0.983453; difference +0.016563 (+1.68 %); line-equivalent +7.4554 mV; gain effect +0.4312 dB; does not agree; reading: supports line/tp65, under this variant, as a source of the excess
     -40 dBV band 3:
       Thevenin mix: model -42.9596 dBV (7.1124 mV); card -43.1296 dBV (6.9746 mV); difference +0.1699 dB (+1.98 %); agrees (reported, not read)
       running gain (emitter): model 22.2586 dB (the variant's gain by definition, 22.2586 dB: drive = gain·mix); card 21.1262 dB; difference +1.1325 dB (+13.93 %); does not agree (reported, not read)
@@ -1208,10 +1209,10 @@ How these notes apply here:
       tp66 rise: model 706.0407 mV; card 677.2929 mV; difference +28.7477 mV (+4.24 %); line-equivalent +27.6685 mV; gain effect +0.7053 dB; rule (ii) relative-10pct, ratio 1.0424, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 706.0407 mV; card 662.7349 mV; difference +43.3057 mV (+6.53 %); line-equivalent +42.5956 mV; gain effect +1.0657 dB; rule (ii) relative-10pct, ratio 1.0653, within (descriptive); does not agree (reported, not read)
       line rise: model 706.0663 mV; card 651.8668 mV; difference +54.1995 mV (+8.31 %); line-equivalent +54.1995 mV; gain effect +1.3369 dB; rule (ii) relative-10pct, ratio 1.0831, within (descriptive); does not agree (reported, not read); model line mean 3.687045 V
-      rectifier efficiency: model 1.012060; card 0.996370; difference +0.015690 (+1.57 %); line-equivalent +10.2650 mV; gain effect +0.2676 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000012; card 0.997692; difference +0.002320 (+0.23 %); line-equivalent +1.5156 mV; gain effect +0.0400 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000036; card 0.983601; difference +0.016435 (+1.67 %); line-equivalent +10.8922 mV; gain effect +0.2837 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.012060; card 0.996370; difference +0.015690 (+1.57 %); line-equivalent +10.2650 mV; gain effect +0.2676 dB; does not agree [near the boundary]; reading: supports rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000012; card 0.997692; difference +0.002320 (+0.23 %); line-equivalent +1.5156 mV; gain effect +0.0400 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000036; card 0.983601; difference +0.016435 (+1.67 %); line-equivalent +10.8922 mV; gain effect +0.2837 dB; does not agree [near the boundary]; reading: supports line/tp65, under this variant, as a source of the excess
     -30 dBV band 3:
       Thevenin mix: model -32.9607 dBV (22.4887 mV); card -33.0978 dBV (22.1366 mV); difference +0.1370 dB (+1.59 %); agrees (reported, not read)
       running gain (emitter): model 22.2586 dB (the variant's gain by definition, 22.2586 dB: drive = gain·mix); card 21.1257 dB; difference +1.1330 dB (+13.93 %); does not agree (reported, not read)
@@ -1259,7 +1260,7 @@ How these notes apply here:
       line rise: model 391.8095 mV; card 377.5684 mV; difference +14.2412 mV (+3.77 %); line-equivalent +14.2412 mV; gain effect +0.4742 dB; rule (ii) relative-10pct, ratio 1.0377, within (descriptive); does not agree (reported, not read); model line mean 3.372788 V
       rectifier efficiency: model 0.933981; card 0.925971; difference +0.008010 (+0.87 %); line-equivalent +3.2661 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
       tp66/tp67: model 1.000008; card 0.997661; difference +0.002347 (+0.24 %); line-equivalent +0.8882 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
-      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976179; difference +0.023821 (+2.44 %); line-equivalent +9.2136 mV; gain effect +0.0448 dB; agrees; reading: weakens tp65/tp66, under this variant, as a source of the excess
       line/tp65: model 1.000011; card 0.983318; difference +0.016693 (+1.70 %); line-equivalent +6.4099 mV; gain effect +0.0000 dB; not scored; reading: not discriminating at this level
     -45 dBV band 3:
       Thevenin mix: model -47.9596 dBV (3.9996 mV); card -48.1575 dBV (3.9096 mV); difference +0.1979 dB (+2.30 %); agrees (reported, not read)
@@ -1305,10 +1306,10 @@ How these notes apply here:
       tp66 rise: model 453.5989 mV; card 460.8221 mV; difference -7.2232 mV (-1.57 %); line-equivalent -6.9388 mV; gain effect -0.4184 dB; rule (ii) relative-10pct, ratio 0.9843, within (descriptive); does not agree (reported, not read)
       tp65 rise: model 453.5989 mV; card 450.1269 mV; difference +3.4720 mV (+0.77 %); line-equivalent +3.4146 mV; gain effect +0.1997 dB; rule (ii) relative-10pct, ratio 1.0077, within (descriptive); agrees [near the boundary] (reported, not read)
       line rise: model 453.6058 mV; card 442.6788 mV; difference +10.9270 mV (+2.47 %); line-equivalent +10.9270 mV; gain effect +0.6259 dB; rule (ii) relative-10pct, ratio 1.0247, within (descriptive); does not agree (reported, not read); model line mean 3.434584 V
-      rectifier efficiency: model 0.955105; card 0.948176; difference +0.006929 (+0.73 %); line-equivalent +3.2349 mV; gain effect +0.1893 dB; agrees [near the boundary]; reading: weakens that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000009; card 0.997669; difference +0.002340 (+0.23 %); line-equivalent +1.0381 mV; gain effect +0.0611 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000015; card 0.983453; difference +0.016562 (+1.68 %); line-equivalent +7.4549 mV; gain effect +0.4311 dB; does not agree; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 0.955105; card 0.948176; difference +0.006929 (+0.73 %); line-equivalent +3.2349 mV; gain effect +0.1893 dB; agrees [near the boundary]; reading: weakens rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000009; card 0.997669; difference +0.002340 (+0.23 %); line-equivalent +1.0381 mV; gain effect +0.0611 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.976791; difference +0.023209 (+2.38 %); line-equivalent +10.5182 mV; gain effect +0.6031 dB; does not agree; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000015; card 0.983453; difference +0.016562 (+1.68 %); line-equivalent +7.4549 mV; gain effect +0.4311 dB; does not agree; reading: supports line/tp65, under this variant, as a source of the excess
     -40 dBV band 3:
       Thevenin mix: model -42.9596 dBV (7.1124 mV); card -43.1296 dBV (6.9746 mV); difference +0.1699 dB (+1.98 %); agrees (reported, not read)
       running gain (emitter): model 21.2886 dB (the variant's gain by definition, 21.2886 dB: drive = gain·mix); card 21.1262 dB; difference +0.1625 dB (+1.89 %); agrees [near the boundary] (reported, not read)
@@ -1353,10 +1354,10 @@ How these notes apply here:
       tp66 rise: model 674.2581 mV; card 677.2929 mV; difference -3.0349 mV (-0.45 %); line-equivalent -2.9209 mV; gain effect -0.0775 dB; rule (ii) relative-10pct, ratio 0.9955, within (descriptive); agrees (reported, not read)
       tp65 rise: model 674.2581 mV; card 662.7349 mV; difference +11.5232 mV (+1.74 %); line-equivalent +11.3342 mV; gain effect +0.2951 dB; rule (ii) relative-10pct, ratio 1.0174, within (descriptive); does not agree [near the boundary] (reported, not read)
       line rise: model 674.2804 mV; card 651.8668 mV; difference +22.4136 mV (+3.44 %); line-equivalent +22.4136 mV; gain effect +0.5752 dB; rule (ii) relative-10pct, ratio 1.0344, within (descriptive); does not agree (reported, not read); model line mean 3.655259 V
-      rectifier efficiency: model 1.006599; card 0.996370; difference +0.010229 (+1.03 %); line-equivalent +6.6921 mV; gain effect +0.1753 dB; agrees [near the boundary]; reading: weakens that stage, under that variant, as a source of the excess
-      tp66/tp67: model 1.000011; card 0.997692; difference +0.002319 (+0.23 %); line-equivalent +1.5154 mV; gain effect +0.0400 dB; agrees; reading: weakens that stage, under that variant, as a source of the excess
-      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
-      line/tp65: model 1.000033; card 0.983601; difference +0.016432 (+1.67 %); line-equivalent +10.8901 mV; gain effect +0.2837 dB; does not agree [near the boundary]; reading: supports that stage, under that variant, as a source of the excess
+      rectifier efficiency: model 1.006599; card 0.996370; difference +0.010229 (+1.03 %); line-equivalent +6.6921 mV; gain effect +0.1753 dB; agrees [near the boundary]; reading: weakens rectifier efficiency, under this variant, as a source of the excess
+      tp66/tp67: model 1.000011; card 0.997692; difference +0.002319 (+0.23 %); line-equivalent +1.5154 mV; gain effect +0.0400 dB; agrees; reading: weakens tp66/tp67, under this variant, as a source of the excess
+      tp65/tp66: model 1.000000; card 0.978506; difference +0.021494 (+2.20 %); line-equivalent +14.3193 mV; gain effect +0.3713 dB; does not agree [near the boundary]; reading: supports tp65/tp66, under this variant, as a source of the excess
+      line/tp65: model 1.000033; card 0.983601; difference +0.016432 (+1.67 %); line-equivalent +10.8901 mV; gain effect +0.2837 dB; does not agree [near the boundary]; reading: supports line/tp65, under this variant, as a source of the excess
     -30 dBV band 3:
       Thevenin mix: model -32.9607 dBV (22.4887 mV); card -33.0978 dBV (22.1366 mV); difference +0.1370 dB (+1.59 %); agrees (reported, not read)
       running gain (emitter): model 21.2886 dB (the variant's gain by definition, 21.2886 dB: drive = gain·mix); card 21.1257 dB; difference +0.1630 dB (+1.89 %); agrees [near the boundary] (reported, not read)
@@ -1845,11 +1846,11 @@ How these notes apply here:
   (C) counts per variant (out of the eligible rows):
     block-model:
       Thevenin mix levels (12 rows):
-        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees not counted (reported, not read)
+        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 1 (reported, not read)
+        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 0 (reported, not read)
+        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 2 (reported, not read)
+        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees 6 (reported, not read)
       gains (24 rows):
         band 1: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
         band 2: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
@@ -1857,11 +1858,11 @@ How these notes apply here:
         band 4: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
         total: eligible 24, discriminating 0, not subject to the discriminating rule 24, agrees 0
       rises (48 rows):
-        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 2: eligible 12, discriminating 12, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        total: eligible 48, discriminating 12, not subject to the discriminating rule 0, agrees not counted (reported, not read)
+        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 2: eligible 12, discriminating 12, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        total: eligible 48, discriminating 12, not subject to the discriminating rule 0, agrees 0 (reported, not read)
       transfer ratios and the rectifier efficiency (48 rows):
         band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0
         band 2: eligible 12, discriminating 10, not subject to the discriminating rule 0, agrees 3
@@ -1871,11 +1872,11 @@ How these notes apply here:
       excluded rows: none
     gain-corrected:
       Thevenin mix levels (12 rows):
-        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees not counted (reported, not read)
+        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 1 (reported, not read)
+        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 0 (reported, not read)
+        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 2 (reported, not read)
+        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees 6 (reported, not read)
       gains (24 rows):
         band 1: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
         band 2: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
@@ -1883,11 +1884,11 @@ How these notes apply here:
         band 4: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
         total: eligible 24, discriminating 0, not subject to the discriminating rule 24, agrees 24
       rises (48 rows):
-        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 2: eligible 12, discriminating 12, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        total: eligible 48, discriminating 12, not subject to the discriminating rule 0, agrees not counted (reported, not read)
+        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 2: eligible 12, discriminating 12, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        total: eligible 48, discriminating 12, not subject to the discriminating rule 0, agrees 0 (reported, not read)
       transfer ratios and the rectifier efficiency (48 rows):
         band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0
         band 2: eligible 12, discriminating 10, not subject to the discriminating rule 0, agrees 3
@@ -1897,11 +1898,11 @@ How these notes apply here:
       excluded rows: none
     exponential-rectifier:
       Thevenin mix levels (12 rows):
-        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees not counted (reported, not read)
+        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 1 (reported, not read)
+        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 0 (reported, not read)
+        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 2 (reported, not read)
+        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees 6 (reported, not read)
       gains (24 rows):
         band 1: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
         band 2: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
@@ -1909,11 +1910,11 @@ How these notes apply here:
         band 4: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
         total: eligible 24, discriminating 0, not subject to the discriminating rule 24, agrees 0
       rises (48 rows):
-        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 2: eligible 12, discriminating 11, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        total: eligible 48, discriminating 11, not subject to the discriminating rule 0, agrees not counted (reported, not read)
+        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 2: eligible 12, discriminating 11, not subject to the discriminating rule 0, agrees 1 (reported, not read)
+        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        total: eligible 48, discriminating 11, not subject to the discriminating rule 0, agrees 1 (reported, not read)
       transfer ratios and the rectifier efficiency (48 rows):
         band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0
         band 2: eligible 12, discriminating 9, not subject to the discriminating rule 0, agrees 3
@@ -1923,11 +1924,11 @@ How these notes apply here:
       excluded rows: none
     gain-corrected-exponential-rectifier:
       Thevenin mix levels (12 rows):
-        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees not counted (reported, not read)
+        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 1 (reported, not read)
+        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 2 (reported, not read)
+        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees 9 (reported, not read)
       gains (24 rows):
         band 1: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
         band 2: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
@@ -1935,11 +1936,11 @@ How these notes apply here:
         band 4: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
         total: eligible 24, discriminating 0, not subject to the discriminating rule 24, agrees 24
       rises (48 rows):
-        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 2: eligible 12, discriminating 10, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        total: eligible 48, discriminating 10, not subject to the discriminating rule 0, agrees not counted (reported, not read)
+        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 2: eligible 12, discriminating 10, not subject to the discriminating rule 0, agrees 4 (reported, not read)
+        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        total: eligible 48, discriminating 10, not subject to the discriminating rule 0, agrees 4 (reported, not read)
       transfer ratios and the rectifier efficiency (48 rows):
         band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0
         band 2: eligible 12, discriminating 9, not subject to the discriminating rule 0, agrees 5
@@ -1949,11 +1950,11 @@ How these notes apply here:
       excluded rows: none
     exponential-all:
       Thevenin mix levels (12 rows):
-        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees not counted (reported, not read)
+        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 1 (reported, not read)
+        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 0 (reported, not read)
+        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 2 (reported, not read)
+        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees 6 (reported, not read)
       gains (24 rows):
         band 1: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
         band 2: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
@@ -1961,11 +1962,11 @@ How these notes apply here:
         band 4: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 0
         total: eligible 24, discriminating 0, not subject to the discriminating rule 24, agrees 0
       rises (48 rows):
-        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 2: eligible 12, discriminating 11, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        total: eligible 48, discriminating 11, not subject to the discriminating rule 0, agrees not counted (reported, not read)
+        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 2: eligible 12, discriminating 11, not subject to the discriminating rule 0, agrees 1 (reported, not read)
+        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        total: eligible 48, discriminating 11, not subject to the discriminating rule 0, agrees 1 (reported, not read)
       transfer ratios and the rectifier efficiency (48 rows):
         band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0
         band 2: eligible 12, discriminating 9, not subject to the discriminating rule 0, agrees 3
@@ -1975,11 +1976,11 @@ How these notes apply here:
       excluded rows: none
     gain-corrected-exponential-all:
       Thevenin mix levels (12 rows):
-        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees not counted (reported, not read)
-        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees not counted (reported, not read)
+        band 1: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 1 (reported, not read)
+        band 2: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 3: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 3 (reported, not read)
+        band 4: eligible 3, discriminating 0, not subject to the discriminating rule 3, agrees 2 (reported, not read)
+        total: eligible 12, discriminating 0, not subject to the discriminating rule 12, agrees 9 (reported, not read)
       gains (24 rows):
         band 1: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
         band 2: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
@@ -1987,11 +1988,11 @@ How these notes apply here:
         band 4: eligible 6, discriminating 0, not subject to the discriminating rule 6, agrees 6
         total: eligible 24, discriminating 0, not subject to the discriminating rule 24, agrees 24
       rises (48 rows):
-        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 2: eligible 12, discriminating 10, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees not counted (reported, not read)
-        total: eligible 48, discriminating 10, not subject to the discriminating rule 0, agrees not counted (reported, not read)
+        band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 2: eligible 12, discriminating 10, not subject to the discriminating rule 0, agrees 4 (reported, not read)
+        band 3: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        band 4: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0 (reported, not read)
+        total: eligible 48, discriminating 10, not subject to the discriminating rule 0, agrees 4 (reported, not read)
       transfer ratios and the rectifier efficiency (48 rows):
         band 1: eligible 12, discriminating 0, not subject to the discriminating rule 0, agrees 0
         band 2: eligible 12, discriminating 9, not subject to the discriminating rule 0, agrees 5
@@ -2003,109 +2004,109 @@ How these notes apply here:
 Readings of decision 4 that the outcomes meet, from eligible, discriminating rows only. Each supports or weakens a hypothesis, or states a
 departure below the card; none finds a cause. R3 gives no readings; the (C) rises, mix and running gain give none.
   R1 (per splitter output, against the ideal and the corrected gain):
-    -45 dBV band 1 emitter: the card's gain agrees with the corrected
-    -45 dBV band 1 collector: the card's gain agrees with the corrected
-    -45 dBV band 2 emitter: the card's gain agrees with the corrected
-    -45 dBV band 2 collector: the card's gain agrees with the corrected
-    -45 dBV band 3 emitter: the card's gain agrees with the corrected
-    -45 dBV band 3 collector: the card's gain agrees with the corrected
-    -45 dBV band 4 emitter: the card's gain agrees with the corrected
-    -45 dBV band 4 collector: the card's gain agrees with the corrected
-    -40 dBV band 1 emitter: the card's gain agrees with the corrected
-    -40 dBV band 1 collector: the card's gain agrees with the corrected
-    -40 dBV band 2 emitter: the card's gain agrees with the corrected
-    -40 dBV band 2 collector: the card's gain agrees with the corrected
-    -40 dBV band 3 emitter: the card's gain agrees with the corrected
-    -40 dBV band 3 collector: the card's gain agrees with the corrected
-    -40 dBV band 4 emitter: the card's gain agrees with the corrected
-    -40 dBV band 4 collector: the card's gain agrees with the corrected
-    -30 dBV band 1 emitter: the card's gain agrees with the corrected
-    -30 dBV band 1 collector: the card's gain agrees with the corrected
-    -30 dBV band 2 emitter: the card's gain agrees with the corrected
-    -30 dBV band 2 collector: the card's gain agrees with the corrected
-    -30 dBV band 3 emitter: the card's gain agrees with the corrected
-    -30 dBV band 3 collector: the card's gain agrees with the corrected
-    -30 dBV band 4 emitter: the card's gain agrees with the corrected
-    -30 dBV band 4 collector: the card's gain agrees with the corrected
-  R2 pwl:
+    -45 dBV band 1 emitter: the card's gain agrees with the corrected (corrected difference +0.1622 dB [near the boundary])
+    -45 dBV band 1 collector: the card's gain agrees with the corrected (corrected difference +0.1896 dB [near the boundary])
+    -45 dBV band 2 emitter: the card's gain agrees with the corrected (corrected difference +0.1645 dB [near the boundary])
+    -45 dBV band 2 collector: the card's gain agrees with the corrected (corrected difference +0.1918 dB [near the boundary])
+    -45 dBV band 3 emitter: the card's gain agrees with the corrected (corrected difference +0.1626 dB [near the boundary])
+    -45 dBV band 3 collector: the card's gain agrees with the corrected (corrected difference +0.1898 dB [near the boundary])
+    -45 dBV band 4 emitter: the card's gain agrees with the corrected (corrected difference +0.1627 dB [near the boundary])
+    -45 dBV band 4 collector: the card's gain agrees with the corrected (corrected difference +0.1902 dB [near the boundary])
+    -40 dBV band 1 emitter: the card's gain agrees with the corrected (corrected difference +0.1621 dB [near the boundary])
+    -40 dBV band 1 collector: the card's gain agrees with the corrected (corrected difference +0.1896 dB [near the boundary])
+    -40 dBV band 2 emitter: the card's gain agrees with the corrected (corrected difference +0.1652 dB [near the boundary])
+    -40 dBV band 2 collector: the card's gain agrees with the corrected (corrected difference +0.1926 dB [near the boundary])
+    -40 dBV band 3 emitter: the card's gain agrees with the corrected (corrected difference +0.1625 dB [near the boundary])
+    -40 dBV band 3 collector: the card's gain agrees with the corrected (corrected difference +0.1895 dB [near the boundary])
+    -40 dBV band 4 emitter: the card's gain agrees with the corrected (corrected difference +0.1627 dB [near the boundary])
+    -40 dBV band 4 collector: the card's gain agrees with the corrected (corrected difference +0.1902 dB [near the boundary])
+    -30 dBV band 1 emitter: the card's gain agrees with the corrected (corrected difference +0.1621 dB [near the boundary])
+    -30 dBV band 1 collector: the card's gain agrees with the corrected (corrected difference +0.1896 dB [near the boundary])
+    -30 dBV band 2 emitter: the card's gain agrees with the corrected (corrected difference +0.1688 dB [near the boundary])
+    -30 dBV band 2 collector: the card's gain agrees with the corrected (corrected difference +0.1963 dB [near the boundary])
+    -30 dBV band 3 emitter: the card's gain agrees with the corrected (corrected difference +0.1630 dB [near the boundary])
+    -30 dBV band 3 collector: the card's gain agrees with the corrected (corrected difference +0.1898 dB [near the boundary])
+    -30 dBV band 4 emitter: the card's gain agrees with the corrected (corrected difference +0.1627 dB [near the boundary])
+    -30 dBV band 4 collector: the card's gain agrees with the corrected (corrected difference +0.1901 dB [near the boundary])
+  R2 pwl (the rectifier stage as modelled: pwl, with Cn08/Cn09 and Rn33/Rn34 omitted):
     -45 dBV band 2 tp67: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +5.9359 dB)
     -45 dBV band 2 tp66: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +5.9907 dB)
     -40 dBV band 2 tp67: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +4.8749 dB)
     -40 dBV band 2 tp66: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +4.9216 dB)
     -30 dBV band 2 tp67: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +2.7650 dB)
     -30 dBV band 2 tp66: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +2.8004 dB)
-  R2 exponential-rectifier:
+  R2 exponential-rectifier (the rectifier stage as modelled: exponential-rectifier, with Cn08/Cn09 and Rn33/Rn34 omitted):
     -40 dBV band 2 tp67: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.2975 dB [near the boundary])
     -40 dBV band 2 tp66: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.3574 dB [near the boundary])
     -30 dBV band 2 tp67: weakens the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.2105 dB [near the boundary])
     -30 dBV band 2 tp66: weakens the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.2499 dB [near the boundary])
-  R2 exponential-rectifier-and-pre:
+  R2 exponential-rectifier-and-pre (the rectifier stage as modelled: exponential-rectifier-and-pre, with Cn08/Cn09 and Rn33/Rn34 omitted):
     -40 dBV band 2 tp67: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.2986 dB [near the boundary])
     -40 dBV band 2 tp66: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.3586 dB [near the boundary])
     -30 dBV band 2 tp67: weakens the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.2112 dB [near the boundary])
     -30 dBV band 2 tp66: supports the rectifier stage as modelled, under this law, as a source of the excess (gain effect +0.2508 dB [near the boundary])
   (C) block-model:
-    -45 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +5.8365 dB)
-    -45 dBV band 2 tp65/tp66: weakens that stage, under that variant, as a source of the excess (gain effect +0.0448 dB)
-    -40 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +4.8132 dB)
-    -40 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0609 dB)
-    -40 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.6031 dB)
-    -40 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.4307 dB)
-    -30 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +2.7545 dB)
-    -30 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0398 dB)
-    -30 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
-    -30 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
+    -45 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +5.8365 dB)
+    -45 dBV band 2 tp65/tp66: weakens tp65/tp66, under this variant, as a source of the excess (gain effect +0.0448 dB)
+    -40 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +4.8132 dB)
+    -40 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0609 dB)
+    -40 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.6031 dB)
+    -40 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.4307 dB)
+    -30 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +2.7545 dB)
+    -30 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0398 dB)
+    -30 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
+    -30 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
   (C) gain-corrected:
-    -45 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +5.8193 dB)
-    -45 dBV band 2 tp65/tp66: weakens that stage, under that variant, as a source of the excess (gain effect +0.0448 dB)
-    -40 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +4.7979 dB)
-    -40 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0609 dB)
-    -40 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.6031 dB)
-    -40 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.4307 dB)
-    -30 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +2.7417 dB)
-    -30 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0398 dB)
-    -30 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
-    -30 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
+    -45 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +5.8193 dB)
+    -45 dBV band 2 tp65/tp66: weakens tp65/tp66, under this variant, as a source of the excess (gain effect +0.0448 dB)
+    -40 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +4.7979 dB)
+    -40 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0609 dB)
+    -40 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.6031 dB)
+    -40 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.4307 dB)
+    -30 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +2.7417 dB)
+    -30 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0398 dB)
+    -30 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
+    -30 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
   (C) exponential-rectifier:
-    -45 dBV band 2 tp65/tp66: weakens that stage, under that variant, as a source of the excess (gain effect +0.0448 dB)
-    -40 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +0.3104 dB [near the boundary])
-    -40 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0609 dB)
-    -40 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.6031 dB)
-    -40 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.4307 dB)
-    -30 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +0.2670 dB [near the boundary])
-    -30 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0398 dB)
-    -30 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
-    -30 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
+    -45 dBV band 2 tp65/tp66: weakens tp65/tp66, under this variant, as a source of the excess (gain effect +0.0448 dB)
+    -40 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +0.3104 dB [near the boundary])
+    -40 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0609 dB)
+    -40 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.6031 dB)
+    -40 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.4307 dB)
+    -30 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +0.2670 dB [near the boundary])
+    -30 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0398 dB)
+    -30 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
+    -30 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
   (C) gain-corrected-exponential-rectifier:
-    -45 dBV band 2 tp65/tp66: weakens that stage, under that variant, as a source of the excess (gain effect +0.0448 dB)
-    -40 dBV band 2 rectifier efficiency: weakens that stage, under that variant, as a source of the excess (gain effect +0.1885 dB [near the boundary])
-    -40 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0609 dB)
-    -40 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.6031 dB)
-    -40 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.4307 dB)
-    -30 dBV band 2 rectifier efficiency: weakens that stage, under that variant, as a source of the excess (gain effect +0.1747 dB [near the boundary])
-    -30 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0398 dB)
-    -30 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
-    -30 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
+    -45 dBV band 2 tp65/tp66: weakens tp65/tp66, under this variant, as a source of the excess (gain effect +0.0448 dB)
+    -40 dBV band 2 rectifier efficiency: weakens rectifier efficiency, under this variant, as a source of the excess (gain effect +0.1885 dB [near the boundary])
+    -40 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0609 dB)
+    -40 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.6031 dB)
+    -40 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.4307 dB)
+    -30 dBV band 2 rectifier efficiency: weakens rectifier efficiency, under this variant, as a source of the excess (gain effect +0.1747 dB [near the boundary])
+    -30 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0398 dB)
+    -30 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
+    -30 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.2831 dB [near the boundary])
   (C) exponential-all:
-    -45 dBV band 2 tp65/tp66: weakens that stage, under that variant, as a source of the excess (gain effect +0.0448 dB)
-    -40 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +0.3113 dB [near the boundary])
-    -40 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0611 dB)
-    -40 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.6031 dB)
-    -40 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.4312 dB)
-    -30 dBV band 2 rectifier efficiency: supports that stage, under that variant, as a source of the excess (gain effect +0.2676 dB [near the boundary])
-    -30 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0400 dB)
-    -30 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
-    -30 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.2837 dB [near the boundary])
+    -45 dBV band 2 tp65/tp66: weakens tp65/tp66, under this variant, as a source of the excess (gain effect +0.0448 dB)
+    -40 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +0.3113 dB [near the boundary])
+    -40 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0611 dB)
+    -40 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.6031 dB)
+    -40 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.4312 dB)
+    -30 dBV band 2 rectifier efficiency: supports rectifier efficiency, under this variant, as a source of the excess (gain effect +0.2676 dB [near the boundary])
+    -30 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0400 dB)
+    -30 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
+    -30 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.2837 dB [near the boundary])
   (C) gain-corrected-exponential-all:
-    -45 dBV band 2 tp65/tp66: weakens that stage, under that variant, as a source of the excess (gain effect +0.0448 dB)
-    -40 dBV band 2 rectifier efficiency: weakens that stage, under that variant, as a source of the excess (gain effect +0.1893 dB [near the boundary])
-    -40 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0611 dB)
-    -40 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.6031 dB)
-    -40 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.4311 dB)
-    -30 dBV band 2 rectifier efficiency: weakens that stage, under that variant, as a source of the excess (gain effect +0.1753 dB [near the boundary])
-    -30 dBV band 2 tp66/tp67: weakens that stage, under that variant, as a source of the excess (gain effect +0.0400 dB)
-    -30 dBV band 2 tp65/tp66: supports that stage, under that variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
-    -30 dBV band 2 line/tp65: supports that stage, under that variant, as a source of the excess (gain effect +0.2837 dB [near the boundary])
+    -45 dBV band 2 tp65/tp66: weakens tp65/tp66, under this variant, as a source of the excess (gain effect +0.0448 dB)
+    -40 dBV band 2 rectifier efficiency: weakens rectifier efficiency, under this variant, as a source of the excess (gain effect +0.1893 dB [near the boundary])
+    -40 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0611 dB)
+    -40 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.6031 dB)
+    -40 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.4311 dB)
+    -30 dBV band 2 rectifier efficiency: weakens rectifier efficiency, under this variant, as a source of the excess (gain effect +0.1753 dB [near the boundary])
+    -30 dBV band 2 tp66/tp67: weakens tp66/tp67, under this variant, as a source of the excess (gain effect +0.0400 dB)
+    -30 dBV band 2 tp65/tp66: supports tp65/tp66, under this variant, as a source of the excess (gain effect +0.3713 dB [near the boundary])
+    -30 dBV band 2 line/tp65: supports line/tp65, under this variant, as a source of the excess (gain effect +0.2837 dB [near the boundary])
 
 Check (plan Task 6, Step 2): the (C) model line means (line rise plus baselineControlV, 6 decimals) against docs/a-type-encoder/research/data/control-voltage-comparison.txt's (ii) model means:
   72 of 72 equal to the printed digits.

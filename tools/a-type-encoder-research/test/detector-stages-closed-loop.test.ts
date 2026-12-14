@@ -6,7 +6,8 @@ import { BANDS, type Band } from "@/detector";
 import { modelGainDb } from "@/detector-replay";
 import { cardStageCells, cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell } from "@/detector-stages-card";
 import {
-  C_READINGS,
+  cSupports,
+  cWeakens,
   cardDriveCell,
   compareClosedLoop,
   eligibleCounts,
@@ -89,13 +90,15 @@ describe("(C) closed loop", () => {
     const mix = rowOf(rows, 2, "thevenin mix");
     expect(mix.kind).toBe("mix");
     expect(mix.agrees).toBe(true);
-    for (const q of ["tp66/tp67", "tp65/tp66"]) {
+    for (const q of ["tp66/tp67", "tp65/tp66"] as const) {
       const r = rowOf(rows, 2, q);
       expect(r.discriminating).toBe(true);
       expect(r.agrees).toBe(true);
-      expect(r.reading).toBe("weakens that stage, under that variant, as a source of the excess");
+      expect(r.reading).toBe(cWeakens(q));
+      expect(String(r.reading)).toBe(`weakens ${q}, under this variant, as a source of the excess`);
     }
-    expect(C_READINGS.weakens).toBe("weakens that stage, under that variant, as a source of the excess");
+    expect(cWeakens("tp66/tp67")).toBe("weakens tp66/tp67, under this variant, as a source of the excess");
+    expect(cSupports("line/tp65")).toBe("supports line/tp65, under this variant, as a source of the excess");
     const rise = rowOf(rows, 2, "tp66 rise");
     expect(rise.agrees).toBe(true);
     expect(rise.reading).toBeNull();
@@ -117,7 +120,7 @@ describe("(C) closed loop", () => {
     expect(r.agrees).toBe(false);
     expect(r.reading).toBe("tp66/tp67, under this variant, departs below the card");
     const up = rowOf(rows, 2, "tp65/tp66");
-    expect(up.reading).toBe("supports that stage, under that variant, as a source of the excess");
+    expect(up.reading).toBe("supports tp65/tp66, under this variant, as a source of the excess");
   });
 
   test("a transfer ratio that does not agree reads \"supports ...\", carried at the card's rise into that stage", () => {
@@ -131,7 +134,14 @@ describe("(C) closed loop", () => {
     expect(r.lineEquivalentVolts).toBeCloseTo((r.model - r.card) * c.rises.rectifier * t.tp65OverTp66 * t.lineOverTp65, 12);
     expect(r.gainEffectDb).toBe(riseGainEffectDb(lawFor(laws, 2), circuitCellFor(circuits, 2, -40), r.lineEquivalentVolts));
     expect(r.agrees).toBe(false);
-    expect(r.reading).toBe("supports that stage, under that variant, as a source of the excess");
+    expect(r.reading).toBe("supports tp66/tp67, under this variant, as a source of the excess");
+    expect(r.cardRiseVolts).toBe(c.rises.rectifier);
+    const byQuantity = { "rectifier efficiency": c.rises.rectifier, "tp66/tp67": c.rises.rectifier, "tp65/tp66": c.rises.preIntegrator, "line/tp65": c.rises.follower };
+    for (const [q, rise] of Object.entries(byQuantity)) {
+      const x = rowOf(rows, 2, q);
+      if (x.kind !== "transfer") throw new Error(`${q} is a transfer row`);
+      expect(x.cardRiseVolts).toBe(rise);
+    }
     const rise = rowOf(rows, 2, "tp66 rise");
     if (rise.kind !== "rise") throw new Error("tp66 rise is a rise row");
     expect(rise.lineEquivalentVolts).toBeCloseTo(0.03 * c.rises.preIntegrator * t.tp65OverTp66 * t.lineOverTp65, 12);
@@ -163,25 +173,27 @@ describe("(C) closed loop", () => {
       expect(r.reading).toBeNull();
     }
     const counts = eligibleCounts(rows);
-    expect(counts.byKind.get("transfer")?.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0 });
+    expect(counts.byKind.get("transfer")?.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
     expect(counts.excluded.length).toBe(11);
     expect(counts.byKind.get("transfer")?.total.eligible).toBe(12);
   });
 
-  test("counts are by row kind: gains and the mix are not subject to the rule, and the rises' and mix's agreement is not counted", () => {
-    const counts = eligibleCounts(compareClosedLoop("block-model", cardLike(-40, 0, 1.001), -40, card.driven, drives, circuits, laws));
+  test("counts are by row kind: gains and the mix are not subject to the rule, and the rises' and mix's agreement is counted as reported, not read", () => {
+    const rows4 = compareClosedLoop("block-model", cardLike(-40, 0, 1.001), -40, card.driven, drives, circuits, laws);
+    const counts = eligibleCounts(rows4);
     expect([...counts.byKind.keys()]).toEqual(["mix", "gain", "rise", "transfer"]);
     const mix = counts.byKind.get("mix")?.total;
-    expect(mix).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: null });
+    expect(mix).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: 4, reportedOnly: true });
     const gain = counts.byKind.get("gain")?.total;
     expect(gain?.discriminating).toBe(0);
     expect(gain?.notSubject).toBe(8);
-    expect(gain?.agrees).not.toBeNull();
+    expect(gain?.reportedOnly).toBe(false);
     const rise = counts.byKind.get("rise")?.total;
-    expect(rise?.agrees).toBeNull();
+    expect(rise?.reportedOnly).toBe(true);
+    expect(rise?.agrees).toBe(rows4.filter((r) => r.kind === "rise" && r.agrees === true).length);
     expect(rise?.notSubject).toBe(0);
     expect(rise?.discriminating).toBe(1);
-    expect(counts.byKind.get("transfer")?.total).toEqual({ eligible: 16, discriminating: 2, notSubject: 0, agrees: 2 });
+    expect(counts.byKind.get("transfer")?.total).toEqual({ eligible: 16, discriminating: 2, notSubject: 0, agrees: 2, reportedOnly: false });
   });
 
   test("each row is gated on the nodes it reads", () => {

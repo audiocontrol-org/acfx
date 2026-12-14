@@ -33,16 +33,19 @@ import {
   omissions,
   rectifierDriveSeam,
   type ClosedLoopRow,
+  type ClosedLoopTransferRow,
   type ReplayGainRow,
   type ReplayStageRow,
 } from "@/detector-stages-comparison";
 import {
   anodeBiasLine,
   cellName,
+  controlVoltageModelMeans,
   closedLoopRowLine,
   countLines,
   gainCellLines,
   integratorLines,
+  lineMeanMismatches,
   mv,
   near,
   notDiscriminatingReason,
@@ -53,7 +56,6 @@ import {
   signed,
   smv,
   smv6,
-  transferCardRise,
 } from "@/detector-stages-report";
 import { loadDetectorStagesTraces, traceFor } from "@/detector-stages-traces";
 import { detectorStagesAt, DETECTOR_VARIANTS } from "@/detector-variants";
@@ -137,6 +139,7 @@ for (const l of DECISION_3_RULES) out(l === "" ? "" : `  | ${l}`);
 out("The operator's 2026-12-14 notes in decision 3's R2 and R3, quoted verbatim from the plan file:");
 for (const l of R2_R3_NOTES) out(`  | ${l}`);
 out("How these notes apply here:");
+out("  - R2: each R2 reading is headed \"the rectifier stage as modelled: <law>, with Cn08/Cn09 and Rn33/Rn34 omitted\".");
 out("  - R2: the anode-bias gain effect carries the increment (driven drop minus zero-signal drop); the whole drop and its zero-signal value are printed beside it.");
 out("  - R3 integrator: a follower trace with a seam departure over 1% is flagged \"trace seam\" beside its row, with its seam figures, and not excluded (it gives no reading).");
 out("    For R2 the seam rule excludes, as approved.");
@@ -286,7 +289,7 @@ for (const [id, rows] of cByVariant) {
   out(`    ${id}:${nd.length === 0 ? " none" : ""}`);
   for (const r of nd) {
     if (r.kind !== "rise" && r.kind !== "transfer") throw new Error(`${id}: a ${r.kind} row is marked not discriminating`);
-    const cardRise = r.kind === "rise" ? r.card : transferCardRise(r, cardAt(r.band, r.inputDbv));
+    const cardRise = r.kind === "rise" ? r.card : r.cardRiseVolts;
     out(`      ${cellName(r)} ${r.quantity}: ${notDiscriminatingReason(r.gainEffectDb, r.lineEquivalentVolts, cardRise)}`);
   }
 }
@@ -302,20 +305,23 @@ out("Readings of decision 4 that the outcomes meet, from eligible, discriminatin
 out("departure below the card; none finds a cause. R3 gives no readings; the (C) rises, mix and running gain give none.");
 out("  R1 (per splitter output, against the ideal and the corrected gain):");
 for (const r of r1Rows.filter((x) => x.model === "ideal")) {
-  out(`    ${cellName(r)} ${r.output}: ${r.reading ?? `no reading (excluded: ${r.excluded ?? "none"})`}`);
+  const corrected = r1Rows.filter((x) => x.model === "corrected" && x.band === r.band && x.inputDbv === r.inputDbv && x.output === r.output);
+  const [c] = corrected;
+  if (corrected.length !== 1 || c === undefined) throw new Error(`${cellName(r)} ${r.output}: ${corrected.length} corrected R1 rows`);
+  const mark = c.nearBoundary === true ? ` (corrected difference ${signed(c.differenceDb, 4)} dB [near the boundary])` : "";
+  out(`    ${cellName(r)} ${r.output}: ${r.reading ?? `no reading (excluded: ${r.excluded ?? "none"})`}${mark}`);
 }
 for (const [law, rows] of r2ByLaw) {
-  out(`  R2 ${law}:`);
+  out(`  R2 ${law} (the rectifier stage as modelled: ${law}, with Cn08/Cn09 and Rn33/Rn34 omitted):`);
   const read = rows.filter((r) => r.excluded === null && r.discriminating === true);
   if (read.length === 0) out("    no eligible, discriminating rows");
   for (const r of read) out(`    ${cellName(r)} ${r.node}: ${r.reading ?? "none"} (gain effect ${signed(r.gainEffectDb, 4)} dB${near(r.nearBoundary)})`);
 }
 for (const [id, rows] of cByVariant) {
   out(`  (C) ${id}:`);
-  const read = rows.filter((r) => r.kind === "transfer" && r.excluded === null && r.discriminating === true);
+  const read = rows.filter((r): r is ClosedLoopTransferRow => r.kind === "transfer" && r.excluded === null && r.discriminating === true);
   if (read.length === 0) out("    no eligible, discriminating rows");
   for (const r of read) {
-    if (r.kind !== "transfer") continue;
     out(`    ${cellName(r)} ${r.quantity}: ${r.reading ?? "none"} (gain effect ${signed(r.gainEffectDb, 4)} dB${near(r.nearBoundary)})`);
   }
 }
@@ -323,28 +329,10 @@ out();
 
 // Plan Task 6, Step 2: the (C) control-line means against the control-voltage comparison's model means.
 const cvRel = "docs/a-type-encoder/research/data/control-voltage-comparison.txt";
-const cvLines = readFileSync(resolve(REPO_ROOT, cvRel), "utf8").split("\n");
-const riseAt = cvLines.findIndex((l) => l.startsWith("(ii) Rise, per variant"));
-if (riseAt < 0) throw new Error(`${cvRel}: no "(ii) Rise, per variant" section`);
-const printed = new Map<string, string>();
-let variant: string | null = null;
-for (const l of cvLines.slice(riseAt + 1)) {
-  if (l === "") break;
-  const head = /^ {2}(\S+):$/.exec(l);
-  if (head !== null && head[1] !== undefined) {
-    variant = head[1];
-    continue;
-  }
-  if (variant === null) continue; // the section's description, before its first variant
-  const row = /^ {4}(-\d+) dBV band (\d): model mean (-?\d+\.\d{6}) V;/.exec(l);
-  if (row === null) throw new Error(`${cvRel}: unexpected line in (ii): ${l}`);
-  printed.set(`${variant} ${row[1]} ${row[2]}`, row[3] ?? "");
-}
-const mismatches = [...modelLineMeans].filter(([k, v]) => printed.get(k) !== v);
-if (printed.size !== modelLineMeans.size) throw new Error(`${cvRel}: ${printed.size} model means, this run has ${modelLineMeans.size}`);
+const mismatches = lineMeanMismatches(modelLineMeans, controlVoltageModelMeans(readFileSync(resolve(REPO_ROOT, cvRel), "utf8").split("\n"), cvRel), cvRel);
 out(`Check (plan Task 6, Step 2): the (C) model line means (line rise plus baselineControlV, 6 decimals) against ${cvRel}'s (ii) model means:`);
 out(`  ${modelLineMeans.size - mismatches.length} of ${modelLineMeans.size} equal to the printed digits.`);
-for (const [k, v] of mismatches) out(`  differs: ${k}: this run ${v} V, control-voltage comparison ${printed.get(k) ?? "missing"} V`);
+for (const m of mismatches) out(`  differs: ${m.key}: this run ${m.run} V, control-voltage comparison ${m.printed} V`);
 out();
 
 out(`Run time ${((Date.now() - t0) / 1000).toFixed(0)} s.`);
