@@ -140,8 +140,9 @@ describe("(C) closed loop", () => {
     expect(() => compareClosedLoop("no-such-variant", cardLike(-40), -40, card.driven, drives, circuits, laws)).toThrow(/no-such-variant/);
   });
 
-  test("a drifting model output excludes the cell; counts use the eligible denominator per band", () => {
-    const stages = cardLike(-40).map((s) => (s.band === 3 ? { ...s, lastWindowChanges: { ...s.lastWindowChanges, line: 0.0015 } } : s));
+  test("a drifting model output excludes the rows; counts use the eligible denominator per band", () => {
+    const drift = { tp67: 0.0015, tp66: -0.0015, tp65: 0.0015, line: 0.0015 };
+    const stages = cardLike(-40).map((s) => (s.band === 3 ? { ...s, lastWindowChanges: drift } : s));
     const rows = compareClosedLoop("block-model", stages, -40, card.driven, drives, circuits, laws);
     for (const r of rows.filter((x) => x.band === 3)) {
       expect(r.excluded).toBe("model not stable");
@@ -149,16 +150,57 @@ describe("(C) closed loop", () => {
       expect(r.reading).toBeNull();
     }
     const counts = eligibleCounts(rows);
-    expect(counts.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, agrees: 0 });
+    expect(counts.byKind.get("transfer")?.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0 });
     expect(counts.excluded.length).toBe(11);
-    expect(counts.total.eligible).toBe(33);
+    expect(counts.byKind.get("transfer")?.total.eligible).toBe(12);
   });
 
-  test("an unstable card node excludes the cell", () => {
+  test("counts are by row kind: gains and the mix are not subject to the rule, and the rises' and mix's agreement is not counted", () => {
+    const counts = eligibleCounts(compareClosedLoop("block-model", cardLike(-40), -40, card.driven, drives, circuits, laws));
+    expect([...counts.byKind.keys()]).toEqual(["mix", "gain", "rise", "transfer"]);
+    const mix = counts.byKind.get("mix")?.total;
+    expect(mix).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: null });
+    const gain = counts.byKind.get("gain")?.total;
+    expect(gain?.discriminating).toBe(0);
+    expect(gain?.notSubject).toBe(8);
+    expect(gain?.agrees).not.toBeNull();
+    const rise = counts.byKind.get("rise")?.total;
+    expect(rise?.agrees).toBeNull();
+    expect(rise?.notSubject).toBe(0);
+    expect(rise?.discriminating).toBe(4);
+    expect(counts.byKind.get("transfer")?.total).toEqual({ eligible: 16, discriminating: 4, notSubject: 0, agrees: 4 });
+  });
+
+  test("each row is gated on the nodes it reads", () => {
+    const stages = cardLike(-40).map((s) => (s.band === 2 ? { ...s, lastWindowChanges: { ...s.lastWindowChanges, tp66: 0.002 } } : s));
+    const rows = compareClosedLoop("block-model", stages, -40, card.driven, drives, circuits, laws);
+    const excludedIn2 = rows.filter((r) => r.band === 2 && r.excluded !== null).map((r): string => r.quantity);
+    expect(excludedIn2).toEqual(["tp66 rise", "tp66/tp67", "tp65/tp66"]);
+    const c = cardAt(2, -40);
+    const splitter: CardStageCell = { ...c, splitterChanges: { ...c.splitterChanges, emitter: { at: 0.0012, zeroSignal: 0 } } };
+    const cells = card.driven.map((x) => (x.band === 2 && x.inputDbv === -40 ? splitter : x));
+    const byDrive = compareClosedLoop("block-model", cardLike(-40), -40, cells, drives, circuits, laws)
+      .filter((r) => r.band === 2 && r.excluded !== null)
+      .map((r): string => r.quantity);
+    expect(byDrive).toEqual(["running gain (emitter)", "running gain (collector)", "rectifier efficiency"]);
+    const lineDrift = cardLike(-40).map((s) => (s.band === 2 ? { ...s, lastWindowChanges: { ...s.lastWindowChanges, line: 0.002 } } : s));
+    const byLine = compareClosedLoop("block-model", lineDrift, -40, card.driven, drives, circuits, laws)
+      .filter((r) => r.band === 2 && r.excluded !== null)
+      .map((r): string => r.quantity);
+    expect(byLine).toEqual(["thevenin mix", "running gain (emitter)", "running gain (collector)", "line rise", "rectifier efficiency", "line/tp65"]);
+  });
+
+  test("an unstable card node excludes the rows that read it", () => {
     const c = cardAt(2, -40);
     const drifting: CardStageCell = { ...c, changes: { ...c.changes, preIntegrator: { at: -0.0011, zeroSignal: 0 } } };
     const cells = card.driven.map((x) => (x.band === 2 && x.inputDbv === -40 ? drifting : x));
-    const rows = compareClosedLoop("block-model", cardLike(-40), -40, cells, drives, circuits, laws);
-    for (const r of rows.filter((x) => x.band === 2)) expect(r.excluded).toBe("card node not stable");
+    const rows = compareClosedLoop("block-model", cardLike(-40), -40, cells, drives, circuits, laws).filter((x) => x.band === 2);
+    expect(rows.filter((r) => r.excluded === "card node not stable").map((r): string => r.quantity)).toEqual(["tp66 rise", "tp66/tp67", "tp65/tp66"]);
+    expect(rows.filter((r) => r.excluded === null).length).toBe(8);
+    const invalid = circuits.driven.map((x) => (x.band === 2 && x.inputDbv === -40 ? { ...x, riseValid: false } : x));
+    const byRiseValid = compareClosedLoop("block-model", cardLike(-40), -40, card.driven, drives, { ...circuits, driven: invalid }, laws)
+      .filter((r) => r.band === 2 && r.excluded !== null)
+      .map((r): string => r.quantity);
+    expect(byRiseValid).toEqual(["line rise", "line/tp65"]);
   });
 });

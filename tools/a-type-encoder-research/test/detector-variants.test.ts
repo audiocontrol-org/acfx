@@ -4,6 +4,7 @@ import { inputLowPass } from "@/band-filters";
 import { bandFilter } from "@/block-sim";
 import { controlVoltsAt, DETECTOR_VARIANTS, detectorStagesAt, GAIN_CORRECTION } from "@/detector-variants";
 import { amplifierGain } from "@/detector";
+import { detectorGainScaleOf } from "@/compressor-sim";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 import { digitalResponse } from "@/digital";
 import { discretise } from "@/realisation";
@@ -65,7 +66,7 @@ describe("detector variants", () => {
         expect(Math.abs(s.rises.line + baseline - c.meanVolts)).toBeLessThan(1e-12);
         expect(Math.abs(s.lastWindowChanges.line - c.lastWindowChangeVolts)).toBeLessThan(1e-12);
         // drive = gain·mix exactly in the model.
-        const gain = amplifierGain(s.band) * (v.options.detectorGainScale ?? 1);
+        const gain = amplifierGain(s.band) * detectorGainScaleOf(v.options);
         expect(Math.abs(s.driveRms / s.theveninMixRms - gain)).toBeLessThan(1e-9 * gain);
         expect(s.theveninMixRms).toBeGreaterThan(0);
       }
@@ -84,5 +85,7 @@ describe("detector variants", () => {
 
   test("GAIN_CORRECTION is the gain-corrected variant's scale", () => {
     expect(DETECTOR_VARIANTS.find((v) => v.id === "gain-corrected")?.options.detectorGainScale).toBe(GAIN_CORRECTION);
+    expect(detectorGainScaleOf({})).toBe(1);
+    expect(detectorGainScaleOf({ detectorGainScale: GAIN_CORRECTION })).toBe(GAIN_CORRECTION);
   });
 });

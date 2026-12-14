@@ -75,6 +75,11 @@ export interface Compressor {
 const TOLERANCE = 1e-12;
 const MAX_ITERATIONS = 100;
 
+/** The scale on the ideal detector amplifier gain the options give: 1 (the ideal gain) when absent. */
+export function detectorGainScaleOf(options: CompressorOptions): number {
+  return options.detectorGainScale ?? 1;
+}
+
 export function createCompressor(law: GainLaw, sampleRateHz: number, options: CompressorOptions = {}): Compressor {
   const band = law.band;
   const h = 1 / sampleRateHz;
@@ -108,7 +113,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
   let z1 = 0;
   let z2 = 0;
   const w = detectorWeights(band);
-  const gain = amplifierGain(band) * (options.detectorGainScale ?? 1);
+  const gain = amplifierGain(band) * detectorGainScaleOf(options);
   const baseline = law.context.baselineControlV;
   const stats: CompressorStats = { maxIterations: 0, totalIterations: 0, samples: 0 };
 

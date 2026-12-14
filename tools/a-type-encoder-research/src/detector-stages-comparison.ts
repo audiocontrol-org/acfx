@@ -7,7 +7,7 @@
 import { nearBoundary, riseAgreement, riseGainEffectDb, type CircuitCell, type DrivenLevel, type Rule } from "@/control-voltage-comparison";
 import type { Band } from "@/detector";
 import { modelGainDb, type IntegratorLaw, type RectifierLaw, type replayIntegrator, type replayRectifier } from "@/detector-replay";
-import { cardTransfers, seamCheck, type CardStageCell } from "@/detector-stages-card";
+import { cardTransfers, replayDrive, seamCheck, seamCheckOf, type CardStageCell, type SeamCheck } from "@/detector-stages-card";
 import {
   checkCell,
   checkLaw,
@@ -122,7 +122,7 @@ export interface IntegratorRow {
   cardControl1kHzVolts: number;
   cardControl2kHzVolts: number;
   /** The follower trace's seam (the replayed node). */
-  seam: ReturnType<typeof seamCheck>;
+  seam: SeamCheck;
   /** Operator, 2026-12-14: reported beside the row, not an exclusion. */
   seamFlag: "trace seam" | null;
 }
@@ -173,10 +173,22 @@ function downstreamOf(card: CardStageCell): { tp67: number[]; tp66: number[]; tp
 }
 
 /**
+ * Decision 3, R2's seam rule: the nodes checked are the two traced splitter outputs the drive is
+ * built from (splitterEmitter, splitterCollector) and the replayed drive a itself (replayDrive);
+ * flagged when any is.
+ */
+export function rectifierDriveSeam(trace: StageTrace): { splitterEmitter: SeamCheck; splitterCollector: SeamCheck; drive: SeamCheck; flagged: boolean } {
+  const splitterEmitter = seamCheck(trace, "splitterEmitter");
+  const splitterCollector = seamCheck(trace, "splitterCollector");
+  const drive = seamCheckOf(replayDrive(trace).a, "drive a");
+  return { splitterEmitter, splitterCollector, drive, flagged: splitterEmitter.flagged || splitterCollector.flagged || drive.flagged };
+}
+
+/**
  * Decision 4, R2: the replayed tp67 and tp66 rises beside the card's, under the law. A cell is
  * excluded when a card node it reads is not stable (the four stage nodes, the control line's
  * riseValid and the splitter outputs), when the replay's tp67 or tp66 is not stable, or on a trace
- * seam in the replayed drive (seam: the caller's seamCheck of the splitter outputs).
+ * seam in the replayed drive (seam: rectifierDriveSeam(trace).flagged).
  */
 export function compareReplayRectifier(
   band: Band,

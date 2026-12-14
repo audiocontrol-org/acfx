@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { abs, arg, div } from "@/analog";
 import { createBlockModel, simulate, smallSignal } from "@/block-sim";
 import { c3Boost, measureC3Cell, runKey, type SettledRun } from "@/c3-measure";
-import type { DetectorSample } from "@/compressor-sim";
+import { detectorGainScaleOf, type DetectorSample } from "@/compressor-sim";
 import { amplifierGain, type Band } from "@/detector";
 import { detectorCircuit, restLevel } from "@/detector-step";
 import { DETECTOR_VARIANTS } from "@/detector-variants";
@@ -132,7 +132,7 @@ describe("block model", () => {
           const baseline = lawFor(laws, c.band).context.baselineControlV;
           expect(Math.abs(s.line - (c.controlVolts() - baseline + c.restVolts()))).toBeLessThan(1e-12);
           // drive is the amplifier's signed output, gain·mix, with the variant's gain scale.
-          expect(s.drive).toBe(amplifierGain(c.band) * (variant.options.detectorGainScale ?? 1) * s.mix);
+          expect(s.drive).toBe(amplifierGain(c.band) * detectorGainScaleOf(variant.options) * s.mix);
           if (s.line - c.restVolts() > 1e-3) risen++;
         }
       }

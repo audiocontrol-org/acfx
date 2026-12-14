@@ -191,16 +191,28 @@ export function replayFollower(trace: StageTrace, zeroMean: number, modelRest: n
   return trace.volts.follower.map((v) => v - zeroMean + modelRest);
 }
 
+/** A seam check's figures: departure is |seamStep − periodicStep|, volts. */
+export interface SeamCheck {
+  seamStep: number;
+  periodicStep: number;
+  departure: number;
+  flagged: boolean;
+}
+
 /**
  * The periodic seam of a replayed node (decision 3, eligibility): the step from the last sample
  * back to the first, against the step at the same phase one cycle on (v[64] − v[63]). Flagged when
- * they differ by more than 1% of the periodic step. departure is |seamStep − periodicStep|, volts.
+ * they differ by more than 1% of the periodic step.
  */
-export function seamCheck(trace: StageTrace, node: TraceNode): { seamStep: number; periodicStep: number; departure: number; flagged: boolean } {
-  const v = trace.volts[node];
+export function seamCheck(trace: StageTrace, node: TraceNode): SeamCheck {
+  return seamCheckOf(trace.volts[node], node);
+}
+
+/** seamCheck of any replayed series (such as the drive a, replayDrive); what names it in errors. */
+export function seamCheckOf(v: Float64Array, what: string): SeamCheck {
   const at = (i: number): number => {
     const x = v[i];
-    if (x === undefined) throw new Error(`seamCheck: ${node} has no sample ${i} (${v.length} samples)`);
+    if (x === undefined) throw new Error(`seamCheck: ${what} has no sample ${i} (${v.length} samples)`);
     return x;
   };
   const seamStep = at(0) - at(v.length - 1);

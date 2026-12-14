@@ -5,15 +5,27 @@
 // compressor output the whole loop sets; no stage is named as where an excess arises.
 //
 // Readings come only from the transfer ratios and the rectifier efficiency; the rises, the mix and
-// the running gain are reported, not read. A cell (variant, band, level) reads every card stage
-// node, the control line and, for the drive, the splitter outputs; it is excluded when any is not
-// stable, or when any of the model's four nodes moves by 1 mV or more between its last two 100 ms
-// windows.
+// the running gain are reported, not read.
+//
+// Eligibility is per row, on the nodes the row reads (decision 3, "every card node the cell
+// reads"). A card node is stable when |change| and |zero-signal change| are under 1 mV (the control
+// line also keeps its riseValid); a model node when its last two 100 ms means differ by under 1 mV.
+//   - mix: no card node (the card's mix comes from the compressor input and output traces, which
+//     carry no change columns); the model's line, the loop state that sets the compressor output
+//     and so the mix (the probe keeps no window means of the mix itself).
+//   - running gain: the card's splitter outputs; the model's line, as for the mix (the drive is
+//     gain·mix).
+//   - a rise: that node on the card and in the model.
+//   - a transfer ratio: both of its nodes, on the card and in the model.
+//   - the rectifier efficiency: the card's tp67 and splitter outputs; the model's tp67 and line.
+// The card's later transfer ratios that carry a difference to the line size it; they are not
+// gated.
 import { acRms } from "@/ac-rms";
+import { detectorGainScaleOf } from "@/compressor-sim";
 import { levelAgrees, nearBoundary, riseAgreement, riseGainEffectDb, type CircuitCell, type CircuitCells, type DrivenLevel, type Rule } from "@/control-voltage-comparison";
 import { BANDS, type Band } from "@/detector";
 import { modelGainDb } from "@/detector-replay";
-import { cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell } from "@/detector-stages-card";
+import { cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell, type Stage } from "@/detector-stages-card";
 import {
   C_READINGS,
   checkSameCell,
@@ -34,7 +46,7 @@ import {
   type StageExclusion,
 } from "@/detector-stages-rules";
 import type { StageTrace } from "@/detector-stages-traces";
-import { DETECTOR_VARIANTS, STAGE_NODES, type BandStages } from "@/detector-variants";
+import { DETECTOR_VARIANTS, type BandStages, type StageNode } from "@/detector-variants";
 import type { GainLaw } from "@/gain-law";
 import { lawFor } from "@/gain-law-file";
 
@@ -144,8 +156,7 @@ function stagesFor(stages: readonly BandStages[], band: Band): BandStages {
 function variantScale(variant: string): number {
   const v = DETECTOR_VARIANTS.find((x) => x.id === variant);
   if (v === undefined) throw new Error(`compareClosedLoop: unknown detector variant "${variant}"`);
-  // The compressor's own meaning of an absent scale: the ideal gain (compressor-sim.ts).
-  return v.options.detectorGainScale ?? 1;
+  return detectorGainScaleOf(v.options);
 }
 
 const dbv = (rms: number): number => 20 * Math.log10(rms);
@@ -173,52 +184,56 @@ function bandRows(
   variant: string, scale: number, m: BandStages, level: DrivenLevel, c: CardStageCell, d: CardDriveCell, circuit: CircuitCell, law: GainLaw,
 ): ClosedLoopRow[] {
   const band = c.band;
-  const excluded: StageExclusion | null = !(stagesStable(c, circuit) && splittersStable(c))
-    ? "card node not stable"
-    : STAGE_NODES.some((k) => Math.abs(m.lastWindowChanges[k]) >= STABLE_LIMIT_V)
-      ? "model not stable"
-      : null;
-  const base = { variant, band, inputDbv: level, excluded };
+  const exclusionOf = (cardStages: readonly Stage[], splitters: boolean, modelNodes: readonly StageNode[]): StageExclusion | null => {
+    if (!stagesStable(c, circuit, cardStages) || (splitters && !splittersStable(c))) return "card node not stable";
+    if (modelNodes.some((k) => Math.abs(m.lastWindowChanges[k]) >= STABLE_LIMIT_V)) return "model not stable";
+    return null;
+  };
+  const base = { variant, band, inputDbv: level };
   const rows: ClosedLoopRow[] = [];
 
   const mixDiff = dbv(m.theveninMixRms) - dbv(d.theveninMixRms);
+  const mixExcluded = exclusionOf([], false, ["line"]);
   rows.push({
-    ...base, kind: "mix", quantity: "thevenin mix", modelDbv: dbv(m.theveninMixRms), cardDbv: dbv(d.theveninMixRms), differenceDb: mixDiff,
-    discriminating: null, agrees: excluded === null ? levelAgrees(mixDiff) : null,
-    nearBoundary: excluded === null ? nearBoundary(mixDiff, MIX_LIMIT_DB) : null, reading: null,
+    ...base, excluded: mixExcluded, kind: "mix", quantity: "thevenin mix", modelDbv: dbv(m.theveninMixRms), cardDbv: dbv(d.theveninMixRms), differenceDb: mixDiff,
+    discriminating: null, agrees: mixExcluded === null ? levelAgrees(mixDiff) : null,
+    nearBoundary: mixExcluded === null ? nearBoundary(mixDiff, MIX_LIMIT_DB) : null, reading: null,
   });
   const runningDb = 20 * Math.log10(m.driveRms / m.theveninMixRms);
+  const gainExcluded = exclusionOf([], true, ["line"]);
   for (const output of ["emitter", "collector"] as const) {
     const differenceDb = runningDb - d.theveninGainDb[output];
     rows.push({
-      ...base, kind: "gain", quantity: output === "emitter" ? "running gain (emitter)" : "running gain (collector)",
+      ...base, excluded: gainExcluded, kind: "gain", quantity: output === "emitter" ? "running gain (emitter)" : "running gain (collector)",
       modelDb: runningDb, cardDb: d.theveninGainDb[output], differenceDb, definedGainDb: modelGainDb(band, scale),
-      discriminating: null, agrees: excluded === null ? gainAgrees(differenceDb) : null,
-      nearBoundary: excluded === null ? nearBoundary(differenceDb, GAIN_LIMIT_DB) : null, reading: null,
+      discriminating: null, agrees: gainExcluded === null ? gainAgrees(differenceDb) : null,
+      nearBoundary: gainExcluded === null ? nearBoundary(differenceDb, GAIN_LIMIT_DB) : null, reading: null,
     });
   }
 
   const t = cardTransfers(c);
   const down = { tp67: [t.tp66OverTp67, t.tp65OverTp66, t.lineOverTp65], tp66: [t.tp65OverTp66, t.lineOverTp65], tp65: [t.lineOverTp65], line: [] };
-  const scoredStage = (lineEq: number, cardRise: number) => {
+  const scoredStage = (lineEq: number, cardRise: number, excluded: StageExclusion | null) => {
     const gainEffectDb = riseGainEffectDb(law, circuit, lineEq);
     const disc = discriminating(law, circuit, cardRise);
     const scored = excluded === null && disc;
     return {
-      lineEquivalentVolts: lineEq, gainEffectDb, discriminating: disc,
+      excluded, lineEquivalentVolts: lineEq, gainEffectDb, discriminating: disc,
       agrees: scored ? stageAgrees(gainEffectDb) : null,
       nearBoundary: scored ? nearBoundary(gainEffectDb, STAGE_LIMIT_DB) : null,
     };
   };
-  const rises: { quantity: ClosedLoopRiseRow["quantity"]; model: number; card: number; downstream: readonly number[] }[] = [
-    { quantity: "tp67 rise", model: m.rises.tp67, card: c.rises.rectifier, downstream: down.tp67 },
-    { quantity: "tp66 rise", model: m.rises.tp66, card: c.rises.preIntegrator, downstream: down.tp66 },
-    { quantity: "tp65 rise", model: m.rises.tp65, card: c.rises.follower, downstream: down.tp65 },
-    { quantity: "line rise", model: m.rises.line, card: c.rises.control, downstream: down.line },
+  type Gate = { cardStages: readonly Stage[]; splitters: boolean; modelNodes: readonly StageNode[] };
+  const rises: ({ quantity: ClosedLoopRiseRow["quantity"]; model: number; card: number; downstream: readonly number[] } & Gate)[] = [
+    { quantity: "tp67 rise", model: m.rises.tp67, card: c.rises.rectifier, downstream: down.tp67, cardStages: ["rectifier"], splitters: false, modelNodes: ["tp67"] },
+    { quantity: "tp66 rise", model: m.rises.tp66, card: c.rises.preIntegrator, downstream: down.tp66, cardStages: ["preIntegrator"], splitters: false, modelNodes: ["tp66"] },
+    { quantity: "tp65 rise", model: m.rises.tp65, card: c.rises.follower, downstream: down.tp65, cardStages: ["follower"], splitters: false, modelNodes: ["tp65"] },
+    { quantity: "line rise", model: m.rises.line, card: c.rises.control, downstream: down.line, cardStages: ["control"], splitters: false, modelNodes: ["line"] },
   ];
   for (const r of rises) {
     const rule = riseAgreement(r.model, r.card);
-    const s = scoredStage(lineEquivalentVolts(rule.differenceVolts, r.downstream), r.card);
+    const excluded = exclusionOf(r.cardStages, r.splitters, r.modelNodes);
+    const s = scoredStage(lineEquivalentVolts(rule.differenceVolts, r.downstream), r.card, excluded);
     rows.push({
       ...base, kind: "rise", quantity: r.quantity, model: r.model, card: r.card, difference: rule.differenceVolts,
       differencePercent: (100 * rule.differenceVolts) / r.card, ...s,
@@ -229,14 +244,27 @@ function bandRows(
 
   // The rectifier efficiency: tp67's rise over the drive's AC RMS (the card's: over a's), its
   // difference carried from the drive into the rectifier at the card's a.
-  const transfers: { quantity: ClosedLoopTransferRow["quantity"]; model: number; card: number; riseInto: number; cardRise: number; downstream: readonly number[] }[] = [
-    { quantity: "rectifier efficiency", model: m.rises.tp67 / m.driveRms, card: c.rises.rectifier / d.differentialRms, riseInto: d.differentialRms, cardRise: c.rises.rectifier, downstream: down.tp67 },
-    { quantity: "tp66/tp67", model: m.rises.tp66 / m.rises.tp67, card: t.tp66OverTp67, riseInto: c.rises.rectifier, cardRise: c.rises.rectifier, downstream: down.tp66 },
-    { quantity: "tp65/tp66", model: m.rises.tp65 / m.rises.tp66, card: t.tp65OverTp66, riseInto: c.rises.preIntegrator, cardRise: c.rises.preIntegrator, downstream: down.tp65 },
-    { quantity: "line/tp65", model: m.rises.line / m.rises.tp65, card: t.lineOverTp65, riseInto: c.rises.follower, cardRise: c.rises.follower, downstream: down.line },
+  const transfers: ({ quantity: ClosedLoopTransferRow["quantity"]; model: number; card: number; riseInto: number; cardRise: number; downstream: readonly number[] } & Gate)[] = [
+    {
+      quantity: "rectifier efficiency", model: m.rises.tp67 / m.driveRms, card: c.rises.rectifier / d.differentialRms, riseInto: d.differentialRms,
+      cardRise: c.rises.rectifier, downstream: down.tp67, cardStages: ["rectifier"], splitters: true, modelNodes: ["tp67", "line"],
+    },
+    {
+      quantity: "tp66/tp67", model: m.rises.tp66 / m.rises.tp67, card: t.tp66OverTp67, riseInto: c.rises.rectifier,
+      cardRise: c.rises.rectifier, downstream: down.tp66, cardStages: ["rectifier", "preIntegrator"], splitters: false, modelNodes: ["tp67", "tp66"],
+    },
+    {
+      quantity: "tp65/tp66", model: m.rises.tp65 / m.rises.tp66, card: t.tp65OverTp66, riseInto: c.rises.preIntegrator,
+      cardRise: c.rises.preIntegrator, downstream: down.tp65, cardStages: ["preIntegrator", "follower"], splitters: false, modelNodes: ["tp66", "tp65"],
+    },
+    {
+      quantity: "line/tp65", model: m.rises.line / m.rises.tp65, card: t.lineOverTp65, riseInto: c.rises.follower,
+      cardRise: c.rises.follower, downstream: down.line, cardStages: ["follower", "control"], splitters: false, modelNodes: ["tp65", "line"],
+    },
   ];
   for (const r of transfers) {
-    const s = scoredStage(ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream), r.cardRise);
+    const excluded = exclusionOf(r.cardStages, r.splitters, r.modelNodes);
+    const s = scoredStage(ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream), r.cardRise, excluded);
     const difference = r.model - r.card;
     rows.push({
       ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference,

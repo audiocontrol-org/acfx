@@ -18,7 +18,7 @@
 //     reading; the others are marked "not discriminating at this level".
 import { riseGainEffectDb, type CircuitCell, type DrivenLevel } from "@/control-voltage-comparison";
 import { BANDS, type Band } from "@/detector";
-import { STAGES, type CardStageCell } from "@/detector-stages-card";
+import { STAGES, type CardStageCell, type Stage } from "@/detector-stages-card";
 import type { GainLaw } from "@/gain-law";
 
 /** Decision 4: a stage's gain effect, and a gain inside the detector (R1, (C) running gain). */
@@ -64,8 +64,17 @@ export type R2Reading = ValueOf<typeof R2_READINGS>;
 export type CReading = ValueOf<typeof C_READINGS>;
 export type StageReading = R1Reading | R2Reading | CReading | typeof NOT_DISCRIMINATING;
 
+/**
+ * The row kinds: R1 and (C) running gains, R2 rectifier nodes, the (C) mix level, (C) rises and
+ * (C) transfer ratios with the rectifier efficiency.
+ */
+export type RowKind = "gain" | "rectifier" | "mix" | "rise" | "transfer";
+/** Decision 4: "The rises and the mix are reported, not read": their agreement is not counted. */
+const REPORTED_ONLY: readonly RowKind[] = ["mix", "rise"];
+
 /** What eligibleCounts needs of a row. */
 export interface ScoredRow {
+  kind: RowKind;
   band: Band;
   inputDbv: DrivenLevel;
   /** Null when eligible. */
@@ -109,10 +118,10 @@ export function splittersStable(card: CardStageCell): boolean {
   return stableChange(card.splitterChanges.emitter) && stableChange(card.splitterChanges.collector);
 }
 
-/** The card's four stage nodes are stable, and the control line keeps its riseValid. */
-export function stagesStable(card: CardStageCell, circuit: CircuitCell): boolean {
+/** The card's stage nodes given are stable; the control line, if given, also keeps its riseValid. */
+export function stagesStable(card: CardStageCell, circuit: CircuitCell, stages: readonly Stage[] = STAGES): boolean {
   checkSameCell(card, circuit);
-  return STAGES.every((s) => stableChange(card.changes[s])) && circuit.riseValid;
+  return stages.every((s) => stableChange(card.changes[s]) && (s !== "control" || circuit.riseValid));
 }
 
 /** Refuses a card cell and a control-voltage cell from different bands or levels. */
@@ -136,36 +145,58 @@ export function checkLaw(law: GainLaw, band: Band): void {
 
 export interface Counts {
   eligible: number;
-  /** Eligible rows that can be scored: discriminating, or not subject to the discriminating rule (a gain, a mix level). */
+  /** Eligible rows the discriminating rule applies to and passes. */
   discriminating: number;
-  agrees: number;
+  /** Eligible rows the discriminating rule does not apply to (a gain, a mix level: not read through the gain law). */
+  notSubject: number;
+  /** Eligible rows that agree; null for the kinds whose agreement is reported, not read (the mix, the rises). */
+  agrees: number | null;
 }
 
-/**
- * Agreement counted out of the eligible rows, per band (bands with rows, in band order) and in
- * total; the excluded rows listed with their reasons.
- */
-export function eligibleCounts<R extends ScoredRow>(rows: readonly R[]): {
+export interface KindCounts {
+  /** Bands with rows of the kind, in band order. */
   perBand: ReadonlyMap<Band, Counts>;
   total: Counts;
+}
+
+const emptyCounts = (kind: RowKind): Counts => ({ eligible: 0, discriminating: 0, notSubject: 0, agrees: REPORTED_ONLY.includes(kind) ? null : 0 });
+
+/**
+ * Counted out of the eligible rows, per row kind (so a gain is never counted as discriminating, and
+ * a reported-only agreement never as a read one), per band and in total; the excluded rows listed
+ * with their reasons.
+ */
+export function eligibleCounts<R extends ScoredRow>(rows: readonly R[]): {
+  byKind: ReadonlyMap<RowKind, KindCounts>;
   excluded: readonly { row: R; reason: StageExclusion }[];
 } {
-  const perBand = new Map<Band, Counts>();
-  for (const band of BANDS) if (rows.some((r) => r.band === band)) perBand.set(band, { eligible: 0, discriminating: 0, agrees: 0 });
-  const total: Counts = { eligible: 0, discriminating: 0, agrees: 0 };
+  const byKind = new Map<RowKind, { perBand: Map<Band, Counts>; total: Counts }>();
   const excluded: { row: R; reason: StageExclusion }[] = [];
   for (const row of rows) {
+    let kind = byKind.get(row.kind);
+    if (kind === undefined) {
+      kind = { perBand: new Map(), total: emptyCounts(row.kind) };
+      byKind.set(row.kind, kind);
+    }
+    let band = kind.perBand.get(row.band);
+    if (band === undefined) {
+      band = emptyCounts(row.kind);
+      kind.perBand.set(row.band, band);
+    }
     if (row.excluded !== null) {
       excluded.push({ row, reason: row.excluded });
       continue;
     }
-    const band = perBand.get(row.band);
-    if (band === undefined) throw new Error(`eligibleCounts: no counts for band ${row.band}`);
-    for (const c of [band, total]) {
+    for (const c of [band, kind.total]) {
       c.eligible++;
-      if (row.discriminating !== false) c.discriminating++;
-      if (row.agrees === true) c.agrees++;
+      if (row.discriminating === true) c.discriminating++;
+      if (row.discriminating === null) c.notSubject++;
+      if (c.agrees !== null && row.agrees === true) c.agrees++;
     }
   }
-  return { perBand, total, excluded };
+  for (const k of byKind.values()) k.perBand = new Map(BANDS.flatMap((b): [Band, Counts][] => {
+    const c = k.perBand.get(b);
+    return c === undefined ? [] : [[b, c]];
+  }));
+  return { byKind, excluded };
 }

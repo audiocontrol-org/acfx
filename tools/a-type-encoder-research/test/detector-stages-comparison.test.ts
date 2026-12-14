@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { circuitCells, riseGainEffectDb, type CircuitCell } from "@/control-voltage-comparison";
 import type { Band } from "@/detector";
 import type { replayIntegrator, replayRectifier } from "@/detector-replay";
-import { anodeBiasEstimateVolts, cardStageCells, cardTransfers, circuitCellFor, type CardStageCell } from "@/detector-stages-card";
+import { anodeBiasEstimateVolts, cardStageCells, cardTransfers, circuitCellFor, replayDrive, seamCheck, seamCheckOf, type CardStageCell } from "@/detector-stages-card";
 import {
   compareReplayGain,
   compareReplayRectifier,
@@ -18,6 +18,7 @@ import {
   R1_READINGS,
   R2_READINGS,
   ratioLineEquivalentVolts,
+  rectifierDriveSeam,
   stageAgrees,
   type ReplayStageRow,
 } from "@/detector-stages-comparison";
@@ -196,12 +197,42 @@ describe("eligibility (Review Focus 5)", () => {
       ...rectifierRows(3, -30, replayOf(cardAt(3, -30), 0, 0)), // 2 eligible, not discriminating
     ];
     const counts = eligibleCounts(rows);
-    expect(counts.total).toEqual({ eligible: 6, discriminating: 4, agrees: 2 });
-    expect(counts.perBand.get(2)).toEqual({ eligible: 4, discriminating: 4, agrees: 2 });
-    expect(counts.perBand.get(3)).toEqual({ eligible: 2, discriminating: 0, agrees: 0 });
-    expect(counts.perBand.has(1)).toBe(false);
+    expect([...counts.byKind.keys()]).toEqual(["rectifier"]);
+    const k = counts.byKind.get("rectifier");
+    if (k === undefined) throw new Error("no rectifier counts");
+    expect(k.total).toEqual({ eligible: 6, discriminating: 4, notSubject: 0, agrees: 2 });
+    expect(k.perBand.get(2)).toEqual({ eligible: 4, discriminating: 4, notSubject: 0, agrees: 2 });
+    expect(k.perBand.get(3)).toEqual({ eligible: 2, discriminating: 0, notSubject: 0, agrees: 0 });
+    expect(k.perBand.has(1)).toBe(false);
     expect(counts.excluded.map((e) => e.reason)).toEqual(["trace seam", "trace seam"]);
     expect(counts.excluded.every((e) => e.row.band === 2 && e.row.inputDbv === -45)).toBe(true);
+  });
+});
+
+describe("R2's seam rule (Review Focus 4)", () => {
+  test("rectifierDriveSeam checks both splitter outputs and the drive a", () => {
+    const t = traceFor(traces, 2, -40);
+    const s = rectifierDriveSeam(t);
+    expect(s.splitterEmitter).toEqual(seamCheck(t, "splitterEmitter"));
+    expect(s.splitterCollector).toEqual(seamCheck(t, "splitterCollector"));
+    expect(s.drive).toEqual(seamCheckOf(replayDrive(t).a, "a"));
+    expect(s.flagged).toBe(false);
+    const e = t.volts.splitterEmitter;
+    const step = (e[64] ?? NaN) - (e[63] ?? NaN);
+    const seamed: StageTrace = { ...t, volts: { ...t.volts, splitterEmitter: e.map((v, i) => (i === 0 ? v + 0.05 * Math.abs(step) : v)) } };
+    const f = rectifierDriveSeam(seamed);
+    expect(f.splitterEmitter.flagged).toBe(true);
+    expect(f.flagged).toBe(true);
+  });
+
+  test("seamCheckOf a series equals seamCheck of the same trace node, and flags a 2% departure", () => {
+    const t = traceFor(traces, 2, -40);
+    expect(seamCheckOf(t.volts.follower, "follower")).toEqual(seamCheck(t, "follower"));
+    const v = new Float64Array(1280).map((_, i) => Math.sin((2 * Math.PI * i) / 64));
+    expect(seamCheckOf(v, "sine").flagged).toBe(false);
+    const step = (v[64] ?? NaN) - (v[63] ?? NaN);
+    v[0] = (v[0] ?? NaN) + 0.02 * step;
+    expect(seamCheckOf(v, "sine").flagged).toBe(true);
   });
 });
 
@@ -225,6 +256,8 @@ describe("R1: the amplifier gain", () => {
     expect(at("collector", "corrected").reading).toBe(R1_READINGS.corrected);
     expect(at("collector", "corrected").nearBoundary).toBe(true);
     expect(at("emitter", "ideal").discriminating).toBeNull();
+    const gainCounts = eligibleCounts(rows).byKind.get("gain");
+    expect(gainCounts?.total).toEqual({ eligible: 4, discriminating: 0, notSubject: 4, agrees: 2 });
     const neither = compareReplayGain(2, -40, c, { emitter: ideal + 1, collector: ideal + 1 });
     for (const r of neither) expect(r.reading).toBe(R1_READINGS.neither);
     expect(R1_READINGS).toEqual({
