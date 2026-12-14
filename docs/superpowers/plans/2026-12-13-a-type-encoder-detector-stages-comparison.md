@@ -47,7 +47,7 @@
        - The common-mode part (emitter + collector)/2 is reported as its AC RMS against a's, as a diagnostic of the symmetric-drive assumption.
        - Outputs: the model's tp67 and tp66 rises beside the card's `rectifierRiseVolts` and `preIntegratorRiseVolts`.
        - Run under each rectifier law and pre-integrator network the variants use: PWL; exponential rectifier; exponential rectifier and exponential pre-integrator pair.
-       - **What R2 reads is the rectifier stage as modelled.** The model omits the coupling capacitors Cn08 and Cn09 and the anode bias resistors Rn33 and Rn34. Cn08/Cn09 block DC, so all of the rectifier's DC current comes through Rn33/Rn34 and lowers the anodes' DC by Rn33·I. I is Rn35's current plus Qn09's base current: (tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36. Per cell this estimate is computed from the card's own columns and printed beside the R2 row, with its gain effect. The R2 reading is worded "the rectifier stage as modelled (law, with Cn08/Cn09 and Rn33/Rn34 omitted)".
+       - **What R2 reads is the rectifier stage as modelled.** The model omits the coupling capacitors Cn08 and Cn09 and the anode bias resistors Rn33 and Rn34. Cn08/Cn09 block DC, so all of the rectifier's DC current comes through Rn33/Rn34, each carrying only its own diode's share, and lowers each anode's DC by (Rn33 ∥ Rn34)·I (Rn33·I/2 for the symmetric drive; corrected during Task 3 from Rn33·I, which counted the whole current through each resistor). I is Rn35's current plus Qn09's base current: (tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36. Per cell this estimate is computed from the card's own columns and printed beside the R2 row, with its gain effect. The R2 reading is worded "the rectifier stage as modelled (law, with Cn08/Cn09 and Rn33/Rn34 omitted)".
      - **(R3) Follower and integrator: model omissions, sized by the card.** In the model these stages have unity DC transfer by construction. Qn09's Vbe is folded into the rest point and it draws no base current, so tp65 = tp66 while it conducts. The control-line leak (R110 + R111∥R112, detector.md, "Control-line leak", predicted 0.983) is omitted, so the line's mean follows tp65's. Driving them with the card's tp66 would only compare the card with itself (review finding 2). R3 therefore reports, unscored and without supports/weakens readings, each omission with the card's own transfer, its mV at the card's rise, and its gain effect:
        - Qn09's base current: the card's tp66/tp67;
        - the follower's Vbe rising with current: the card's tp65/tp66;
@@ -198,7 +198,7 @@
   - `replayDrive(trace): { a: Float64Array; commonModeRms: number; differentialRms: number }` (decision 3, R2);
   - `replayFollower(trace, zeroMean: number, modelRest: number): Float64Array`: the card's follower trace rebased onto the model's rest, fed to the model's integrator as its tp66 (decision 3, R3);
   - `seamCheck(trace, node: TraceNode): { seamStep: number; periodicStep: number; departure: number; flagged: boolean }`: seamStep = v[0] − v[N−1], periodicStep = v[64] − v[63], flagged when |seamStep − periodicStep| > 0.01·|periodicStep|;
-  - `anodeBiasEstimateVolts(cell: CardStageCell, band: Band): number`: Rn33 times ((tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36), from the card's means (decision 3, R2);
+  - `anodeBiasEstimateVolts(cell: CardStageCell, band: Band): number`: (Rn33 ∥ Rn34) times ((tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36), from the card's means (decision 3, R2);
   - `cardTransfers(cell): { tp66OverTp67: number; tp65OverTp66: number; lineOverTp65: number }` (decision 3, R3 and C);
   - `circuitCellFor(controlVoltage: CircuitCells, band: Band, level: DrivenLevel): CircuitCell` (Review Focus 8);
   - `cardOperatingPoint(fixture, band: Band): { collectorVolts: number; collectorCurrentAmps: number }` from the zero-signal row's `ampCollectorMeanVolts` and `ampCollectorCurrentAmps` (decision 8(a), unscored).
@@ -210,7 +210,7 @@
   - `replayDrive of a trace with collector = −emitter has zero common mode and a = emitter AC`;
   - `seamCheck does not flag a sine cut at its steepest phase, nor the vendored band 2 -40 dBV splitter traces, and flags a 2% seam departure` (Review Focus 4);
   - `replayFollower of the zero-signal trace is the model rest to 1 µV` (Review Focus 2);
-  - `anodeBiasEstimateVolts is Rn33 times the card's DC current`, checked by hand on band 2 −40 dBV;
+  - `anodeBiasEstimateVolts is (Rn33 ∥ Rn34) times the card's DC current`, checked by hand on band 2 −40 dBV;
   - `the detector-stages and control-voltage fixtures' control columns are equal` (Review Focus 8).
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
