@@ -209,7 +209,7 @@ Every figure here is from that report.
 - **The rules.** Decision 4 of the operator-approved plan ([`2026-12-13-a-type-encoder-detector-stages-comparison.md`](../../superpowers/plans/2026-12-13-a-type-encoder-detector-stages-comparison.md)), quoted in the report. They are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes.
   - Each stage difference, model minus card, is carried to the control line at the card's own later transfer ratios, and turned into a gain effect in dB by the gain law at the card's operating point (positive: the model loses gain relative to the card).
   - A stage agrees when its gain effect is at most 0.25 dB; a gain agrees within ±0.25 dB; a Thevenin mix level within 0.5 dB. Rows within ±50% of a threshold are marked "near the boundary".
-- **Eligibility and discrimination.** No row is excluded in R1, R2 or (C). A row gives a reading only when it is discriminating: the gain law is not flat over the row's own line-equivalent difference, and the card's rise is at least 10 mV. Only band 2 gives discriminating rows. Elsewhere the law is flat (+0.0000 dB) or the card's rise is under 10 mV; that is the law's result, not a measured agreement.
+- **Eligibility and discrimination.** No row is excluded in R1, R2 or (C). A row gives a reading only when it is discriminating: the gain law is not flat over the row's own line-equivalent difference, and the card's rise is at least 10 mV. R1's gains, and (C)'s Thevenin mix and running gain, are not subject to the discriminating rule. Among the rows that are (R2, and (C)'s rises and rectifier efficiency), only band 2 gives discriminating rows. Elsewhere the law is flat (+0.0000 dB) or the card's rise is under 10 mV; that is the law's result, not a measured agreement.
 - **Readings** support or weaken a hypothesis, or state a departure below the card; they do not find a cause.
 
 **(R1) Amplifier gain.** The card's Thevenin gain is the AC RMS of each splitter output over the AC RMS of the Thevenin mix w_in·compressorInput + w_out·compressorOutput, over the traces' 20 cycles. In every band and level, from both splitter outputs, it agrees with the corrected gain (21.2886 dB) and not with the ideal (22.2586 dB):
@@ -229,7 +229,7 @@ The fixture's ampGainEmitterDb (45.4584 to 45.5243 dB) is taken against Cn07's +
 | exponential-rectifier-and-pre | +0.0000 / +0.0000 | +0.2986 / +0.3586 | +0.2112 / +0.2508 | not discriminating at −45 dBV; "supports ..." at −40 dBV; at −30 dBV tp67 "weakens ...", tp66 "supports ..." |
 
 - At −40 dBV the card's tp67 rise is 461.8987 mV; the model's is 572.4206 mV under pwl, 467.2315 mV under exponential-rectifier and 467.2504 mV under exponential-rectifier-and-pre.
-- Every exponential-law row at −40 and −30 dBV is near the boundary. No row reads "departs below the card".
+- Every exponential-law row in band 2 at −40 and −30 dBV is near the boundary. No row reads "departs below the card".
 - Each tp66 row includes the Qn09 base-current omission (R3): +0.0000, +0.0609 and +0.0398 dB at −45, −40 and −30 dBV.
 - The anode-bias drop the model omits is printed beside each row, unscored. Its zero-signal value is 2.7234 mV in bands 1-2 and 4.7778 mV in bands 3-4, and it cancels in every rise, so the gain effect carries the increment: in band 2 +2.5505, +2.9874 and +4.3880 mV, with gain effects +0.0000, +0.1677 (near the boundary) and +0.1107 dB.
 
