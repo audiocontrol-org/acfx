@@ -2976,6 +2976,42 @@
       "source": "lib/sim/models/BC169.spice"
     },
     {
+      "designator": "BC169.IS",
+      "value": 1.8e-14,
+      "unit": "A",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/BC169.spice"
+    },
+    {
+      "designator": "BC169.NF",
+      "value": 0.9955,
+      "unit": "none",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/BC169.spice"
+    },
+    {
+      "designator": "BC169.ISE",
+      "value": 5e-14,
+      "unit": "A",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/BC169.spice"
+    },
+    {
+      "designator": "BC169.NE",
+      "value": 1.46,
+      "unit": "none",
+      "tolerance": null,
+      "evidenceClass": "Estimated",
+      "method": "derived",
+      "source": "lib/sim/models/BC169.spice"
+    },
+    {
       "designator": "rail_18v",
       "value": 18,
       "unit": "V",

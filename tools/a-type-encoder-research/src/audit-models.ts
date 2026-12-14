@@ -35,7 +35,17 @@ export const MODEL_SPECS: readonly ModelSpec[] = [
     params: [["IS", "A"], ["N", "none"], ["RS", "ohm"], ["ISR", "A"], ["NR", "none"]],
   },
   { model: "BC168", header: /the PARAMETERS are a stand-in/, params: [["BF", "none"]] },
-  { model: "BC169", header: /the PARAMETERS are a stand-in/, params: [["BF", "none"]] },
+  {
+    model: "BC169",
+    header: /the PARAMETERS are a stand-in/,
+    params: [
+      ["BF", "none"],
+      ["IS", "A"],
+      ["NF", "none"],
+      ["ISE", "A"],
+      ["NE", "none"],
+    ],
+  },
 ];
 
 export const MODEL_FILES: readonly string[] = MODEL_SPECS.map((s) => `${MODELS_DIR}/${s.model}.spice`);

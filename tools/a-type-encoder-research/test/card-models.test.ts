@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { modelLineParameter, parseSpiceNumber } from "@/audit-models";
 import { AUDITED_PATHS } from "@/audit-source";
-import { loadCardValues, type CardValue } from "@/card-values";
+import { loadCardValues, type CardUnit, type CardValue } from "@/card-values";
 
 const values = loadCardValues();
 
@@ -57,6 +57,31 @@ describe("detector model parameters and rails in card values", () => {
   test("BC169 forward beta is carried as an Estimated stand-in", () => {
     expect(get("BC169.BF").value).toBe(400);
     expect(get("BC169.BF").evidenceClass).toBe("Estimated");
+  });
+
+  const stand = (designator: string, value: number, unit: CardUnit): void => {
+    const v = get(designator);
+    expect(v.value).toBe(value);
+    expect(v.unit).toBe(unit);
+    expect(v.evidenceClass).toBe("Estimated");
+    expect(v.method).toBe("derived");
+    expect(v.source).toBe("lib/sim/models/BC169.spice");
+  };
+
+  test("BC169 saturation current is carried as an Estimated stand-in", () => {
+    stand("BC169.IS", 1.8e-14, "A");
+  });
+
+  test("BC169 emission coefficient is carried as an Estimated stand-in", () => {
+    stand("BC169.NF", 0.9955, "none");
+  });
+
+  test("BC169 base-emitter recombination saturation current is carried as an Estimated stand-in", () => {
+    stand("BC169.ISE", 5e-14, "A");
+  });
+
+  test("BC169 base-emitter recombination emission coefficient is carried as an Estimated stand-in", () => {
+    stand("BC169.NE", 1.46, "none");
   });
 
   test("BC168 forward beta (Q530, Q531) is carried as an Estimated stand-in", () => {
