@@ -1,6 +1,6 @@
 # A-type encoder: the detector's omitted elements as variants — design
 
-Status: proposed, for the operator's approval. Revised after the third-party review on PR #25 (2026-12-14): findings 1-3 are resolved here (§3, §3.1, §3.3, §6, §8); findings 4-6 are requirements on the plan (§10).
+Status: approved by the operator (2026-12-14, "approved", at ab2f386), with the splitter's source resistance left out (§9). Revised after the third-party review on PR #25 (2026-12-14): findings 1-3 are resolved here (§3, §3.1, §3.3, §6, §8); findings 4-6 are requirements on the plan (§10).
 Parent: the detector-stages comparison (plan `2026-12-13-a-type-encoder-detector-stages-comparison.md`; report `docs/a-type-encoder/research/data/detector-stages-comparison.txt`; open-questions.md A1-A3, "Since compared (detector stages)").
 
 ## 1. Intent
