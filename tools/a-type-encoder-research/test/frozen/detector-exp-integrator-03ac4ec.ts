@@ -3,7 +3,8 @@
 // test/compressor-sim.test.ts's bit-identity diffs, called by the frozen exponentialIntegratorStep
 // in test/frozen/detector-steps-03ac4ec.ts. Not model code: nothing in src/ imports it.
 // Everything below the imports is a verbatim copy (git show 03ac4ec:tools/a-type-encoder-research/
-// src/detector-exp-integrator.ts, from IntegratorJunctions on). It is a file of its own, not part of detector-steps-03ac4ec.ts, because its module-level
+// src/detector-exp-integrator.ts, from IntegratorJunctions on).
+// It is a file of its own, not part of detector-steps-03ac4ec.ts, because its module-level
 // `const EPS` would collide with detector-step.ts's there, and either copy would then have to be
 // edited. The helpers that did not change are imported from @/.
 import type { DetectorCircuit, DetectorState } from "@/detector-step";
