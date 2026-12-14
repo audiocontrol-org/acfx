@@ -19,7 +19,7 @@
 //     The rectifier gives no small-signal output at rest, so the detector loop does not enter.
 import { complex, mul, add, response, abs as cabs, type Complex } from "@/analog";
 import { band1, band2, band3, band4, inputLowPass } from "@/band-filters";
-import { createCompressor, type Compressor, type CompressorOptions } from "@/compressor-sim";
+import { createCompressor, type Compressor, type CompressorOptions, type DetectorSample } from "@/compressor-sim";
 import { type Band } from "@/detector";
 import type { DigitalFilter } from "@/digital";
 import { makeupTransfer } from "@/gain-element";
@@ -66,9 +66,14 @@ function iir(f: DigitalFilter): Iir {
   };
 }
 
-/** Sees each running compressor's input sample, exactly as passed to its step; it changes nothing. */
+/**
+ * Sees each running compressor's input sample, exactly as passed to its step, and (if detector is
+ * given) its detector's accepted sample after the step; it changes nothing. The detector sample is
+ * the compressor's own object, overwritten by its next step: copy it to keep it.
+ */
 export interface BlockObserver {
   compressorInput(band: Band, x: number): void;
+  detector?(band: Band, sample: Readonly<DetectorSample>): void;
 }
 
 export interface BlockModel {
@@ -115,6 +120,7 @@ export function createBlockModel(
             const x = b.filter.step(v33);
             observer.compressorInput(b.band, x);
             ys[b.band - 1] = b.compressor.step(x);
+            if (observer.detector !== undefined) observer.detector(b.band, b.compressor.lastSample());
           }
         }
         line.step(ys);

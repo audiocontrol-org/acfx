@@ -16,7 +16,7 @@
 import { cardValue } from "@/card-values";
 import type { Band } from "@/detector";
 import { THERMAL_VOLTAGE, diodeCurrent, diodeModel, type DiodeModel } from "@/diode";
-import type { DetectorCircuit, DetectorState } from "@/detector-step";
+import type { DetectorCircuit, DetectorState, PreIntegratorResult } from "@/detector-step";
 import { preAtJunction, type PreNetwork } from "@/detector-exp-network";
 import { solveIncreasing, type Point } from "@/junction-newton";
 
@@ -83,12 +83,13 @@ export const pwlPreNetwork: PreNetwork = (c, p, base, k) => {
 
 /**
  * Pre-integrator step with the exponential rectifier, for rectifier drive s = |a| (V). pre is
- * the pre-integrator network: the PWL Dn04-Dn05 by default.
+ * the pre-integrator network: the PWL Dn04-Dn05 by default. Returns Cn10's voltage and current,
+ * tp66, and the solved cathode tp67 (relative to this model's rest cathode).
  */
 export function exponentialPreIntegratorStep(
   c: DetectorCircuit, r: ExponentialRectifier, prev: DetectorState, s: number, h: number,
   pre: PreNetwork = pwlPreNetwork,
-): { v10: number; i10: number; tp66: number } {
+): PreIntegratorResult {
   const k = h / (2 * c.c10);
   const base = prev.v10 + k * prev.i10;
   const u = r.anodeBiasV;
@@ -124,7 +125,7 @@ export function exponentialPreIntegratorStep(
   if (!converged) throw new Error(`exponential rectifier: tp67 did not converge for drive ${s} V (bracket ${lo}..${hi})`);
   const i = pre(c, p, base, k).i;
   const v = base + k * i;
-  return { v10: v, i10: i, tp66: v + c.r37 * i };
+  return { v10: v, i10: i, tp66: v + c.r37 * i, tp67: p };
 }
 
 /**
@@ -137,7 +138,7 @@ export function exponentialPreIntegratorStep(
  */
 function junctionPreStep(
   c: DetectorCircuit, r: ExponentialRectifier, m: DiodeModel, base: number, k: number, s: number, pLo: number, pHi: number, pGuess: number,
-): { v10: number; i10: number; tp66: number } {
+): PreIntegratorResult {
   const u = r.anodeBiasV;
   const g = (vj: number): Point => {
     const q = preAtJunction(c, m, vj, base, k);
@@ -151,7 +152,8 @@ function junctionPreStep(
   if (!(g(lo).v < 0) || !(g(hi).v > 0)) throw new Error(`${label}: not bracketed in vj ${lo}..${hi}`);
   const guess = (0.5 * (Math.min(Math.max(pGuess, pLo), pHi) - base)) / (1 + (k + c.r37) / c.r36);
   const vj = solveIncreasing(g, lo, hi, guess, 1e-13, 0, label);
-  const i = preAtJunction(c, m, vj, base, k).i;
+  const q = preAtJunction(c, m, vj, base, k);
+  const i = q.i;
   const v = base + k * i;
-  return { v10: v, i10: i, tp66: v + c.r37 * i };
+  return { v10: v, i10: i, tp66: v + c.r37 * i, tp67: q.p };
 }

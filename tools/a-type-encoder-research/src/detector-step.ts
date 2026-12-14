@@ -99,8 +99,23 @@ export function restState(c: DetectorCircuit): DetectorState {
 
 const EPS = 1e-12;
 
-/** Pre-integrator step: the new Cn10 voltage, its current and tp66, for rectifier drive s >= 0. */
-export function preIntegratorStep(c: DetectorCircuit, prev: DetectorState, s: number, h: number): { v10: number; i10: number; tp66: number } {
+/** The pre-integrator step's result: Cn10's voltage and current, tp66, and the rectifier node tp67 (relative). */
+export interface PreIntegratorResult {
+  v10: number;
+  i10: number;
+  tp66: number;
+  tp67: number;
+}
+
+/** The integrator step's result: the control line, Cn06's current, and Qn09's emitter tp65 (relative). */
+export interface IntegratorResult {
+  line: number;
+  i06: number;
+  tp65: number;
+}
+
+/** Pre-integrator step: the new Cn10 voltage, its current, tp66 and tp67, for rectifier drive s >= 0. */
+export function preIntegratorStep(c: DetectorCircuit, prev: DetectorState, s: number, h: number): PreIntegratorResult {
   const k = h / (2 * c.c10);
   const base = prev.v10 + k * prev.i10;
   const r3637 = c.r36 + c.r37;
@@ -116,7 +131,7 @@ export function preIntegratorStep(c: DetectorCircuit, prev: DetectorState, s: nu
     const v = (base + k * alpha) / (1 - k * beta);
     const i = alpha + beta * v;
     const p = pa + pb * v;
-    if (s - p >= -EPS && i * c.r36 <= c.preThreshold + EPS) return { v10: v, i10: i, tp66: v + i * c.r37 };
+    if (s - p >= -EPS && i * c.r36 <= c.preThreshold + EPS) return { v10: v, i10: i, tp66: v + i * c.r37, tp67: p };
   }
   // Region 2: rectifier on, Dn04-Dn05 on. d = p - q.
   {
@@ -133,7 +148,7 @@ export function preIntegratorStep(c: DetectorCircuit, prev: DetectorState, s: nu
     const i = alpha + beta * v;
     const q = v + c.r37 * i;
     const p = q + d;
-    if (s - p >= -EPS && d >= c.preThreshold - EPS) return { v10: v, i10: i, tp66: q };
+    if (s - p >= -EPS && d >= c.preThreshold - EPS) return { v10: v, i10: i, tp66: q, tp67: p };
   }
   // Region 3: rectifier off: Cn10 discharges through Rn37, Rn36 and Rn35 toward E35.
   {
@@ -143,13 +158,17 @@ export function preIntegratorStep(c: DetectorCircuit, prev: DetectorState, s: nu
     const v = (base + k * alpha) / (1 - k * beta);
     const i = alpha + beta * v;
     const p = c.e35 - i * c.r35;
-    if (s - p <= EPS) return { v10: v, i10: i, tp66: v + i * c.r37 };
+    if (s - p <= EPS) return { v10: v, i10: i, tp66: v + i * c.r37, tp67: p };
   }
   throw new Error(`pre-integrator: no consistent region for drive ${s} V, Cn10 at ${prev.v10} V`);
 }
 
-/** Integrator step: the new control line (relative) and Cn06's current, with Qn09 following tp66. */
-export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: number, h: number): { line: number; i06: number } {
+/**
+ * Integrator step: the new control line (relative), Cn06's current and tp65, with Qn09 following
+ * tp66. tp65 is tp66 while Qn09 conducts, and the network's value (Rn38 ∥ Rn39 and the
+ * integrator) when it is cut off.
+ */
+export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: number, h: number): IntegratorResult {
   const k = h / (2 * c.c06);
   const base = prev.line + k * prev.i06;
   const solve = (alpha: number, beta: number): { line: number; i: number } => {
@@ -162,17 +181,17 @@ export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: nu
   {
     const r = solve(t / c.r40, -1 / c.r40);
     const d = t - r.line;
-    if (d <= c.attackThreshold + EPS && -d <= c.releaseThreshold + EPS && active(r.line, r.i)) return { line: r.line, i06: r.i };
+    if (d <= c.attackThreshold + EPS && -d <= c.releaseThreshold + EPS && active(r.line, r.i)) return { line: r.line, i06: r.i, tp65: t };
   }
   // Active, Dn06-Dn07 (attack) on.
   {
     const r = solve(t / c.r40 + (t - c.attackThreshold) / c.attackOhm, -1 / c.r40 - 1 / c.attackOhm);
-    if (t - r.line >= c.attackThreshold - EPS && active(r.line, r.i)) return { line: r.line, i06: r.i };
+    if (t - r.line >= c.attackThreshold - EPS && active(r.line, r.i)) return { line: r.line, i06: r.i, tp65: t };
   }
   // Active, Dn08 (release) on.
   {
     const r = solve(t / c.r40 + (t + c.releaseThreshold) / c.releaseOhm, -1 / c.r40 - 1 / c.releaseOhm);
-    if (r.line - t >= c.releaseThreshold - EPS && active(r.line, r.i)) return { line: r.line, i06: r.i };
+    if (r.line - t >= c.releaseThreshold - EPS && active(r.line, r.i)) return { line: r.line, i06: r.i, tp65: t };
   }
   // Qn09 cut off, Dn08 off: tp65 = (Eb/Rb + line/R40) / (1/Rb + 1/R40); i = (tp65 - line)/R40.
   {
@@ -181,7 +200,7 @@ export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: nu
     const tb = 1 / c.r40 / g;
     const r = solve(ta / c.r40, (tb - 1) / c.r40);
     const t65 = ta + tb * r.line;
-    if (t65 >= t - EPS && r.line - t65 <= c.releaseThreshold + EPS) return { line: r.line, i06: r.i };
+    if (t65 >= t - EPS && r.line - t65 <= c.releaseThreshold + EPS) return { line: r.line, i06: r.i, tp65: t65 };
   }
   // Qn09 cut off, Dn08 on.
   {
@@ -194,7 +213,7 @@ export function integratorStep(c: DetectorCircuit, prev: DetectorState, tp66: nu
     const beta = ga * (tb - 1);
     const r = solve(alpha, beta);
     const t65 = ta + tb * r.line;
-    if (t65 >= t - EPS && r.line - t65 >= c.releaseThreshold - EPS) return { line: r.line, i06: r.i };
+    if (t65 >= t - EPS && r.line - t65 >= c.releaseThreshold - EPS) return { line: r.line, i06: r.i, tp65: t65 };
   }
   throw new Error(`integrator: no consistent region for tp66 ${tp66} V, line at ${prev.line} V`);
 }
