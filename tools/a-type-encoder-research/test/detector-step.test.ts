@@ -1,14 +1,21 @@
 import { describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import type { Band } from "@/detector";
-import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorState } from "@/detector-step";
-import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
-import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
+import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorCircuit, type DetectorState } from "@/detector-step";
+import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState, type ExponentialRectifier } from "@/detector-exp";
+import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes, type IntegratorDiodes, type PreNetwork } from "@/detector-exp-network";
+import { THERMAL_VOLTAGE } from "@/diode";
+import {
+  exponentialPreIntegratorStep as frozenExponentialPreIntegratorStep,
+  integratorStep as frozenIntegratorStep,
+  preIntegratorStep as frozenPreIntegratorStep,
+} from "./frozen/detector-steps-41bb7ca";
 
 const H = 1 / 48000;
 
 type StepLaw = "pwl" | "exponential-rectifier" | "exponential-all";
+const STEP_LAWS: readonly StepLaw[] = ["pwl", "exponential-rectifier", "exponential-all"];
 const STEP_H = 1 / 48000;
+const STEP_SAMPLES = 6000;
 
 /** A burst that ramps up, holds, and stops dead (so Qn09 cuts off on the release), 6000 samples. */
 function recordedDrive(n: number, peak: number): number {
@@ -17,6 +24,9 @@ function recordedDrive(n: number, peak: number): number {
 }
 
 interface StepSample {
+  /** The drive and Cn10's history term (prev.v10 + k·prev.i10) the step was given. */
+  s: number;
+  base: number;
   v10: number;
   i10: number;
   tp66: number;
@@ -26,44 +36,64 @@ interface StepSample {
   tp65: number;
 }
 
-/** The law's step functions chained from rest over the recorded drive; every returned value per sample. */
-function stepRun(law: StepLaw, band: Band, peak: number): { samples: StepSample[]; eb: number; rb: number } {
+interface StepSetup {
+  c: DetectorCircuit;
+  rect: ExponentialRectifier | null;
+  pre: PreNetwork | null;
+  dio: IntegratorDiodes | null;
+}
+
+function stepSetup(law: StepLaw, band: Band): StepSetup {
   const pwl = detectorCircuit(band, band <= 2 ? 2.981 : 2.954);
   const rect = law === "pwl" ? null : exponentialRectifier(band);
-  const c = rect === null ? pwl : exponentialCircuit(pwl, rect);
-  const pre = law === "exponential-all" ? exponentialPreNetwork(diodePair("1N914", "1N914")) : null;
-  const dio = law === "exponential-all" ? integratorDiodes() : null;
+  return {
+    c: rect === null ? pwl : exponentialCircuit(pwl, rect),
+    rect,
+    pre: law === "exponential-all" ? exponentialPreNetwork(diodePair("1N914", "1N914")) : null,
+    dio: law === "exponential-all" ? integratorDiodes() : null,
+  };
+}
+
+/** The law's step functions chained from rest over the recorded drive; every returned value per sample. */
+function stepRun(law: StepLaw, band: Band, peak: number): { samples: StepSample[]; setup: StepSetup } {
+  const setup = stepSetup(law, band);
+  const { c, rect, pre, dio } = setup;
+  const k = STEP_H / (2 * c.c10);
   let state: DetectorState = rect === null ? restState(c) : exponentialRestState();
   const samples: StepSample[] = [];
-  for (let i = 0; i < 6000; i++) {
+  for (let i = 0; i < STEP_SAMPLES; i++) {
     const s = recordedDrive(i, peak);
+    const base = state.v10 + k * state.i10;
     const p = rect === null ? preIntegratorStep(c, state, s, STEP_H) : pre === null ? exponentialPreIntegratorStep(c, rect, state, s, STEP_H) : exponentialPreIntegratorStep(c, rect, state, s, STEP_H, pre);
     const l = dio === null ? integratorStep(c, state, p.tp66, STEP_H) : exponentialIntegratorStep(c, dio, state, p.tp66, STEP_H);
     state = { v10: p.v10, i10: p.i10, tp66: p.tp66, line: l.line, i06: l.i06 };
-    samples.push({ v10: p.v10, i10: p.i10, tp66: p.tp66, tp67: p.tp67, line: l.line, i06: l.i06, tp65: l.tp65 });
+    samples.push({ s, base, v10: p.v10, i10: p.i10, tp66: p.tp66, tp67: p.tp67, line: l.line, i06: l.i06, tp65: l.tp65 });
   }
-  return { samples, eb: c.eb, rb: c.rb };
-}
-
-/** sha256 of v10, i10, tp66, line, i06 per sample, as Float64 bytes. */
-function existingOutputsSha256(samples: readonly StepSample[]): string {
-  const out = new Float64Array(5 * samples.length);
-  samples.forEach((p, i) => out.set([p.v10, p.i10, p.tp66, p.line, p.i06], 5 * i));
-  return createHash("sha256").update(new Uint8Array(out.buffer, out.byteOffset, out.byteLength)).digest("hex");
+  return { samples, setup };
 }
 
 /**
- * Recorded from the step functions before they returned tp67 and tp65 (at 41bb7ca), by the same
- * drive and chaining as stepRun. Any change to a bit of v10, i10, tp66, line or i06 moves a hash.
+ * The same chain through the frozen 41bb7ca step functions (test/frozen): v10, i10, tp66, line
+ * and i06 per sample. exponentialIntegratorStep did not change and is the current one.
  */
-const RECORDED_STEP_SHA256: readonly { law: StepLaw; band: Band; sha256: string }[] = [
-  { law: "pwl", band: 2, sha256: "92820cf0234e4eec611d03d4a308d5dcc13b67cff05452984354e9013918696e" },
-  { law: "pwl", band: 3, sha256: "abd4ce3f573b31a1329028ba9c77168f46c7c08a47a7a2f8df3511429d2230eb" },
-  { law: "exponential-rectifier", band: 2, sha256: "4b53d27e476850a71e94ebdb8469e855d039a20223c83cebd939f06fc7f7d7cd" },
-  { law: "exponential-rectifier", band: 3, sha256: "8f28690f69a3a38e09be101ab9cdd75dc4d0590a277c435ab1089eb76adbac0f" },
-  { law: "exponential-all", band: 2, sha256: "2a83bff53a00f91971584354c885033164436b7f20c51c1412a917dfbdbfd3d6" },
-  { law: "exponential-all", band: 3, sha256: "b4ae76893c5624f981feb37d61f39c82028bc9d11a92f3f3c4f000ca9257fa8b" },
-];
+function frozenStepRun(law: StepLaw, band: Band, peak: number): DetectorState[] {
+  const { c, rect, pre, dio } = stepSetup(law, band);
+  let state: DetectorState = rect === null ? restState(c) : exponentialRestState();
+  const out: DetectorState[] = [];
+  for (let i = 0; i < STEP_SAMPLES; i++) {
+    const s = recordedDrive(i, peak);
+    const p =
+      rect === null
+        ? frozenPreIntegratorStep(c, state, s, STEP_H)
+        : pre === null
+          ? frozenExponentialPreIntegratorStep(c, rect, state, s, STEP_H)
+          : frozenExponentialPreIntegratorStep(c, rect, state, s, STEP_H, pre);
+    const l = dio === null ? frozenIntegratorStep(c, state, p.tp66, STEP_H) : exponentialIntegratorStep(c, dio, state, p.tp66, STEP_H);
+    state = { v10: p.v10, i10: p.i10, tp66: p.tp66, line: l.line, i06: l.i06 };
+    out.push(state);
+  }
+  return out;
+}
 
 describe("detector step", () => {
   test("rest is an equilibrium", () => {
@@ -98,26 +128,80 @@ describe("detector step", () => {
   });
 
   test("the step functions' existing outputs are unchanged", () => {
-    for (const r of RECORDED_STEP_SHA256) {
-      expect({ law: r.law, band: r.band, sha256: existingOutputsSha256(stepRun(r.law, r.band, 4).samples) }).toEqual(r);
+    // Side by side on the running machine against the frozen 41bb7ca copies, so the comparison
+    // does not depend on the platform's libm.
+    for (const law of STEP_LAWS) {
+      for (const band of [2, 3] as const) {
+        const now = stepRun(law, band, 4).samples;
+        const before = frozenStepRun(law, band, 4);
+        expect(now.length).toBe(STEP_SAMPLES);
+        expect(before.length).toBe(STEP_SAMPLES);
+        now.forEach((p, i) => {
+          const f = before[i];
+          if (f === undefined) throw new Error(`${law} band ${band}: no frozen sample ${i}`);
+          expect(p.v10).toBe(f.v10);
+          expect(p.i10).toBe(f.i10);
+          expect(p.tp66).toBe(f.tp66);
+          expect(p.line).toBe(f.line);
+          expect(p.i06).toBe(f.i06);
+        });
+      }
     }
   });
 
-  test("tp67 is the rectifier node above tp66 by the pre-integrator's drop", () => {
-    for (const law of ["pwl", "exponential-rectifier", "exponential-all"] as const) {
-      const { samples } = stepRun(law, 2, 4);
+  test("tp67 is tp66 plus Rn36's drop where Dn04-Dn05 are off (PWL pre-integrator)", () => {
+    for (const law of ["pwl", "exponential-rectifier"] as const) {
+      const { samples, setup } = stepRun(law, 2, 4);
+      const c = setup.c;
+      let off = 0;
       for (const p of samples) {
         expect(Number.isFinite(p.tp67)).toBe(true);
-        // Current into Rn37 and Cn10 flows from tp67 through Rn36 (and Dn04-Dn05) to tp66.
-        if (p.i10 > 1e-9) expect(p.tp67).toBeGreaterThan(p.tp66);
-        if (p.i10 < -1e-9) expect(p.tp67).toBeLessThan(p.tp66);
+        if (Math.abs(p.i10 * c.r36) < c.preThreshold) {
+          off++;
+          expect(Math.abs(p.tp67 - p.tp66 - p.i10 * c.r36)).toBeLessThan(1e-12);
+        }
       }
+      expect(off).toBeGreaterThan(0);
+    }
+  });
+
+  test("tp67 satisfies KCL at the rectifier's cathode (exponential rectifier laws)", () => {
+    // Dn02 + Dn03 = Rn35's current + the pre-integrator's current i10, each diode on the
+    // junction law detector-exp.ts uses. Tolerance: 1e-9 of the largest term, plus 1e-15 A
+    // (tp67 is solved to 1e-13 V).
+    for (const law of ["exponential-rectifier", "exponential-all"] as const) {
+      const { samples, setup } = stepRun(law, 2, 4);
+      const { c, rect } = setup;
+      if (rect === null) throw new Error(`${law}: no exponential rectifier`);
+      const m = rect.diode;
+      const diode = (v: number): number => m.is * (Math.exp(v / (m.n * THERMAL_VOLTAGE)) - 1);
+      for (const p of samples) {
+        const d1 = diode(rect.anodeBiasV + p.s - p.tp67);
+        const d2 = diode(rect.anodeBiasV - p.s - p.tp67);
+        const r35 = (p.tp67 - c.e35) / c.r35;
+        const scale = Math.max(Math.abs(d1), Math.abs(d2), Math.abs(r35), Math.abs(p.i10));
+        expect(Math.abs(d1 + d2 - r35 - p.i10)).toBeLessThan(1e-9 * scale + 1e-15);
+      }
+    }
+  });
+
+  test("tp67 satisfies the exponential pre-integrator network (exponential-all)", () => {
+    // i10 is the current of Rn36 ∥ the 1N914 pair (with RS) into Rn37 and Cn10 at tp67, the
+    // network solved afresh from tp67 and Cn10's history. Tolerance: 1e-9 of i10, plus 1e-15 A.
+    const { samples, setup } = stepRun("exponential-all", 2, 4);
+    const { c, pre } = setup;
+    if (pre === null) throw new Error("exponential-all: no pre-integrator network");
+    const k = STEP_H / (2 * c.c10);
+    for (const p of samples) {
+      const i = pre(c, p.tp67, p.base, k).i;
+      expect(Math.abs(i - p.i10)).toBeLessThan(1e-9 * Math.abs(p.i10) + 1e-15);
     }
   });
 
   test("tp65 equals tp66 while Qn09 conducts, and is the network's value when it is cut off", () => {
     for (const law of ["pwl", "exponential-all"] as const) {
-      const { samples, eb, rb } = stepRun(law, 2, 4);
+      const { samples, setup } = stepRun(law, 2, 4);
+      const { eb, rb } = setup.c;
       let active = 0;
       let cut = 0;
       for (const p of samples) {

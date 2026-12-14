@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { abs, arg, div } from "@/analog";
 import { createBlockModel, simulate, smallSignal } from "@/block-sim";
 import { c3Boost, measureC3Cell, runKey, type SettledRun } from "@/c3-measure";
@@ -9,7 +8,6 @@ import { detectorCircuit, restLevel } from "@/detector-step";
 import { DETECTOR_VARIANTS } from "@/detector-variants";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 import { output2Gain } from "@/output-sum";
-import { testSineVolts } from "@/settled-run";
 
 const FS = 48000;
 const ALL_ON = [true, true, true, true] as const;
@@ -38,48 +36,6 @@ const COLD_DESIGN_TIMEOUT_MS = 900_000;
 
 /** Timeout for the tests that run every detector variant (exponential-all is the slow one). */
 const VARIANTS_TIMEOUT_MS = 300_000;
-
-const GOLDEN_FS = 48000;
-
-/** tp33, pin8, pin4 and the four control voltages per sample, over 0.05 s of a 1 kHz sine at levelDbv. */
-function blockOutputs(variantIndex: number, levelDbv: number): Float64Array {
-  const v = DETECTOR_VARIANTS[variantIndex];
-  if (v === undefined) throw new Error(`no variant ${variantIndex}`);
-  const n = Math.round(0.05 * GOLDEN_FS);
-  const model = createBlockModel({ bandsOn: [true, true, true, true] }, GOLDEN_FS, v.options);
-  const input = testSineVolts(levelDbv, 1000, GOLDEN_FS, 0, n);
-  const out = new Float64Array(7 * n);
-  const one = new Float64Array(1);
-  for (let i = 0; i < n; i++) {
-    one[0] = input[i] ?? NaN;
-    const t = model.process(one);
-    out.set([t.tp33[0] ?? NaN, t.pin8[0] ?? NaN, t.pin4[0] ?? NaN, ...model.compressors.map((c) => c.controlVolts())], 7 * i);
-  }
-  return out;
-}
-
-function sha256(x: Float64Array): string {
-  return createHash("sha256").update(new Uint8Array(x.buffer, x.byteOffset, x.byteLength)).digest("hex");
-}
-
-/**
- * Recorded by blockOutputs before the detector's stage voltages were returned and observed (at
- * 41bb7ca). Any change to a bit of a tap or a control voltage, under any variant, moves a hash.
- */
-const RECORDED_BLOCK_SHA256: readonly { variant: string; levelDbv: number; sha256: string }[] = [
-  { variant: "block-model", levelDbv: -40, sha256: "4ee35e111e6eebc1dd5329ed15cbf2ccc1d43dc8e154bd8f864cc9c9193d7f50" },
-  { variant: "block-model", levelDbv: -20, sha256: "bb51d91d2c6eaa0135186cc7df0ee7059eb1b90f77c7f992bde04763f2451215" },
-  { variant: "gain-corrected", levelDbv: -40, sha256: "97635cee8a25e291a021a72db079e8344ad8f4d40551191df1958a00bbf8613f" },
-  { variant: "gain-corrected", levelDbv: -20, sha256: "7b9df813b961a72d403152f0e5b7990d6bb8ff71718e618de7e5010f80387b86" },
-  { variant: "exponential-rectifier", levelDbv: -40, sha256: "346a35be68a2e42b219f0e9a540619ef1436a0840ab38b243d2e5315bb9b0d4b" },
-  { variant: "exponential-rectifier", levelDbv: -20, sha256: "08ef18f59e38d440b1346fcda2980546f53ca3bdb1730615af62114002296c16" },
-  { variant: "gain-corrected-exponential-rectifier", levelDbv: -40, sha256: "d77ada0da62ae5e99bded7d98c440a72295e0dab93912b620169021cb96b3572" },
-  { variant: "gain-corrected-exponential-rectifier", levelDbv: -20, sha256: "dc92eb65682a052ed5cd4ce5e89fad8eb80f5d93153521cb570e1bedbe7c5844" },
-  { variant: "exponential-all", levelDbv: -40, sha256: "201f93a93809e1fc68898d317f35baa7ee2d9db8c962e58c905477825ec556a2" },
-  { variant: "exponential-all", levelDbv: -20, sha256: "54bd674fa337d49e5aaf8374d85ae5766b55b3bc4d16aae54ee00d6f25a5eb51" },
-  { variant: "gain-corrected-exponential-all", levelDbv: -40, sha256: "90ddc35960933563f27092739cb643d1e425f6ed5579dba2ee72b3dbeda14df2" },
-  { variant: "gain-corrected-exponential-all", levelDbv: -20, sha256: "8e068e06412cd728a6b6d718222d5a16917917c5536eff870193e2bb6bfe28b1" },
-];
 
 describe("block model", () => {
   beforeAll(() => {
@@ -127,14 +83,6 @@ describe("block model", () => {
     // The two phases differ by about 0.3 deg at 1 kHz; merged branches would make them equal.
     expect(Math.abs(viaPin8 - viaPin4)).toBeGreaterThan(0.1);
   });
-
-  test("existing outputs unchanged: taps and control voltages under every variant", () => {
-    const ids = DETECTOR_VARIANTS.map((v) => v.id);
-    expect(new Set(RECORDED_BLOCK_SHA256.map((r) => r.variant))).toEqual(new Set(ids));
-    for (const r of RECORDED_BLOCK_SHA256) {
-      expect({ variant: r.variant, levelDbv: r.levelDbv, sha256: sha256(blockOutputs(ids.indexOf(r.variant), r.levelDbv)) }).toEqual(r);
-    }
-  }, VARIANTS_TIMEOUT_MS);
 
   test("observer does not change the model, under every variant", () => {
     const input = sine(10 ** (-40 / 20), 1000, 0.2);
