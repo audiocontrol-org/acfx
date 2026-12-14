@@ -15,10 +15,11 @@
 //     "exponential-rectifier-and-pre": exponential-all, gain-corrected-exponential-all
 //     (exponential rectifier and the exponential 1N914 pre-integrator pair).
 //   IntegratorLaw "pwl": block-model, gain-corrected (the PWL integrator in the PWL frame, rest
-//     restLevel). The exponential-rectifier variants step the same PWL integrator in the
-//     exponential frame (rest 0); the two differ only in where Rn38 ∥ Rn39's Thevenin voltage eb
-//     sits relative to the rest (by restLevel, about 0.1-0.3 mV), which matters only when Qn09
-//     is cut off;
+//     restLevel). It equals the exponential-rectifier variants' integrator while Qn09 conducts:
+//     those step the same PWL integrator in the exponential frame (rest 0), and the two frames
+//     differ only in where Rn38 ∥ Rn39's Thevenin voltage eb sits relative to the rest (by
+//     restLevel, about 0.1-0.3 mV), which enters only when Qn09 is cut off. replayIntegrator
+//     reports qn09CutOffSamples so that any cut-off is visible;
 //     "exponential": exponential-all, gain-corrected-exponential-all (exponential integrator
 //     diodes, rest 0).
 // The amplifier gain scale (the gain-corrected variants) acts before the rectifier and is no part
@@ -152,33 +153,45 @@ function rectifierStep(band: Band, law: RectifierLaw, circuit: DetectorCircuit):
 }
 
 /** The law's integrator step, as createCompressor's lineStep. */
-function integratorStepFor(law: IntegratorLaw, circuit: DetectorCircuit): (state: DetectorState, tp66: number) => IntegratorResult {
-  if (law === "pwl") return (state, tp66) => integratorStep(circuit, state, tp66, H);
+function integratorStepFor(law: IntegratorLaw, circuit: DetectorCircuit): (state: DetectorState, tp66: number) => { r: IntegratorResult; cutOff: boolean } {
+  if (law === "pwl") {
+    return (state, tp66) => {
+      const r = integratorStep(circuit, state, tp66, H);
+      // integratorStep returns tp65 = tp66 exactly while Qn09 conducts.
+      return { r, cutOff: r.tp65 !== tp66 };
+    };
+  }
   const diodes = integratorDiodes();
-  return (state, tp66) => exponentialIntegratorStep(circuit, diodes, state, tp66, H);
+  return (state, tp66) => {
+    const r = exponentialIntegratorStep(circuit, diodes, state, tp66, H);
+    return { r, cutOff: !r.qn09Active };
+  };
 }
 
 /**
  * Decision 3, R3: the integrator under the law, driven by the card's follower as the model's tp66
  * (its follower being unity), already rebased onto integratorRestVolts (replayFollower). The line
- * over the last 100 cycles, with its ripple (min and max over that window, relative to the rest).
+ * over the last 100 cycles, with its ripple (min and max over that window, relative to the rest),
+ * and the number of samples of the whole 2 s run in which Qn09 is cut off.
  */
 export function replayIntegrator(
   band: Band, law: IntegratorLaw, follower: Float64Array,
-): { line: ReplayWindow; lineMinVolts: number; lineMaxVolts: number } {
+): { line: ReplayWindow; lineMinVolts: number; lineMaxVolts: number; qn09CutOffSamples: number } {
   checkInput(follower, `replayIntegrator band ${band} ${law}`);
   const f = frame(band, law !== "pwl");
   let state = f.state;
   const lineStep = integratorStepFor(law, f.circuit);
   const line = new Windows();
+  let qn09CutOffSamples = 0;
   for (let n = 0; n < REPLAY_SAMPLES; n++) {
     const tp66 = periodic(follower, n);
-    const r = lineStep(state, tp66);
+    const { r, cutOff } = lineStep(state, tp66);
+    if (cutOff) qn09CutOffSamples++;
     // As createCompressor's step(): the line and Cn06's current move; Cn10 is not stepped here.
     state = { v10: state.v10, i10: state.i10, tp66, line: r.line, i06: r.i06 };
     line.add(n, r.line);
   }
-  return { line: line.read(f.rest), lineMinVolts: line.min - f.rest, lineMaxVolts: line.max - f.rest };
+  return { line: line.read(f.rest), lineMinVolts: line.min - f.rest, lineMaxVolts: line.max - f.rest, qn09CutOffSamples };
 }
 
 /** Decision 3, R1: the model's amplifier gain from the Thevenin mix, 20·log10(amplifierGain·scale). */

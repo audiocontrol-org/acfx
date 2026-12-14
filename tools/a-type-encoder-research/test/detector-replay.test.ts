@@ -12,10 +12,13 @@ import {
   REPLAY_WINDOW_SAMPLES,
   replayIntegrator,
   replayRectifier,
+  type RectifierLaw,
 } from "@/detector-replay";
+import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
+import { diodePair, exponentialPreNetwork } from "@/detector-exp-network";
 import { cardStageCells, replayDrive, replayFollower } from "@/detector-stages-card";
 import { loadDetectorStagesTraces, traceFor } from "@/detector-stages-traces";
-import { detectorCircuit, preIntegratorStep, restLevel, restState, type DetectorState } from "@/detector-step";
+import { detectorCircuit, preIntegratorStep, restLevel, restState, type DetectorState, type PreIntegratorResult } from "@/detector-step";
 import { DETECTOR_STAGES_DIR, loadFixture } from "@/fixtures";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 
@@ -96,24 +99,64 @@ describe("timebase and windows", () => {
     expect(REPLAY_SAMPLE_RATE_HZ).toBe(64000);
     expect(REPLAY_SAMPLES).toBe(128000);
     expect(REPLAY_WINDOW_SAMPLES).toBe(6400);
-    // An independent loop over the model's own PWL step: 2 s at h = 1/64000, the drive repeated
-    // periodically, the last 6400 samples and the 6400 before. Bit-identical to the replay.
+    // An independent loop over the model's own steps (PWL, and the exponential rectifier with the
+    // exponential pre-integrator pair, built as createCompressor builds them): 2 s at h = 1/64000,
+    // the drive repeated periodically, the last 6400 samples and the 6400 before. Bit-identical.
     const band: Band = 2;
     const { a } = replayDrive(traceFor(traces, band, -40));
-    const c = pwlCircuit(band);
-    const rest = restLevel(c);
-    let state: DetectorState = restState(c);
-    let last = 0;
-    let previous = 0;
-    for (let n = 0; n < 128000; n++) {
-      const r = preIntegratorStep(c, state, Math.abs(a[n % a.length] ?? Number.NaN), 1 / 64000);
-      state = { v10: r.v10, i10: r.i10, tp66: r.tp66, line: state.line, i06: state.i06 };
-      if (n >= 128000 - 6400) last += r.tp67;
-      else if (n >= 128000 - 12800) previous += r.tp67;
+    const pwl = pwlCircuit(band);
+    const expRect = exponentialRectifier(band);
+    const expCircuit = exponentialCircuit(pwl, expRect);
+    const preNetwork = exponentialPreNetwork(diodePair("1N914", "1N914"));
+    const cases: { law: RectifierLaw; rest: number; start: DetectorState; step: (st: DetectorState, s: number) => PreIntegratorResult }[] = [
+      { law: "pwl", rest: restLevel(pwl), start: restState(pwl), step: (st, s) => preIntegratorStep(pwl, st, s, 1 / 64000) },
+      {
+        law: "exponential-rectifier-and-pre",
+        rest: 0,
+        start: exponentialRestState(),
+        step: (st, s) => exponentialPreIntegratorStep(expCircuit, expRect, st, s, 1 / 64000, preNetwork),
+      },
+    ];
+    for (const c of cases) {
+      let state = c.start;
+      const last = { tp67: 0, tp66: 0 };
+      const previous = { tp67: 0, tp66: 0 };
+      for (let n = 0; n < 128000; n++) {
+        const r = c.step(state, Math.abs(a[n % a.length] ?? Number.NaN));
+        state = { v10: r.v10, i10: r.i10, tp66: r.tp66, line: state.line, i06: state.i06 };
+        const sums = n >= 128000 - 6400 ? last : n >= 128000 - 12800 ? previous : null;
+        if (sums !== null) {
+          sums.tp67 += r.tp67;
+          sums.tp66 += r.tp66;
+        }
+      }
+      const replay = replayRectifier(band, c.law, a);
+      for (const node of ["tp67", "tp66"] as const) {
+        expect(replay[node].meanVolts).toBe(last[node] / 6400 - c.rest);
+        expect(replay[node].lastWindowChangeVolts).toBe(last[node] / 6400 - previous[node] / 6400);
+      }
     }
-    const replay = replayRectifier(band, "pwl", a);
-    expect(replay.tp67.meanVolts).toBe(last / 6400 - rest);
-    expect(replay.tp67.lastWindowChangeVolts).toBe(last / 6400 - previous / 6400);
+  });
+});
+
+describe("Qn09 cut-off", () => {
+  test("Qn09 never cuts off in the replay of any vendored driven trace, under either integrator law", () => {
+    for (const cell of stages.driven) {
+      const t = traceFor(traces, cell.band, cell.inputDbv);
+      for (const law of INTEGRATOR_LAWS) {
+        const r = replayIntegrator(cell.band, law, replayFollower(t, zeroFollower(cell.band), integratorRestVolts(cell.band, law)));
+        expect(r.qn09CutOffSamples).toBe(0);
+      }
+    }
+    // 24 replays of 128000 samples, half of them Newton steps: beyond bun's 5 s default.
+  }, 60_000);
+
+  test("a follower far below Rn38 ∥ Rn39's Thevenin voltage is counted as cut off", () => {
+    // tp66 at the rest less 1.5 V is below eb (about −0.8 V relative): Qn09 cannot conduct.
+    for (const law of INTEGRATOR_LAWS) {
+      const r = replayIntegrator(2, law, new Float64Array(1280).fill(integratorRestVolts(2, law) - 1.5));
+      expect(r.qn09CutOffSamples).toBeGreaterThan(0);
+    }
   });
 });
 
