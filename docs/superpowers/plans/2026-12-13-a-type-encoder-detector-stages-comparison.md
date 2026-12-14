@@ -25,7 +25,7 @@
 
 ## Operator decisions for this plan
 
-**Not yet approved.** Scope (both closed loop and replay) and the A2 gain definition (the Thevenin gain from the traces) were chosen by the operator on 2026-12-13. Each decision below is a recommendation from the controller, for the operator to approve or change.
+**Not yet approved.** Scope (both closed loop and replay) and the A2 gain definition (the Thevenin gain from the traces) were chosen by the operator on 2026-12-13. Each decision below is a recommendation from the controller, for the operator to approve or change. Decisions 3, 4, 6 and 8 were revised after the review ([2026-12-13-a-type-encoder-detector-stages-comparison-review.md](2026-12-13-a-type-encoder-detector-stages-comparison-review.md)); every finding is addressed there or listed in decision 8.
 
 1. **Vendoring.** As the control-voltage precedent:
    - Copy `detector-stages.json`, `detector-stages-traces.json` and `docs/cat22/detector-stages.md` byte for byte from audio-circuits at d751e113 to `tests/fixtures/a-type-encoder/detector-stages/`.
@@ -36,50 +36,66 @@
      - the null cells, the columns and the traces' layout.
    - Nothing is fitted to it, and no variant is adopted from it.
 2. **The amplifier gain (A2) is the gain against the Thevenin mix** (operator's choice).
-   - The model's gain, `amplifierGain(band)` (12.97, 22.26 dB) times the variant's `detectorGainScale`, is defined from the Thevenin mix `w_in·x + w_out·y` (`detectorWeights`) to the splitter's output.
+   - The model's gain, `amplifierGain(band)` (12.97, that is 22.26 dB) times the variant's `detectorGainScale`, is defined from the Thevenin mix `w_in·x + w_out·y` (`detectorWeights`) to the splitter's output.
    - The fixture's `mixRms` is read at Cn07's + plate. That node sits near Qn07's virtual ground, so `ampGainEmitterDb` (about 45.5 dB) is a different quantity. It is reported, unscored, with the definitional difference stated.
    - The card's Thevenin gain is computed from the traces: the AC RMS of the splitter output over the AC RMS of `w_in·compressorInput + w_out·compressorOutput`, sample by sample over the 20 traced cycles, for the emitter and for the collector.
    - A scratch calculation by the controller (not a result of this plan) gave about 21.12 dB for the emitter in every band and level, about −1.14 dB from the ideal. Task 3's test pins the value the code computes, not this one.
-3. **What is compared.** For each band and driven level (−45, −40 and −30 dBV at 1 kHz). A *rise* is a stage's mean minus its zero-signal mean in the same frame.
-   - **(R) Replay, open loop.** Each model stage is driven by the card's own input to that stage, taken from the traces. Each trace is 20 settled cycles at 64 points per cycle. It is repeated periodically for 2 s at 64 kHz (h = 1/64000). The model stage runs from its rest, and its output is read over the last 100 cycles, the fixture's window.
-     - **(R1) Amplifier.** The card's Thevenin mix through the model's gain, ideal and corrected, beside the card's splitter output: the Thevenin gain in dB (decision 2). No time stepping is needed.
+3. **What is compared.** For each band and driven level (−45, −40 and −30 dBV at 1 kHz). A *rise* is a stage's mean minus its zero-signal mean in the same frame. Revised after the review (findings 1-6).
+   - **(R) Replay, open loop.** A model stage is driven by the card's own input to that stage, taken from the traces. Each trace is 20 settled cycles at 64 points per cycle. It is repeated periodically for 2 s at 64 kHz (h = 1/64000). The model stage runs from its rest, and its output is read over the last 100 cycles, the fixture's window.
+     - **(R1) Amplifier.** The card's Thevenin gain (decision 2) beside the model's gain, ideal and corrected. No time stepping is needed.
      - **(R2) Rectifier and pre-integrator.** They are one stage in the model: the pre-integrator's current loads tp67 (KCL at tp67). The drive is the card's splitter output, AC only: a(t) = (emitter(t) − collector(t))/2, each about its window mean, so s = |a| as the model takes it.
        - The common-mode part (emitter + collector)/2 is reported as its AC RMS against a's, as a diagnostic of the symmetric-drive assumption.
        - Outputs: the model's tp67 and tp66 rises beside the card's `rectifierRiseVolts` and `preIntegratorRiseVolts`.
        - Run under each rectifier law and pre-integrator network the variants use: PWL; exponential rectifier; exponential rectifier and exponential pre-integrator pair.
-       - The model omits the coupling capacitors Cn08 and Cn09 and the anode bias resistors Rn33 and Rn34 (detector.md; detector-exp.ts). The card's splitter outputs are read before them. A departure in R2 may therefore come from that omission, and the report says so.
-     - **(R3) Follower and integrator.** The drive is the card's tp66: the model's tp66 rest plus (the card's pre-integrator trace minus the card's zero-signal `preIntegratorMeanVolts`). Outputs: the model's tp65 and control-line rises beside the card's `followerRiseVolts` and `controlRiseVolts`.
-       - Run under each integrator diode law: PWL and exponential.
-       - The model folds Qn09's Vbe into the rest point, so its tp65 equals its tp66 while Qn09 conducts. The card's follower rise is below its pre-integrator rise, so R3's tp65 reading tests that simplification directly.
-   - **(C) Closed loop.** The running model at 48 kHz for 2 s from rest (the `controlVoltsAt` probe), under each of the six detector variants. Over the last 100 ms:
-     - the Thevenin mix AC RMS, beside the card's (decision 2), and the drive's AC RMS, beside the card's splitter emitter AC RMS;
-     - the tp67, tp66, tp65 and control-line rises, beside the card's rectifier, pre-integrator, follower and control rises;
-     - each stage's transfer of rise: tp66/tp67, tp65/tp66 and line/tp65, beside the card's same ratios, and tp67's rise over the drive's AC RMS, beside the card's rectifier rise over its splitter emitter AC RMS.
-     - The loop is closed, so every stage sees the compressor output that the whole loop sets (the request's Expectations). The transfer ratios are what (C) can localise; the absolute rises carry the loop.
-   - **Eligibility.** A cell is scored only when every one of these holds; otherwise it is listed with its reason and never scored, and counts are out of the eligible cells:
-     - the card stage's own change at its stop and at the zero-signal stop, |`<stage>ChangeVolts`| and |`<stage>ZeroSignalChangeVolts`|, is under 1 mV (the fixture leaves the stage rises unscreened; the control line keeps its `riseValid`);
+       - **What R2 reads is the rectifier stage as modelled.** The model omits the coupling capacitors Cn08 and Cn09 and the anode bias resistors Rn33 and Rn34. Cn08/Cn09 block DC, so all of the rectifier's DC current comes through Rn33/Rn34 and lowers the anodes' DC by Rn33·I. I is Rn35's current plus Qn09's base current: (tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36. Per cell this estimate is computed from the card's own columns and printed beside the R2 row, with its gain effect. The R2 reading is worded "the rectifier stage as modelled (law, with Cn08/Cn09 and Rn33/Rn34 omitted)".
+     - **(R3) Follower and integrator: model omissions, sized by the card.** In the model these stages have unity DC transfer by construction. Qn09's Vbe is folded into the rest point and it draws no base current, so tp65 = tp66 while it conducts. The control-line leak (R110 + R111∥R112, detector.md, "Control-line leak", predicted 0.983) is omitted, so the line's mean follows tp65's. Driving them with the card's tp66 would only compare the card with itself (review finding 2). R3 therefore reports, unscored and without supports/weakens readings, each omission with the card's own transfer, its mV at the card's rise, and its gain effect:
+       - Qn09's base current: the card's tp66/tp67;
+       - the follower's Vbe rising with current: the card's tp65/tp66;
+       - the control-line leak: the card's line/tp65, beside detector.md's 0.983.
+       - The integrator's dynamics are the only part of R3 that tests the model. The card's follower trace (tp65) is fed to the model's integrator, its follower being unity. The line's ripple (min, max) and its lastWindowChange are given under each integrator diode law, beside the card's control ripple. The mean is not scored, because it is the leak above.
+   - **(C) Closed loop.** The running model at 48 kHz for 2 s from rest (the `controlVoltsAt` probe), under each of the six detector variants, over the last 100 ms:
+     - the Thevenin mix AC RMS, beside the card's;
+     - the running gain, drive RMS over Thevenin-mix RMS, beside the card's Thevenin gain. It duplicates R1 in the model, where drive = gain·mix exactly, and is shown so;
+     - the tp67, tp66, tp65 and control-line rises, beside the card's;
+     - the rectifier efficiency, tp67's rise over the drive's AC RMS, beside the card's rectifier rise over a's AC RMS. It is the one closed-loop quantity the loop does not dominate;
+     - the transfer ratios tp66/tp67, tp65/tp66 and line/tp65, beside the card's.
+     - The loop is closed, so every stage sees the compressor output the whole loop sets (the request's Expectations). No "first stage" is named: under feedback, the first stage to disagree in signal order is not where an excess arises.
+   - **Eligibility.** A cell is scored only when every one of these holds. Otherwise it is listed with its reason, never scored, and counts are out of the eligible cells:
+     - every card node the cell reads is stable: |`<node>ChangeVolts`| and |`<node>ZeroSignalChangeVolts`| under 1 mV, for the stage nodes and, for R1, R2 and the (C) drive, the splitter outputs. The control line keeps its `riseValid`;
      - the model output's last two 100-cycle (R) or 100 ms (C) window means agree within 1 mV;
-     - for (R), the trace's periodic seam: for each traced node used, |v[first] − v[last]| is no larger than the largest one-sample step inside the trace. A larger seam is listed as "trace seam".
-4. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes. They reuse the control-voltage comparison's approved scales where those apply.
-   - **Raw figures.** Every raw difference is reported. Any cell within ±50% of its threshold is marked "near the boundary".
-   - **A rise agrees** under the control-voltage comparison's rule (ii): within ±10% of the card's rise where the card's |rise| is at least 10 mV, and within 1 mV absolute where it is under 10 mV. The ratio is null under the absolute rule. This applies to every stage rise in (R2), (R3) and (C).
-   - **A transfer ratio agrees** (C) within ±10% of the card's ratio, and only where both rises in it are at least 10 mV; otherwise it is reported and not scored.
-   - **A gain agrees** (R1, and the drive in (C)) within ±0.25 dB.
-     - Why: no approved scale exists for a gain inside the detector. The two candidate gains, ideal and corrected, differ by 0.97 dB. A threshold must be under half that (0.485 dB) for a reading to tell them apart; 0.25 dB is about half of that bound.
+     - for R2 and the R3 integrator, the periodic seam of each replayed node: the seam step v[first] − v[last] departs from the step at the same phase one cycle on (v[64] − v[63]) by no more than 1% of that step. A larger departure is listed as "trace seam". The rule does not apply to R1, which is not time-stepped.
+   - **Discriminating cells.** A cell can give a supports or weakens reading only when it is discriminating:
+     - the gain law is not flat at the card's operating point: `riseGainEffectDb(law, cell, +1 mV)` is non-zero. Below the law's knee every control-line difference has a +0.0000 dB effect, which is the law's result, not a measured agreement;
+     - and the card's rise is at least 10 mV (bands 1 and 4 at these levels are 0.05-5.1 mV).
+     - A non-discriminating cell's raw figures are still reported, marked "not discriminating at this level". Counts are given per band as well as in total.
+4. **Comparison rules.** These are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes. Revised after the review (finding 1): the ±10% rise rule is coarser than the excess being placed (band 2's remainder under gain-corrected-exponential-rectifier is 2.5-3.8% of the rise, +10.9 mV at −40 dBV), so the screen is in dB of the band's gain.
+   - **Gain effect for every stage.** Each stage difference is turned into its equivalent control-line difference, and that into a gain effect in dB by `riseGainEffectDb`, at the card's operating point, beside A1's offset of about 2-3 dB.
+     - A stage rise difference, model minus card, carries to the line at the card's own downstream transfer (the product of the card's later transfer ratios).
+     - A transfer-ratio difference is (model ratio − card ratio) × the card's rise into that stage, carried the same way.
+   - **A stage agrees** when the absolute value of its gain effect is at most **0.25 dB**.
+     - Why: the remainder to be placed is +0.47 to +0.63 dB. Its parts must be resolvable at half the size of the whole, and 0.25 dB is half of C3's 0.5 dB scale.
+   - **A gain agrees** (R1, and the (C) running gain) within **±0.25 dB**.
+     - Why: no approved scale exists for a gain inside the detector. The ideal and corrected gains differ by 0.97 dB, so a threshold must be under half of that (0.485 dB) for a reading to tell them apart. 0.25 dB is about half of that bound.
    - **A Thevenin mix level agrees** (C) within 0.5 dB, the control-voltage comparison's level rule (iv).
-   - **Gain effect.** Each control-line rise difference is also given as a gain effect in dB, by `riseGainEffectDb`, as in the control-voltage comparison, beside A1's offset of about 2-3 dB.
-   - **Readings.** They support or weaken a hypothesis; they do not find a cause.
-     - (R), a stage whose input is the card's own: its output rise agrees: "weakens <stage>, under this law, as a source of the excess"; it does not agree with the model above the card: "supports <stage>, under this law, as a source of the excess"; with the model below the card: "<stage>, under this law, departs below the card".
-     - (R1): the gain agrees with the ideal, with the corrected, with both or with neither; each is stated as such.
-     - (C): the first stage, in signal order (mix, drive, tp67, tp66, tp65, line), whose rise or level does not agree is reported as "where the excess first appears in the closed loop, under this variant". A transfer ratio that does not agree supports that stage, under that variant, as a source of the excess.
+   - **Descriptive columns.** The control-voltage comparison's rule (ii) (±10% where |card rise| ≥ 10 mV, 1 mV absolute below) is printed beside every rise for continuity with that report. It gives no reading here.
+   - **Raw figures.** Every raw difference is reported in mV, % and dB. Any cell within ±50% of its threshold is marked "near the boundary".
+   - **Readings.** They support or weaken a hypothesis; they do not find a cause. They come only from eligible, discriminating cells.
+     - R1: the card's gain agrees with the ideal, the corrected, both or neither; each is stated as such.
+     - R2: agrees: "weakens the rectifier stage as modelled, under this law, as a source of the excess"; does not agree with the model above the card: "supports ..."; below: "the rectifier stage as modelled, under this law, departs below the card".
+     - R3: no readings. Each omission's gain effect is stated beside the 0.25 dB screen, as a size, not a verdict.
+     - (C): a transfer ratio or the rectifier efficiency that does not agree supports that stage, under that variant, as a source of the excess; one that agrees weakens it. The rises and the mix are reported, not read.
    - No variant is adopted, and no parameter is tuned, from any outcome. What follows is the operator's call.
 5. **Documents.**
    - `open-questions.md` A1, A2 and A3 each gain a "Since compared (detector stages)" bullet stating the outcomes under decision 4.
    - `plausibility.md` gains a "Detector stages against the card" section.
    - `README.md`'s P8 row points to the comparison.
    - They state outcomes against the approved rules, not conclusions beyond them.
-6. **Fingerprint.** Tasks 2, 4 and 5 change `src/*.ts`, which moves the model fingerprint. So `data/plausibility-report.txt`, `data/detector-sensitivity-report.txt` and `data/control-voltage-comparison.txt` are regenerated at the final fingerprint. Only their fingerprint and run-time lines may change; any other change is reported to the operator, not explained away.
+6. **Fingerprint.** `modelFingerprint()` hashes all of `src/`, so Tasks 1-5 each move it. `data/plausibility-report.txt`, `data/detector-sensitivity-report.txt` and `data/control-voltage-comparison.txt` are regenerated at the final fingerprint in Task 7. The run caches are keyed by the fingerprint, so Task 7 is a full recompute, not a resume. No `src/` change follows Task 7; any that does requires another regeneration. Only the reports' fingerprint and run-time lines may change; any other change is reported to the operator, not explained away.
 7. **Execution.** Subagent-driven, with a separate implementer and reviewer per task, as the previous plan.
+8. **Options the review raised (Commandment 5: the operator's call).** Each is listed with the controller's recommendation; none is in the tasks until the operator chooses.
+   - **(a) Qn07's operating point.** The fixture gives its collector at 4.437 V and 1.0009 mA; `amplifierOperatingPoint` gives 4.378 V and 1.023 mA (review, scratch). A2's "Would close it" names this. Recommended: report both, unscored, in the R1 section and in A2 (a small addition to Tasks 3 and 6).
+   - **(b) A replay variant with the anode bias resistors.** R2 with Rn33/Rn34 and Cn08/Cn09 included would separate the rectifier law from the omitted DC path (decision 3, R2). It is a new model element, used only in replay. Recommended: not in this plan; the per-cell estimate is printed instead, and the variant is proposed in a later plan if R2's readings depend on it.
+   - **(c) The splitter outputs' stability.** Added to eligibility (decision 3), because R1, R2 and the (C) drive read those nodes. Listed here because the review found the plan had left it out.
 
 ## Global Constraints
 
@@ -103,9 +119,11 @@
 1. **The observer changes what it measures.** Returning tp67 and tp65 from the step functions and observing the detector must not change any model output, or every committed figure would move. Test: `createBlockModel` with and without the detector observer gives bit-identical taps and control voltages, under every variant, over 0.2 s of a −40 dBV 1 kHz sine at 48 kHz (Task 2). Task 7's report diffs check the same at full scale.
 2. **Frames.** The model's stage voltages are relative to its own rest (the PWL `restLevel`, 0 for the exponential laws); the card's are absolute. A replay input or a rise taken in the wrong frame shifts every reading. Tests (Tasks 3-4): a replay drive equal to the card's zero-signal trace leaves every model stage at its rest to 1 µV; each rise is a model mean minus the model's own rest, never minus a card value.
 3. **The two mixes.** `mixRms` (Cn07's + plate) and the Thevenin mix differ by about 23 dB. Using one for the other would put the whole difference into A2. Test: the card's Thevenin mix is computed from `compressorInput` and `compressorOutput` with `detectorWeights`, and the module never reads `mixRms` for a gain (Task 3).
-4. **Trace alignment and periodicity.** Each trace entry is keyed by band and run; its nodes are named in `volts` and `nodeMap`. Tests: entries are selected by `band` and `inputDbv`, never by position, and a reordered traces file gives the same result; the timebase is uniform at 64 points per cycle, and a non-uniform one is refused; the seam check flags a trace whose first and last samples jump more than its largest in-trace step (Tasks 1 and 3).
-5. **Null cells and eligibility.** The zero-signal row holds null for the rises, the AC RMS values and the running gains. Tests: the card module refuses a null where it needs a number, naming the column; a stage with |change| ≥ 1 mV, a drifting model output and a trace seam are each excluded with their reason; counts use the eligible denominator (Tasks 3 and 5).
+4. **Trace alignment and periodicity.** Each trace entry is keyed by band and run; its nodes are named in `volts` and `nodeMap`. Tests: entries are selected by `band` and `inputDbv`, never by position, and a reordered traces file gives the same result; the timebase is uniform at 64 points per cycle, and a non-uniform one is refused; the seam check compares the seam with the step at the same phase one cycle on, so a sine cut at its steepest phase and the vendored band 2 −40 dBV splitter traces are not flagged, and a trace with a 2% seam departure is (Tasks 1 and 3).
+5. **Null cells and eligibility.** The zero-signal row holds null for the rises, the AC RMS values and the running gains. Tests: the card module refuses a null where it needs a number, naming the column; a stage with |change| ≥ 1 mV, a drifting model output and a trace seam are each excluded with their reason; counts use the eligible denominator and are given per band; a cell where the gain law is flat, or the card's rise is under 10 mV, gives no reading (Tasks 3 and 5).
 6. **Wrong file.** A different file under a vendored name must not load silently. Test: the loader refuses a `detector-stages` curve whose class is not diagnostic or whose tolerances are not empty, and a traces file of another format; the vendoring test checks each file's sha256 against VENDORED.md (Task 1).
+7. **Carrying a stage difference to the line.** A stage difference carried at the wrong transfer, or a model ratio of exactly 1 read as agreement with a card ratio of 0.977, would hide the remainder. Tests (Task 5): a rise difference is carried by the product of the card's later transfer ratios; a transfer-ratio difference is multiplied by the card's rise into that stage; the R3 omissions are reported with their gain effects and carry no reading.
+8. **The control-voltage columns used for the gain effect.** `riseGainEffectDb` takes a `CircuitCell` (control-voltage-circuit.ts). It is built from the vendored control-voltage fixture, which acceptance (b) found identical to the detector-stages fixture's control columns. Test: the two fixtures' 18 control columns are equal in every band and run (Task 3).
 
 ---
 
@@ -122,7 +140,7 @@
   - `CurveId` gains `"detector-stages"`; `loadFixture` requires the diagnostic class and empty tolerances for it, as for `control-voltage`;
   - `DETECTOR_STAGES_DIR`;
   - `type TraceNode = "compressorInput" | "compressorOutput" | "mix" | "splitterCollector" | "splitterEmitter" | "rectifier" | "preIntegrator" | "follower" | "control"`;
-  - `interface StageTrace { band: Band; run: "zero-signal" | "driven"; inputDbv: number | null; stopSeconds: number; settled: boolean; timebaseSeconds: Float64Array; volts: Record<TraceNode, Float64Array> }`;
+  - `interface StageTrace { band: Band; run: "zero-signal" | "driven"; inputDbv: number | null; stopSeconds: number; settled: boolean; launchCommit: string; timebaseSeconds: Float64Array; nodeMap: Record<TraceNode, string>; volts: Record<TraceNode, Float64Array> }`;
   - `loadDetectorStagesTraces(path: string): readonly StageTrace[]`: refuses any format but `cat22-detector-stages-traces`, a missing node, unequal lengths or a non-uniform timebase (step not within 1e-9 relative of 1/64000 s), naming what is wrong;
   - `traceFor(traces, band: Band, inputDbv: number | null): StageTrace`: selects by band and level, and throws on none or more than one.
 
@@ -133,6 +151,7 @@
   - `traces load: 16 entries, 9 nodes, 1280 samples each, uniform at 64 points per cycle`;
   - `a traces file of another format is refused`; `a non-uniform timebase is refused`;
   - `traceFor selects by band and level, and a reordered file gives the same trace` (Review Focus 4);
+  - `each band's node map names its own nets` (rectifier tp67/tp40/tp21/tp3, pre-integrator tp66/tp39/tp20/tp1, follower tp65/tp38/tp19/tp2, control tp75/tp48/tp29/tp11, as the fixture notes give them);
   - `vendored detector-stages files match the sha256 in VENDORED.md` (Review Focus 6).
 - [ ] **Step 3: Run the tests.** Expected: FAIL.
 - [ ] **Step 4: Implement.**
@@ -164,29 +183,34 @@
 ### Task 3: The card side
 
 **Files:**
-- Create: `src/detector-stages-card.ts`.
+- Create: `src/detector-stages-card.ts`; `src/ac-rms.ts` (the numeric helper, moved from detector-variants.ts, not copied).
 - Test: `test/detector-stages-card.test.ts`.
 
 **Interfaces:**
-- Consumes: Task 1; `detectorWeights` (detector.ts).
+- Consumes: Task 1; `detectorWeights` (detector.ts); `circuitCells` and the vendored control-voltage fixture (control-voltage-circuit.ts); `cardValue` (Rn33, Rn35, Rn36).
 - Produces:
   - `type Stage = "rectifier" | "preIntegrator" | "follower" | "control"`;
   - `interface CardStageCell { band: Band; inputDbv: DrivenLevel; rises: Record<Stage, number>; changes: Record<Stage, { at: number; zeroSignal: number }>; splitterEmitterRms: number; splitterCollectorRms: number; fixtureAmpGainEmitterDb: number }` (control's change is `controlChangeVolts` at the stop; zero-signal from the zero-signal row);
   - `cardStageCells(fixture): { driven: readonly CardStageCell[]; zeroMeans: ReadonlyMap<Band, Record<Stage, number>> }`, selected by the `band` coordinate and the `run`/`inputDbv` columns; throws on a null where a number is needed, naming the column;
   - `theveninMix(trace: StageTrace): Float64Array` (`w_in·compressorInput + w_out·compressorOutput`, sample by sample);
-  - `acRms(x: Float64Array): number` (about the mean, two passes; shared with detector-variants.ts, moved, not copied);
+  - `acRms(x: Float64Array): number` in `src/ac-rms.ts` (about the mean, two passes), imported by detector-variants.ts and this module;
   - `cardTheveninGainDb(trace): { emitter: number; collector: number }`;
   - `replayDrive(trace): { a: Float64Array; commonModeRms: number; differentialRms: number }` (decision 3, R2);
-  - `replayTp66(trace, zeroMean: number, modelRest: number): Float64Array` (decision 3, R3);
-  - `seamJump(trace, node: TraceNode): { seam: number; largestStep: number; flagged: boolean }`.
+  - `replayFollower(trace, zeroMean: number, modelRest: number): Float64Array`: the card's follower trace rebased onto the model's rest, fed to the model's integrator as its tp66 (decision 3, R3);
+  - `seamCheck(trace, node: TraceNode): { seamStep: number; periodicStep: number; departure: number; flagged: boolean }`: seamStep = v[0] − v[N−1], periodicStep = v[64] − v[63], flagged when |seamStep − periodicStep| > 0.01·|periodicStep|;
+  - `anodeBiasEstimateVolts(cell: CardStageCell, band: Band): number`: Rn33 times ((tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36), from the card's means (decision 3, R2);
+  - `cardTransfers(cell): { tp66OverTp67: number; tp65OverTp66: number; lineOverTp65: number }` (decision 3, R3 and C);
+  - `circuitCellFor(controlVoltage: CircuitCells, band: Band, level: DrivenLevel): CircuitCell` (Review Focus 8).
 - [ ] **Step 1: Write the failing tests:**
   - `cardStageCells reads the pinned band 2 -40 dBV rises` and `the zero-signal rectifier means` (Global Constraints);
   - `cardStageCells refuses a null where a number is needed, naming the column` (Review Focus 5);
   - `the Thevenin mix uses compressorInput and compressorOutput with detectorWeights, never mixRms` (Review Focus 3): checked against a hand-built trace;
   - `cardTheveninGainDb of the vendored band 2 -40 dBV trace` equals the value the function computes from the vendored file by an independent two-line loop in the test (no pinned scratch value);
   - `replayDrive of a trace with collector = −emitter has zero common mode and a = emitter AC`;
-  - `replayTp66 of the zero-signal trace is the model rest to 1 µV` (Review Focus 2);
-  - `seamJump flags a trace whose ends jump more than its largest step` (Review Focus 4).
+  - `seamCheck does not flag a sine cut at its steepest phase, nor the vendored band 2 -40 dBV splitter traces, and flags a 2% seam departure` (Review Focus 4);
+  - `replayFollower of the zero-signal trace is the model rest to 1 µV` (Review Focus 2);
+  - `anodeBiasEstimateVolts is Rn33 times the card's DC current`, checked by hand on band 2 −40 dBV;
+  - `the detector-stages and control-voltage fixtures' control columns are equal` (Review Focus 8).
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the tests and typecheck.** Expected: PASS.
@@ -204,7 +228,7 @@
   - `type RectifierLaw = "pwl" | "exponential-rectifier" | "exponential-rectifier-and-pre"`; `type IntegratorLaw = "pwl" | "exponential"`;
   - `interface ReplayWindow { meanVolts: number; lastWindowChangeVolts: number }` (relative to the stage's model rest: a rise);
   - `replayRectifier(band: Band, law: RectifierLaw, a: Float64Array): { tp67: ReplayWindow; tp66: ReplayWindow }`: repeats `a` periodically for 2 s at 64 kHz from rest, feeds s = |a| to the law's pre-integrator step, and reads the last 100 cycles and the 100 before;
-  - `replayIntegrator(band: Band, law: IntegratorLaw, tp66: Float64Array): { tp65: ReplayWindow; line: ReplayWindow }`: the same for the integrator step;
+  - `replayIntegrator(band: Band, law: IntegratorLaw, follower: Float64Array): { line: ReplayWindow; lineMinVolts: number; lineMaxVolts: number }`: the same for the integrator step, driven by the card's follower as the model's tp66 (its follower being unity); the line's ripple is read over the last 100 cycles (decision 3, R3);
   - `modelGainDb(band: Band, scale: number): number` (R1; `20·log10(amplifierGain(band)·scale)`).
 - [ ] **Step 1: Write the failing tests:**
   - `replay from the zero-signal traces leaves every stage at rest to 1 µV`, for every law (Review Focus 2);
@@ -219,27 +243,36 @@
 ### Task 5: The closed-loop probe and the comparison module
 
 **Files:**
-- Modify: `src/detector-variants.ts` (`detectorStagesAt`; `acRms` from Task 3).
+- Modify: `src/detector-variants.ts` (`detectorStagesAt`; `acRms` from `src/ac-rms.ts`).
 - Create: `src/detector-stages-comparison.ts`.
 - Test: `test/detector-variants.test.ts`, `test/detector-stages-comparison.test.ts`.
 
 **Interfaces:**
 - Consumes: Tasks 2-4; `riseAgreement`, `nearBoundary`, `riseGainEffectDb`, `levelAgrees` (control-voltage-comparison.ts); `DETECTOR_VARIANTS`.
 - Produces (probe):
-  - `interface BandStages { band: Band; mixRms: number; driveRms: number; rises: Record<"tp67" | "tp66" | "tp65" | "line", number>; lastWindowChanges: Record<"tp67" | "tp66" | "tp65" | "line", number> }`;
+  - `interface BandStages { band: Band; theveninMixRms: number; driveRms: number; rises: Record<"tp67" | "tp66" | "tp65" | "line", number>; lastWindowChanges: Record<"tp67" | "tp66" | "tp65" | "line", number> }`;
   - `detectorStagesAt(options, frequencyHz, levelDbv, sampleRateHz): BandStages[]`: the `controlVoltsAt` run with the detector observer, over the same last 100 ms; rises are means less `restVolts()`. Its `line` rise plus the baseline equals `controlVoltsAt`'s mean to 1e-12 V.
 - Produces (comparison):
-  - `gainAgrees(differenceDb: number): boolean` (|d| ≤ 0.25); `ratioAgrees(model: number, card: number): boolean` (within ±10%);
-  - `type StageExclusion = "card stage not stable" | "model not stable" | "trace seam"`;
-  - `type StageReading` = the readings of decision 4, as string literals;
-  - `interface ReplayRow` and `interface ClosedLoopRow`, each with the raw figures, the rule, `agrees: boolean | null` (null when excluded), the exclusion, `nearBoundary` per scored quantity, and the reading;
-  - `compareReplay(...)`, `compareClosedLoop(variant, stages: readonly BandStages[], level, card)`, `eligibleCounts(rows)`.
+  - `gainAgrees(differenceDb: number): boolean` (|d| ≤ 0.25); `stageAgrees(gainEffectDb: number): boolean` (|e| ≤ 0.25);
+  - `lineEquivalentVolts(stageDifferenceVolts: number, downstream: readonly number[]): number` (the difference times the product of the card's later transfer ratios); `ratioLineEquivalentVolts(modelRatio, cardRatio, cardRiseIntoStage, downstream)`;
+  - `discriminating(law: GainLaw, cell: CircuitCell, cardRiseVolts: number): boolean` (decision 3: the law's +1 mV gain effect is non-zero and the card's rise is at least 10 mV);
+  - `type StageExclusion = "card node not stable" | "model not stable" | "trace seam"`;
+  - `type StageReading` = the readings of decision 4, as string literals, plus `"not discriminating at this level"`;
+  - `interface ReplayRow` and `interface ClosedLoopRow`, each with the raw figures (mV, %, dB), the descriptive rule (ii) columns, the gain effect, `agrees: boolean | null` (null when excluded or not discriminating), the exclusion, `nearBoundary` per scored quantity, and the reading;
+  - `interface OmissionRow { band; inputDbv; omission: "Qn09 base current" | "follower Vbe" | "control-line leak"; cardTransfer: number; lineEquivalentVolts: number; gainEffectDb: number }` (R3, no reading);
+  - `compareReplayGain(band, level, card: CardStageCell, cardGain: { emitter: number; collector: number }): ReplayRow[]` (R1);
+  - `compareReplayRectifier(band, level, law: RectifierLaw, replay: ReturnType<typeof replayRectifier>, card: CardStageCell, circuit: CircuitCell, gainLaw: GainLaw, anodeBiasVolts: number, seam: boolean): ReplayRow[]` (R2);
+  - `omissions(band, level, card: CardStageCell, circuit: CircuitCell, gainLaw: GainLaw): OmissionRow[]` (R3);
+  - `compareClosedLoop(variant: string, stages: readonly BandStages[], level: DrivenLevel, card: readonly CardStageCell[], circuits: CircuitCells, laws): ClosedLoopRow[]` (C);
+  - `eligibleCounts(rows): { perBand: ReadonlyMap<Band, { eligible: number; discriminating: number; agrees: number }>; total: ...; excluded: readonly { row; reason: StageExclusion }[] }`.
 - [ ] **Step 1: Write the failing tests:**
   - `detectorStagesAt's line agrees with controlVoltsAt to 1e-12 V` under each variant;
   - `a stage with |change| ≥ 1 mV is excluded`; `a drifting model output is excluded`; `a trace seam is excluded`; `eligibleCounts uses the eligible denominator` (Review Focus 5);
-  - `gainAgrees at 0.25 dB and not above`; `a transfer ratio with a rise under 10 mV is not scored`;
-  - `the first stage in signal order that does not agree is the one reported` (C);
-  - `a replay output above the card's that does not agree reads "supports"`, `below reads "departs below"`, `agreeing reads "weakens"`.
+  - `gainAgrees and stageAgrees at 0.25 dB and not above`;
+  - `a cell where the gain law is flat gives "not discriminating at this level"`; `a cell with a card rise under 10 mV gives the same`; `counts are per band and in total` (Review Focus 5);
+  - `lineEquivalentVolts carries by the card's later transfer ratios`; `a model ratio of 1 against a card ratio of 0.977 is carried at the card's rise into that stage` (Review Focus 7);
+  - `omissions report the card's transfers with their gain effects and carry no reading` (Review Focus 7);
+  - `a rectifier replay above the card that does not agree reads "supports the rectifier stage as modelled ..."`, `below reads "... departs below the card"`, `agreeing reads "weakens ..."`.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the tests and typecheck.** Expected: PASS.
@@ -253,10 +286,10 @@
 - [ ] **Step 1: Write the script.** Its report states:
   - its header: the fingerprint; the vendored files' source commit and sha256; decision 4's rules verbatim, with the line that they are screening thresholds;
   - (R1) per band and level: the card's Thevenin gain (emitter and collector), the model's ideal and corrected gains, the differences, and the fixture's `ampGainEmitterDb` unscored, with the definitional note;
-  - (R2) per law, band and level: the drive's common-mode diagnostic; tp67 and tp66 rises beside the card's, with the rule, ratio, agreement and reading; the Cn08/Cn09 omission stated;
-  - (R3) per law, band and level: tp65 and line rises beside the card's follower and control rises, with the same columns, and the control-line gain effect;
-  - (C) per variant, band and level: the mix and drive levels, the four rises, the transfer ratios, the first stage that does not agree, and the gain effect;
-  - every raw difference, with "near the boundary" marks; per table, the excluded cells with their reasons and the counts out of the eligible cells;
+  - (R2) per law, band and level: the drive's common-mode diagnostic; tp67 and tp66 rises beside the card's, with the line-equivalent difference, gain effect, descriptive rule (ii) columns, agreement and reading; the anode-bias estimate and its gain effect beside each row; the Cn08/Cn09 and Rn33/Rn34 omission stated;
+  - (R3) per band and level: the three omissions with the card's transfer, line-equivalent mV and gain effect, unscored; and per integrator law, the replayed line's ripple and stability beside the card's control ripple;
+  - (C) per variant, band and level: the Thevenin mix level and the running gain, the four rises, the rectifier efficiency and the transfer ratios, each with its line-equivalent difference and gain effect; no "first stage";
+  - every raw difference, with "near the boundary" marks; per table, the excluded and non-discriminating cells with their reasons, and the counts per band and in total;
   - the readings of decision 4 that the outcomes meet, as "supports", "weakens" or "departs below", never as a cause found.
 - [ ] **Step 2: Run it** (`bun scripts/detector-stages-comparison.ts`). Check that its (C) control-line means equal `data/control-voltage-comparison.txt`'s model means to the printed digits.
 - [ ] **Step 3: Commit and push** the script and the report. Message: "Research: the model's detector stages beside the card's".
