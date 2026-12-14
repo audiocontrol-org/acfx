@@ -31,6 +31,8 @@ export interface CardStageCell {
   changes: Record<Stage, { at: number; zeroSignal: number }>;
   splitterEmitterRms: number;
   splitterCollectorRms: number;
+  /** Each splitter output's change at this run's stop and at the zero-signal stop (eligibility, decision 3). */
+  splitterChanges: Record<"emitter" | "collector", { at: number; zeroSignal: number }>;
   /** Against Cn07's + plate, not the Thevenin mix: a different quantity, unscored. */
   fixtureAmpGainEmitterDb: number;
 }
@@ -110,6 +112,10 @@ export function cardStageCells(fixture: Fixture): { driven: readonly CardStageCe
         changes: { rectifier: change("rectifier"), preIntegrator: change("preIntegrator"), follower: change("follower"), control: change("control") },
         splitterEmitterRms: numberAt(series, r, "splitterEmitterRms"),
         splitterCollectorRms: numberAt(series, r, "splitterCollectorRms"),
+        splitterChanges: {
+          emitter: { at: numberAt(series, r, "splitterEmitterChangeVolts"), zeroSignal: numberAt(series, r, "splitterEmitterZeroSignalChangeVolts") },
+          collector: { at: numberAt(series, r, "splitterCollectorChangeVolts"), zeroSignal: numberAt(series, r, "splitterCollectorZeroSignalChangeVolts") },
+        },
         fixtureAmpGainEmitterDb: numberAt(series, r, "ampGainEmitterDb"),
       });
     }
@@ -187,15 +193,20 @@ export function seamCheck(trace: StageTrace, node: TraceNode): { seamStep: numbe
 }
 
 /**
- * Decision 3, R2, as written: Rn33 times the rectifier's DC current, Rn35's current plus Qn09's
- * base current, (tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36, from the card's means.
+ * Decision 3, R2: how far the omitted anode bias resistors lower the anodes' DC. The rectifier's DC
+ * current I is Rn35's current plus Qn09's base current, (tp67 − 3.2 V)/Rn35 + (tp67 − tp66)/Rn36,
+ * from the card's means. Cn08 and Cn09 block DC, so each anode resistor carries only its own
+ * diode's DC current: for the symmetric drive, Rn33·I/2 at each anode. It is written (Rn33 ∥ Rn34)·I,
+ * from both card values, so an asymmetric pair would show.
  */
 export function anodeBiasEstimateVolts(cell: CardStageCell, band: Band): number {
   if (cell.band !== band) throw new Error(`anodeBiasEstimateVolts: cell is band ${cell.band}, asked for band ${band}`);
   const tp67 = cell.means.rectifier;
   const tp66 = cell.means.preIntegrator;
   const current = (tp67 - cardValue("rail_3v2")) / cardValue(`R${band}35`) + (tp67 - tp66) / cardValue(`R${band}36`);
-  return cardValue(`R${band}33`) * current;
+  const r33 = cardValue(`R${band}33`);
+  const r34 = cardValue(`R${band}34`);
+  return ((r33 * r34) / (r33 + r34)) * current;
 }
 
 /** The card's stage transfer ratios, each a rise over the rise into it (decision 3, R3 and C). */

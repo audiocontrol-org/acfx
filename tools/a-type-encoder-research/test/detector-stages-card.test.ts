@@ -110,6 +110,10 @@ describe("cardStageCells", () => {
     expect(at("controlChangeVolts", row)).toBe(c.changes.control.at);
     expect(at("controlChangeVolts", zeroRow)).toBe(c.changes.control.zeroSignal);
     expect(at("rectifierMeanVolts", row)).toBe(c.means.rectifier);
+    expect(at("splitterEmitterChangeVolts", row)).toBe(c.splitterChanges.emitter.at);
+    expect(at("splitterEmitterZeroSignalChangeVolts", row)).toBe(c.splitterChanges.emitter.zeroSignal);
+    expect(at("splitterCollectorChangeVolts", row)).toBe(c.splitterChanges.collector.at);
+    expect(at("splitterCollectorZeroSignalChangeVolts", row)).toBe(c.splitterChanges.collector.zeroSignal);
   });
 
   test("cardStageCells refuses a null where a number is needed, naming the column", () => {
@@ -193,13 +197,16 @@ describe("the replay inputs", () => {
 });
 
 describe("the card's means, transfers and operating point", () => {
-  test("anodeBiasEstimateVolts is Rn33 times the card's DC current", () => {
+  test("anodeBiasEstimateVolts is (Rn33 ∥ Rn34) times the card's DC current", () => {
     const c = cellAt(cardStageCells(stagesFixture()).driven, 2, -40);
     // Band 2, -40 dBV: rectifierMeanVolts and preIntegratorMeanVolts in detector-stages.json.
     const tp67 = 4.035703110460767;
     const tp66 = 4.031956736149911;
-    const hand = 6800 * ((tp67 - 3.2) / 560000 + (tp67 - tp66) / 20000);
+    // Each anode resistor carries its own diode's DC current: Rn33 ∥ Rn34 = 3400 ohm times the total.
+    const hand = 3400 * ((tp67 - 3.2) / 560000 + (tp67 - tp66) / 20000);
     expect(cardValue("R233")).toBe(6800);
+    expect(cardValue("R234")).toBe(6800);
+    expect(hand).toBeCloseTo(0.00571, 5);
     expect(anodeBiasEstimateVolts(c, 2)).toBeCloseTo(hand, 12);
     expect(() => anodeBiasEstimateVolts(c, 3)).toThrow(/band/);
   });
