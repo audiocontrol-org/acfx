@@ -116,6 +116,16 @@ describe("cardStageCells", () => {
     expect(at("splitterCollectorZeroSignalChangeVolts", row)).toBe(c.splitterChanges.collector.zeroSignal);
   });
 
+  test("cardStageCells picks rows and series by value: a reversed fixture gives the same cells", () => {
+    const f = stagesFixture();
+    const reversed: Fixture = { ...f, series: [...f.series].reverse().map((x) => ({ ...x, rows: [...x.rows].reverse() })) };
+    expect(reversed.series[0]?.coordinates["band"]).toBe(4);
+    const a = cardStageCells(f);
+    const b = cardStageCells(reversed);
+    expect(b.driven).toEqual(a.driven);
+    expect(b.zeroMeans).toEqual(a.zeroMeans);
+  });
+
   test("cardStageCells refuses a null where a number is needed, naming the column", () => {
     expect(() => cardStageCells(withCell(stagesFixture(), 2, -40, "rectifierRiseVolts", null))).toThrow(/rectifierRiseVolts/);
     expect(() => cardStageCells(withCell(stagesFixture(), 3, null, "followerMeanVolts", null))).toThrow(/followerMeanVolts/);
@@ -193,6 +203,26 @@ describe("the replay inputs", () => {
       const f = replayFollower(traceFor(traces, band, null), z.follower, rest);
       for (const v of f) expect(Math.abs(v - rest)).toBeLessThan(1e-6);
     }
+  });
+
+  test("replayFollower of the driven band 2 -40 dBV trace is the card's follower rebased onto the model rest", () => {
+    const { driven, zeroMeans } = cardStageCells(stagesFixture());
+    const z = zeroMeans.get(2);
+    if (z === undefined) throw new Error("no zero means for band 2");
+    const t = traceFor(traces, 2, -40);
+    const rest = 0.25;
+    const f = replayFollower(t, z.follower, rest);
+    expect(f.length).toBe(t.volts.follower.length);
+    t.volts.follower.forEach((v, i) => expect(f[i]).toBe(v - z.follower + rest));
+    // The trace's last 20 cycles against the fixture's 100-cycle window: the rise agrees to 0.1 mV.
+    const mean = f.reduce((s, x) => s + x, 0) / f.length;
+    expect(Math.abs(mean - rest - cellAt(driven, 2, -40).rises.follower)).toBeLessThan(1e-4);
+  });
+
+  test("theveninMix and replayDrive refuse nodes of unequal length, naming them", () => {
+    const short = new Float64Array(1279);
+    expect(() => theveninMix(handTrace(2, { compressorOutput: short }))).toThrow(/compressorOutput.*1279.*1280|compressorInput.*1280.*1279/);
+    expect(() => replayDrive(handTrace(2, { splitterCollector: short }))).toThrow(/splitterCollector.*1279.*1280|splitterEmitter.*1280.*1279/);
   });
 });
 

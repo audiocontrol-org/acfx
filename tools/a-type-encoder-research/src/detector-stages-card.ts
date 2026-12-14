@@ -123,13 +123,31 @@ export function cardStageCells(fixture: Fixture): { driven: readonly CardStageCe
   return { driven, zeroMeans };
 }
 
+/** The two nodes' samples, refusing unequal lengths by name. */
+function pairOf(trace: StageTrace, first: TraceNode, second: TraceNode, what: string): [Float64Array, Float64Array] {
+  const x = trace.volts[first];
+  const y = trace.volts[second];
+  if (x.length !== y.length) {
+    throw new Error(`${what}: band ${trace.band} ${first} has ${x.length} samples, ${second} has ${y.length}`);
+  }
+  return [x, y];
+}
+
+/** Sample i of a node already checked for length; throws, naming the node, if it is missing. */
+function sampleAt(v: Float64Array, i: number, node: TraceNode): number {
+  const x = v[i];
+  if (x === undefined) throw new Error(`${node} has no sample ${i} (${v.length} samples)`);
+  return x;
+}
+
 /** The Thevenin mix w_in·compressorInput + w_out·compressorOutput, sample by sample (detectorWeights). */
 export function theveninMix(trace: StageTrace): Float64Array {
   const w = detectorWeights(trace.band);
-  const x = trace.volts.compressorInput;
-  const y = trace.volts.compressorOutput;
+  const [x, y] = pairOf(trace, "compressorInput", "compressorOutput", "theveninMix");
   const out = new Float64Array(x.length);
-  for (let i = 0; i < x.length; i++) out[i] = w.input * (x[i] ?? Number.NaN) + w.output * (y[i] ?? Number.NaN);
+  for (let i = 0; i < x.length; i++) {
+    out[i] = w.input * sampleAt(x, i, "compressorInput") + w.output * sampleAt(y, i, "compressorOutput");
+  }
   return out;
 }
 
@@ -154,15 +172,14 @@ function mean(x: Float64Array): number {
  * its AC RMS beside a's, as a diagnostic of the symmetric-drive assumption.
  */
 export function replayDrive(trace: StageTrace): { a: Float64Array; commonModeRms: number; differentialRms: number } {
-  const e = trace.volts.splitterEmitter;
-  const c = trace.volts.splitterCollector;
+  const [e, c] = pairOf(trace, "splitterEmitter", "splitterCollector", "replayDrive");
   const em = mean(e);
   const cm = mean(c);
   const a = new Float64Array(e.length);
   const common = new Float64Array(e.length);
   for (let i = 0; i < e.length; i++) {
-    const ei = e[i] ?? Number.NaN;
-    const ci = c[i] ?? Number.NaN;
+    const ei = sampleAt(e, i, "splitterEmitter");
+    const ci = sampleAt(c, i, "splitterCollector");
     a[i] = (ei - em - (ci - cm)) / 2;
     common[i] = (ei + ci) / 2;
   }
