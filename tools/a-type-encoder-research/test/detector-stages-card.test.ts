@@ -6,6 +6,7 @@ import { circuitCells } from "@/control-voltage-circuit";
 import { BANDS, detectorWeights, type Band } from "@/detector";
 import {
   anodeBiasEstimateVolts,
+  anodeBiasZeroSignalVolts,
   cardOperatingPoint,
   cardStageCells,
   cardTheveninGainDb,
@@ -239,6 +240,15 @@ describe("the card's means, transfers and operating point", () => {
     expect(hand).toBeCloseTo(0.00571, 5);
     expect(anodeBiasEstimateVolts(c, 2)).toBeCloseTo(hand, 12);
     expect(() => anodeBiasEstimateVolts(c, 3)).toThrow(/band/);
+  });
+
+  test("anodeBiasZeroSignalVolts is the same estimate from the zero-signal means", () => {
+    const { driven, zeroMeans } = cardStageCells(stagesFixture());
+    const z = zeroMeans.get(2);
+    if (z === undefined) throw new Error("no band 2 zero means");
+    const c = cellAt(driven, 2, -40);
+    const asCell: CardStageCell = { ...c, means: z };
+    expect(anodeBiasZeroSignalVolts(z, 2)).toBe(anodeBiasEstimateVolts(asCell, 2));
   });
 
   test("cardTransfers are the ratios of the card's rises", () => {

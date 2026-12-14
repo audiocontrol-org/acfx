@@ -230,8 +230,15 @@ export function seamCheckOf(v: Float64Array, what: string): SeamCheck {
  */
 export function anodeBiasEstimateVolts(cell: CardStageCell, band: Band): number {
   if (cell.band !== band) throw new Error(`anodeBiasEstimateVolts: cell is band ${cell.band}, asked for band ${band}`);
-  const tp67 = cell.means.rectifier;
-  const tp66 = cell.means.preIntegrator;
+  return anodeBiasFromMeans(cell.means.rectifier, cell.means.preIntegrator, band);
+}
+
+/** The same estimate at zero signal, from the band's zero-signal tp67 and tp66 means (operator, 2026-12-14: the increment is carried). */
+export function anodeBiasZeroSignalVolts(zeroMeans: Record<Stage, number>, band: Band): number {
+  return anodeBiasFromMeans(zeroMeans.rectifier, zeroMeans.preIntegrator, band);
+}
+
+function anodeBiasFromMeans(tp67: number, tp66: number, band: Band): number {
   const current = (tp67 - cardValue("rail_3v2")) / cardValue(`R${band}35`) + (tp67 - tp66) / cardValue(`R${band}36`);
   const r33 = cardValue(`R${band}33`);
   const r34 = cardValue(`R${band}34`);

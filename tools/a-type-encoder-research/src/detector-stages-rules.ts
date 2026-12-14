@@ -13,8 +13,10 @@
 //   - Eligibility: every card node the cell reads is stable (|change| and |zero-signal change|
 //     under 1 mV; the control line also keeps its riseValid); the model output's last two windows
 //     agree within 1 mV; for the time-stepped replays, no trace seam.
-//   - Discriminating: the law's gain effect at +1 mV is non-zero at the card's operating point,
-//     and the card's rise is at least 10 mV. Only discriminating cells give a supports or weakens
+//   - Discriminating (operator, 2026-12-14): the law's gain effect of the row's own line-equivalent
+//     difference is non-zero at the card's operating point, and the card's rise is at least 10 mV.
+//     Whether a row discriminates therefore depends on its own difference; a difference of exactly
+//     zero never does. Only discriminating cells give a supports or weakens
 //     reading; the others are marked "not discriminating at this level".
 import { riseGainEffectDb, type CircuitCell, type DrivenLevel } from "@/control-voltage-comparison";
 import { BANDS, type Band } from "@/detector";
@@ -30,8 +32,6 @@ export const MIX_LIMIT_DB = 0.5;
 export const STABLE_LIMIT_V = 0.001;
 /** Decision 3: the card's rise at and above which a cell can discriminate. */
 export const DISCRIMINATING_FROM_V = 0.01;
-/** Decision 3: the probe of the gain law's slope at the card's operating point. */
-const PROBE_DIFFERENCE_V = 0.001;
 
 export type StageExclusion = "card node not stable" | "model not stable" | "trace seam";
 
@@ -57,6 +57,12 @@ export const C_READINGS = {
   supports: "supports that stage, under that variant, as a source of the excess",
   weakens: "weakens that stage, under that variant, as a source of the excess",
 } as const;
+
+/** Decision 4, (C) (operator, 2026-12-14): a transfer ratio or the efficiency that departs below the card, named by its quantity. */
+export type CDepartsBelow<Q extends string> = `${Q}, under this variant, departs below the card`;
+export function cDepartsBelow<Q extends string>(stage: Q): CDepartsBelow<Q> {
+  return `${stage}, under this variant, departs below the card`;
+}
 
 type ValueOf<T> = T[keyof T];
 export type R1Reading = ValueOf<typeof R1_READINGS>;
@@ -105,9 +111,12 @@ export function ratioLineEquivalentVolts(modelRatio: number, cardRatio: number, 
   return lineEquivalentVolts((modelRatio - cardRatio) * cardRiseIntoStage, downstream);
 }
 
-/** Decision 3: the law's +1 mV gain effect is non-zero at the card's operating point, and the card's rise is at least 10 mV. */
-export function discriminating(law: GainLaw, cell: CircuitCell, cardRiseVolts: number): boolean {
-  return riseGainEffectDb(law, cell, PROBE_DIFFERENCE_V) !== 0 && cardRiseVolts >= DISCRIMINATING_FROM_V;
+/**
+ * Decision 3 (operator, 2026-12-14): the law's gain effect of the row's own line-equivalent
+ * difference is non-zero at the card's operating point, and the card's rise is at least 10 mV.
+ */
+export function discriminating(law: GainLaw, cell: CircuitCell, lineEquivalentVolts: number, cardRiseVolts: number): boolean {
+  return riseGainEffectDb(law, cell, lineEquivalentVolts) !== 0 && cardRiseVolts >= DISCRIMINATING_FROM_V;
 }
 
 const stableChange = (c: { at: number; zeroSignal: number }): boolean =>

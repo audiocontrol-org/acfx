@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { circuitCells, riseGainEffectDb, type CircuitCell } from "@/control-voltage-comparison";
 import type { Band } from "@/detector";
 import type { replayIntegrator, replayRectifier } from "@/detector-replay";
-import { anodeBiasEstimateVolts, cardStageCells, cardTransfers, circuitCellFor, replayDrive, seamCheck, seamCheckOf, type CardStageCell } from "@/detector-stages-card";
+import { anodeBiasEstimateVolts, anodeBiasZeroSignalVolts, cardStageCells, cardTransfers, circuitCellFor, replayDrive, seamCheck, seamCheckOf, type CardStageCell, type Stage } from "@/detector-stages-card";
 import {
   compareReplayGain,
   compareReplayRectifier,
@@ -42,6 +42,17 @@ function cardAt(band: Band, level: -45 | -40 | -30): CardStageCell {
 
 type RectifierReplay = ReturnType<typeof replayRectifier>;
 
+function zeroMeansOf(band: Band): Record<Stage, number> {
+  const z = card.zeroMeans.get(band);
+  if (z === undefined) throw new Error(`no zero-signal means for band ${band}`);
+  return z;
+}
+
+const anodeBiasOf = (c: CardStageCell): { drivenVolts: number; zeroSignalVolts: number } => ({
+  drivenVolts: anodeBiasEstimateVolts(c, c.band),
+  zeroSignalVolts: anodeBiasZeroSignalVolts(zeroMeansOf(c.band), c.band),
+});
+
 /** A replay whose rises are the card's plus the given offsets, stable unless a change is given. */
 function replayOf(c: CardStageCell, tp67Offset: number, tp66Offset: number, change = 0): RectifierReplay {
   return {
@@ -52,7 +63,7 @@ function replayOf(c: CardStageCell, tp67Offset: number, tp66Offset: number, chan
 
 function rectifierRows(band: Band, level: -45 | -40 | -30, replay: RectifierReplay, c: CardStageCell = cardAt(band, level), seam = false): ReplayStageRow[] {
   const circuit = circuitCellFor(circuits, band, level);
-  return compareReplayRectifier(band, level, "pwl", replay, c, circuit, lawFor(laws, band), anodeBiasEstimateVolts(c, band), seam);
+  return compareReplayRectifier(band, level, "pwl", replay, c, circuit, lawFor(laws, band), anodeBiasOf(c), seam);
 }
 
 function rowFor(rows: readonly ReplayStageRow[], node: "tp67" | "tp66"): ReplayStageRow {
@@ -95,7 +106,8 @@ describe("discriminating cells (decision 3)", () => {
     const circuit = circuitCellFor(circuits, 3, -30);
     expect(riseGainEffectDb(lawFor(laws, 3), circuit, 0.001)).toBe(0);
     expect(cardAt(3, -30).rises.rectifier).toBeGreaterThan(0.01);
-    expect(discriminating(lawFor(laws, 3), circuit, cardAt(3, -30).rises.rectifier)).toBe(false);
+    expect(riseGainEffectDb(lawFor(laws, 3), circuit, 0.05)).toBe(0);
+    expect(discriminating(lawFor(laws, 3), circuit, 0.05, cardAt(3, -30).rises.rectifier)).toBe(false);
     const rows = rectifierRows(3, -30, replayOf(cardAt(3, -30), 0.05, 0.05));
     for (const r of rows) {
       expect(r.excluded).toBeNull();
@@ -109,13 +121,45 @@ describe("discriminating cells (decision 3)", () => {
 
   test("a cell with a card rise under 10 mV gives the same", () => {
     const circuit = circuitCellFor(circuits, 2, -40);
-    expect(discriminating(lawFor(laws, 2), circuit, 0.01)).toBe(true);
-    expect(discriminating(lawFor(laws, 2), circuit, 0.0099)).toBe(false);
+    expect(discriminating(lawFor(laws, 2), circuit, 0.004, 0.01)).toBe(true);
+    expect(discriminating(lawFor(laws, 2), circuit, 0.004, 0.0099)).toBe(false);
     const small: CardStageCell = { ...cardAt(2, -40), rises: { ...cardAt(2, -40).rises, rectifier: 0.005 } };
     const r = rowFor(rectifierRows(2, -40, replayOf(small, 0.05, 0), small), "tp67");
     expect(r.discriminating).toBe(false);
     expect(r.reading).toBe(NOT_DISCRIMINATING);
     expect(r.agrees).toBeNull();
+  });
+});
+
+describe("discrimination over the row's own difference (operator, 2026-12-14)", () => {
+  test("band 2 at -45 dBV: +14.2 mV on the line is discriminating, +5 mV and a negative difference are not", () => {
+    const circuit = circuitCellFor(circuits, 2, -45);
+    const law = lawFor(laws, 2);
+    const rise = cardAt(2, -45).rises.rectifier;
+    expect(riseGainEffectDb(law, circuit, 0.001)).toBe(0);
+    expect(riseGainEffectDb(law, circuit, 0.0142)).toBeCloseTo(0.47, 2);
+    expect(discriminating(law, circuit, 0.0142, rise)).toBe(true);
+    expect(discriminating(law, circuit, 0.005, rise)).toBe(false);
+    expect(discriminating(law, circuit, -0.0142, rise)).toBe(false);
+    const t = cardTransfers(cardAt(2, -45));
+    const offset = 0.0142 / (t.tp66OverTp67 * t.tp65OverTp66 * t.lineOverTp65);
+    const above = rowFor(rectifierRows(2, -45, replayOf(cardAt(2, -45), offset, 0)), "tp67");
+    expect(above.lineEquivalentVolts).toBeCloseTo(0.0142, 12);
+    expect(above.discriminating).toBe(true);
+    expect(above.reading).toBe(R2_READINGS.supports);
+    const small = rowFor(rectifierRows(2, -45, replayOf(cardAt(2, -45), 0.005, 0)), "tp67");
+    expect(small.discriminating).toBe(false);
+    expect(small.reading).toBe(NOT_DISCRIMINATING);
+    const below = rowFor(rectifierRows(2, -45, replayOf(cardAt(2, -45), -offset, 0)), "tp67");
+    expect(below.discriminating).toBe(false);
+    expect(below.reading).toBe(NOT_DISCRIMINATING);
+  });
+
+  test("a model exactly equal to the card has no difference to read, so it is not discriminating", () => {
+    for (const r of rectifierRows(2, -40, replayOf(cardAt(2, -40), 0, 0))) {
+      expect(r.discriminating).toBe(false);
+      expect(r.reading).toBe(NOT_DISCRIMINATING);
+    }
   });
 });
 
@@ -154,8 +198,17 @@ describe("R2 readings (decision 4)", () => {
     expect(r.rule).toBe("relative-10pct");
     expect(r.ruleAgrees).toBe(true);
     const bias = anodeBiasEstimateVolts(c, 2);
+    const rest = anodeBiasZeroSignalVolts(zeroMeansOf(2), 2);
     expect(r.anodeBiasVolts).toBe(bias);
-    expect(r.anodeBiasGainEffectDb).toBe(riseGainEffectDb(law, circuit, lineEquivalentVolts(bias, [t.tp66OverTp67, t.tp65OverTp66, t.lineOverTp65])));
+    expect(r.anodeBiasZeroSignalVolts).toBe(rest);
+    expect(r.anodeBiasIncrementVolts).toBe(bias - rest);
+    // Operator, 2026-12-14: the increment is carried, the zero-signal drop cancelling in every rise.
+    expect(bias).toBeCloseTo(0.00571, 5);
+    expect(rest).toBeCloseTo(0.00272, 5);
+    expect(r.anodeBiasIncrementVolts).toBeCloseTo(0.00299, 5);
+    const incrementLine = lineEquivalentVolts(bias - rest, [t.tp66OverTp67, t.tp65OverTp66, t.lineOverTp65]);
+    expect(r.anodeBiasLineEquivalentVolts).toBe(incrementLine);
+    expect(r.anodeBiasGainEffectDb).toBe(riseGainEffectDb(law, circuit, incrementLine));
     const r66 = rowFor(rectifierRows(2, -40, replayOf(c, 0, 0.004)), "tp66");
     expect(r66.lineEquivalentVolts).toBeCloseTo(0.004 * t.tp65OverTp66 * t.lineOverTp65, 12);
   });

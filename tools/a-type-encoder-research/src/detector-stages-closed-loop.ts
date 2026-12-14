@@ -4,8 +4,9 @@
 // variant beside the card's, over the last 100 ms. The loop is closed, so every stage sees the
 // compressor output the whole loop sets; no stage is named as where an excess arises.
 //
-// Readings come only from the transfer ratios and the rectifier efficiency; the rises, the mix and
-// the running gain are reported, not read.
+// Readings come only from the transfer ratios and the rectifier efficiency: agrees weakens; a
+// positive gain effect supports; a negative one "<quantity>, under this variant, departs below the
+// card" (operator, 2026-12-14). The rises, the mix and the running gain are reported, not read.
 //
 // Eligibility is per row, on the nodes the row reads (decision 3, "every card node the cell
 // reads"). A card node is stable when |change| and |zero-signal change| are under 1 mV (the control
@@ -28,6 +29,7 @@ import { modelGainDb } from "@/detector-replay";
 import { cardTheveninGainDb, cardTransfers, circuitCellFor, replayDrive, theveninMix, type CardStageCell, type Stage } from "@/detector-stages-card";
 import {
   C_READINGS,
+  cDepartsBelow,
   checkSameCell,
   discriminating,
   gainAgrees,
@@ -41,6 +43,7 @@ import {
   stageAgrees,
   STAGE_LIMIT_DB,
   stagesStable,
+  type CDepartsBelow,
   type CReading,
   type ScoredRow,
   type StageExclusion,
@@ -132,7 +135,13 @@ export interface ClosedLoopRiseRow extends ClosedLoopStageBase {
 export interface ClosedLoopTransferRow extends ClosedLoopStageBase {
   kind: "transfer";
   quantity: "rectifier efficiency" | "tp66/tp67" | "tp65/tp66" | "line/tp65";
-  reading: CReading | typeof NOT_DISCRIMINATING | null;
+  reading: CReading | CDepartsBelow<ClosedLoopTransferRow["quantity"]> | typeof NOT_DISCRIMINATING | null;
+}
+
+/** Decision 4, (C) (operator, 2026-12-14): agrees weakens; otherwise a positive gain effect supports, a negative one departs below. */
+function transferReading(agrees: boolean, gainEffectDb: number, quantity: ClosedLoopTransferRow["quantity"]): ClosedLoopTransferRow["reading"] {
+  if (agrees) return C_READINGS.weakens;
+  return gainEffectDb > 0 ? C_READINGS.supports : cDepartsBelow(quantity);
 }
 
 export type ClosedLoopRow = ClosedLoopMixRow | ClosedLoopGainRow | ClosedLoopRiseRow | ClosedLoopTransferRow;
@@ -215,7 +224,7 @@ function bandRows(
   const down = { tp67: [t.tp66OverTp67, t.tp65OverTp66, t.lineOverTp65], tp66: [t.tp65OverTp66, t.lineOverTp65], tp65: [t.lineOverTp65], line: [] };
   const scoredStage = (lineEq: number, cardRise: number, excluded: StageExclusion | null) => {
     const gainEffectDb = riseGainEffectDb(law, circuit, lineEq);
-    const disc = discriminating(law, circuit, cardRise);
+    const disc = discriminating(law, circuit, lineEq, cardRise);
     const scored = excluded === null && disc;
     return {
       excluded, lineEquivalentVolts: lineEq, gainEffectDb, discriminating: disc,
@@ -269,7 +278,7 @@ function bandRows(
     rows.push({
       ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference,
       differencePercent: (100 * difference) / r.card, ...s,
-      reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : s.agrees === true ? C_READINGS.weakens : C_READINGS.supports,
+      reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : transferReading(s.agrees === true, s.gainEffectDb, r.quantity),
     });
   }
   return rows;

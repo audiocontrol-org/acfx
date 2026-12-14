@@ -76,8 +76,15 @@ export interface ReplayStageRow extends ScoredRow {
   rule: Rule;
   ruleRatio: number | null;
   ruleAgrees: boolean;
-  /** The omitted anode bias resistors' estimate (anodeBiasEstimateVolts), unscored, as a tp67 difference carried to the line. */
+  /**
+   * The omitted anode bias resistors' drop, unscored: the whole driven estimate
+   * (anodeBiasEstimateVolts), its zero-signal value, and the increment between them. The
+   * increment is carried to the line as a tp67 difference for the gain effect, because the
+   * zero-signal drop cancels in every rise (operator, 2026-12-14).
+   */
   anodeBiasVolts: number;
+  anodeBiasZeroSignalVolts: number;
+  anodeBiasIncrementVolts: number;
   anodeBiasLineEquivalentVolts: number;
   anodeBiasGainEffectDb: number;
   /** Null when excluded or not discriminating. */
@@ -198,7 +205,7 @@ export function compareReplayRectifier(
   card: CardStageCell,
   circuit: CircuitCell,
   gainLaw: GainLaw,
-  anodeBiasVolts: number,
+  anodeBias: { drivenVolts: number; zeroSignalVolts: number },
   seam: boolean,
 ): ReplayStageRow[] {
   checkCell("compareReplayRectifier", card, band, level);
@@ -212,7 +219,8 @@ export function compareReplayRectifier(
         ? "trace seam"
         : null;
   const down = downstreamOf(card);
-  const anodeBiasLineEquivalentVolts = lineEquivalentVolts(anodeBiasVolts, down.tp67);
+  const anodeBiasIncrementVolts = anodeBias.drivenVolts - anodeBias.zeroSignalVolts;
+  const anodeBiasLineEquivalentVolts = lineEquivalentVolts(anodeBiasIncrementVolts, down.tp67);
   const nodes = [
     { node: "tp67" as const, model: replay.tp67, cardRise: card.rises.rectifier, downstream: down.tp67 },
     { node: "tp66" as const, model: replay.tp66, cardRise: card.rises.preIntegrator, downstream: down.tp66 },
@@ -221,7 +229,7 @@ export function compareReplayRectifier(
     const rule = riseAgreement(model.meanVolts, cardRise);
     const lineEq = lineEquivalentVolts(rule.differenceVolts, downstream);
     const gainEffectDb = riseGainEffectDb(gainLaw, circuit, lineEq);
-    const disc = discriminating(gainLaw, circuit, cardRise);
+    const disc = discriminating(gainLaw, circuit, lineEq, cardRise);
     const scored = excluded === null && disc;
     const agrees = scored ? stageAgrees(gainEffectDb) : null;
     return {
@@ -240,7 +248,9 @@ export function compareReplayRectifier(
       rule: rule.rule,
       ruleRatio: rule.ratio,
       ruleAgrees: rule.agrees,
-      anodeBiasVolts,
+      anodeBiasVolts: anodeBias.drivenVolts,
+      anodeBiasZeroSignalVolts: anodeBias.zeroSignalVolts,
+      anodeBiasIncrementVolts,
       anodeBiasLineEquivalentVolts,
       anodeBiasGainEffectDb: riseGainEffectDb(gainLaw, circuit, anodeBiasLineEquivalentVolts),
       excluded,
