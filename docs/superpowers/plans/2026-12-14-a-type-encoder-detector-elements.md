@@ -176,7 +176,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
 - **Where.** Work in `/home/orion/work/acfx-work/dolby-a-encoder` (branch feature/dolby-a-encoder); the research tool is `tools/a-type-encoder-research`.
 - **Bun** is at `~/.bun/bin`, not on PATH: `export PATH=$HOME/.bun/bin:$PATH`.
 - **Checks.**
-  - Typecheck: `bunx tsc --noEmit -p tools/a-type-encoder-research`.
+  - Typecheck: `tools/a-type-encoder-research/node_modules/.bin/tsc --noEmit -p tools/a-type-encoder-research` (the tool's pinned TypeScript; `bunx tsc` from the repo root fetches a newer compiler that rejects the tsconfig's `baseUrl`, found in Task 2).
   - Tests: `bun test <file>` for the files a step touches.
   - The full `bun test` takes 4-8 minutes. Run it detached (`nohup bun test > <scratchpad>/bun-test.log 2>&1 &`) and watch it with bounded waits.
 - **Memory.** The machine has 15 GB, shared with other workloads.
