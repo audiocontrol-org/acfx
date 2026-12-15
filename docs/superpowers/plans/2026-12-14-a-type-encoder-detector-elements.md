@@ -423,7 +423,7 @@ No model change. This task's commit must precede every change to the five files 
 - `detector-elements-solve.ts`:
   - `interface Solution { x: Float64Array; region: Region; iterations: number }`;
   - `solveElements(circuit, mode, drive, start: { x: Float64Array; region: Region }, label: string): Solution`:
-    - Newton with `solveLinear`, junction steps limited by `pnjlim` (`junctionLimit` per diode model, `qn09Limit` for vbe);
+    - Newton with `solveDenseInPlace` (solveLinear's scaled partial pivoting, in place in a workspace preallocated per circuit; tested bit for bit against `solveLinear`; a singular or non-finite Jacobian ends the region as not converged), junction steps limited by `limitJunction` (`pnjlim` forward, plus ngspice DEVpnjlim's reverse limit; `junctionLimit` per diode model, `qn09Limit` for vbe) (Task 4 review, I2 and M1);
     - converged when no step is limited and every |Δx| < 1e-14 V;
     - at most 200 iterations per region;
     - PWL region search per decision 7: `start.region` first, then its single-bit flips in ascending bit order, then every other region in ascending order. A region whose Newton does not converge is marked inconsistent, with its outcome recorded, and the search continues. Consistency: an "on" PWL branch has its voltage ≥ threshold − 1e-12 V (the single source: source voltage − P ≥ −1e-12 V); an "off" branch has it ≤ threshold + 1e-12 V;
