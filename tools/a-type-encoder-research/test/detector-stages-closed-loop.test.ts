@@ -17,7 +17,8 @@ import {
   type ClosedLoopRow,
 } from "@/detector-stages-comparison";
 import { loadDetectorStagesTraces, traceFor } from "@/detector-stages-traces";
-import { GAIN_CORRECTION, type BandStages } from "@/detector-variants";
+import { detectorElementsOf } from "@/compressor-sim";
+import { DETECTOR_VARIANTS, GAIN_CORRECTION, type BandStages } from "@/detector-variants";
 import { CONTROL_VOLTAGE_DIR, DETECTOR_STAGES_DIR, loadFixture } from "@/fixtures";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 
@@ -249,5 +250,105 @@ describe("(C) closed loop", () => {
       .filter((r) => r.band === 2 && r.excluded !== null)
       .map((r): string => r.quantity);
     expect(byRiseValid).toEqual(["line rise", "line/tp65"]);
+  });
+});
+
+/** cardLike(-40) with band 2's nodes from `from` on scaled by k (so only the ratio into `from` moves). */
+function scaledFrom(from: "tp66" | "tp65" | "line", k: number): BandStages[] {
+  const scaled: Record<typeof from, readonly ("tp66" | "tp65" | "line")[]> = { tp66: ["tp66", "tp65", "line"], tp65: ["tp65", "line"], line: ["line"] };
+  return cardLike(-40).map((s) => {
+    if (s.band !== 2) return s;
+    const rises = { ...s.rises };
+    for (const n of scaled[from]) rises[n] = s.rises[n] * k;
+    return { ...s, rises };
+  });
+}
+
+describe("(C) under the detector elements (elements plan decision 9)", () => {
+  const RATIOS = [["tp66/tp67", "tp66"], ["tp65/tp66", "tp65"], ["line/tp65", "line"]] as const;
+
+  test("under the existing variants the (C) ratios still read \"no reading: ... by construction\"", () => {
+    const existing = DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options) === "none");
+    expect(existing.map((v) => v.id)).toEqual([
+      "block-model", "gain-corrected", "exponential-rectifier", "gain-corrected-exponential-rectifier", "exponential-all", "gain-corrected-exponential-all",
+    ]);
+    const omission = { "tp66/tp67": "Qn09 base current", "tp65/tp66": "follower Vbe", "line/tp65": "control-line leak" } as const;
+    for (const v of existing) {
+      for (const [q, from] of RATIOS) {
+        const r = rowOf(compareClosedLoop(v.id, scaledFrom(from, 1.03), -40, card.driven, drives, circuits, laws), 2, q);
+        expect(r.kind).toBe("constructed");
+        expect(r.agrees).toBeNull();
+        expect(String(r.reading)).toBe(`no reading: the model's ratio is 1 by construction; this is R3's omission '${omission[q]}', sized there (same in every variant)`);
+      }
+    }
+  });
+
+  test("under a new variant a ratio that agrees reads \"weakens <ratio>, ...\", above \"supports ...\", below \"... departs below the card\"", () => {
+    const c = cardAt(2, -40);
+    const t = cardTransfers(c);
+    // The card's rise into each ratio's stage, and its later ratios (decision 4).
+    const into = {
+      "tp66/tp67": { card: t.tp66OverTp67, rise: c.rises.rectifier, downstream: t.tp65OverTp66 * t.lineOverTp65 },
+      "tp65/tp66": { card: t.tp65OverTp66, rise: c.rises.preIntegrator, downstream: t.lineOverTp65 },
+      "line/tp65": { card: t.lineOverTp65, rise: c.rises.follower, downstream: 1 },
+    } as const;
+    for (const variant of ["block-model-with-elements", "gain-corrected-exponential-all-with-elements"]) {
+      for (const [q, from] of RATIOS) {
+        for (const [k, expected] of [
+          [1.001, `weakens ${q}, under this variant, as a source of the excess`],
+          [1.03, `supports ${q}, under this variant, as a source of the excess`],
+          [0.97, `${q}, under this variant, departs below the card`],
+        ] as const) {
+          const r = rowOf(compareClosedLoop(variant, scaledFrom(from, k), -40, card.driven, drives, circuits, laws), 2, q);
+          if (r.kind !== "transfer") throw new Error(`${q} under ${variant} is a transfer row`);
+          const i = into[q];
+          // Hand-derived: the model's ratio is k times the card's; the difference times the card's rise into the stage, carried by its later ratios.
+          expect(r.model).toBeCloseTo(k * i.card, 12);
+          expect(r.card).toBe(i.card);
+          expect(r.cardRiseVolts).toBe(i.rise);
+          expect(r.lineEquivalentVolts).toBeCloseTo((k - 1) * i.card * i.rise * i.downstream, 12);
+          expect(r.gainEffectDb).toBe(riseGainEffectDb(lawFor(laws, 2), circuitCellFor(circuits, 2, -40), r.lineEquivalentVolts));
+          expect(r.discriminating).toBe(true);
+          if (k === 1.03) expect(r.gainEffectDb).toBeGreaterThan(0.25);
+          if (k === 0.97) expect(r.gainEffectDb).toBeLessThan(-0.25);
+          expect(r.agrees).toBe(k === 1.001);
+          expect(String(r.reading)).toBe(expected);
+        }
+      }
+    }
+  });
+
+  test("a ratio's discriminating rule takes the card's rise into its stage", () => {
+    // Band 2's card follower rise set to 9 mV: line/tp65 (rise into it: the follower) cannot discriminate;
+    // the efficiency and tp66/tp67 (rise into them: the rectifier, unchanged) still can.
+    const c = cardAt(2, -40);
+    const low: CardStageCell = { ...c, rises: { ...c.rises, follower: 0.009 } };
+    const cells = card.driven.map((x) => (x.band === 2 && x.inputDbv === -40 ? low : x));
+    const stages = cardLike(-40).map((s) => (s.band === 2 ? { ...s, rises: { ...s.rises, tp67: s.rises.tp67 * 1.03, line: s.rises.line * 1.5 } } : s));
+    const rows = compareClosedLoop("block-model-with-elements", stages, -40, cells, drives, circuits, laws);
+    const line = rowOf(rows, 2, "line/tp65");
+    if (line.kind !== "transfer") throw new Error("line/tp65 is a transfer row");
+    expect(line.cardRiseVolts).toBe(0.009);
+    expect(line.gainEffectDb).not.toBe(0);
+    expect(line.discriminating).toBe(false);
+    expect(line.reading).toBe(NOT_DISCRIMINATING);
+    expect(rowOf(rows, 2, "rectifier efficiency").discriminating).toBe(true);
+  });
+
+  test("eligible counts include the new rows per band and in total; a drifting band is excluded", () => {
+    const drift = { tp67: 0.0015, tp66: -0.0015, tp65: 0.0015, line: 0.0015 };
+    const stages = scaledFrom("line", 1.001).map((s) => (s.band === 3 ? { ...s, lastWindowChanges: drift } : s));
+    const counts = eligibleCounts(compareClosedLoop("exponential-rectifier-with-elements", stages, -40, card.driven, drives, circuits, laws));
+    expect(counts.byKind.has("constructed")).toBe(false);
+    const transfer = counts.byKind.get("transfer");
+    if (transfer === undefined) throw new Error("no transfer counts");
+    // Bands 1, 2 and 4: four rows each (the efficiency and three ratios); band 3 all excluded.
+    // Band 2: only line/tp65 differs from the card (by 0.1 %), so it alone discriminates, and it agrees.
+    // Every other row equals the card exactly, so it has no difference to read.
+    expect(transfer.total).toEqual({ eligible: 12, discriminating: 1, notSubject: 0, agrees: 1, reportedOnly: false });
+    expect(transfer.perBand.get(2)).toEqual({ eligible: 4, discriminating: 1, notSubject: 0, agrees: 1, reportedOnly: false });
+    expect(transfer.perBand.get(3)).toEqual({ eligible: 0, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
+    for (const b of [1, 4] as const) expect(transfer.perBand.get(b)).toEqual({ eligible: 4, discriminating: 0, notSubject: 0, agrees: 0, reportedOnly: false });
+    expect(counts.excluded.length).toBe(11);
   });
 });

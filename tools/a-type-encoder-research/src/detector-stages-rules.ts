@@ -18,8 +18,16 @@
 //     Whether a row discriminates therefore depends on its own difference; a difference of exactly
 //     zero never does. Only discriminating cells give a supports or weakens
 //     reading; the others are marked "not discriminating at this level".
+//
+// Under the detector elements (plan docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md,
+// decisions 8-10, operator-approved 2026-12-14) the same thresholds, eligibility and
+// discriminating rule apply; R2's configuration rows carry decision 8's heading, and R3's element
+// rows read by R3E_READINGS (decision 10).
 import { riseGainEffectDb, type CircuitCell, type DrivenLevel } from "@/control-voltage-comparison";
 import { BANDS, type Band } from "@/detector";
+import type { RectifierConfig } from "@/detector-elements-circuit";
+import type { RectifierLaw } from "@/detector-replay";
+import type { ReplayForm } from "@/detector-replay-elements";
 import { STAGES, type CardStageCell, type Stage } from "@/detector-stages-card";
 import type { GainLaw } from "@/gain-law";
 
@@ -50,6 +58,19 @@ export const R2_READINGS = {
   weakens: "weakens the rectifier stage as modelled, under this law, as a source of the excess",
   supports: "supports the rectifier stage as modelled, under this law, as a source of the excess",
   departsBelow: "the rectifier stage as modelled, under this law, departs below the card",
+} as const;
+
+/** Elements plan decision 8: an R2 configuration row's heading, naming the law, configuration and form. */
+export type R2ConfigHeading = `the rectifier stage as modelled: ${RectifierLaw}, ${RectifierConfig}, ${ReplayForm}`;
+export function R2_CONFIG_HEADING(law: RectifierLaw, config: RectifierConfig, form: ReplayForm): R2ConfigHeading {
+  return `the rectifier stage as modelled: ${law}, ${config}, ${form}`;
+}
+
+/** Elements plan decision 10: R3 under the elements, by decision 4's 0.25 dB stage rule. */
+export const R3E_READINGS = {
+  weakens: "weakens the follower and integrator as modelled with the elements, under this law, as a source of the excess",
+  supports: "supports the follower and integrator as modelled with the elements, under this law, as a source of the excess",
+  departsBelow: "the follower and integrator as modelled with the elements, under this law, depart below the card",
 } as const;
 
 /** Decision 4, (C): a transfer ratio or the rectifier efficiency that supports, named by its quantity. */
@@ -83,15 +104,18 @@ export function byConstructionReading<O extends ConstructedOmission>(omission: O
 type ValueOf<T> = T[keyof T];
 export type R1Reading = ValueOf<typeof R1_READINGS>;
 export type R2Reading = ValueOf<typeof R2_READINGS>;
+export type ElementsReading = ValueOf<typeof R3E_READINGS>;
 export type CReading<Q extends string = string> = CSupports<Q> | CWeakens<Q> | CDepartsBelow<Q>;
-export type StageReading = R1Reading | R2Reading | CReading | ByConstructionReading | typeof NOT_DISCRIMINATING;
+export type StageReading = R1Reading | R2Reading | ElementsReading | CReading | ByConstructionReading | typeof NOT_DISCRIMINATING;
 
 /**
  * The row kinds: R1 and (C) running gains, R2 rectifier nodes, the (C) mix level, (C) rises, the
- * (C) rectifier efficiency ("transfer"), and the (C) transfer ratios that are 1 in the model by
- * construction ("constructed": no reading, operator 2026-12-14, Task 6 review I1).
+ * (C) rectifier efficiency and, under the detector elements, the (C) transfer ratios ("transfer"),
+ * the (C) transfer ratios that are 1 in the model by construction ("constructed": no reading,
+ * operator 2026-12-14, Task 6 review I1), and R3's tp65 and line under the elements ("elements",
+ * elements plan decision 10).
  */
-export type RowKind = "gain" | "rectifier" | "mix" | "rise" | "transfer" | "constructed";
+export type RowKind = "gain" | "rectifier" | "mix" | "rise" | "transfer" | "constructed" | "elements";
 /** Decision 4: "The rises and the mix are reported, not read": their agreement is counted, labelled reported, not read. */
 const REPORTED_ONLY: readonly RowKind[] = ["mix", "rise"];
 

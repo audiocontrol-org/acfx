@@ -6,10 +6,14 @@
 //
 // Readings come only from the rectifier efficiency: agrees weakens; a positive gain effect
 // supports; a negative one "<quantity>, under this variant, departs below the card" (operator,
-// 2026-12-14). The transfer ratios tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by
-// construction: they give no reading, each naming R3's omission that sizes it (operator,
-// 2026-12-14, Task 6 review I1); their raw figures are still given. The rises, the mix and the
-// running gain are reported, not read.
+// 2026-12-14). Under the six existing variants the transfer ratios tp66/tp67, tp65/tp66 and
+// line/tp65 are 1 in the model by construction: they give no reading, each naming R3's omission
+// that sizes it (operator, 2026-12-14, Task 6 review I1); their raw figures are still given. Under
+// the six variants with the detector elements (detectorElementsOf(options) === "card") the three
+// ratios are no longer 1 by construction, and each reads by the same rule as the rectifier
+// efficiency (the elements plan docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md,
+// decision 9, operator-approved 2026-12-14). The rises, the mix and the running gain are reported,
+// not read.
 //
 // Eligibility is per row, on the nodes the row reads (decision 3, "every card node the cell
 // reads"). A card node is stable when |change| and |zero-signal change| are under 1 mV (the control
@@ -25,7 +29,7 @@
 // The card's later transfer ratios that carry a difference to the line size it; they are not
 // gated.
 import { acRms } from "@/ac-rms";
-import { detectorGainScaleOf } from "@/compressor-sim";
+import { detectorElementsOf, detectorGainScaleOf } from "@/compressor-sim";
 import { levelAgrees, nearBoundary, riseAgreement, riseGainEffectDb, type CircuitCell, type CircuitCells, type DrivenLevel, type Rule } from "@/control-voltage-comparison";
 import { BANDS, type Band } from "@/detector";
 import { modelGainDb } from "@/detector-replay";
@@ -55,7 +59,7 @@ import {
   type StageExclusion,
 } from "@/detector-stages-rules";
 import type { StageTrace } from "@/detector-stages-traces";
-import { DETECTOR_VARIANTS, type BandStages, type StageNode } from "@/detector-variants";
+import { DETECTOR_VARIANTS, type BandStages, type DetectorVariant, type StageNode } from "@/detector-variants";
 import type { GainLaw } from "@/gain-law";
 import { lawFor } from "@/gain-law-file";
 
@@ -140,7 +144,8 @@ export interface ClosedLoopRiseRow extends ClosedLoopStageBase {
 
 export interface ClosedLoopTransferRow extends ClosedLoopStageBase {
   kind: "transfer";
-  quantity: "rectifier efficiency";
+  /** The ratios read only under the detector elements (decision 9 of the elements plan). */
+  quantity: "rectifier efficiency" | "tp66/tp67" | "tp65/tp66" | "line/tp65";
   /** The card's rise the discriminating rule takes (the rise into the stage; for the efficiency, the card's tp67 rise). */
   cardRiseVolts: number;
   reading: CReading<ClosedLoopTransferRow["quantity"]> | typeof NOT_DISCRIMINATING | null;
@@ -182,10 +187,10 @@ function stagesFor(stages: readonly BandStages[], band: Band): BandStages {
   return first;
 }
 
-function variantScale(variant: string): number {
+function variantOf(variant: string): DetectorVariant {
   const v = DETECTOR_VARIANTS.find((x) => x.id === variant);
   if (v === undefined) throw new Error(`compareClosedLoop: unknown detector variant "${variant}"`);
-  return detectorGainScaleOf(v.options);
+  return v;
 }
 
 const dbv = (rms: number): number => 20 * Math.log10(rms);
@@ -200,17 +205,35 @@ export function compareClosedLoop(
   circuits: CircuitCells,
   laws: ReadonlyMap<Band, GainLaw>,
 ): ClosedLoopRow[] {
-  const scale = variantScale(variant);
+  return closedLoopRowsOf(variantOf(variant), stages, level, card, drives, circuits, laws);
+}
+
+/**
+ * compareClosedLoop's rows for a variant given whole: its gain scale and detectorElementsOf come
+ * from its options. compareClosedLoop looks the variant up in DETECTOR_VARIANTS; the rest-only
+ * controls (REST_ONLY_CONTROLS, not variants) come through here (detector-stages-elements.ts).
+ */
+export function closedLoopRowsOf(
+  variant: DetectorVariant,
+  stages: readonly BandStages[],
+  level: DrivenLevel,
+  card: readonly CardStageCell[],
+  drives: readonly CardDriveCell[],
+  circuits: CircuitCells,
+  laws: ReadonlyMap<Band, GainLaw>,
+): ClosedLoopRow[] {
+  const scale = detectorGainScaleOf(variant.options);
+  const elements = detectorElementsOf(variant.options);
   return BANDS.flatMap((band) => {
     const c = only(card, band, level, "card stage cells");
     const circuit = circuitCellFor(circuits, band, level);
     checkSameCell(c, circuit);
-    return bandRows(variant, scale, stagesFor(stages, band), level, c, only(drives, band, level, "card drive cells"), circuit, lawFor(laws, band));
+    return bandRows(variant.id, scale, elements, stagesFor(stages, band), level, c, only(drives, band, level, "card drive cells"), circuit, lawFor(laws, band));
   });
 }
 
 function bandRows(
-  variant: string, scale: number, m: BandStages, level: DrivenLevel, c: CardStageCell, d: CardDriveCell, circuit: CircuitCell, law: GainLaw,
+  variant: string, scale: number, elements: "none" | "card", m: BandStages, level: DrivenLevel, c: CardStageCell, d: CardDriveCell, circuit: CircuitCell, law: GainLaw,
 ): ClosedLoopRow[] {
   const band = c.band;
   const exclusionOf = (cardStages: readonly Stage[], splitters: boolean, modelNodes: readonly StageNode[]): StageExclusion | null => {
@@ -286,7 +309,8 @@ function bandRows(
     });
   }
 
-  // The ratios that are 1 by construction: raw figures and gain effect, no reading.
+  // The three transfer ratios. Without the elements they are 1 by construction: raw figures and
+  // gain effect, no reading. With them (decision 9) each reads as the rectifier efficiency does.
   const constructed: ({ quantity: ClosedLoopConstructedRow["quantity"]; omission: ConstructedOmission; model: number; card: number; riseInto: number; downstream: readonly number[] } & Gate)[] = [
     {
       quantity: "tp66/tp67", omission: "Qn09 base current", model: m.rises.tp66 / m.rises.tp67, card: t.tp66OverTp67, riseInto: c.rises.rectifier,
@@ -305,6 +329,15 @@ function bandRows(
     const excluded = exclusionOf(r.cardStages, r.splitters, r.modelNodes);
     const lineEq = ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream);
     const difference = r.model - r.card;
+    if (elements === "card") {
+      const s = scoredStage(lineEq, r.riseInto, excluded);
+      rows.push({
+        ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference, cardRiseVolts: r.riseInto,
+        differencePercent: (100 * difference) / r.card, ...s,
+        reading: excluded !== null ? null : !s.discriminating ? NOT_DISCRIMINATING : transferReading(s.agrees === true, s.gainEffectDb, r.quantity),
+      });
+      continue;
+    }
     rows.push({
       ...base, kind: "constructed", quantity: r.quantity, omission: r.omission, model: r.model, card: r.card, difference, cardRiseVolts: r.riseInto,
       differencePercent: (100 * difference) / r.card, excluded, lineEquivalentVolts: lineEq, gainEffectDb: riseGainEffectDb(law, circuit, lineEq),

@@ -150,6 +150,7 @@ const KIND_LABEL: Record<RowKind, string> = {
   rise: "rises",
   transfer: "the rectifier efficiency",
   constructed: "transfer ratios that are 1 in the model by construction (no reading; not subject to the discriminating rule)",
+  elements: "R3 nodes under the elements (tp65 and the line)",
 };
 
 const countText = (c: Counts, kind: RowKind): string =>
