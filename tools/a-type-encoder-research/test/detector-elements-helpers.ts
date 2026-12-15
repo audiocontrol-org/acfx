@@ -99,12 +99,14 @@ export function capsAtRest(layout: Layout, x: Float64Array): CapState {
   };
 }
 
-/** The trapezoidal companions for the next step: k = h/(2C), base = v + k·i. */
+/** The trapezoidal history of a companion, written out here: base = v + k·i. */
+export function baseOf(comp: { k: number; v: number; i: number }): number {
+  return comp.v + comp.k * comp.i;
+}
+
+/** The companions for the next step: each capacitor's committed v and i, with k = h/(2C). */
 export function stepMode(c: ElementsCircuit, s: CapState, h: number): Mode {
-  const comp = (st: { v: number; i: number }, cap: number): { k: number; base: number } => {
-    const k = h / (2 * cap);
-    return { k, base: st.v + k * st.i };
-  };
+  const comp = (st: { v: number; i: number }, cap: number): { k: number; v: number; i: number } => ({ k: h / (2 * cap), v: st.v, i: st.i });
   return {
     kind: "step",
     c09: s.c09 === null ? null : comp(s.c09, c.c09),
@@ -119,13 +121,13 @@ export function advanceCaps(c: ElementsCircuit, layout: Layout, mode: Mode, driv
   if (mode.kind !== "step") throw new Error("test: advanceCaps needs a step mode");
   const { node } = layout;
   const a = drive.node === "splitter" ? drive.a : 0;
-  const capAt = (v: number, comp: { k: number; base: number } | null): { v: number; i: number } | null =>
-    comp === null ? null : { v, i: (v - comp.base) / comp.k };
-  const i10 = node.tp66 === null ? 0 : (get(x, node.tp66, "tp66") - mode.c10.base) / (c.r37 + mode.c10.k);
+  const capAt = (v: number, comp: { k: number; v: number; i: number } | null): { v: number; i: number } | null =>
+    comp === null ? null : { v, i: (v - baseOf(comp)) / comp.k };
+  const i10 = node.tp66 === null ? 0 : (get(x, node.tp66, "tp66") - baseOf(mode.c10)) / (c.r37 + mode.c10.k);
   return {
     c09: node.anode1 === null ? null : capAt(a - get(x, node.anode1, "anode1"), mode.c09),
     c08: node.anode2 === null ? null : capAt(-a - get(x, node.anode2, "anode2"), mode.c08),
-    c10: { v: mode.c10.base + mode.c10.k * i10, i: i10 },
+    c10: { v: baseOf(mode.c10) + mode.c10.k * i10, i: i10 },
     c06: node.line === null ? null : capAt(get(x, node.line, "line"), mode.c06),
   };
 }
@@ -173,8 +175,8 @@ export function independentKcl(c: ElementsCircuit, layout: Layout, mode: Mode, d
       const i2 = branchCurrent(c.rectifierDiode, "rectifier", a2 - p);
       rect = i1 + i2;
       if (bias) {
-        const cap09 = mode.kind === "step" && mode.c09 !== null ? (a - a1 - mode.c09.base) / mode.c09.k : 0;
-        const cap08 = mode.kind === "step" && mode.c08 !== null ? (-a - a2 - mode.c08.base) / mode.c08.k : 0;
+        const cap09 = mode.kind === "step" && mode.c09 !== null ? (a - a1 - baseOf(mode.c09)) / mode.c09.k : 0;
+        const cap08 = mode.kind === "step" && mode.c08 !== null ? (-a - a2 - baseOf(mode.c08)) / mode.c08.k : 0;
         out.anode1 = cap09 + (c.rail38 - a1) / c.r34 - i1;
         out.anode2 = cap08 + (c.rail38 - a2) / c.r33 - i2;
       }
@@ -182,7 +184,7 @@ export function independentKcl(c: ElementsCircuit, layout: Layout, mode: Mode, d
     const pre = (p - q) / c.r36 + branchCurrent(c.pre, "pre", p - q);
     out.tp67 = rect - (p - c.rail32) / c.r35 - pre;
     const iB = t.downstream === "elements" ? qn09Currents(c, q - get(x, node.tp65, "tp65")).iB : 0;
-    const i10 = mode.kind === "step" ? (q - mode.c10.base) / (c.r37 + mode.c10.k) : 0;
+    const i10 = mode.kind === "step" ? (q - baseOf(mode.c10)) / (c.r37 + mode.c10.k) : 0;
     out.tp66 = pre - iB - i10;
   }
   if (t.downstream === "elements") {
@@ -192,9 +194,35 @@ export function independentKcl(c: ElementsCircuit, layout: Layout, mode: Mode, d
     const iE = qn09Currents(c, q - tt).iE;
     const integ = (tt - l) / c.r40 + branchCurrent(c.attack, "attack", tt - l) - branchCurrent(c.release, "release", l - tt);
     out.tp65 = iE - (tt - c.theveninEb) / c.rb - integ;
-    const i06 = mode.kind === "step" && mode.c06 !== null ? (l - mode.c06.base) / mode.c06.k : 0;
+    const i06 = mode.kind === "step" && mode.c06 !== null ? (l - baseOf(mode.c06)) / mode.c06.k : 0;
     out.line = integ - l / c.leakOhm - i06;
   }
+  return out;
+}
+
+/**
+ * Each capacitor's trapezoidal identity against its committed state, from node voltages alone:
+ * v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the rest of the network gives the
+ * capacitor (its node's KCL with every capacitor open) and v(n+1) its voltage.
+ */
+export function independentTrapezoid(c: ElementsCircuit, layout: Layout, committed: CapState, drive: Drive, x: Float64Array, h: number): Partial<Record<"c08" | "c09" | "c10" | "c06", number>> {
+  const net = independentKcl(c, layout, { kind: "rest" }, drive, x);
+  const out: Partial<Record<"c08" | "c09" | "c10" | "c06", number>> = {};
+  const { node } = layout;
+  const a = drive.node === "splitter" ? drive.a : 0;
+  const trap = (vNext: number, iNext: number, st: { v: number; i: number }, cap: number): number => vNext - st.v - (h / (2 * cap)) * (iNext + st.i);
+  const at = (n: ElementsNode): number => {
+    const v = net[n];
+    if (v === undefined) throw new Error(`test: no network current at ${n}`);
+    return v;
+  };
+  if (committed.c09 !== null) out.c09 = trap(a - get(x, node.anode1, "anode1"), -at("anode1"), committed.c09, c.c09);
+  if (committed.c08 !== null) out.c08 = trap(-a - get(x, node.anode2, "anode2"), -at("anode2"), committed.c08, c.c08);
+  if (node.tp66 !== null) {
+    const i10 = at("tp66");
+    out.c10 = trap(get(x, node.tp66, "tp66") - c.r37 * i10, i10, committed.c10, c.c10);
+  }
+  if (committed.c06 !== null) out.c06 = trap(get(x, node.line, "line"), at("line"), committed.c06, c.c06);
   return out;
 }
 
@@ -256,7 +284,7 @@ export function randomCase(c: ElementsCircuit, layout: Layout, u: (lo: number, h
     if (i !== null) x[i] = u(lo, hi);
   }
   const drive: Drive = c.topology.drive === "splitter" ? { node: "splitter", a: u(-2, 2) } : { node: "tp66", volts: u(2.0, 4.0) };
-  const comp = (cap: number, lo: number, hi: number): { k: number; base: number } => ({ k: H / (2 * cap), base: u(lo, hi) });
+  const comp = (cap: number, lo: number, hi: number): { k: number; v: number; i: number } => ({ k: H / (2 * cap), v: u(lo, hi), i: u(-1e-4, 1e-4) });
   const mode: Mode = modeKind === "rest" ? { kind: "rest" } : {
     kind: "step", c09: comp(c.c09, -6, -1), c08: comp(c.c08, -6, -1), c10: comp(c.c10, 2, 4), c06: comp(c.c06, 2, 3.5),
   };

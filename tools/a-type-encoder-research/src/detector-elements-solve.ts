@@ -20,7 +20,7 @@
 // Omitted: as detector-elements-circuit.ts states.
 import type { ElementsCircuit } from "@/detector-elements-circuit";
 import {
-  capacitorResidualsV, kclResidualsA, layoutFor, pwlMargins, residuals, type Drive, type JunctionName, type Layout, type Mode, type Region,
+  layoutFor, pwlMargins, residuals, solutionResiduals, type Drive, type JunctionName, type Layout, type Mode, type Region,
 } from "@/detector-elements-system";
 import type { DiodeModel } from "@/diode";
 import { junctionLimit, pnjlim, solveLinear, type JunctionLimit } from "@/junction-newton";
@@ -172,8 +172,7 @@ export function solveElements(
       outcomes.push(`region ${region}: inconsistent (converged in ${its}; branch margins [${pwlMargins(c, layout, drive, out.x).join(", ")}] V)`);
       continue;
     }
-    const kcl = kclResidualsA(c, layout, mode, drive, out.x);
-    const cap = capacitorResidualsV(c, layout, mode, drive, out.x);
+    const { kclA: kcl, capacitorsV: cap } = solutionResiduals(c, layout, mode, drive, out.x);
     if (!(maxAbs(kcl) < KCL_LIMIT_A) || !(maxAbs(cap) < CAPACITOR_LIMIT_V)) {
       throw new Error(`${describe(c, drive, start, label)}: region ${region}'s residuals exceed their limits (KCL ${JSON.stringify(kcl)} A, capacitors ${JSON.stringify(cap)} V)`);
     }

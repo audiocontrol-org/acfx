@@ -395,7 +395,7 @@ No model change. This task's commit must precede every change to the five files 
 **Interfaces:**
 - `detector-elements-system.ts`:
   - `type ElementsNode = "anode1" | "anode2" | "tp67" | "tp66" | "tp65" | "line"`.
-  - `interface Companion { k: number; base: number }`, the trapezoidal companion of one capacitor: i = (v − base)/k, with k = h/(2C).
+  - `interface Companion { k: number; v: number; i: number }`: one capacitor's committed state and k = h/(2C). Its trapezoidal companion is i′ = (v′ − base)/k with base = v + k·i, formed in the module (`baseOf`), so the residual check below can test the base against the committed state (Task 4 review, I3).
   - `type Mode = { kind: "rest" } | { kind: "step"; c08: Companion | null; c09: Companion | null; c10: Companion; c06: Companion | null }`. In "rest" every capacitor is open.
   - `type Drive = { node: "splitter"; a: number } | { node: "tp66"; volts: number }`. The splitter drive is signed, and tp66 is absolute. The anode assignment (review Minor 15) follows design §3.3 and `couplingCorners` (detector-amplifier.ts):
     - anode 1 is Dn03's: driven by the splitter's emitter, +a, through Cn09, and biased by Rn34;
@@ -419,7 +419,7 @@ No model change. This task's commit must precede every change to the five files 
       - line: integrator current − L/leakOhm − Cn06's current (0 in "rest").
     - Junction rows, in volts: each junction voltage against its branch voltage, with RS where the law has it, as `solveRegion` writes them. Qn09: vbe − (Q − T).
     - Under drive "tp66", Q is not an unknown and the rectifier and pre-integrator rows are absent. Under downstream "none", T, L and Qn09 are absent and I_B is 0.
-  - `kclResidualsA(circuit, layout, mode, drive, x)`: `Partial<Record<ElementsNode, number>>`, from the node voltages alone (every branch on its own law, no region), and `capacitorResidualsV(...)` for each capacitor in "step" mode (v − base − k·i).
+  - `kclResidualsA(circuit, layout, mode, drive, x)`: `Partial<Record<ElementsNode, number>>`, from the node voltages alone (every branch on its own law, no region), and `capacitorResidualsV(...)` for each capacitor in "step" mode: its trapezoidal identity against its committed state, v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the network (every capacitor open) gives it. Both come from one evaluation (`solutionResiduals`).
 - `detector-elements-solve.ts`:
   - `interface Solution { x: Float64Array; region: Region; iterations: number }`;
   - `solveElements(circuit, mode, drive, start: { x: Float64Array; region: Region }, label: string): Solution`:
@@ -497,7 +497,7 @@ No model change. This task's commit must precede every change to the five files 
   - `currents` (as `DetectorRest.currents`);
   - `kclResidualsA`, `capacitorResidualsV`;
   - `next: ElementsState`: the state to commit if this trial is accepted.
-- `elementsStep(circuit, rest, state, drive: Drive, h): ElementsResult`. It builds each capacitor's companion from `state` (base = v + k·i), calls `solveElements` from `state.start`, and computes `next`. It never mutates `state`. The splitter drive is signed; the drive "tp66" is relative to the rest's tp66, and the step adds it to the absolute rest.
+- `elementsStep(circuit, rest, state, drive: Drive, h): ElementsResult`. It passes each capacitor's committed v and i from `state`, with k = h/(2C), as its `Companion` (the module forms base = v + k·i), calls `solveElements` from `state.start`, and computes `next`. It never mutates `state`. The splitter drive is signed; the drive "tp66" is relative to the rest's tp66, and the step adds it to the absolute rest.
 - [ ] **Step 1: Write the failing tests** in `test/detector-elements-step.test.ts`:
   - `zero drive from rest stays at rest within 1e-12 V for 1000 steps`, per law and topology;
   - `d₀ in the PWL conditions` (Review Focus 3), under `pwl` and under `exponential-rectifier` (both have the PWL integrator): drive "tp66", from rest, then ΔV₆₅ − ΔV_line swept through V_attack − d₀ ± 1e-6 V by an imposed tp66 ramp. Attack current is 0 below and positive above. Likewise release at ΔV_line − ΔV₆₅ = V_release + d₀.

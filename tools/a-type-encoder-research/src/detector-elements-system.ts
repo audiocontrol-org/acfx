@@ -12,7 +12,8 @@
 // the junction against its branch voltage, with RS where the law has it, as
 // detector-exp-integrator.ts writes them; the attack string adds its current-equality row, in
 // amperes). Anode 1 is Dn03's (driven by +a through Cn09, biased by Rn34); anode 2 is Dn02's
-// (−a through Cn08, Rn33). Each capacitor is its trapezoidal companion i = (v − base)/k; Rn37 is
+// (−a through Cn08, Rn33). Each capacitor is its trapezoidal companion i = (v − base)/k, with
+// base = v(n) + k·i(n) from its committed state (baseOf); Rn37 is
 // in series with Cn10, so the Cn10 branch is (tp66 − base)/(Rn37 + k). In "rest" every capacitor
 // is open. Each PWL branch (the rectifier diodes or the single source, Dn04-Dn05, the attack and
 // release strings) is fixed on or off by a bit of the region.
@@ -45,10 +46,19 @@ export const JUNCTION_NAMES: readonly JunctionName[] = ["d1", "d2", "vj", "vbe",
 export type PwlBranch = "single" | "d1" | "d2" | "pre" | "attack" | "release";
 export const PWL_BRANCHES: readonly PwlBranch[] = ["single", "d1", "d2", "pre", "attack", "release"];
 
-/** The trapezoidal companion of one capacitor: i = (v − base)/k, with k = h/(2C). */
+/**
+ * One capacitor's committed state (v, i) and k = h/(2C). Its trapezoidal companion for the step is
+ * i' = (v' − base)/k with base = v + k·i (baseOf).
+ */
 export interface Companion {
   k: number;
-  base: number;
+  v: number;
+  i: number;
+}
+
+/** The companion's history term: v + k·i. */
+export function baseOf(comp: Companion): number {
+  return comp.v + comp.k * comp.i;
 }
 
 export type Mode = { kind: "rest" } | { kind: "step"; c08: Companion | null; c09: Companion | null; c10: Companion; c06: Companion | null };
@@ -308,7 +318,7 @@ function evaluate(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, 
     s.branch(Li, null, L / c.leakOhm, [[Li, 1 / c.leakOhm]]);
     if (mode.kind === "step") {
       const c06 = need(mode.c06, "Cn06", c);
-      s.branch(Li, null, (L - c06.base) / c06.k, [[Li, 1 / c06.k]]);
+      s.branch(Li, null, (L - baseOf(c06)) / c06.k, [[Li, 1 / c06.k]]);
     }
   }
   return s;
@@ -346,7 +356,7 @@ function stampFront(
         s.branch(null, ai, (c.rail38 - va) / an.r, [[ai, -1 / an.r]]);
         if (mode.kind === "step") {
           const cap = need(an.cap, an.name, c);
-          s.branch(null, ai, (an.drive - va - cap.base) / cap.k, [[ai, -1 / cap.k]]);
+          s.branch(null, ai, (an.drive - va - baseOf(cap)) / cap.k, [[ai, -1 / cap.k]]);
         }
       }
       if (c.rectifierDiode.kind === "pwl") {
@@ -379,7 +389,7 @@ function stampFront(
   }
   if (mode.kind === "step") {
     const r = c.r37 + mode.c10.k;
-    s.branch(Qi, null, (Q - mode.c10.base) / r, [[Qi, 1 / r]]);
+    s.branch(Qi, null, (Q - baseOf(mode.c10)) / r, [[Qi, 1 / r]]);
   }
 }
 
@@ -390,57 +400,72 @@ export function residuals(c: ElementsCircuit, layout: Layout, mode: Mode, drive:
   return { f: s.f, jac: s.jac };
 }
 
-/** KCL at each node present, in amperes, with every PWL branch on its own law (no region). */
-export function kclResidualsA(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): Partial<Record<ElementsNode, number>> {
-  const s = evaluate(c, layout, mode, drive, null, x);
-  const out: Partial<Record<ElementsNode, number>> = {};
-  for (const name of ELEMENTS_NODES) {
-    const i = layout.node[name];
-    if (i !== null) out[name] = s.f[i];
-  }
-  return out;
+export interface SolutionResiduals {
+  /** KCL at each node present, in amperes. */
+  kclA: Partial<Record<ElementsNode, number>>;
+  /** Each capacitor's trapezoidal identity in "step" mode, in volts; empty in "rest". */
+  capacitorsV: Partial<Record<Capacitor, number>>;
 }
 
 /**
- * Each capacitor's trapezoidal residual v − base − k·i in "step" mode, in volts, with i the
- * current the rest of the network delivers to it (its node's KCL without the capacitor) and v
- * the capacitor's voltage (drive side less anode for Cn08/Cn09, tp66 less Rn37·i for Cn10, the
- * line for Cn06). Empty in "rest".
+ * The residuals at a solution, from one evaluation of the network with every capacitor open and
+ * every branch on its own law at its node voltages (no region). KCL at a capacitor's node adds
+ * the capacitor's companion current. Each capacitor's residual is its trapezoidal identity
+ * against its committed state, v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the
+ * network gives it and v(n+1) its voltage (drive side less anode for Cn08/Cn09, tp66 less
+ * Rn37·i for Cn10, the line for Cn06), so a wrong companion base shows in it.
  */
-export function capacitorResidualsV(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): Partial<Record<Capacitor, number>> {
-  const out: Partial<Record<Capacitor, number>> = {};
-  if (mode.kind === "rest") return out;
-  const kcl = kclResidualsA(c, layout, mode, drive, x);
-  const r = (n: ElementsNode): number => {
-    const v = kcl[n];
-    if (v === undefined) throw new Error(`detector elements: no KCL row at ${n}`);
+export function solutionResiduals(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): SolutionResiduals {
+  const net = evaluate(c, layout, { kind: "rest" }, drive, null, x).f;
+  const kclA: Partial<Record<ElementsNode, number>> = {};
+  const capacitorsV: Partial<Record<Capacitor, number>> = {};
+  const { node } = layout;
+  const netAt = (i: number): number => {
+    const v = net[i];
+    if (v === undefined) throw new Error(`detector elements: no row ${i}`);
     return v;
   };
-  const { node } = layout;
-  // Into the anode the capacitor's companion current minus the network's demand is the KCL
-  // residual R, so v − base − k·i_net = k·R; at tp66 and the line the capacitor draws from the
-  // node, and the residual is −(Rn37 + k)·R and −k·R.
+  for (const name of ELEMENTS_NODES) {
+    const i = layout.node[name];
+    if (i !== null) kclA[name] = netAt(i);
+  }
+  if (mode.kind === "rest") return { kclA, capacitorsV };
+  const trap = (vNext: number, iNext: number, comp: Companion): number => vNext - comp.v - comp.k * (iNext + comp.i);
   if (drive.node === "splitter" && node.anode1 !== null && node.anode2 !== null) {
     const a = drive.a;
     const c09 = need(mode.c09, "Cn09", c);
     const c08 = need(mode.c08, "Cn08", c);
-    const i09 = (a - at(x, node.anode1) - c09.base) / c09.k - r("anode1");
-    const i08 = (-a - at(x, node.anode2) - c08.base) / c08.k - r("anode2");
-    out.c09 = a - at(x, node.anode1) - c09.base - c09.k * i09;
-    out.c08 = -a - at(x, node.anode2) - c08.base - c08.k * i08;
+    const v09 = a - at(x, node.anode1);
+    const v08 = -a - at(x, node.anode2);
+    kclA.anode1 = netAt(node.anode1) + (v09 - baseOf(c09)) / c09.k;
+    kclA.anode2 = netAt(node.anode2) + (v08 - baseOf(c08)) / c08.k;
+    capacitorsV.c09 = trap(v09, -netAt(node.anode1), c09);
+    capacitorsV.c08 = trap(v08, -netAt(node.anode2), c08);
   }
   if (node.tp66 !== null) {
     const q = at(x, node.tp66);
-    const i10 = (q - mode.c10.base) / (c.r37 + mode.c10.k) + r("tp66");
-    out.c10 = q - c.r37 * i10 - mode.c10.base - mode.c10.k * i10;
+    const i10 = netAt(node.tp66);
+    kclA.tp66 = i10 - (q - baseOf(mode.c10)) / (c.r37 + mode.c10.k);
+    capacitorsV.c10 = trap(q - c.r37 * i10, i10, mode.c10);
   }
   if (node.line !== null) {
     const c06 = need(mode.c06, "Cn06", c);
     const l = at(x, node.line);
-    const i06 = (l - c06.base) / c06.k + r("line");
-    out.c06 = l - c06.base - c06.k * i06;
+    const i06 = netAt(node.line);
+    kclA.line = i06 - (l - baseOf(c06)) / c06.k;
+    capacitorsV.c06 = trap(l, i06, c06);
   }
-  return out;
+  return { kclA, capacitorsV };
+}
+
+/** KCL at each node present, in amperes, from the node voltages alone (solutionResiduals). */
+export function kclResidualsA(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): Partial<Record<ElementsNode, number>> {
+  return solutionResiduals(c, layout, mode, drive, x).kclA;
+}
+
+/** Each capacitor's trapezoidal identity against its committed state, in volts (solutionResiduals). */
+export function capacitorResidualsV(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): Partial<Record<Capacitor, number>> {
+  return solutionResiduals(c, layout, mode, drive, x).capacitorsV;
 }
 
 /**
