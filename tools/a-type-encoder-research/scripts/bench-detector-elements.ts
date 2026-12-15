@@ -1,25 +1,32 @@
 // Sensitivity only: not scored, not adopted, not used to tune. Benchmark (the elements plan's
 // decision 13, the run-time gate): the wall time of a 2 s
 // controlVoltsAt run (the stock block model, 48 kHz) under every detector variant and rest-only
-// control, at 1 and 5 kHz and −40 and −20 dBV, one at a time; then a proxy for the replays Task 8
-// adds (the elements step alone at 64 kHz for 128000 samples, one band, per diode law,
-// rectifier configuration and form, and per law driven from tp66); then the projection of the
-// twelve-variant regeneration, from the committed reports' run times.
+// control, at 1 and 5 kHz and −40 and −20 dBV, one at a time; then the replays Task 8 adds, on
+// one cell (band 2, −40 dBV, the vendored traces): replayRectifierConfig per rectifier law,
+// configuration and form, replayElementsFromTp66 per diode law, and replayIntegratorRestOnly per
+// rest-only pair (decision 4(b)); then the projection of the twelve-variant regeneration, from
+// the committed reports' run times.
 //
 // Projection (decision 13): each committed report's run time is apportioned over the six base
 // variants by their measured times; each new variant (and each rest-only control, where it runs)
-// adds its base's share scaled by its measured ratio to that base. The replay proxy is added to
+// adds its base's share scaled by its measured ratio to that base. The replays, per cell times the
+// report's cells, are added to
 // the detector-stages report and to Task 10's check run. Nothing here is scored.
 //
 // An untimed controlVoltsAt run first warms up the JIT and the filter designs, so the first timed
 // variant is not charged for them.
 //
 // Usage: bun scripts/bench-detector-elements.ts
+import { join } from "node:path";
 import type { DiodeLaw } from "@/compressor-sim";
-import { RECTIFIER_CONFIGS, elementsCircuit, type ElementsTopology } from "@/detector-elements-circuit";
-import { elementsRestState, elementsStep } from "@/detector-elements-step";
+import { RECTIFIER_CONFIGS } from "@/detector-elements-circuit";
+import { RECTIFIER_LAWS, integratorRestVolts, type IntegratorLaw, type RectifierLaw } from "@/detector-replay";
+import { REPLAY_FORMS, replayElementsFromTp66, replayIntegratorRestOnly, replayRectifierConfig } from "@/detector-replay-elements";
 import { detectorRestFor } from "@/detector-rest";
+import { cardStageCells, rebasedTrace, replayDrive, replayFollower } from "@/detector-stages-card";
+import { loadDetectorStagesTraces, traceFor } from "@/detector-stages-traces";
 import { DETECTOR_VARIANTS, REST_ONLY_CONTROLS, baseVariantOf, controlVoltsAt, type DetectorVariant } from "@/detector-variants";
+import { DETECTOR_STAGES_DIR, loadFixture } from "@/fixtures";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 
 const FS = 48000;
@@ -31,8 +38,12 @@ const LAWS: readonly DiodeLaw[] = ["pwl", "exponential-rectifier", "exponential-
 const COMMITTED = { plausibility: 733, sensitivity: 7852, controlVoltage: 81, detectorStages: 93 };
 /** The detector-stages report's cells: three levels × four bands. */
 const STAGE_CELLS = 12;
-const REPLAY_FS = 64000;
-const REPLAY_SAMPLES = 128000;
+/** The rest-only controls' integrator replays (decision 4(b)): the integrator law each rectifier law's variant steps. */
+const REST_ONLY_PAIRS: readonly { law: IntegratorLaw; rectifier: RectifierLaw }[] = [
+  { law: "pwl", rectifier: "pwl" },
+  { law: "pwl", rectifier: "exponential-rectifier" },
+  { law: "exponential", rectifier: "exponential-rectifier-and-pre" },
+];
 
 function timeVariant(v: DetectorVariant): number {
   let total = 0;
@@ -49,19 +60,9 @@ function timeVariant(v: DetectorVariant): number {
   return total;
 }
 
-function timeReplay(law: DiodeLaw, topology: ElementsTopology): number {
-  const band = 2;
-  const baseline = lawFor(loadGainLaws(), band).context.baselineControlV;
-  const c = elementsCircuit(band, law, topology, baseline);
+function timed(run: () => void): number {
   const t0 = performance.now();
-  const rest = detectorRestFor(band, law, topology, baseline);
-  let state = elementsRestState(rest);
-  const h = 1 / REPLAY_FS;
-  for (let n = 1; n <= REPLAY_SAMPLES; n++) {
-    const w = Math.sin((2 * Math.PI * 1000 * n) / REPLAY_FS);
-    const r = elementsStep(c, rest, state, topology.drive === "splitter" ? { node: "splitter", a: 1.5 * w } : { node: "tp66", volts: 0.4 * Math.abs(w) }, h);
-    state = r.next;
-  }
+  run();
   return (performance.now() - t0) / 1000;
 }
 
@@ -94,19 +95,37 @@ for (const v of REST_ONLY_CONTROLS) {
 }
 
 console.log("");
-console.log(`Replay proxy: the elements step alone, band 2, ${REPLAY_SAMPLES} samples at ${REPLAY_FS} Hz, from its own rest (rest solve included):`);
+const REPLAY_BAND = 2;
+const REPLAY_LEVEL = -40;
+const traces = loadDetectorStagesTraces(join(DETECTOR_STAGES_DIR, "detector-stages-traces.json"));
+const zero = cardStageCells(loadFixture(join(DETECTOR_STAGES_DIR, "detector-stages.json"))).zeroMeans.get(REPLAY_BAND);
+if (zero === undefined) throw new Error(`no zero-signal means for band ${REPLAY_BAND}`);
+const trace = traceFor(traces, REPLAY_BAND, REPLAY_LEVEL);
+const { a } = replayDrive(trace);
+const replayBaseline = lawFor(loadGainLaws(), REPLAY_BAND).context.baselineControlV;
+console.log(`Replays (Task 8), one cell: band ${REPLAY_BAND}, ${REPLAY_LEVEL} dBV, the vendored traces; each run includes its rest solve:`);
 let perCell = 0;
-for (const law of LAWS) {
-  for (const rectifier of RECTIFIER_CONFIGS) {
-    for (const downstream of ["none", "elements"] as const) {
-      const s = timeReplay(law, { rectifier, downstream, drive: "splitter" });
+for (const law of RECTIFIER_LAWS) {
+  for (const config of RECTIFIER_CONFIGS) {
+    for (const form of REPLAY_FORMS) {
+      const s = timed(() => replayRectifierConfig(REPLAY_BAND, law, config, form, a));
       perCell += s;
-      console.log(`  R2 ${law.padEnd(22)} ${rectifier.padEnd(21)} ${downstream === "none" ? "isolated" : "loaded  "}  ${s.toFixed(2).padStart(7)} s`);
+      console.log(`  R2 ${law.padEnd(30)} ${config.padEnd(21)} ${form.padEnd(8)}  ${s.toFixed(2).padStart(7)} s`);
     }
   }
-  const s = timeReplay(law, { rectifier: "two-diodes-bias-path", downstream: "elements", drive: "tp66" });
+}
+for (const law of LAWS) {
+  const s = timed(() => {
+    const rest = detectorRestFor(REPLAY_BAND, law, { rectifier: "two-diodes-bias-path", downstream: "elements", drive: "tp66" }, replayBaseline);
+    replayElementsFromTp66(REPLAY_BAND, law, rebasedTrace(trace, "preIntegrator", zero.preIntegrator, rest.volts.tp66));
+  });
   perCell += s;
-  console.log(`  R3 ${law.padEnd(22)} from tp66                      ${s.toFixed(2).padStart(7)} s`);
+  console.log(`  R3 under the elements ${law.padEnd(22)}                    ${s.toFixed(2).padStart(7)} s`);
+}
+for (const { law, rectifier } of REST_ONLY_PAIRS) {
+  const s = timed(() => replayIntegratorRestOnly(REPLAY_BAND, law, rectifier, replayFollower(trace, zero.follower, integratorRestVolts(REPLAY_BAND, law))));
+  perCell += s;
+  console.log(`  R3 rest-only integrator ${law.padEnd(11)} (rectifier ${rectifier})  ${s.toFixed(2).padStart(7)} s`);
 }
 const replays = perCell * STAGE_CELLS;
 console.log(`  one cell: ${perCell.toFixed(1)} s; ${STAGE_CELLS} cells: ${replays.toFixed(0)} s`);
@@ -124,7 +143,7 @@ console.log(`Projection (s): Σ six bases ${sumBase.toFixed(1)}, Σ six new ${su
 console.log(`  plausibility (unchanged by the variants, full recompute): ${COMMITTED.plausibility}`);
 console.log(`  detector sensitivity, C3 and C6, twelve variants: ${COMMITTED.sensitivity} × ${scale.toFixed(3)} = ${sensitivity.toFixed(0)}`);
 console.log(`  control-voltage comparison, twelve variants: ${COMMITTED.controlVoltage} × ${scale.toFixed(3)} = ${controlVoltage.toFixed(0)}`);
-console.log(`  detector-stages comparison: ${COMMITTED.detectorStages} × ${scale.toFixed(3)} + rest-only controls in (C) ${restOnlyInStages.toFixed(0)} + replay proxy ${replays.toFixed(0)} = ${detectorStages.toFixed(0)}`);
+console.log(`  detector-stages comparison: ${COMMITTED.detectorStages} × ${scale.toFixed(3)} + rest-only controls in (C) ${restOnlyInStages.toFixed(0)} + replays ${replays.toFixed(0)} = ${detectorStages.toFixed(0)}`);
 console.log(`  Task 10's check run (six variants in (C), every replay): ${COMMITTED.detectorStages} + ${replays.toFixed(0)} = ${checkRun.toFixed(0)}`);
 console.log(`  total: ${total.toFixed(0)} s (${(total / 3600).toFixed(2)} h); the gate is 4 h (14400 s).`);
 console.log(`Benchmark run time ${((performance.now() - started) / 1000).toFixed(0)} s.`);
