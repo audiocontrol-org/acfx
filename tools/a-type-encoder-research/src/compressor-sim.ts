@@ -14,9 +14,7 @@
 // correction (about −1 dB, detector.md) is not applied (gain-law.md, "Composition").
 import { bilinear } from "@/bilinear";
 import { detectorWeights, amplifierGain, type Band } from "@/detector";
-import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorCircuit, type DetectorState, type IntegratorResult, type PreIntegratorResult } from "@/detector-step";
-import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
-import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
+import { classicDetector, type DetectorModel } from "@/detector-model";
 import { makeupTransfer } from "@/gain-element";
 import { attenuatorFactor, type GainLaw } from "@/gain-law";
 import { clip, limiterTable, type LimiterTable } from "@/limiter-table";
@@ -83,22 +81,9 @@ export function detectorGainScaleOf(options: CompressorOptions): number {
 export function createCompressor(law: GainLaw, sampleRateHz: number, options: CompressorOptions = {}): Compressor {
   const band = law.band;
   const h = 1 / sampleRateHz;
-  const pwlCircuit: DetectorCircuit = detectorCircuit(band, law.context.baselineControlV);
   const diodeLaw = options.diodeLaw ?? "pwl";
-  const exponential = diodeLaw === "pwl" ? null : exponentialRectifier(band);
-  const preNetwork = diodeLaw === "exponential-all" ? exponentialPreNetwork(diodePair("1N914", "1N914")) : null;
-  const intDiodes = diodeLaw === "exponential-all" ? integratorDiodes() : null;
-  const circuit: DetectorCircuit = exponential === null ? pwlCircuit : exponentialCircuit(pwlCircuit, exponential);
-  const rest = exponential === null ? restLevel(circuit) : 0;
-  let state: DetectorState = exponential === null ? restState(circuit) : exponentialRestState();
-  const preStep = (s: number): PreIntegratorResult =>
-    exponential === null
-      ? preIntegratorStep(circuit, state, s, h)
-      : preNetwork === null
-        ? exponentialPreIntegratorStep(circuit, exponential, state, s, h)
-        : exponentialPreIntegratorStep(circuit, exponential, state, s, h, preNetwork);
-  const lineStep = (tp66: number): IntegratorResult =>
-    intDiodes === null ? integratorStep(circuit, state, tp66, h) : exponentialIntegratorStep(circuit, intDiodes, state, tp66, h);
+  const detector: DetectorModel = classicDetector(band, law.context.baselineControlV, h, diodeLaw);
+  const rest = detector.rest;
   const table: LimiterTable = limiterTable(band);
   const g0 = 10 ** (law.context.baselineGainDb1k / 20) / table.smallSignalGain;
   const m = makeupTransfer(band);
@@ -118,8 +103,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
   const stats: CompressorStats = { maxIterations: 0, totalIterations: 0, samples: 0 };
 
   // Trial evaluation for a line value c, with the sample's x; returns the stepped line.
-  let trialPre: PreIntegratorResult = { v10: 0, i10: 0, tp66: 0, tp67: 0 };
-  let trialLine: IntegratorResult = { line: 0, i06: 0, tp65: 0 };
+  let trialLine = 0;
   let trialU = 0;
   let trialY = 0;
   let trialMix = 0;
@@ -129,14 +113,12 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
     const y = clip(table, g0 * (b0 * u + z1));
     const mix = w.input * x + w.output * y;
     const drive = gain * mix;
-    const s = Math.abs(drive);
-    trialPre = preStep(s);
-    trialLine = lineStep(trialPre.tp66);
+    trialLine = detector.trial(drive);
     trialU = u;
     trialY = y;
     trialMix = mix;
     trialDrive = drive;
-    return trialLine.line;
+    return trialLine;
   };
   // The accepted sample, overwritten in place by each step (no allocation per sample).
   const sample: DetectorSample = { mix: 0, drive: 0, tp67: rest, tp66: rest, tp65: rest, line: rest };
@@ -147,7 +129,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
       iterations++;
       return c - phi(c, x);
     };
-    let a = state.line;
+    let a = detector.line();
     let fa = g(a);
     if (fa !== 0) {
       let step = 1e-3;
@@ -185,7 +167,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
     stats.maxIterations = Math.max(stats.maxIterations, iterations);
     stats.totalIterations += iterations;
     stats.samples++;
-    return trialLine.line;
+    return trialLine;
   };
 
   return {
@@ -193,13 +175,14 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
     stats,
     step(x: number): number {
       solve(x);
-      state = { v10: trialPre.v10, i10: trialPre.i10, tp66: trialPre.tp66, line: trialLine.line, i06: trialLine.i06 };
+      detector.accept();
+      const nodes = detector.sample();
       sample.mix = trialMix;
       sample.drive = trialDrive;
-      sample.tp67 = trialPre.tp67;
-      sample.tp66 = trialPre.tp66;
-      sample.tp65 = trialLine.tp65;
-      sample.line = trialLine.line;
+      sample.tp67 = nodes.tp67;
+      sample.tp66 = nodes.tp66;
+      sample.tp65 = nodes.tp65;
+      sample.line = nodes.line;
       const u = trialU;
       const out = b0 * u + z1;
       z1 = b1 * u - a1 * out + z2;
@@ -207,7 +190,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
       return trialY;
     },
     controlVolts(): number {
-      return baseline + state.line - rest;
+      return baseline + detector.line() - rest;
     },
     restVolts(): number {
       return rest;
