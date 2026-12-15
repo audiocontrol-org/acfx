@@ -9,6 +9,12 @@
 // and absolute; the step never mutates it, and returns the state to commit (`next`) if the
 // caller accepts the trial. A rejected trial therefore changes nothing (design §10).
 //
+// The step is also offered in parts, for the elements detector's trial loop: elementsTrial solves
+// without the solve's on-return residual check, checkElementsTrial runs that check on the trial
+// accepted, and elementsTrialLine, elementsTrialNodes, elementsTrialNext and elementsTrialResult
+// compute exactly what elementsStep returns (elementsStep is elementsTrialResult of a checked
+// trial).
+//
 // Frames (the plan's decision 3): the solve is in absolute volts; every node of the result is
 // relative to its own solved rest (DetectorRest.volts), so each is 0 at rest. The splitter drive
 // is signed (anode 1 takes +a through Cn09, anode 2 −a through Cn08); the drive "tp66" is relative
@@ -31,7 +37,7 @@
 // Omitted: as detector-elements-circuit.ts states.
 import type { ElementsCircuit } from "@/detector-elements-circuit";
 import { elementsCurrents, type ElementsCurrents } from "@/detector-elements-currents";
-import { ELEMENTS_MAX_ITERATIONS, solveElements, type Solution } from "@/detector-elements-solve";
+import { ELEMENTS_MAX_ITERATIONS, checkSolution, solveElements, solveElementsUnchecked, type Solution } from "@/detector-elements-solve";
 import {
   baseOf, layoutFor, solutionResiduals, type Capacitor, type Companion, type Drive, type ElementsNode, type Layout, type Mode, type Region,
 } from "@/detector-elements-system";
@@ -146,39 +152,122 @@ function committedText(state: ElementsState): string {
   return `committed state:${cap("Cn09", state.c09)}${cap("Cn08", state.c08)}${cap("Cn10", state.c10)}${cap("Cn06", state.c06)}`;
 }
 
-/** One trapezoidal step from the committed state (header). Never mutates state. */
-export function elementsStep(c: ElementsCircuit, rest: DetectorRest, state: ElementsState, drive: Drive, h: number): ElementsResult {
+/**
+ * One trial of the step, solved but not yet turned into a result: the circuit, its rest, the
+ * committed state it steps from, the drive as given and as solved (absolute under "tp66"), the
+ * companions and the solution. elementsStep is elementsTrialResult of a checked trial.
+ */
+export interface ElementsTrial {
+  c: ElementsCircuit;
+  rest: DetectorRest;
+  state: ElementsState;
+  drive: Drive;
+  solveDrive: Drive;
+  mode: Mode & { kind: "step" };
+  solved: Solution;
+}
+
+const LABEL = "detector elements step";
+
+function withState(e: unknown, state: ElementsState): unknown {
+  return e instanceof Error ? new Error(`${e.message}\n  ${committedText(state)}`) : e;
+}
+
+function solveTrial(c: ElementsCircuit, rest: DetectorRest, state: ElementsState, drive: Drive, h: number, checked: boolean): ElementsTrial {
   check(c, rest, state, drive, h);
-  const layout = layoutOf(c);
-  const { node } = layout;
   const c10 = companion(state.c10, c.c10, h);
   if (c10 === null) throw new Error(`detector elements step: no Cn10 companion (${where(c)})`);
-  const mode: Mode = { kind: "step", c08: companion(state.c08, c.c08, h), c09: companion(state.c09, c.c09, h), c10, c06: companion(state.c06, c.c06, h) };
+  const mode: Mode & { kind: "step" } = { kind: "step", c08: companion(state.c08, c.c08, h), c09: companion(state.c09, c.c09, h), c10, c06: companion(state.c06, c.c06, h) };
   const solveDrive: Drive = drive.node === "tp66" ? { node: "tp66", volts: rest.volts.tp66 + drive.volts } : drive;
   let solved: Solution;
   try {
-    solved = solveElements(c, mode, solveDrive, state.start, "detector elements step", ELEMENTS_MAX_ITERATIONS);
+    solved = checked
+      ? solveElements(c, mode, solveDrive, state.start, LABEL, ELEMENTS_MAX_ITERATIONS)
+      : solveElementsUnchecked(c, mode, solveDrive, state.start, LABEL, ELEMENTS_MAX_ITERATIONS);
   } catch (e) {
-    if (e instanceof Error) throw new Error(`${e.message}\n  ${committedText(state)}`);
-    throw e;
+    throw withState(e, state);
   }
+  return { c, rest, state, drive, solveDrive, mode, solved };
+}
+
+/**
+ * A trial of the step without the solve's on-return residual check (detector-elements-solve.ts,
+ * solveElementsUnchecked), for the elements detector's rejected trials. Before a trial is
+ * committed, checkElementsTrial runs that check; the trial's values are elementsStep's own.
+ */
+export function elementsTrial(c: ElementsCircuit, rest: DetectorRest, state: ElementsState, drive: Drive, h: number): ElementsTrial {
+  return solveTrial(c, rest, state, drive, h, false);
+}
+
+/** The solve's on-return residual check of a trial (checkSolution), throwing as elementsStep would. */
+export function checkElementsTrial(t: ElementsTrial): void {
+  try {
+    checkSolution(t.c, t.mode, t.solveDrive, t.state.start, LABEL, t.solved);
+  } catch (e) {
+    throw withState(e, t.state);
+  }
+}
+
+/** A trial's line, relative to its rest (elementsStep's line). */
+export function elementsTrialLine(t: ElementsTrial): number {
+  const node = layoutOf(t.c).node;
+  return value(t.solved.x, node.line, "line") - restValue(t.rest.volts.line, "line", t.rest);
+}
+
+/** A trial's nodes relative to their rests into out (elementsStep's tp67, tp66, tp65 and line). */
+export function elementsTrialNodes(t: ElementsTrial, out: { tp67: number; tp66: number; tp65: number; line: number }): void {
+  const node = layoutOf(t.c).node;
+  const x = t.solved.x;
+  const rest = t.rest;
+  const q = t.solveDrive.node === "tp66" ? t.solveDrive.volts : value(x, node.tp66, "tp66");
+  out.tp67 = value(x, node.tp67, "tp67") - restValue(rest.volts.tp67, "tp67", rest);
+  out.tp66 = q - rest.volts.tp66;
+  out.tp65 = value(x, node.tp65, "tp65") - restValue(rest.volts.tp65, "tp65", rest);
+  out.line = value(x, node.line, "line") - restValue(rest.volts.line, "line", rest);
+}
+
+/** The state to commit if the trial is accepted (elementsStep's next). */
+export function elementsTrialNext(t: ElementsTrial): ElementsState {
+  const { c, mode, solved } = t;
+  const { node } = layoutOf(c);
   const x = solved.x;
-  const a = drive.node === "splitter" ? drive.a : 0;
+  const a = t.drive.node === "splitter" ? t.drive.a : 0;
+  const q = t.solveDrive.node === "tp66" ? t.solveDrive.volts : value(x, node.tp66, "tp66");
+  const anode1 = node.anode1 === null ? null : value(x, node.anode1, "anode1");
+  const anode2 = node.anode2 === null ? null : value(x, node.anode2, "anode2");
+  const l = node.line === null ? null : value(x, node.line, "line");
+  const c10 = mode.c10;
+  const i10 = (q - baseOf(c10)) / (c.r37 + c10.k);
+  return {
+    c09: anode1 === null ? null : advanced(mode.c09, a - anode1),
+    c08: anode2 === null ? null : advanced(mode.c08, -a - anode2),
+    c10: { v: baseOf(c10) + c10.k * i10, i: i10 },
+    c06: l === null ? null : advanced(mode.c06, l),
+    start: { x, region: solved.region },
+  };
+}
+
+/** A trial's full result (elementsStep's). */
+export function elementsTrialResult(t: ElementsTrial): ElementsResult {
+  const { c, rest, mode, solveDrive, solved } = t;
+  const layout = layoutOf(c);
+  const { node } = layout;
+  const x = solved.x;
+  const a = t.drive.node === "splitter" ? t.drive.a : 0;
   const q = solveDrive.node === "tp66" ? solveDrive.volts : value(x, node.tp66, "tp66");
   const anode1 = node.anode1 === null ? null : value(x, node.anode1, "anode1");
   const anode2 = node.anode2 === null ? null : value(x, node.anode2, "anode2");
   const p = node.tp67 === null ? null : value(x, node.tp67, "tp67");
-  const t = node.tp65 === null ? null : value(x, node.tp65, "tp65");
+  const tt = node.tp65 === null ? null : value(x, node.tp65, "tp65");
   const l = node.line === null ? null : value(x, node.line, "line");
-  const qn = t === null ? null : qn09AtVbe(c.qn09, q - t);
-  const i10 = (q - baseOf(c10)) / (c.r37 + c10.k);
+  const qn = tt === null ? null : qn09AtVbe(c.qn09, q - tt);
   const residuals = solutionResiduals(c, layout, mode, solveDrive, x);
   const two = c.topology.drive === "splitter" && c.topology.rectifier !== "single-source";
   const rel = (v: number | null, r: number | null, name: string): number | null => (v === null ? null : v - restValue(r, name, rest));
   return {
     tp67: rel(p, rest.volts.tp67, "tp67"),
     tp66: q - rest.volts.tp66,
-    tp65: rel(t, rest.volts.tp65, "tp65"),
+    tp65: rel(tt, rest.volts.tp65, "tp65"),
     line: rel(l, rest.volts.line, "line"),
     anode1: anode1 !== null ? rel(anode1, rest.volts.anode1, "anode1") : two ? a : null,
     anode2: anode2 !== null ? rel(anode2, rest.volts.anode2, "anode2") : two ? -a : null,
@@ -188,12 +277,11 @@ export function elementsStep(c: ElementsCircuit, rest: DetectorRest, state: Elem
     currents: elementsCurrents(c, layout, solveDrive, x),
     kclResidualsA: residuals.kclA,
     capacitorResidualsV: residuals.capacitorsV,
-    next: {
-      c09: anode1 === null ? null : advanced(mode.c09, a - anode1),
-      c08: anode2 === null ? null : advanced(mode.c08, -a - anode2),
-      c10: { v: baseOf(c10) + c10.k * i10, i: i10 },
-      c06: l === null ? null : advanced(mode.c06, l),
-      start: { x, region: solved.region },
-    },
+    next: elementsTrialNext(t),
   };
+}
+
+/** One trapezoidal step from the committed state (header). Never mutates state. */
+export function elementsStep(c: ElementsCircuit, rest: DetectorRest, state: ElementsState, drive: Drive, h: number): ElementsResult {
+  return elementsTrialResult(solveTrial(c, rest, state, drive, h, true));
 }

@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { createCompressor, detectorElementsOf, type DiodeLaw } from "@/compressor-sim";
 import type { Band } from "@/detector";
 import { CARD_ELEMENTS } from "@/detector-elements-circuit";
-import { elementsRestState, elementsStep } from "@/detector-elements-step";
+import { checkElementsTrial, elementsRestState, elementsStep, elementsTrial, elementsTrialNext, elementsTrialResult } from "@/detector-elements-step";
 import { elementsDetector, solvedRestEb, type DetectorModel } from "@/detector-model";
 import { detectorRestFor } from "@/detector-rest";
 import { DETECTOR_VARIANTS } from "@/detector-variants";
@@ -128,6 +128,20 @@ describe("the elements detector against its frozen copy (b99b7f8)", () => {
         expect(detectorRestFor(band, law, CARD_ELEMENTS, baseline(band))).toEqual(frozenRestFor(band, law, CARD_ELEMENTS, baseline(band)));
         expect(solvedRestEb(band, baseline(band), law)).toBe(frozenSolvedRestEb(band, baseline(band), law));
       }
+    }
+  });
+
+  test("an unchecked trial is the step's own, and its deferred check still throws on a wrong solution, naming the committed state", () => {
+    for (const law of LAWS) {
+      const b = bench(law, CARD_ELEMENTS, 2);
+      const state = elementsRestState(b.rest);
+      const drive = { node: "splitter" as const, a: 0.7 };
+      const t = elementsTrial(b.c, b.rest, state, drive, 1 / FS);
+      checkElementsTrial(t);
+      expect(elementsTrialResult(t)).toEqual(elementsStep(b.c, b.rest, state, drive, 1 / FS));
+      expect(elementsTrialNext(t)).toEqual(elementsStep(b.c, b.rest, state, drive, 1 / FS).next);
+      const wrong = { ...t, solved: { ...t.solved, x: Float64Array.from(t.solved.x, (v, i) => (i === 0 ? v + 1e-6 : v)) } };
+      expect(() => checkElementsTrial(wrong)).toThrow(/residuals exceed their limits[\s\S]*committed state/);
     }
   });
 });

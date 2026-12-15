@@ -26,7 +26,10 @@
 import type { DiodeLaw } from "@/compressor-sim";
 import type { Band } from "@/detector";
 import { CARD_ELEMENTS, elementsCircuit } from "@/detector-elements-circuit";
-import { elementsRestState, elementsStep, type ElementsResult, type ElementsState } from "@/detector-elements-step";
+import {
+  checkElementsTrial, elementsRestState, elementsTrial, elementsTrialLine, elementsTrialNext, elementsTrialNodes, elementsTrialResult,
+  type ElementsResult, type ElementsState, type ElementsTrial,
+} from "@/detector-elements-step";
 import { detectorRest, detectorRestFor } from "@/detector-rest";
 import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorCircuit, type DetectorState, type IntegratorResult, type PreIntegratorResult } from "@/detector-step";
 import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
@@ -123,40 +126,46 @@ export function classicDetector(band: Band, baselineControlV: number, h: number,
 /** Sees each accepted elements result (test-only); it changes nothing. */
 export type ElementsObserver = (result: Readonly<ElementsResult>) => void;
 
-function present(v: number | null, name: string, band: Band, diodeLaw: DiodeLaw): number {
-  if (v === null) throw new Error(`elements detector: the step gave no ${name} (band ${band}, law ${diodeLaw})`);
-  return v;
-}
-
-/** The detector with its omitted elements, in the CARD_ELEMENTS topology (header). */
+/**
+ * The detector with its omitted elements, in the CARD_ELEMENTS topology (header). Each trial is
+ * elementsTrial (the step's solve without its on-return residual check); the trial accepted is
+ * checked (checkElementsTrial) before its state is committed, so a failing check throws as
+ * elementsStep would, before anything changes. A trial whose drive is the last trial's, bit for
+ * bit, from the same committed state, is that trial (the compressor's loop re-evaluates its last
+ * point before accepting it). Every value is elementsStep's own (the speed-up of the elements
+ * plan's decision 13; test/detector-elements-speedup.test.ts).
+ */
 export function elementsDetector(band: Band, baselineControlV: number, h: number, diodeLaw: DiodeLaw, observer?: ElementsObserver): DetectorModel {
   const circuit = elementsCircuit(band, diodeLaw, CARD_ELEMENTS, baselineControlV);
   const rest = detectorRest(circuit, null);
   let state: ElementsState = elementsRestState(rest);
-  let last: ElementsResult | null = null;
+  let last: ElementsTrial | null = null;
+  let lastDrive = NaN;
+  let lastLine = NaN;
   let committedLine = 0;
   const nodes: DetectorNodes = { tp67: 0, tp66: 0, tp65: 0, line: 0 };
   return {
     rest: 0,
     trial(drive: number): number {
-      last = elementsStep(circuit, rest, state, { node: "splitter", a: drive }, h);
-      return present(last.line, "line", band, diodeLaw);
+      if (last !== null && Object.is(drive, lastDrive)) return lastLine;
+      last = elementsTrial(circuit, rest, state, { node: "splitter", a: drive }, h);
+      lastDrive = drive;
+      lastLine = elementsTrialLine(last);
+      return lastLine;
     },
     accept(): void {
       if (last === null) throw new Error(`elements detector: accept() before any trial (band ${band}, law ${diodeLaw})`);
-      state = last.next;
-      committedLine = present(last.line, "line", band, diodeLaw);
-      if (observer !== undefined) observer(last);
+      checkElementsTrial(last);
+      elementsTrialNodes(last, nodes);
+      state = elementsTrialNext(last);
+      committedLine = lastLine;
+      if (observer !== undefined) observer(elementsTrialResult(last));
+      last = null;
     },
     line(): number {
       return committedLine;
     },
     sample(): Readonly<DetectorNodes> {
-      if (last === null) throw new Error(`elements detector: sample() before any trial (band ${band}, law ${diodeLaw})`);
-      nodes.tp67 = present(last.tp67, "tp67", band, diodeLaw);
-      nodes.tp66 = last.tp66;
-      nodes.tp65 = present(last.tp65, "tp65", band, diodeLaw);
-      nodes.line = present(last.line, "line", band, diodeLaw);
       return nodes;
     },
   };

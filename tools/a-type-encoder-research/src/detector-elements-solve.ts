@@ -22,6 +22,8 @@
 // Otherwise, or
 // when no region is consistent, the solve throws, naming the label, band, law, topology, drive and
 // start, and listing each region's outcome. No root solve is nested.
+// solveElementsUnchecked is the region search alone, for trials that may be rejected; its caller
+// runs checkSolution (the same check) on the solution it accepts, before committing it.
 //
 // Every buffer is preallocated once per circuit; after a circuit's first call, solveElements
 // allocates only its returned solution (the Solution and its x) unless it throws. solveRegion and
@@ -234,6 +236,12 @@ function prepare(c: ElementsCircuit): Prepared {
   return p;
 }
 
+/** Every entry finite (x.every(Number.isFinite), without the callback). */
+function allFinite(x: Float64Array): boolean {
+  for (let i = 0; i < x.length; i++) if (!Number.isFinite(get(x, i))) return false;
+  return true;
+}
+
 /**
  * Newton in one region from x0 into p.x; returns its outcome code. p.iterations counts the
  * iterations, p.column is a singular pivot's column, p.reverseSteps the reverse-limited steps.
@@ -275,7 +283,7 @@ function newton(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, regio
       }
     }
     x.set(proposed);
-    if (!x.every(Number.isFinite)) return NON_FINITE;
+    if (!allFinite(x)) return NON_FINITE;
     if (!limited && maxStep < STEP_TOL_V) return CONVERGED;
   }
   p.iterations = maxIterations;
@@ -381,6 +389,39 @@ function outcomeText(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, 
 export function solveElements(
   c: ElementsCircuit, mode: Mode, drive: Drive, start: { x: Float64Array; region: Region }, label: string, maxIterations: number,
 ): Solution {
+  const s = searchRegions(c, mode, drive, start, label, maxIterations);
+  checkSolution(c, mode, drive, start, label, s);
+  return s;
+}
+
+/**
+ * The region search of solveElements without its on-return residual check, for a trial that may
+ * be rejected (the elements detector): the caller runs checkSolution on the solution it accepts,
+ * before committing it. The solution is solveElements' own, bit for bit, whenever solveElements
+ * would not throw.
+ */
+export function solveElementsUnchecked(
+  c: ElementsCircuit, mode: Mode, drive: Drive, start: { x: Float64Array; region: Region }, label: string, maxIterations: number,
+): Solution {
+  return searchRegions(c, mode, drive, start, label, maxIterations);
+}
+
+/** solveElements' on-return check of a solution: every residual under its limit, or a throw naming them. */
+export function checkSolution(c: ElementsCircuit, mode: Mode, drive: Drive, start: { x: Float64Array; region: Region }, label: string, s: Solution): void {
+  const p = prepare(c);
+  const { layout, ws } = p;
+  solutionResidualsInto(ws, c, layout, mode, drive, s.x);
+  residualsWithin(p, mode);
+  if (!p.kclWithin || !p.capWithin) {
+    const kclLimits = Array.from(ws.kclLimit).join(", ");
+    const capLimits = Array.from(ws.capLimit).join(", ");
+    const r = solutionResiduals(c, layout, mode, drive, s.x);
+    throw new Error(`${describe(c, drive, start, label)}: region ${s.region}'s residuals exceed their limits (KCL ${JSON.stringify(r.kclA)} A against [${kclLimits}] A, capacitors ${JSON.stringify(r.capacitorsV)} V against [${capLimits}] V)`);
+  }
+}
+
+/** The region search: the first consistent region's solution, or a throw listing every region's outcome. */
+function searchRegions(c: ElementsCircuit, mode: Mode, drive: Drive, start: { x: Float64Array; region: Region }, label: string, maxIterations: number): Solution {
   const p = prepare(c);
   const { layout, ws } = p;
   if (!(Number.isInteger(maxIterations) && maxIterations > 0)) throw new Error(`${describe(c, drive, start, label)}: iteration cap ${maxIterations} is not a positive integer`);
@@ -408,16 +449,7 @@ export function solveElements(
       continue;
     }
     p.reverseAccepted += p.reverseSteps;
-    const iterations = p.iterations;
-    solutionResidualsInto(ws, c, layout, mode, drive, p.x);
-    residualsWithin(p, mode);
-    if (!p.kclWithin || !p.capWithin) {
-      const kclLimits = Array.from(ws.kclLimit).join(", ");
-      const capLimits = Array.from(ws.capLimit).join(", ");
-      const r = solutionResiduals(c, layout, mode, drive, p.x);
-      throw new Error(`${describe(c, drive, start, label)}: region ${region}'s residuals exceed their limits (KCL ${JSON.stringify(r.kclA)} A against [${kclLimits}] A, capacitors ${JSON.stringify(r.capacitorsV)} V against [${capLimits}] V)`);
-    }
-    return { x: Float64Array.from(p.x), region, iterations };
+    return { x: Float64Array.from(p.x), region, iterations: p.iterations };
   }
   throw new Error(`${describe(c, drive, start, label)}: no consistent region:\n  ${outcomeText(c, p, mode, drive, start, maxIterations).join("\n  ")}`);
 }
