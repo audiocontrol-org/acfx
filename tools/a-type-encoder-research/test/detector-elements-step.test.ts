@@ -267,11 +267,43 @@ describe("the detector elements' step", () => {
         for (const node of ["tp67", "tp66", "tp65", "line"] as const) expect(Math.abs(num(rp[node], node) - num(rm[node], node))).toBeLessThan(1e-12);
         expect(Math.abs(num(rp.anode1, "anode1") - num(rm.anode2, "anode2"))).toBeLessThan(1e-12);
         expect(Math.abs(num(rp.anode2, "anode2") - num(rm.anode1, "anode1"))).toBeLessThan(1e-12);
+        expect(Math.abs(rp.currents.rectifier1 - rm.currents.rectifier2)).toBeLessThanOrEqual(1e-15 + 1e-9 * Math.abs(rp.currents.rectifier1));
+        expect(Math.abs(rp.currents.rectifier2 - rm.currents.rectifier1)).toBeLessThanOrEqual(1e-15 + 1e-9 * Math.abs(rp.currents.rectifier2));
+        // Each diode's current is its own law at its own anode (absolute), written out in the helpers.
+        for (const r of [rp, rm]) {
+          const p = absolute(b.rest, r, "tp67");
+          const i1 = branchCurrent(b.c.rectifierDiode, "rectifier", absolute(b.rest, r, "anode1") - p);
+          const i2 = branchCurrent(b.c.rectifierDiode, "rectifier", absolute(b.rest, r, "anode2") - p);
+          expect(Math.abs(r.currents.rectifier1 - i1)).toBeLessThanOrEqual(1e-15 + 1e-9 * Math.abs(i1));
+          expect(Math.abs(r.currents.rectifier2 - i2)).toBeLessThanOrEqual(1e-15 + 1e-9 * Math.abs(i2));
+        }
         plus = rp.next;
         minus = rm.next;
       }
     }
   }, 60_000);
+
+  test("configuration 2's anodes are the ideal sources' departures, +a and −a, and each diode carries its law from its own source", () => {
+    for (const law of LAWS) {
+      for (const downstream of ["none", "elements"] as const) {
+        const b = bench(law, { rectifier: "two-diodes", downstream, drive: "splitter" });
+        let conducted = 0;
+        run(b, 480, sine1k(1), (n, r) => {
+          const a = Math.sin(2 * Math.PI * 1000 * n * H);
+          expect(r.anode1).toBe(a);
+          expect(r.anode2).toBe(-a);
+          const p = absolute(b.rest, r, "tp67");
+          const i1 = branchCurrent(b.c.rectifierDiode, "rectifier", b.c.rail38 + a - p);
+          const i2 = branchCurrent(b.c.rectifierDiode, "rectifier", b.c.rail38 - a - p);
+          expect(Math.abs(r.currents.rectifier1 - i1)).toBeLessThanOrEqual(1e-15 + 1e-9 * Math.abs(i1));
+          expect(Math.abs(r.currents.rectifier2 - i2)).toBeLessThanOrEqual(1e-15 + 1e-9 * Math.abs(i2));
+          if (Math.abs(i1 - i2) > 1e-6) conducted++;
+        });
+        // The two diodes' currents differ strongly, so a swapped pair would show.
+        expect(conducted).toBeGreaterThan(100);
+      }
+    }
+  });
 
   test("with both drives at zero both rectifier diodes carry their rest currents", () => {
     for (const law of LAWS) {

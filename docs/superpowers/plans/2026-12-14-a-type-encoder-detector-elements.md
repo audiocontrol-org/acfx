@@ -628,6 +628,7 @@ No model change. This task's commit must precede every change to the five files 
 - `type ReplayForm = "isolated" | "loaded"`; `REPLAY_FORMS`.
 - `diodeLawOf(law: RectifierLaw): DiodeLaw` maps `pwl` to `pwl`, `exponential-rectifier` to `exponential-rectifier`, and `exponential-rectifier-and-pre` to `exponential-all`. That is the variant the law stands for in `detector-replay.ts`'s header; the loaded form's integrator diodes follow it.
 - `replayRectifierConfig(band, law: RectifierLaw, config: RectifierConfig, form: ReplayForm, a: Float64Array)`. It returns `{ tp67: ReplayWindow; tp66: ReplayWindow; anodeDrops: { anode1: number; anode2: number } | null; rest: DetectorRest }`:
+  - `anodeDrops` is null outside configuration 3, as `DetectorRest.anodeDrops` is: configuration 2's anodes are ideal sources at 3.8 V ± a, not nodes, and configuration 1 has none (Task 6 review);
   - the topology is `{ rectifier: config, downstream: form === "isolated" ? "none" : "elements", drive: "splitter" }`;
   - it runs at `REPLAY_SAMPLE_RATE_HZ` for `REPLAY_SAMPLES` from the topology's own rest, the signed `a` repeated periodically (`checkInput` as `detector-replay.ts`);
   - it reads `REPLAY_WINDOW_SAMPLES` windows (rises relative to that rest) and each anode's mean drop below 3.8 V over the last window.

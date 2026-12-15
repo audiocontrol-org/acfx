@@ -15,7 +15,7 @@ import { diodePair, singleDiode } from "@/detector-exp-network";
 import { THERMAL_VOLTAGE } from "@/diode";
 import { H, LAWS, baseline } from "./detector-elements-helpers";
 import { TP66_DRIVEN, absolute, bench, num, ramp, run, splitter, tp66 } from "./detector-elements-step-helpers";
-import { bisect, handValues, qn09Hand, type HandValues } from "./detector-rest-hand";
+import { bisect, handRest, handValues, qn09Hand, type HandValues } from "./detector-rest-hand";
 
 const BAND = 2;
 const V = handValues(BAND, baseline(BAND));
@@ -153,21 +153,23 @@ describe("the detector elements' step against hand-solved networks", () => {
       const b = bench(law, CARD_ELEMENTS);
       const r = last(b, 10, () => splitter(0));
       const drop = absolute(b.rest, r, "tp67") - absolute(b.rest, r, "tp66");
-      const iB = num(r.iB, "iB");
-      expect(iB).toBeGreaterThan(0);
+      // The hand rest (detector-rest-hand.ts, nested bisection) gives I_B0 independently.
+      const hand = handRest(BAND, law, baseline(BAND));
+      expect(hand.iB).toBeGreaterThan(0);
+      expect(Math.abs(num(r.iB, "iB") - hand.iB)).toBeLessThan(1e-15);
       if (law !== "exponential-all") {
         // Dn04-Dn05 PWL and off.
         expect(drop).toBeLessThan(V.preThreshold);
-        expect(Math.abs(drop - V.r36 * iB)).toBeLessThan(1e-12);
+        expect(Math.abs(drop - V.r36 * hand.iB)).toBeLessThan(1e-12);
       } else {
-        // Dn04-Dn05 in parallel with Rn36: V/Rn36 + I_pair(V) = I_B.
-        const want = bisect((x) => x / V.r36 + PRE.current(x) - iB, 0, V.r36 * iB, "the pre-integrator drop");
+        // Dn04-Dn05 in parallel with Rn36: V/Rn36 + I_pair(V) = I_B0.
+        const want = bisect((x) => x / V.r36 + PRE.current(x) - hand.iB, 0, V.r36 * hand.iB, "the pre-integrator drop");
         expect(Math.abs(drop - want)).toBeLessThan(1e-12);
       }
     }
   });
 
-  test("the cut-off network's decay: after the falling tp66, the line decays as Cn06 into Eb and the leak", () => {
+  test("the cut-off network's decay (PWL integrator laws): after the falling tp66, the line decays as Cn06 into Eb and the leak", () => {
     for (const law of PWL_INTEGRATOR_LAWS) {
       const b = bench(law, TP66_DRIVEN);
       const R = parallel(V.rb + V.r40, V.leak);
@@ -192,6 +194,48 @@ describe("the detector elements' step against hand-solved networks", () => {
       expect(checked).toBeGreaterThan(4000);
     }
   });
+
+  test("the cut-off network's decay under exponential-all: each step against a hand trapezoid with the exponential attack and release", () => {
+    const b = bench("exponential-all", TP66_DRIVEN);
+    const k = H / (2 * C06);
+    // Qn09 off: tp65 solves (T − Eb)/rb + (T − L)/Rn40 + I_attack(T − L) − I_release(L − T) = 0,
+    // and the line takes Cn06's current (T − L)/Rn40 + I_attack − I_release − L/leak.
+    const tAt = (l: number): number =>
+      bisect((t) => (t - V.eb) / V.rb + (t - l) / V.r40 + ATTACK.current(t - l) - RELEASE.current(l - t), l - 1, l, "the cut-off tp65");
+    const i06 = (l: number): number => {
+      const t = tAt(l);
+      return (t - l) / V.r40 + ATTACK.current(t - l) - RELEASE.current(l - t) - l / V.leak;
+    };
+    const q = ramp(-1.5, 96);
+    let prev: { l: number; active: boolean } = { l: num(b.rest.volts.line, "line"), active: true };
+    let cutOff = 0;
+    let checked = 0;
+    let maxRelease = 0;
+    run(b, 96 + 4800, (n) => tp66(q(n)), (_n, r) => {
+      const l = absolute(b.rest, r, "line");
+      const active = r.qn09Active;
+      if (active === null) throw new Error("test: no qn09Active");
+      if (!prev.active && !active) {
+        // Every 40th cut-off sample (each check is a nested bisection): the trapezoid
+        // L(n) − L(n−1) = k·(i(L(n−1)) + i(L(n))), solved here for L(n) from the module's L(n−1).
+        if (cutOff % 40 === 0) {
+          const lPrev = prev.l;
+          const iPrev = i06(lPrev);
+          const want = bisect((x) => x - lPrev - k * (iPrev + i06(x)), lPrev - 0.01, lPrev + 0.01, "the cut-off line");
+          expect(Math.abs(l - want)).toBeLessThan(1e-12);
+          expect(Math.abs(absolute(b.rest, r, "tp65") - tAt(l))).toBeLessThan(1e-12);
+          maxRelease = Math.max(maxRelease, r.currents.release);
+          checked++;
+        }
+        cutOff++;
+      }
+      prev = { l, active };
+    });
+    expect(cutOff).toBeGreaterThan(4000);
+    expect(checked).toBeGreaterThan(100);
+    // The release diode conducts in the cut-off network, so its law is part of what is checked.
+    expect(maxRelease).toBeGreaterThan(1e-7);
+  }, 60_000);
 
   test("the two-anode rectifier with its bias path in the steady state: each anode's mean drop is Rn33 times its diode's mean current", () => {
     const topology: ElementsTopology = { rectifier: "two-diodes-bias-path", downstream: "none", drive: "splitter" };
