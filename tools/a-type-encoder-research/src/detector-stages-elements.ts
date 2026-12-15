@@ -337,8 +337,8 @@ export function compareElementsR3(
   });
 }
 
-/** Decision 11: the new variants' solved absolute rest beside the card's zero-signal means. A diagnostic: no reading, no score. */
-export interface RestDiagnosticRow {
+/** Decision 11's model columns: the new variants' solved absolute rest. A diagnostic: no reading, no score. */
+export interface RestModelColumns {
   band: Band;
   law: DiodeLaw;
   /** Absolute volts (CARD_ELEMENTS: every node present). */
@@ -361,6 +361,10 @@ export interface RestDiagnosticRow {
    */
   base: { qn09RestCurrentA: number; cutOffMarginVolts: number };
   counterpart: { qn09RestCurrentA: number; cutOffMarginVolts: number };
+}
+
+/** Decision 11: the model columns beside the card's zero-signal means. A diagnostic: no reading, no score. */
+export interface RestDiagnosticRow extends RestModelColumns {
   card: {
     zeroMeans: Record<Stage, number>;
     /** The card's zero-signal follower less control. */
@@ -379,6 +383,14 @@ function present(v: number | null, name: string, band: Band, law: DiodeLaw): num
 export function restDiagnostic(
   band: Band, law: DiodeLaw, rest: DetectorRest, zeroMeans: Record<Stage, number>, anodeBiasZeroSignal: number, baselineControlV: number,
 ): RestDiagnosticRow {
+  return {
+    ...restModelColumns(band, law, rest, baselineControlV),
+    card: { zeroMeans: { ...zeroMeans }, tp65LessLineVolts: zeroMeans.follower - zeroMeans.control, anodeBiasZeroSignalVolts: anodeBiasZeroSignal },
+  };
+}
+
+/** Decision 11's model columns, per band and diode law, from the CARD_ELEMENTS rest. */
+export function restModelColumns(band: Band, law: DiodeLaw, rest: DetectorRest, baselineControlV: number): RestModelColumns {
   const t = rest.topology;
   if (rest.band !== band || rest.law !== law) throw new Error(`restDiagnostic: the rest is band ${rest.band} ${rest.law}, asked for band ${band} ${law}`);
   if (t.rectifier !== CARD_ELEMENTS.rectifier || t.downstream !== CARD_ELEMENTS.downstream || t.drive !== CARD_ELEMENTS.drive) {
@@ -405,7 +417,6 @@ export function restDiagnostic(
     maxResidualA: rest.maxResidualA,
     base: { qn09RestCurrentA: -classic.eb / classic.rb, cutOffMarginVolts: -classic.eb },
     counterpart: { qn09RestCurrentA: p(rest.iE0, "I_E0"), cutOffMarginVolts: tp65 - theveninEb },
-    card: { zeroMeans: { ...zeroMeans }, tp65LessLineVolts: zeroMeans.follower - zeroMeans.control, anodeBiasZeroSignalVolts: anodeBiasZeroSignal },
   };
 }
 

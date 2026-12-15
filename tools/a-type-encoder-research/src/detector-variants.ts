@@ -117,6 +117,19 @@ export const REST_ONLY_CONTROLS: readonly DetectorVariant[] = EXISTING_VARIANTS.
   c6CacheLabel: `c6-${stemOf(base)}-rest-only`,
 }));
 
+/** Each existing variant beside its counterpart with the detector's omitted elements, in the existing variants' order. */
+export const ELEMENTS_PAIRS: readonly { base: DetectorVariant; withElements: DetectorVariant }[] = EXISTING_VARIANTS.map((base) => {
+  const withElements = DETECTOR_VARIANTS.find((v) => v.id === `${base.id}${ELEMENTS_SUFFIX}`);
+  if (withElements === undefined) throw new Error(`detector variants: no counterpart of ${base.id}`);
+  return { base, withElements };
+});
+
+/**
+ * The twelve variants in the reports' order (the elements plan, Task 11): each existing variant
+ * followed by its counterpart with the elements, so each new variant is printed after its base.
+ */
+export const VARIANTS_BESIDE_BASES: readonly DetectorVariant[] = ELEMENTS_PAIRS.flatMap(({ base, withElements }) => [base, withElements]);
+
 /** The base of a "-with-elements" variant; throws for an unknown id or a base id. */
 export function baseVariantOf(id: string): DetectorVariant {
   if (!DETECTOR_VARIANTS.some((v) => v.id === id)) throw new Error(`detector variants: no variant ${id}`);

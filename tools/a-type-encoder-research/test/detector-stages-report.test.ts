@@ -18,6 +18,7 @@ import {
   readingLine,
   remainingOmissionLines,
   restDiagnosticLines,
+  restModelLines,
   restOnlyIntegratorLine,
   restOnlyRowLine,
   runScope,
@@ -250,6 +251,11 @@ describe("the rest diagnostic", () => {
       "    card zero-signal means: rectifier 3.400000 V, pre-integrator 3.390000 V, follower 2.800000 V, control 2.750000 V; card tp65 − line 50.0000 mV; " +
         "card-side anode-drop estimate at zero signal 2.7234 mV",
     ]);
+    // The model columns alone (the sensitivity report's): the first four lines, without the card's.
+    const { card, ...model } = d;
+    expect(card.anodeBiasZeroSignalVolts).toBe(0.0027234);
+    expect(restModelLines(model)).toEqual(restDiagnosticLines(d).slice(0, 4));
+    expect(restModelLines(model).join("\n")).not.toContain("card");
   });
 });
 

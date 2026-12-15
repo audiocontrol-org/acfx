@@ -24,6 +24,7 @@ import {
   type ElementsR3Row,
   type LoadingEffect,
   type RestDiagnosticRow,
+  type RestModelColumns,
   type RestOnlyRow,
   type RestOnlyStep,
 } from "@/detector-stages-elements";
@@ -159,9 +160,18 @@ export function readingLine(r: ConfigRow | ElementsR3Row): string {
 
 /** Decision 11: the solved absolute rest beside the base's implied Qn09 rest and the card's zero-signal means. A diagnostic. */
 export function restDiagnosticLines(r: RestDiagnosticRow): string[] {
+  const z = r.card.zeroMeans;
+  return [
+    ...restModelLines(r),
+    `    card zero-signal means: rectifier ${v6(z.rectifier)} V, pre-integrator ${v6(z.preIntegrator)} V, follower ${v6(z.follower)} V, control ${v6(z.control)} V; ` +
+      `card tp65 − line ${mv(r.card.tp65LessLineVolts)} mV; card-side anode-drop estimate at zero signal ${mv(r.card.anodeBiasZeroSignalVolts)} mV`,
+  ];
+}
+
+/** Decision 11's model columns: the solved absolute rest beside the base's implied Qn09 rest. A diagnostic. */
+export function restModelLines(r: RestModelColumns): string[] {
   const v = r.volts;
   const c = r.currents;
-  const z = r.card.zeroMeans;
   return [
     `  band ${r.band}, ${r.law}: anode 1 ${v6(v.anode1)} V, anode 2 ${v6(v.anode2)} V, tp67 ${v6(v.tp67)} V, tp66 ${v6(v.tp66)} V, tp65 ${v6(v.tp65)} V, line ${v6(v.line)} V`,
     `    d0 ${mv(r.d0)} mV; I_E0 ${uA(r.iE0)} uA; I_B0 ${nA(r.iB0)} nA; Vbe(I_E0) ${mv(r.vbe0)} mV; anode drops ${mv(r.anodeDrops.anode1)} mV, ${mv(r.anodeDrops.anode2)} mV; ` +
@@ -170,8 +180,6 @@ export function restDiagnosticLines(r: RestDiagnosticRow): string[] {
       `release ${uA(c.release)} uA, leak ${uA(c.leak)} uA`,
     `    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) ${uA(r.base.qn09RestCurrentA)} uA, counterpart (solved) ${uA(r.counterpart.qn09RestCurrentA)} uA; ` +
       `cut-off margin (tp65's rest less theveninEb): base ${mv(r.base.cutOffMarginVolts)} mV, counterpart ${mv(r.counterpart.cutOffMarginVolts)} mV`,
-    `    card zero-signal means: rectifier ${v6(z.rectifier)} V, pre-integrator ${v6(z.preIntegrator)} V, follower ${v6(z.follower)} V, control ${v6(z.control)} V; ` +
-      `card tp65 − line ${mv(r.card.tp65LessLineVolts)} mV; card-side anode-drop estimate at zero signal ${mv(r.card.anodeBiasZeroSignalVolts)} mV`,
   ];
 }
 

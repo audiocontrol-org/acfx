@@ -20,6 +20,7 @@ import {
   countedOnce,
   loadingEffect,
   restDiagnostic,
+  restModelColumns,
   restOnlyRows,
   restOnlySteps,
   SAME_CIRCUIT,
@@ -389,6 +390,17 @@ describe("the rest diagnostic (decision 11)", () => {
     expect(() => restDiagnostic(2, "pwl", isolated, zm, bias, baseline)).toThrow(/CARD_ELEMENTS/);
     expect(() => restDiagnostic(3, "pwl", rest, zm, bias, baseline)).toThrow(/band 2/);
     expect(BANDS).toContain(2);
+  });
+
+  test("the model columns (the sensitivity report's) are the diagnostic without its card columns", () => {
+    const baseline = lawFor(laws, 2).context.baselineControlV;
+    const rest = detectorRestFor(2, "exponential-all", CARD_ELEMENTS, baseline);
+    const zm = zeroMeansOf(2);
+    const { card, ...model } = restDiagnostic(2, "exponential-all", rest, zm, anodeBiasZeroSignalVolts(zm, 2), baseline);
+    expect(card.zeroMeans).toEqual(zm);
+    expect(restModelColumns(2, "exponential-all", rest, baseline)).toEqual(model);
+    expect(Object.keys(restModelColumns(2, "exponential-all", rest, baseline))).not.toContain("card");
+    expect(() => restModelColumns(3, "exponential-all", rest, baseline)).toThrow(/band 2/);
   });
 });
 
