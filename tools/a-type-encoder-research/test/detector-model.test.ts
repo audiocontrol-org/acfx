@@ -2,7 +2,7 @@
 // §10 (a rejected trial changes nothing; continuity across Qn09's boundary in the compressor's
 // loop) and the rest-only control (decision 4(b)).
 import { describe, expect, test } from "bun:test";
-import { createCompressor, type CompressorOptions, type DiodeLaw } from "@/compressor-sim";
+import { createCompressor, detectorElementsOf, type CompressorOptions, type DiodeLaw } from "@/compressor-sim";
 import type { Band } from "@/detector";
 import { CARD_ELEMENTS, elementsCircuit } from "@/detector-elements-circuit";
 import { classicDetector, elementsDetector, placedCircuit, type DetectorModel } from "@/detector-model";
@@ -113,7 +113,7 @@ describe("the detector model's trial loop", () => {
     const burst = Math.round(0.05 * FS);
     const n = burst + Math.round(0.2 * FS);
     const x = testSineVolts(0, 1000, FS, 0, burst);
-    for (const v of DETECTOR_VARIANTS.filter((d) => d.options.detectorElements === "card")) {
+    for (const v of DETECTOR_VARIANTS.filter((d) => detectorElementsOf(d.options) === "card")) {
       const active: boolean[] = [];
       const tp65: number[] = [];
       const line: number[] = [];

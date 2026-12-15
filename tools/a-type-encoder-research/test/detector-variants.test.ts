@@ -9,6 +9,10 @@ import { branchLawCurrent } from "@/detector-elements-branch";
 import { CARD_ELEMENTS, elementsCircuit, type BranchLaw, type ElementsCircuit } from "@/detector-elements-circuit";
 import { diodePair, exponentialPreNetwork, integratorDiodes, type DiodePair, type PreNetwork } from "@/detector-exp-network";
 import { detectorCircuit, type DetectorCircuit } from "@/detector-step";
+import { DIODE_REFERENCE_CURRENTS } from "@/detector";
+import { rectifierRest } from "@/detector-amplifier";
+import { exponentialRectifier } from "@/detector-exp";
+import { THERMAL_VOLTAGE, type DiodeModel } from "@/diode";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 import { digitalResponse } from "@/digital";
 import { discretise } from "@/realisation";
@@ -35,6 +39,10 @@ const TWELVE_VARIANTS_TIMEOUT_MS = 1_200_000;
 /** A base variant's detector elements, built as createCompressor builds them (keyed on diodeLaw === "exponential-all"). */
 interface BaseElements {
   pwl: DetectorCircuit;
+  /** The PWL rectifier's threshold (its on-resistance is pwl.r02), or null under the exponential laws. */
+  rectifierThreshold: number | null;
+  /** The exponential rectifier's diode (detector-exp.ts), or null under PWL. */
+  rectifierDiode: DiodeModel | null;
   preNetwork: PreNetwork | null;
   prePair: DiodePair | null;
   attack: DiodePair | null;
@@ -44,8 +52,11 @@ interface BaseElements {
 function baseElements(band: Band, baselineControlV: number, diodeLaw: DiodeLaw): BaseElements {
   const preNetwork = diodeLaw === "exponential-all" ? exponentialPreNetwork(diodePair("1N914", "1N914")) : null;
   const intDiodes = diodeLaw === "exponential-all" ? integratorDiodes() : null;
+  const exponential = diodeLaw === "pwl" ? null : exponentialRectifier(band);
   return {
     pwl: detectorCircuit(band, baselineControlV),
+    rectifierThreshold: exponential === null ? rectifierRest(band, DIODE_REFERENCE_CURRENTS.rectifier).thresholdV : null,
+    rectifierDiode: exponential === null ? null : exponential.diode,
     preNetwork,
     prePair: diodeLaw === "exponential-all" ? diodePair("1N914", "1N914") : null,
     attack: intDiodes === null ? null : intDiodes.attack,
@@ -89,6 +100,15 @@ function lawMismatches(c: ElementsCircuit, base: BaseElements): string[] {
     }
   };
   const b = base.pwl;
+  if (base.rectifierThreshold !== null) pwlBranch("rectifier", c.rectifierDiode, base.rectifierThreshold, b.r02);
+  else if (base.rectifierDiode !== null) {
+    const m = base.rectifierDiode;
+    if (c.rectifierDiode.kind !== "junction") out.push(`rectifier: kind ${c.rectifierDiode.kind}, the base's is one junction`);
+    else {
+      // The base's law as detector-exp.ts writes it: IS·(e^(v/(N·V_T)) − 1), no RS.
+      for (const v of GRID) if (!close(branchLawCurrent(c.rectifierDiode, v), m.is * (Math.exp(v / (m.n * THERMAL_VOLTAGE)) - 1))) out.push(`rectifier at ${v} V`);
+    }
+  }
   if (base.prePair === null) pwlBranch("pre", c.pre, b.preThreshold, b.preOhm);
   else pairBranch("pre", c.pre, base.prePair);
   if (base.attack === null) pwlBranch("attack", c.attack, b.attackThreshold, b.attackOhm);
@@ -176,7 +196,7 @@ describe("detector variants", () => {
     expect(() => baseVariantOf("block-model-rest-only")).toThrow(/block-model-rest-only/);
   });
 
-  test("counterpart laws equal base laws: kind, and current on a grid through branchLawCurrent (Review Focus 11)", () => {
+  test("counterpart laws equal base laws: rectifier, pre, attack and release, kind and current on a grid through branchLawCurrent (Review Focus 11)", () => {
     const laws = loadGainLaws();
     for (const v of DETECTOR_VARIANTS.filter((d) => detectorElementsOf(d.options) === "card")) {
       const diodeLaw = v.options.diodeLaw ?? "pwl";

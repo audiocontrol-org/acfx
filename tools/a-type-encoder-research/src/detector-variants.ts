@@ -3,8 +3,9 @@
 // variant, each with its base's options plus the detector's omitted elements (design
 // 2026-12-14-a-type-encoder-detector-omissions-design.md §5); each with its own run caches. Also
 // the rest-only controls (the elements plan's decision 4(b)), one per base, which are diagnostics
-// and not variants. And a probe of the control voltage the model settles to. Sensitivities only: not scored, not adopted,
-// and not used to tune. No variant's parameters were chosen or adjusted to fit C1-C6.
+// and not variants. And a probe of the control voltage the model settles to. Sensitivities only:
+// not scored, not adopted, and not used to tune. No variant's parameters were chosen or adjusted
+// to fit C1-C6.
 //
 // SFD108 restriction: Dn07's SFD108 law (in "exponential-all") is a stand-in model. No claim about
 // the detector's absolute threshold may rest on it.
