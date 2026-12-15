@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createCompressor, detectorElementsOf, type DiodeLaw } from "@/compressor-sim";
+import { createCompressor, detectorElementsOf, type CompressorOptions, type DiodeLaw } from "@/compressor-sim";
 import type { Band } from "@/detector";
 import { CARD_ELEMENTS } from "@/detector-elements-circuit";
 import { checkElementsTrial, elementsRestState, elementsStep, elementsTrial, elementsTrialNext, elementsTrialResult } from "@/detector-elements-step";
@@ -49,7 +49,7 @@ function recordedEvents(options: Parameters<typeof createCompressor>[2], band: B
   return events;
 }
 
-function replaySideBySide(events: readonly number[], now: DetectorModel, before: DetectorModel): number {
+function replaySideBySide(events: readonly number[], now: DetectorModel, before: DetectorModel, observed: { now: unknown[]; before: unknown[] }): number {
   let accepts = 0;
   for (const e of events) {
     if (Number.isNaN(e)) {
@@ -60,6 +60,10 @@ function replaySideBySide(events: readonly number[], now: DetectorModel, before:
       const a = now.sample();
       const b = before.sample();
       expect([a.tp67, a.tp66, a.tp65, a.line]).toEqual([b.tp67, b.tp66, b.tp65, b.line]);
+      // Each detector's observer saw this accept's full result; they are equal, field by field.
+      expect(observed.now.length).toBe(accepts);
+      expect(observed.before.length).toBe(accepts);
+      expect(observed.now[accepts - 1]).toEqual(observed.before[accepts - 1]);
       continue;
     }
     expect(now.trial(e)).toBe(before.trial(e));
@@ -77,28 +81,35 @@ describe("the elements detector against its frozen copy (b99b7f8)", () => {
     }
   });
 
-  test("the compressor's trial loop: the six new variants, every band, 1 and 5 kHz at -40, -20 and 0 dBV, 0.05 s", () => {
+  test("the compressor's trial loop: the six new variants, every band, 1 and 5 kHz at -40, -20 and 0 dBV, 0.05 s; and +10 dBV, band 2, exponential-all", () => {
     const laws = loadGainLaws();
     const variants = DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options) === "card");
     expect(variants.length).toBe(6);
     const n = Math.round(0.05 * FS);
+    const cell = (options: CompressorOptions, band: Band, hz: number, level: number): void => {
+      const diodeLaw: DiodeLaw = options.diodeLaw ?? "pwl";
+      const baselineControlV = lawFor(laws, band).context.baselineControlV;
+      const events = recordedEvents(options, band, level, hz, n);
+      const observed: { now: unknown[]; before: unknown[] } = { now: [], before: [] };
+      const accepts = replaySideBySide(
+        events,
+        elementsDetector(band, baselineControlV, 1 / FS, diodeLaw, (r) => observed.now.push(r)),
+        frozenDetector(band, baselineControlV, 1 / FS, diodeLaw, (r) => observed.before.push(r)),
+        observed,
+      );
+      expect(accepts).toBe(n);
+    };
     for (const v of variants) {
-      const diodeLaw: DiodeLaw = v.options.diodeLaw ?? "pwl";
       for (const band of BANDS) {
-        const baselineControlV = lawFor(laws, band).context.baselineControlV;
         for (const hz of [1000, 5000]) {
-          for (const level of [-40, -20, 0]) {
-            const events = recordedEvents(v.options, band, level, hz, n);
-            const accepts = replaySideBySide(
-              events,
-              elementsDetector(band, baselineControlV, 1 / FS, diodeLaw),
-              frozenDetector(band, baselineControlV, 1 / FS, diodeLaw),
-            );
-            expect(accepts).toBe(n);
-          }
+          for (const level of [-40, -20, 0]) cell(v.options, band, hz, level);
         }
       }
     }
+    // The +10 dBV direct drive that needed the residual limits' rounding floor (b99b7f8).
+    const expAll = variants.find((v) => v.id === "exponential-all-with-elements");
+    if (expAll === undefined) throw new Error("no exponential-all-with-elements variant");
+    cell(expAll.options, 2, 1000, 10);
   }, 1_200_000);
 
   test("the elements step: every field of every result, per law, bands 2 and 3, a 1 V and a 5 V 1 kHz sine, 0.05 s", () => {

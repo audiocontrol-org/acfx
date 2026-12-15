@@ -144,6 +144,7 @@ export function elementsDetector(band: Band, baselineControlV: number, h: number
   let lastLine = NaN;
   let committedLine = 0;
   const nodes: DetectorNodes = { tp67: 0, tp66: 0, tp65: 0, line: 0 };
+  const scratchNodes: DetectorNodes = { tp67: 0, tp66: 0, tp65: 0, line: 0 };
   return {
     rest: 0,
     trial(drive: number): number {
@@ -156,8 +157,14 @@ export function elementsDetector(band: Band, baselineControlV: number, h: number
     accept(): void {
       if (last === null) throw new Error(`elements detector: accept() before any trial (band ${band}, law ${diodeLaw})`);
       checkElementsTrial(last);
-      elementsTrialNodes(last, nodes);
-      state = elementsTrialNext(last);
+      // Everything that can throw comes before any write, so a throw leaves nodes and state as they were.
+      const next = elementsTrialNext(last);
+      elementsTrialNodes(last, scratchNodes);
+      nodes.tp67 = scratchNodes.tp67;
+      nodes.tp66 = scratchNodes.tp66;
+      nodes.tp65 = scratchNodes.tp65;
+      nodes.line = scratchNodes.line;
+      state = next;
       committedLine = lastLine;
       if (observer !== undefined) observer(elementsTrialResult(last));
       last = null;
