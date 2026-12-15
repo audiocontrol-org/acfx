@@ -22,8 +22,8 @@
 //   - kclResidualsA evaluates every branch at its node voltages alone: each PWL branch, the
 //     rectifier's junction and each junction string (Dn04-Dn05 at tp67 − tp66, the attack at
 //     tp65 − line, the release at line − tp65) through branchLawCurrent, and Qn09 at
-//     tp66 − tp65. The solver's 1e-12 A check on return therefore ties Newton's solution to
-//     branchLawCurrent, the function the counterpart-law tests evaluate.
+//     tp66 − tp65. The solver's KCL check on return (1e-12 A plus the rounding floor of the
+//     node's sum, solutionResidualsInto) therefore ties Newton's solution to branchLawCurrent, the function the counterpart-law tests evaluate.
 //   - The Newton rows (residuals) share it only for the rectifier's single junction, at its
 //     junction unknown (no RS, so at a solution that is its branch voltage). Inside a region a
 //     PWL branch is its on or off line; a string is its junctions' own currents at their
@@ -145,8 +145,9 @@ export function workspaceFor(layout: Layout): Workspace {
   if (known !== undefined) return known;
   const n = layout.size;
   const ws = {
-    n, f: new Float64Array(n), jac: new Float64Array(n * n), kcl: new Float64Array(ELEMENTS_NODES.length),
-    cap: new Float64Array(CAPACITORS.length), margins: new Float64Array(layout.bits),
+    n, f: new Float64Array(n), jac: new Float64Array(n * n), absF: new Float64Array(n), kcl: new Float64Array(ELEMENTS_NODES.length),
+    cap: new Float64Array(CAPACITORS.length), kclLimit: new Float64Array(ELEMENTS_NODES.length), capLimit: new Float64Array(CAPACITORS.length),
+    margins: new Float64Array(layout.bits),
   };
   workspaces.set(layout, ws);
   return ws;
@@ -177,6 +178,7 @@ export function evaluateInto(ws: Workspace, c: ElementsCircuit, layout: Layout, 
   if (x.length !== layout.size || ws.n !== layout.size) throw new Error(`detector elements: ${x.length} unknowns given, the layout has ${layout.size}`);
   ws.f.fill(0);
   ws.jac.fill(0);
+  ws.absF.fill(0);
   const { node, junction: jn, bit } = layout;
   const J = junctionsOf(c);
   if (drive.node === "splitter") stampFront(ws, c, J, layout, mode, drive.a, region, x);
@@ -323,14 +325,26 @@ export interface SolutionResiduals {
   capacitorsV: Partial<Record<Capacitor, number>>;
 }
 
+/** Rounding floors' relative unit: 16 ulps of 1 (16·ε). */
+const ROUNDING = 16 * Number.EPSILON;
+/** The absolute parts of the residual limits. */
+export const KCL_LIMIT_A = 1e-12;
+export const CAPACITOR_LIMIT_V = 1e-12;
+
 /**
- * The residuals at a solution into ws.kcl and ws.cap (NaN where absent), from one evaluation of
- * the network with every capacitor open and every branch on its own law at its node voltages (no
- * region). KCL at a capacitor's node adds the capacitor's companion current. Each capacitor's
- * residual is its trapezoidal identity against its committed state,
- * v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the network gives it and v(n+1) its
- * voltage (drive side less anode for Cn08/Cn09, tp66 less Rn37·i for Cn10, the line for Cn06), so
- * a wrong companion base shows in it.
+ * The residuals at a solution into ws.kcl and ws.cap (NaN where absent), and their limits into
+ * ws.kclLimit and ws.capLimit, from one evaluation of the network with every capacitor open and
+ * every branch on its own law at its node voltages (no region). KCL at a capacitor's node adds the
+ * capacitor's companion current. Each capacitor's residual is its trapezoidal identity against its
+ * committed state, v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the network gives it
+ * and v(n+1) its voltage (drive side less anode for Cn08/Cn09, tp66 less Rn37·i for Cn10, the line
+ * for Cn06), so a wrong companion base shows in it.
+ *
+ * The limits are the absolute ones plus the rounding floor of each sum (the elements plan, Task 7
+ * review): KCL 1e-12 A + 16·ε·Σ|branch currents at the node| (the companion's included); a
+ * capacitor 1e-12 V + 16·ε·[|v(n+1)| + |v(n)| + k·(|i(n+1)| + |i(n)|) + (R_series + k)·Σ_j
+ * |∂i(n+1)/∂x_j|·|x_j|], with R_series Rn37 for Cn10 and 0 otherwise, and ∂i/∂x_j its node row
+ * of the evaluation's Jacobian.
  */
 export function solutionResidualsInto(ws: Workspace, c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): void {
   evaluateInto(ws, c, layout, REST, drive, null, x);
@@ -339,33 +353,52 @@ export function solutionResidualsInto(ws: Workspace, c: ElementsCircuit, layout:
     const name = ELEMENTS_NODES[k];
     const i = name === undefined ? null : node[name];
     ws.kcl[k] = i === null ? NaN : net(ws, i);
+    ws.kclLimit[k] = i === null ? NaN : KCL_LIMIT_A + ROUNDING * absAt(ws, i);
   }
   ws.cap.fill(NaN);
+  ws.capLimit.fill(NaN);
   if (mode.kind === "rest") return;
+  /** One capacitor at node row r: KCL with its companion current ic, and its identity and limit. */
+  const capacitor = (kclIndex: number, capIndex: number, r: number, vNext: number, iNext: number, ic: number, comp: Companion, rSeries: number): void => {
+    ws.kcl[kclIndex] = net(ws, r) + ic;
+    ws.kclLimit[kclIndex] = KCL_LIMIT_A + ROUNDING * (absAt(ws, r) + Math.abs(ic));
+    ws.cap[capIndex] = trap(vNext, iNext, comp);
+    const sum = Math.abs(vNext) + Math.abs(comp.v) + comp.k * (Math.abs(iNext) + Math.abs(comp.i)) + (rSeries + comp.k) * rowMagnitude(ws, r, x);
+    ws.capLimit[capIndex] = CAPACITOR_LIMIT_V + ROUNDING * sum;
+  };
   if (drive.node === "splitter" && node.anode1 !== null && node.anode2 !== null) {
     const a = drive.a;
     const c09 = need(mode.c09, "Cn09", c);
     const c08 = need(mode.c08, "Cn08", c);
     const v09 = a - at(x, node.anode1);
     const v08 = -a - at(x, node.anode2);
-    ws.kcl[0] = net(ws, node.anode1) + (v09 - baseOf(c09)) / c09.k;
-    ws.kcl[1] = net(ws, node.anode2) + (v08 - baseOf(c08)) / c08.k;
-    ws.cap[1] = trap(v09, -net(ws, node.anode1), c09);
-    ws.cap[0] = trap(v08, -net(ws, node.anode2), c08);
+    capacitor(0, 1, node.anode1, v09, -net(ws, node.anode1), (v09 - baseOf(c09)) / c09.k, c09, 0);
+    capacitor(1, 0, node.anode2, v08, -net(ws, node.anode2), (v08 - baseOf(c08)) / c08.k, c08, 0);
   }
   if (node.tp66 !== null) {
     const q = at(x, node.tp66);
     const i10 = net(ws, node.tp66);
-    ws.kcl[3] = i10 - (q - baseOf(mode.c10)) / (c.r37 + mode.c10.k);
-    ws.cap[2] = trap(q - c.r37 * i10, i10, mode.c10);
+    capacitor(3, 2, node.tp66, q - c.r37 * i10, i10, -(q - baseOf(mode.c10)) / (c.r37 + mode.c10.k), mode.c10, c.r37);
   }
   if (node.line !== null) {
     const c06 = need(mode.c06, "Cn06", c);
     const l = at(x, node.line);
     const i06 = net(ws, node.line);
-    ws.kcl[5] = i06 - (l - baseOf(c06)) / c06.k;
-    ws.cap[3] = trap(l, i06, c06);
+    capacitor(5, 3, node.line, l, i06, -(l - baseOf(c06)) / c06.k, c06, 0);
   }
+}
+
+function absAt(ws: Workspace, i: number): number {
+  const v = ws.absF[i];
+  if (v === undefined) throw new Error(`detector elements: no row ${i}`);
+  return v;
+}
+
+/** Σ_j |J[r][j]|·|x_j| from the last evaluation's Jacobian. */
+function rowMagnitude(ws: Workspace, r: number, x: Float64Array): number {
+  let s = 0;
+  for (let j = 0; j < ws.n; j++) s += Math.abs(ws.jac[r * ws.n + j] ?? NaN) * Math.abs(at(x, j));
+  return s;
 }
 
 /** The network's current into node row i, from the last evaluation. */

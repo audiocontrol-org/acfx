@@ -4,16 +4,20 @@
 // with no allocation. Omitted: nothing; this file models no element.
 
 /**
- * Preallocated buffers for one layout: the rows f and the row-major Jacobian (n × n), and the
- * residual check's KCL per node (ELEMENTS_NODES order), capacitor residuals (CAPACITORS order)
- * and PWL margins (bit order), NaN where absent.
+ * Preallocated buffers for one layout: the rows f and the row-major Jacobian (n × n), the sum of
+ * |branch current| stamped into each row (absF, for the KCL rounding floor), and the residual
+ * check's KCL per node (ELEMENTS_NODES order), capacitor residuals (CAPACITORS order), their
+ * limits in the same orders, and PWL margins (bit order), NaN where absent.
  */
 export interface Workspace {
   readonly n: number;
   readonly f: Float64Array;
   readonly jac: Float64Array;
+  readonly absF: Float64Array;
   readonly kcl: Float64Array;
   readonly cap: Float64Array;
+  readonly kclLimit: Float64Array;
+  readonly capLimit: Float64Array;
   readonly margins: Float64Array;
 }
 
@@ -30,6 +34,12 @@ function addF(ws: Workspace, row: number, v: number): void {
   ws.f[row] = f + v;
 }
 
+function addAbs(ws: Workspace, row: number, v: number): void {
+  const a = ws.absF[row];
+  if (a === undefined) throw new Error(`detector elements: no row ${row}`);
+  ws.absF[row] = a + Math.abs(v);
+}
+
 function addJ(ws: Workspace, row: number, col: number | null, g: number): void {
   if (col === null) return;
   const k = row * ws.n + col;
@@ -42,11 +52,13 @@ function addJ(ws: Workspace, row: number, col: number | null, g: number): void {
 export function branch(ws: Workspace, from: number | null, to: number | null, i: number, c1: number | null, g1: number, c2: number | null, g2: number): void {
   if (from !== null) {
     addF(ws, from, -i);
+    addAbs(ws, from, i);
     addJ(ws, from, c1, -g1);
     addJ(ws, from, c2, -g2);
   }
   if (to !== null) {
     addF(ws, to, i);
+    addAbs(ws, to, i);
     addJ(ws, to, c1, g1);
     addJ(ws, to, c2, g2);
   }

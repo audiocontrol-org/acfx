@@ -17,7 +17,9 @@
 // or above its threshold less 1e-12 V, an "off" branch at or below it plus 1e-12 V), is recorded
 // and the search goes on. The first consistent region is accepted; its KCL residuals (every
 // branch on its own law at its node voltages) must be under 1e-12 A and its capacitors'
-// trapezoidal residuals under 1e-12 V, from one evaluation (solutionResidualsInto). Otherwise, or
+// trapezoidal residuals under 1e-12 V, each plus the rounding floor of its own sum (16·ε times
+// the sum of the magnitudes it adds; solutionResidualsInto states them), from one evaluation.
+// Otherwise, or
 // when no region is consistent, the solve throws, naming the label, band, law, topology, drive and
 // start, and listing each region's outcome. No root solve is nested.
 //
@@ -39,8 +41,6 @@ import { qn09Limit } from "@/qn09";
 export const ELEMENTS_MAX_ITERATIONS = 200;
 const STEP_TOL_V = 1e-14;
 const MARGIN_V = 1e-12;
-const KCL_LIMIT_A = 1e-12;
-const CAPACITOR_LIMIT_V = 1e-12;
 
 export interface Solution {
   x: Float64Array;
@@ -183,8 +183,9 @@ interface Prepared {
   /** Reverse-limited junction steps in Newtons whose region solveElements accepted, and in the rest. */
   reverseAccepted: number;
   reverseRejected: number;
-  maxKcl: number;
-  maxCap: number;
+  /** Whether every KCL and capacitor residual present is under its limit (false on NaN). */
+  kclWithin: boolean;
+  capWithin: boolean;
 }
 
 const prepared = new WeakMap<ElementsCircuit, Prepared>();
@@ -227,7 +228,7 @@ function prepare(c: ElementsCircuit): Prepared {
     layout, ws: workspaceFor(layout), dense: denseScratch(n), limitIndex: Int32Array.from(index), limits,
     x: new Float64Array(n), proposed: new Float64Array(n), order,
     tried: new Uint8Array(regions), outcome: new Uint8Array(regions), outcomeIterations: new Int32Array(regions),
-    outcomeColumn: new Int32Array(regions), iterations: 0, column: -1, reverseSteps: 0, reverseAccepted: 0, reverseRejected: 0, maxKcl: NaN, maxCap: NaN,
+    outcomeColumn: new Int32Array(regions), iterations: 0, column: -1, reverseSteps: 0, reverseAccepted: 0, reverseRejected: 0, kclWithin: false, capWithin: false,
   };
   prepared.set(c, p);
   return p;
@@ -333,24 +334,24 @@ function describe(c: ElementsCircuit, drive: Drive, start: { x: Float64Array; re
   return `${label}: detector elements, band ${c.band}, law ${c.law}, topology ${t.rectifier}/${t.downstream}/${t.drive}, drive ${d}, start region ${start.region}, start x [${Array.from(start.x).join(", ")}]`;
 }
 
-/** The largest |residual| over the nodes and capacitors present into p.maxKcl and p.maxCap (NaN if any is NaN). */
-function residualMaxima(p: Prepared, mode: Mode): void {
+/** Whether each residual present is under its own limit, into p.kclWithin and p.capWithin (false if any is NaN). */
+function residualsWithin(p: Prepared, mode: Mode): void {
   const { node } = p.layout;
-  let kcl = 0;
+  let kcl = true;
   for (let k = 0; k < ELEMENTS_NODES.length; k++) {
     const name = ELEMENTS_NODES[k];
-    if (name !== undefined && node[name] !== null) kcl = Math.max(kcl, Math.abs(get(p.ws.kcl, k)));
+    if (name !== undefined && node[name] !== null && !(Math.abs(get(p.ws.kcl, k)) < get(p.ws.kclLimit, k))) kcl = false;
   }
-  let cap = 0;
+  let cap = true;
   if (mode.kind === "step") {
     for (let k = 0; k < CAPACITORS.length; k++) {
       const name = CAPACITORS[k];
       const present = name === "c10" ? node.tp66 !== null : name === "c06" ? node.line !== null : node.anode1 !== null;
-      if (present) cap = Math.max(cap, Math.abs(get(p.ws.cap, k)));
+      if (present && !(Math.abs(get(p.ws.cap, k)) < get(p.ws.capLimit, k))) cap = false;
     }
   }
-  p.maxKcl = kcl;
-  p.maxCap = cap;
+  p.kclWithin = kcl;
+  p.capWithin = cap;
 }
 
 /** The text of each region outcome recorded, recomputing each failed region's last iterate. */
@@ -409,10 +410,12 @@ export function solveElements(
     p.reverseAccepted += p.reverseSteps;
     const iterations = p.iterations;
     solutionResidualsInto(ws, c, layout, mode, drive, p.x);
-    residualMaxima(p, mode);
-    if (!(p.maxKcl < KCL_LIMIT_A) || !(p.maxCap < CAPACITOR_LIMIT_V)) {
+    residualsWithin(p, mode);
+    if (!p.kclWithin || !p.capWithin) {
+      const kclLimits = Array.from(ws.kclLimit).join(", ");
+      const capLimits = Array.from(ws.capLimit).join(", ");
       const r = solutionResiduals(c, layout, mode, drive, p.x);
-      throw new Error(`${describe(c, drive, start, label)}: region ${region}'s residuals exceed their limits (KCL ${JSON.stringify(r.kclA)} A, capacitors ${JSON.stringify(r.capacitorsV)} V)`);
+      throw new Error(`${describe(c, drive, start, label)}: region ${region}'s residuals exceed their limits (KCL ${JSON.stringify(r.kclA)} A against [${kclLimits}] A, capacitors ${JSON.stringify(r.capacitorsV)} V against [${capLimits}] V)`);
     }
     return { x: Float64Array.from(p.x), region, iterations };
   }
