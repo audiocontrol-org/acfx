@@ -1,4 +1,5 @@
-// Text formatting for the detector-stages report's sections on the detector elements
+// Sensitivity only: not scored, not adopted, not used to tune. Text formatting for the
+// detector-stages report's sections on the detector elements
 // (scripts/detector-stages-comparison.ts; the elements plan
 // docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md, Task 10). Formatting only:
 // every figure, agreement, reading and count comes from detector-stages-elements.ts,
@@ -8,6 +9,8 @@
 // estimate and the loading effect), within ±50% of the 0.25 dB screen it is stated beside: it
 // marks a size, not a verdict. The rest-only control's rows (decision 4(b)) are unscored: they
 // carry no near-the-boundary mark and no reading, whatever their figures hold.
+//
+// Omitted: nothing is modelled here; every figure comes from the comparison modules.
 import { nearBoundary } from "@/control-voltage-comparison";
 import type { DiscretisationError } from "@/detector-discretisation";
 import { DISCRETISATION_CYCLES, DISCRETISATION_RATE_HZ, DISCRETISATION_REFERENCE_RATE_HZ, DISCRETISATION_T_END_S, synchronousAt48k } from "@/detector-discretisation";
@@ -38,6 +41,33 @@ export function runScope(args: readonly string[]): "all" | "existing-only" {
   const at = args.indexOf(EXISTING_ONLY_FLAG);
   if (at > 0) throw new Error(`${EXISTING_ONLY_FLAG} must be the only argument; found it at position ${at + 1} of ${args.join(" ")}`);
   throw new Error(`unknown arguments: ${args.join(" ")} (the only argument accepted is ${EXISTING_ONLY_FLAG})`);
+}
+
+export const RULING_MARKER = "**Operator, 2026-12-15:**";
+/** The operator's 2026-12-15 rulings each quoted decision must carry (decision 4: one; 8: two; 9: one; 11: one). */
+export const EXPECTED_RULINGS: ReadonlyMap<number, number> = new Map([[4, 1], [8, 2], [9, 1], [11, 1]]);
+
+/**
+ * Refuses the quoted decisions unless each carries exactly the expected number of the operator's
+ * 2026-12-15 rulings (EXPECTED_RULINGS; none in the others), so a lost ruling cannot pass unseen.
+ */
+export function checkRulings(quoted: readonly string[], what: string): void {
+  const found = new Map<number, number>();
+  let decision: number | null = null;
+  for (const l of quoted) {
+    const head = /^(\d+)\. \*\*/.exec(l);
+    if (head?.[1] !== undefined) decision = Number(head[1]);
+    const n = l.split(RULING_MARKER).length - 1;
+    if (n === 0) continue;
+    if (decision === null) throw new Error(`checkRulings: ${what}: a ruling before any decision heading`);
+    found.set(decision, (found.get(decision) ?? 0) + n);
+  }
+  const keys = [...new Set([...found.keys(), ...EXPECTED_RULINGS.keys()])].sort((a, b) => a - b);
+  const wrong = keys.filter((k) => (found.get(k) ?? 0) !== (EXPECTED_RULINGS.get(k) ?? 0));
+  if (wrong.length > 0) {
+    throw new Error(`checkRulings: ${what}: the operator's 2026-12-15 rulings per decision differ from the expected: ` +
+      wrong.map((k) => `decision ${k} has ${found.get(k) ?? 0}, expected ${EXPECTED_RULINGS.get(k) ?? 0}`).join("; "));
+  }
 }
 
 /** A quoted decision, refused while any line still carries the proposal marker. */
@@ -182,7 +212,8 @@ export function restOnlyRowLine(r: RestOnlyRow, step: RestOnlyStep): string {
       : `model ${inUnit(f.kind, f.model, false)}; card ${inUnit(f.kind, f.card, false)}; difference ${inUnit(f.kind, f.difference, true)}; ` +
         `line-equivalent ${smv(f.lineEquivalentVolts)} mV; gain effect ${signed(f.gainEffectDb, 4)} dB`;
   const stability = f.excluded === null ? "" : `; ${f.excluded}`;
-  return `      ${f.quantity}: ${figures}${stability}; unscored (rest-only control: no reading, not counted); ` +
+  const name = f.kind === "mix" ? "Thevenin mix" : f.quantity;
+  return `      ${name}: ${figures}${stability}; unscored (rest-only control: no reading, not counted); ` +
     `base to rest-only (the rest placement) ${inUnit(f.kind, step.baseToRestOnly, true)}, rest-only to counterpart (the elements) ${inUnit(f.kind, step.restOnlyToCounterpart, true)}, ` +
     `base to counterpart ${inUnit(f.kind, step.baseToCounterpart, true)}`;
 }
@@ -290,10 +321,12 @@ export const REST_ONLY_R3_NOTE: readonly string[] = [
   "  Under decision 4(b) of the elements plan, each base row is followed by its rest-only control's (the classic integrator with eb placed by the elements'",
   "  solved rest, theveninEb − T_rest, for each rectifier law whose variant steps that integrator), unscored, with the step from the base (the rest placement).",
   "  The counterpart's step is not printed here: R3 under the elements is driven from the card's tp66, not from its follower, so it is not the same replay.",
+  "  The base-to-rest-only step is exactly zero while Qn09 never cuts off, because eb enters only the cut-off check: that is by construction, not a finding.",
 ];
 
 export const C_ELEMENTS_NOTE: readonly string[] = [
   "    Under the six variants with the detector elements, tp66/tp67, tp65/tp66 and line/tp65 are no longer 1 by construction, and each reads by decision 9",
   "    as the rectifier efficiency does. Each base variant is followed by its rest-only control (decision 4(b): unscored, no reading, no count, with the",
   "    two steps: base to rest-only is the rest placement, rest-only to counterpart the elements) and then by its counterpart with the elements.",
+  "    The base-to-rest-only step is exactly zero while Qn09 never cuts off, because eb enters only the cut-off check: that is by construction, not a finding.",
 ];

@@ -715,6 +715,7 @@ Depends on decisions 4, 8-11 and 17 being approved; it implements them as approv
 - [ ] **Step 1: Write the formatter and its tests.** The report gains, and states:
   - in its header: this plan's approved decisions 4, 8-11 and 17, quoted verbatim from this plan file at run time (`planSection`), with the plan's blob hash, beside the parent's quotes. The script refuses to run if a quoted decision still carries "(proposal;" (review Minor 26);
   - under 4(b): each rest-only control's (C) rows between its base and its counterpart, and its R3 integrator replay row beside the existing one, unscored, with the step differences;
+    - **Operator, 2026-12-15 (Task 10 review):** R3's rest-only rows print only the base-to-rest-only step, with the stated reason: R3 under the elements is driven from the card's tp66, not from its follower, so the counterpart is a different replay. Kept as built.
   - the rest diagnostic (decision 11), per band and law;
   - (R2) per law, configuration and form: the rows under decision 8's heading. Beside configuration 3: the tested anode-bias increment and the card-side estimate. Beside each loaded row: the loading effect. Under the exponential laws, decision 6's note that configurations 1 and 2 are one circuit. The counts per law, configuration and form;
   - (R3) the existing sections unchanged, then "R3 under the elements" per law: the rows, the descriptive ratios, the cut-off count, and the statement of decision 10 that R3 does not test the base-current omission;

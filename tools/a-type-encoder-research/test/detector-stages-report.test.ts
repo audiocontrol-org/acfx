@@ -8,6 +8,7 @@ import type { AnodeBiasTested, ConfigRow, ElementsR3Row, LoadingEffect, RestDiag
 import {
   anodeBiasTestedLines,
   approvedSection,
+  checkRulings,
   configCountLines,
   configRowLine,
   discretisationLines,
@@ -133,6 +134,16 @@ describe("the quoted decisions", () => {
     expect(d8.filter((l) => /^\d+\. \*\*/.test(l)).map((l) => l.slice(0, 3))).toEqual(["8. ", "9. ", "10.", "11."]);
     expect(d8.join("\n")).toContain("**Operator, 2026-12-15:** the base-current note goes on every isolated tp66 row");
     expect(d17[0]).toContain("option (a)");
+    expect(() => checkRulings([...d4, ...d8, ...d17], "the elements plan")).not.toThrow();
+  });
+
+  test("checkRulings refuses a missing, an extra or a misplaced 2026-12-15 ruling, naming the decision", () => {
+    const r = "**Operator, 2026-12-15:** x";
+    const ok = ["4. **A.**", `   - ${r}`, "8. **B.**", `   - ${r}`, `     - ${r}`, "9. **C.**", `   - ${r}`, "10. **D.**", "11. **E.**", `    - ${r}`, "17. **F.**"];
+    expect(() => checkRulings(ok, "plan")).not.toThrow();
+    expect(() => checkRulings(ok.filter((_, i) => i !== 4), "plan")).toThrow(/decision 8 has 1, expected 2/);
+    expect(() => checkRulings([...ok.slice(0, 8), `   - ${r}`, ...ok.slice(8)], "plan")).toThrow(/decision 10 has 1, expected 0/);
+    expect(() => checkRulings([`   - ${r}`, ...ok], "plan")).toThrow(/a ruling before any decision heading/);
   });
 });
 
@@ -146,6 +157,15 @@ describe("R2 under the configurations", () => {
     expect(configRowLine(r)).toBe(`          tp66: ${FIGURES}does not agree [near the boundary]; reading: ${R2_READINGS.supports}` +
       "; note: includes the Qn09 base-current omission (R3; Qn09 is absent in the isolated form): line-equivalent -1.5000 mV, gain effect -0.0200 dB" +
       "; [already counted in the parent R2 table (decision 17)]");
+  });
+
+  test("isolated tp66 rows in two-diodes and two-diodes-bias-path carry the base-current note too (operator, 2026-12-15)", () => {
+    const note = { omission: "Qn09 base current" as const, lineEquivalentVolts: -0.0015, gainEffectDb: -0.02 };
+    const text = "; note: includes the Qn09 base-current omission (R3; Qn09 is absent in the isolated form): line-equivalent -1.5000 mV, gain effect -0.0200 dB";
+    expect(configRowLine(configRow({ node: "tp66", config: "two-diodes", form: "isolated", omissionNote: note })))
+      .toBe(`          tp66: ${FIGURES}does not agree [near the boundary]; reading: ${R2_READINGS.supports}${text}`);
+    expect(configRowLine(configRow({ node: "tp66", config: "two-diodes-bias-path", form: "isolated", omissionNote: note })))
+      .toBe(`          tp66: ${FIGURES}does not agree [near the boundary]; reading: ${R2_READINGS.supports}${text}`);
   });
 
   test("an exponential configuration-2 row is marked as configuration 1's circuit; an excluded row shows only its exclusion", () => {
@@ -265,6 +285,17 @@ describe("the rest-only control (decision 4(b))", () => {
       "base to counterpart +5.0000 mV");
     expect(line).not.toContain("near the boundary");
     expect(line).not.toContain(NOT_DISCRIMINATING);
+  });
+
+  test("a mix row is named \"Thevenin mix\", as the base rows are", () => {
+    const figures: RestOnlyRow["figures"] = {
+      variant: "block-model-rest-only", band: 2, inputDbv: -40, kind: "mix", quantity: "thevenin mix", modelDbv: -20, cardDbv: -20.5, differenceDb: 0.5,
+      excluded: null, discriminating: null, agrees: null, nearBoundary: true, reading: null,
+    };
+    const r: RestOnlyRow = { control: "block-model-rest-only", base: "block-model", figures, counted: false };
+    expect(restOnlyRowLine(r, step("thevenin mix", -20.1, -20, -19.9))).toBe("      Thevenin mix: model -20.0000 dBV; card -20.5000 dBV; difference +0.5000 dB; " +
+      "unscored (rest-only control: no reading, not counted); base to rest-only (the rest placement) +0.1000 dB, rest-only to counterpart (the elements) +0.1000 dB, " +
+      "base to counterpart +0.2000 dB");
   });
 
   test("a ratio row shows its exclusion; a step for another quantity is refused", () => {

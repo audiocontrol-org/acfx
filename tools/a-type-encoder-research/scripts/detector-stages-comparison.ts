@@ -69,6 +69,7 @@ import { restOnlyRows, restOnlySteps } from "@/detector-stages-elements";
 import {
   approvedSection,
   C_ELEMENTS_NOTE,
+  checkRulings,
   discretisationLines,
   elementsHeaderLines,
   readingLine,
@@ -123,6 +124,7 @@ const elementsQuoted = [
   { title: "Decisions 8-11", start: "8. **R2 under the configurations", end: "12. **The C3 sensitivity" },
   { title: "Decision 17", start: "17. **Counting duplicate R2 rows", end: "18. **Design §8" },
 ].map((d) => ({ title: d.title, lines: approvedSection(planSection(elementsPlanLines, d.start, d.end, ELEMENTS_PLAN_PATH), `${d.title} of ${ELEMENTS_PLAN_REL}`) }));
+checkRulings(elementsQuoted.flatMap((q) => q.lines), ELEMENTS_PLAN_REL);
 
 // The vendored files: source commit and sha256, each checked against VENDORED.md.
 const vendored = readFileSync(resolve(DETECTOR_STAGES_DIR, "VENDORED.md"), "utf8");
@@ -183,8 +185,8 @@ out("  - Discrimination: whether a row is discriminating depends on its own diff
 out("    line-equivalent difference, at the card's operating point, is non-zero, and the card's rise is at least 10 mV. Below the law's knee every");
 out("    control-line difference has a +0.0000 dB effect: that is the law's result, not a measured agreement.");
 out("  - (C): the rectifier efficiency, where it does not agree with the model below the card, reads \"rectifier efficiency, under this variant, departs below the card\".");
-out("  - (C) (Task 6 review I1): tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by construction and give no reading; each row reads \"no reading: the model's");
-out("    ratio is 1 by construction; this is R3's omission '<omission>', sized there (same in every variant)\", with its raw figures. Only the rectifier");
+out("  - (C) (Task 6 review I1): under the six existing variants tp66/tp67, tp65/tp66 and line/tp65 are 1 by construction and give no reading; each row reads \"no reading: the model's");
+out("    ratio is 1 by construction; this is R3's omission '<omission>', sized there (same in every variant)\", with its raw figures. There only the rectifier");
 out("    efficiency reads in (C). The R2 tp66 row carries a note that it includes the Qn09 base-current omission, with that omission's gain effect.");
 out();
 for (const l of elementsHeaderLines(ELEMENTS_PLAN_REL, elementsPlanBlobHash, elementsQuoted, scope)) out(l);
@@ -277,7 +279,7 @@ out();
 
 // R3.
 out("(R3) Follower and integrator: model omissions, sized by the card. Unscored, without supports/weakens readings.");
-out("     In the model these stages have unity DC transfer by construction: Qn09's Vbe is folded into the rest point and it draws no base current,");
+out("     In the block model and the six existing variants these stages have unity DC transfer by construction: Qn09's Vbe is folded into the rest point and it draws no base current,");
 out("     so tp65 = tp66 while it conducts, and the control-line leak (R110 + R111∥R112, detector.md, \"Control-line leak\", predicted 0.983) is omitted.");
 out("     Each omission: the card's own transfer (Qn09 base current: tp66/tp67; follower Vbe: tp65/tp66; control-line leak: line/tp65, beside 0.983),");
 out("     (1 − transfer) × the card's rise into it carried to the line, and its gain effect, stated beside the 0.25 dB screen as a size, not a verdict.");
@@ -320,8 +322,8 @@ out("    over the last 100 ms. The loop is closed, so every stage sees the compr
 out("    The running gain is drive RMS over Thevenin-mix RMS; in the model drive = gain·mix exactly, so it duplicates R1 and is shown so.");
 out("    The rectifier efficiency is tp67's rise over the drive's AC RMS (the card's: its rectifier rise over a's AC RMS). A rise difference is carried");
 out("    to the line at the card's later transfer ratios; a ratio difference is (model − card) × the card's rise into that stage, carried the same way.");
-out("    The rises, the mix and the running gain are reported, not read. tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by construction:");
-out("    their raw figures are given, and they give no reading (each is R3's omission, sized there). Readings come only from the rectifier efficiency.");
+out("    The rises, the mix and the running gain are reported, not read. Under the six existing variants tp66/tp67, tp65/tp66 and line/tp65 are 1 by construction:");
+out("    their raw figures are given, and they give no reading (each is R3's omission, sized there); there readings come only from the rectifier efficiency.");
 const drives = cells.map(({ band, level }) => cardDriveCell(traceFor(traces, band, level)));
 if (scope === "all") for (const l of C_ELEMENTS_NOTE) out(l);
 const cByVariant = new Map<string, ClosedLoopRow[]>();
@@ -376,7 +378,7 @@ for (const base of DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options)
   }
   printVariant(counterpart, counterpartRuns);
 }
-out("  (C) non-discriminating rises and rectifier efficiencies, per variant:");
+out("  (C) non-discriminating rises and transfer quantities (the rectifier efficiency, and under the elements the ratios), per variant:");
 for (const [id, rows] of cByVariant) {
   const nd = rows.filter((r) => r.excluded === null && r.discriminating === false);
   out(`    ${id}:${nd.length === 0 ? " none" : ""}`);
@@ -398,8 +400,8 @@ out();
 
 // Readings.
 out("Readings of decision 4 that the outcomes meet, from eligible, discriminating rows only. Each supports or weakens a hypothesis, or states a");
-out("departure below the card; none finds a cause. R3 gives no readings; the (C) rises, mix and running gain give none,");
-out("and the (C) ratios that are 1 by construction give none (each is R3's omission, sized there). Only the rectifier efficiency reads in (C).");
+out("departure below the card; none finds a cause. R3's omissions and integrator replay give no readings; the (C) rises, mix and running gain give none,");
+out("and the (C) ratios that are 1 by construction give none (each is R3's omission, sized there). Under the six existing variants only the rectifier efficiency reads in (C).");
 out("Under the detector elements (the elements plan): R2's configuration rows read by decision 8, R3 under the elements by decision 10, and under the six");
 out("variants with the elements the (C) ratios by decision 9. The R3 omissions above, the anode-bias increments, the loading effects, the rest diagnostic");
 out("and the rest-only controls give none. Duplicate configuration rows are marked (decision 17).");
@@ -447,20 +449,28 @@ const discretisation = DIODE_LAWS.flatMap((law) =>
 for (const l of discretisationLines(discretisation)) out(l);
 out();
 
-// Plan Task 6, Step 2: the (C) control-line means against the control-voltage comparison's model means.
+// Plan Task 6, Step 2: the (C) control-line means against the control-voltage comparison's model means. The report is
+// written before the check fails, so that a failed check keeps the output.
 const cvRel = "docs/a-type-encoder/research/data/control-voltage-comparison.txt";
-const mismatches = lineMeanMismatches(modelLineMeans, controlVoltageModelMeans(readFileSync(resolve(REPO_ROOT, cvRel), "utf8").split("\n"), cvRel), cvRel);
-out(`Check (plan Task 6, Step 2): the (C) model line means (line rise plus baselineControlV, 6 decimals) against ${cvRel}'s (ii) model means:`);
-out(`  ${modelLineMeans.size - mismatches.length} of ${modelLineMeans.size} equal to the printed digits.`);
-for (const m of mismatches) out(`  differs: ${m.key}: this run ${m.run} V, control-voltage comparison ${m.printed} V`);
+let checkFailure: string | null = null;
+try {
+  const mismatches = lineMeanMismatches(modelLineMeans, controlVoltageModelMeans(readFileSync(resolve(REPO_ROOT, cvRel), "utf8").split("\n"), cvRel), cvRel);
+  out(`Check (plan Task 6, Step 2): the (C) model line means (line rise plus baselineControlV, 6 decimals) against ${cvRel}'s (ii) model means:`);
+  out(`  ${modelLineMeans.size - mismatches.length} of ${modelLineMeans.size} equal to the printed digits.`);
+  for (const m of mismatches) out(`  differs: ${m.key}: this run ${m.run} V, control-voltage comparison ${m.printed} V`);
+  if (mismatches.length > 0) checkFailure = `${mismatches.length} control-line means differ from ${cvRel}`;
+} catch (e) {
+  checkFailure = `the line-mean check against ${cvRel} could not run: ${e instanceof Error ? e.message : String(e)}`;
+  out(`Check (plan Task 6, Step 2) FAILED: ${checkFailure}`);
+}
 out();
 
 out(`Run time ${((Date.now() - t0) / 1000).toFixed(0)} s.`);
 const path = resolve(GAIN_LAW_FIT_PATH, "../detector-stages-comparison.txt");
 writeFileSync(path, `${lines.join("\n")}\n`);
 log(`wrote ${path}`);
-if (mismatches.length > 0) {
-  console.error(`STEP 2 CHECK FAILED: ${mismatches.length} control-line means differ from ${cvRel}`);
+if (checkFailure !== null) {
+  console.error(`STEP 2 CHECK FAILED: ${checkFailure}`);
   process.exit(1);
 }
 console.error("DETECTOR STAGES COMPARISON DONE");
