@@ -2,15 +2,23 @@ Detector sensitivity: the block model's Estimated detector elements, one replace
 Sensitivities: not scored, not adopted, and not used to tune. No variant's parameters were chosen or adjusted
 to fit C1-C6. Each variant reruns C3 (stock gain) and C6 at 48 kHz, and probes the control voltage.
 Studio-trick C3 cells reuse the block model's runs, since only stock is reported; direct-path runs have no compressor.
-Model fingerprint 02009fe0a2ec58c4; time domain at 48000 Hz; input low-pass band limit 12201 Hz.
+Model fingerprint 077f13213db8e0f0; time domain at 48000 Hz; input low-pass band limit 12201 Hz.
+Twelve variants: the six existing ones, each followed by its counterpart with the detector's omitted elements (the elements plan,
+docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md). Each new variant is printed beside its base.
 
 Variants:
   block-model: block model (PWL diodes, rectifier at 0.1 mA, ideal detector gain)
+  block-model-with-elements: block model (PWL diodes, rectifier at 0.1 mA, ideal detector gain), with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)
   gain-corrected: detector amplifier gain -0.97 dB (Estimated finite gain), PWL diodes
+  gain-corrected-with-elements: detector amplifier gain -0.97 dB (Estimated finite gain), PWL diodes, with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)
   exponential-rectifier: exponential rectifier diodes (1N914 junction law), ideal detector gain
+  exponential-rectifier-with-elements: exponential rectifier diodes (1N914 junction law), ideal detector gain, with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)
   gain-corrected-exponential-rectifier: detector amplifier gain -0.97 dB and exponential rectifier diodes
+  gain-corrected-exponential-rectifier-with-elements: detector amplifier gain -0.97 dB and exponential rectifier diodes, with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)
   exponential-all: exponential rectifier, pre-integrator pair (1N914) and integrator diodes (1N914; Dn07 SFD108 stand-in), ideal detector gain
+  exponential-all-with-elements: exponential rectifier, pre-integrator pair (1N914) and integrator diodes (1N914; Dn07 SFD108 stand-in), ideal detector gain, with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)
   gain-corrected-exponential-all: detector amplifier gain -0.97 dB and every detector diode exponential
+  gain-corrected-exponential-all-with-elements: detector amplifier gain -0.97 dB and every detector diode exponential, with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)
 
 SFD108 restriction (audio-circuits docs/cat22/devices.md, "SFD108"): Dn07's SFD108 law in the exponential-all
 variants is a stand-in model. No claim about the detector's absolute threshold may rest on it.
@@ -21,13 +29,78 @@ Exponential-rectifier rest point (relative coordinates are taken from it; the ma
   band 3: rest cathode 3.5526 V (PWL 3.3522 V), rest current through Rn35 1.306 uA (PWL tangent at 0.1 mA)
   band 4: rest cathode 3.5526 V (PWL 3.3522 V), rest current through Rn35 1.306 uA (PWL tangent at 0.1 mA)
 
+Solved absolute rest of the variants with the elements, per band and diode law (the elements plan, decision 11's model columns;
+a diagnostic: it enters nothing and gives no reading). The base's Qn09 rest current is implied by its eb; the counterpart's is solved.
+  band 1, pwl: anode 1 3.798671 V, anode 2 3.798671 V, tp67 3.352798 V, tp66 3.350435 V, tp65 2.815564 V, line 2.767417 V
+    d0 48.1470 mV; I_E0 19.0338 uA; I_B0 118.134 nA; Vbe(I_E0) 534.8713 mV; anode drops 1.3294 mV, 1.3294 mV; largest KCL residual 1.27e-18 A
+    quiescent currents: rectifier 1 0.1955 uA, rectifier 2 0.1955 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.0244 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 22.6317 uA, counterpart (solved) 19.0338 uA; cut-off margin (tp65's rest less theveninEb): base 809.9168 mV, counterpart 644.4981 mV
+  band 1, exponential-rectifier: anode 1 3.797233 V, anode 2 3.797233 V, tp67 3.572997 V, tp66 3.570043 V, tp65 3.028091 V, line 2.976310 V
+    d0 51.7813 mV; I_E0 25.0498 uA; I_B0 147.709 nA; Vbe(I_E0) 541.9512 mV; anode drops 2.7668 mV, 2.7668 mV; largest KCL residual 2.94e-21 A
+    quiescent currents: rectifier 1 0.4069 uA, rectifier 2 0.4069 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.1017 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 22.6317 uA, counterpart (solved) 25.0498 uA; cut-off margin (tp65's rest less theveninEb): base 809.9168 mV, counterpart 857.0254 mV
+  band 1, exponential-all: anode 1 3.797233 V, anode 2 3.797233 V, tp67 3.572997 V, tp66 3.570045 V, tp65 3.028094 V, line 2.976810 V
+    d0 51.2837 mV; I_E0 25.0501 uA; I_B0 147.710 nA; Vbe(I_E0) 541.9514 mV; anode drops 2.7668 mV, 2.7668 mV; largest KCL residual 5.33e-20 A
+    quiescent currents: rectifier 1 0.4069 uA, rectifier 2 0.4069 uA, pre-integrator pair 0.0001 uA, attack 0.0080 uA, release -0.0028 uA, leak 1.1019 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 22.6317 uA, counterpart (solved) 25.0501 uA; cut-off margin (tp65's rest less theveninEb): base 809.9168 mV, counterpart 857.0277 mV
+  band 2, pwl: anode 1 3.798671 V, anode 2 3.798671 V, tp67 3.352798 V, tp66 3.350435 V, tp65 2.815564 V, line 2.767413 V
+    d0 48.1508 mV; I_E0 19.0339 uA; I_B0 118.134 nA; Vbe(I_E0) 534.8714 mV; anode drops 1.3294 mV, 1.3294 mV; largest KCL residual 5.71e-19 A
+    quiescent currents: rectifier 1 0.1955 uA, rectifier 2 0.1955 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.0245 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 22.6316 uA, counterpart (solved) 19.0339 uA; cut-off margin (tp65's rest less theveninEb): base 809.9126 mV, counterpart 644.4980 mV
+  band 2, exponential-rectifier: anode 1 3.797233 V, anode 2 3.797233 V, tp67 3.572997 V, tp66 3.570043 V, tp65 3.028091 V, line 2.976306 V
+    d0 51.7854 mV; I_E0 25.0499 uA; I_B0 147.709 nA; Vbe(I_E0) 541.9513 mV; anode drops 2.7668 mV, 2.7668 mV; largest KCL residual 3.58e-20 A
+    quiescent currents: rectifier 1 0.4069 uA, rectifier 2 0.4069 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.1018 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 22.6316 uA, counterpart (solved) 25.0499 uA; cut-off margin (tp65's rest less theveninEb): base 809.9126 mV, counterpart 857.0253 mV
+  band 2, exponential-all: anode 1 3.797233 V, anode 2 3.797233 V, tp67 3.572997 V, tp66 3.570045 V, tp65 3.028094 V, line 2.976806 V
+    d0 51.2878 mV; I_E0 25.0501 uA; I_B0 147.710 nA; Vbe(I_E0) 541.9515 mV; anode drops 2.7668 mV, 2.7668 mV; largest KCL residual 7.27e-20 A
+    quiescent currents: rectifier 1 0.4069 uA, rectifier 2 0.4069 uA, pre-integrator pair 0.0001 uA, attack 0.0080 uA, release -0.0028 uA, leak 1.1020 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 22.6316 uA, counterpart (solved) 25.0501 uA; cut-off margin (tp65's rest less theveninEb): base 809.9126 mV, counterpart 857.0276 mV
+  band 3, pwl: anode 1 3.797687 V, anode 2 3.797687 V, tp67 3.351744 V, tp66 3.350562 V, tp65 2.815689 V, line 2.767647 V
+    d0 48.0419 mV; I_E0 19.0350 uA; I_B0 118.140 nA; Vbe(I_E0) 534.8730 mV; anode drops 2.3125 mV, 2.3125 mV; largest KCL residual 2.26e-19 A
+    quiescent currents: rectifier 1 0.3401 uA, rectifier 2 0.3401 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.0222 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 21.8837 uA, counterpart (solved) 19.0350 uA; cut-off margin (tp65's rest less theveninEb): base 783.1459 mV, counterpart 644.6232 mV
+  band 3, exponential-rectifier: anode 1 3.795181 V, anode 2 3.795181 V, tp67 3.543812 V, tp66 3.542371 V, tp65 3.001218 V, line 2.950010 V
+    d0 51.2074 mV; I_E0 24.2867 uA; I_B0 144.024 nA; Vbe(I_E0) 541.1537 mV; anode drops 4.8192 mV, 4.8192 mV; largest KCL residual 1.66e-19 A
+    quiescent currents: rectifier 1 0.7087 uA, rectifier 2 0.7087 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.0895 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 21.8837 uA, counterpart (solved) 24.2867 uA; cut-off margin (tp65's rest less theveninEb): base 783.1459 mV, counterpart 830.1516 mV
+  band 3, exponential-all: anode 1 3.795181 V, anode 2 3.795181 V, tp67 3.543811 V, tp66 3.542372 V, tp65 3.001218 V, line 2.950501 V
+    d0 50.7171 mV; I_E0 24.2869 uA; I_B0 144.025 nA; Vbe(I_E0) 541.1539 mV; anode drops 4.8192 mV, 4.8192 mV; largest KCL residual 3.34e-19 A
+    quiescent currents: rectifier 1 0.7087 uA, rectifier 2 0.7087 uA, pre-integrator pair 0.0001 uA, attack 0.0078 uA, release -0.0028 uA, leak 1.0897 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 21.8837 uA, counterpart (solved) 24.2869 uA; cut-off margin (tp65's rest less theveninEb): base 783.1459 mV, counterpart 830.1520 mV
+  band 4, pwl: anode 1 3.797687 V, anode 2 3.797687 V, tp67 3.351744 V, tp66 3.350562 V, tp65 2.815691 V, line 2.767702 V
+    d0 47.9888 mV; I_E0 19.0340 uA; I_B0 118.135 nA; Vbe(I_E0) 534.8715 mV; anode drops 2.3125 mV, 2.3125 mV; largest KCL residual 1.00e-18 A
+    quiescent currents: rectifier 1 0.3401 uA, rectifier 2 0.3401 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.0210 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 21.8853 uA, counterpart (solved) 19.0340 uA; cut-off margin (tp65's rest less theveninEb): base 783.2033 mV, counterpart 644.6247 mV
+  band 4, exponential-rectifier: anode 1 3.795181 V, anode 2 3.795181 V, tp67 3.543812 V, tp66 3.542372 V, tp65 3.001219 V, line 2.950068 V
+    d0 51.1508 mV; I_E0 24.2855 uA; I_B0 144.019 nA; Vbe(I_E0) 541.1524 mV; anode drops 4.8191 mV, 4.8191 mV; largest KCL residual 1.76e-19 A
+    quiescent currents: rectifier 1 0.7087 uA, rectifier 2 0.7087 uA, pre-integrator pair 0.0000 uA, attack 0.0000 uA, release 0.0000 uA, leak 1.0883 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 21.8853 uA, counterpart (solved) 24.2855 uA; cut-off margin (tp65's rest less theveninEb): base 783.2033 mV, counterpart 830.1531 mV
+  band 4, exponential-all: anode 1 3.795181 V, anode 2 3.795181 V, tp67 3.543812 V, tp66 3.542372 V, tp65 3.001219 V, line 2.950558 V
+    d0 50.6612 mV; I_E0 24.2857 uA; I_B0 144.020 nA; Vbe(I_E0) 541.1526 mV; anode drops 4.8191 mV, 4.8191 mV; largest KCL residual 2.82e-19 A
+    quiescent currents: rectifier 1 0.7087 uA, rectifier 2 0.7087 uA, pre-integrator pair 0.0001 uA, attack 0.0078 uA, release -0.0028 uA, leak 1.0885 uA
+    Qn09 rest current: base (implied, (baselineControlV − theveninEb)/rb, no leak) 21.8853 uA, counterpart (solved) 24.2857 uA; cut-off margin (tp65's rest less theveninEb): base 783.2033 mV, counterpart 830.1535 mV
+
 C3 stock gain: variant, failed of judged, failed within the band limit of judged, mean error at -45/-40/-35/-30 dBV, worst
   block-model: failed 232 of 568; within the band limit 161 of 497; mean -1.457 / -2.291 / -1.804 / -1.277 dB; worst stock 15000 Hz -42 dBV -5.190 dB
+  block-model-with-elements: failed 220 of 568; within the band limit 149 of 497; mean -1.144 / -1.973 / -1.564 / -1.117 dB; worst stock 15000 Hz -42 dBV -4.706 dB
   gain-corrected: failed 209 of 568; within the band limit 138 of 497; mean -0.997 / -1.752 / -1.386 / -0.988 dB; worst stock 15000 Hz -41 dBV -4.408 dB
+  gain-corrected-with-elements: failed 182 of 568; within the band limit 111 of 497; mean -0.794 / -1.418 / -1.131 / -0.815 dB; worst stock 15000 Hz -40 dBV -3.929 dB
   exponential-rectifier: failed 190 of 568; within the band limit 119 of 497; mean -0.719 / -1.366 / -1.143 / -0.867 dB; worst stock 15000 Hz -40 dBV -3.959 dB
+  exponential-rectifier-with-elements: failed 151 of 568; within the band limit 80 of 497; mean -0.592 / -1.101 / -0.946 / -0.729 dB; worst stock 15000 Hz -40 dBV -3.604 dB
   gain-corrected-exponential-rectifier: failed 101 of 568; within the band limit 30 of 497; mean -0.431 / -0.742 / -0.677 / -0.538 dB; worst stock 15000 Hz -39 dBV -3.217 dB
+  gain-corrected-exponential-rectifier-with-elements: failed 73 of 568; within the band limit 2 of 497; mean -0.318 / -0.479 / -0.469 / -0.391 dB; worst stock 15000 Hz -38 dBV -2.866 dB
   exponential-all: failed 190 of 568; within the band limit 119 of 497; mean -0.719 / -1.367 / -1.143 / -0.867 dB; worst stock 15000 Hz -40 dBV -3.959 dB
+  exponential-all-with-elements: failed 152 of 568; within the band limit 81 of 497; mean -0.593 / -1.104 / -0.948 / -0.731 dB; worst stock 15000 Hz -40 dBV -3.608 dB
   gain-corrected-exponential-all: failed 101 of 568; within the band limit 30 of 497; mean -0.431 / -0.742 / -0.677 / -0.538 dB; worst stock 15000 Hz -39 dBV -3.217 dB
+  gain-corrected-exponential-all-with-elements: failed 73 of 568; within the band limit 2 of 497; mean -0.319 / -0.481 / -0.472 / -0.393 dB; worst stock 15000 Hz -38 dBV -2.868 dB
+
+C3 stock mean error at -45/-40/-35/-30 dBV, each variant with the elements beside its base: base / with the elements (change), dB
+  block-model / block-model-with-elements: -45 dBV -1.457 / -1.144 (+0.313); -40 dBV -2.291 / -1.973 (+0.318); -35 dBV -1.804 / -1.564 (+0.240); -30 dBV -1.277 / -1.117 (+0.161) dB
+  gain-corrected / gain-corrected-with-elements: -45 dBV -0.997 / -0.794 (+0.203); -40 dBV -1.752 / -1.418 (+0.334); -35 dBV -1.386 / -1.131 (+0.255); -30 dBV -0.988 / -0.815 (+0.173) dB
+  exponential-rectifier / exponential-rectifier-with-elements: -45 dBV -0.719 / -0.592 (+0.127); -40 dBV -1.366 / -1.101 (+0.266); -35 dBV -1.143 / -0.946 (+0.197); -30 dBV -0.867 / -0.729 (+0.138) dB
+  gain-corrected-exponential-rectifier / gain-corrected-exponential-rectifier-with-elements: -45 dBV -0.431 / -0.318 (+0.113); -40 dBV -0.742 / -0.479 (+0.263); -35 dBV -0.677 / -0.469 (+0.207); -30 dBV -0.538 / -0.391 (+0.147) dB
+  exponential-all / exponential-all-with-elements: -45 dBV -0.719 / -0.593 (+0.126); -40 dBV -1.367 / -1.104 (+0.263); -35 dBV -1.143 / -0.948 (+0.195); -30 dBV -0.867 / -0.731 (+0.136) dB
+  gain-corrected-exponential-all / gain-corrected-exponential-all-with-elements: -45 dBV -0.431 / -0.319 (+0.112); -40 dBV -0.742 / -0.481 (+0.260); -35 dBV -0.677 / -0.472 (+0.205); -30 dBV -0.538 / -0.393 (+0.145) dB
 
 C3 stock gain by level, block-model:
   stock gain error against level (all frequencies): level mean worst
@@ -103,6 +176,80 @@ C3 stock gain by level, block-model:
     9 -0.173 -0.617
     9.5 -0.156 -0.518
 
+C3 stock gain by level, block-model-with-elements:
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.338 -2.082
+    -47 -0.600 -2.082
+    -46 -0.887 -2.334
+    -45 -1.144 -3.042
+    -44 -1.418 -3.920
+    -43 -1.689 -4.620
+    -42 -1.861 -4.706
+    -41 -1.948 -4.697
+    -40 -1.973 -4.548
+    -39 -1.914 -4.394
+    -38 -1.820 -4.235
+    -37 -1.734 -4.071
+    -36 -1.649 -3.903
+    -35 -1.564 -3.732
+    -34 -1.475 -3.559
+    -33 -1.380 -3.413
+    -32 -1.284 -3.270
+    -31 -1.195 -3.126
+    -30 -1.117 -2.980
+    -29 -1.030 -2.836
+    -28 -0.933 -2.692
+    -27 -0.841 -2.550
+    -26 -0.767 -2.411
+    -25 -0.677 -2.274
+    -24 -0.578 -2.141
+    -23 -0.498 -2.011
+    -22 -0.447 -1.886
+    -21 -0.410 -1.765
+    -20 -0.377 -1.650
+    -19 -0.346 -1.541
+    -18 -0.318 -1.438
+    -17 -0.292 -1.341
+    -16 -0.268 -1.251
+    -15 -0.246 -1.168
+    -14 -0.227 -1.092
+    -13 -0.209 -1.023
+    -12 -0.193 -0.960
+    -11 -0.180 -0.904
+    -10 -0.168 -0.854
+    -9 -0.159 -0.810
+    -8 -0.155 -0.772
+    -7 -0.153 -0.739
+    -6 -0.153 -0.712
+    -5 -0.153 -0.697
+    -4 -0.155 -0.686
+    -3 -0.159 -0.678
+    -2 -0.168 -0.670
+    -1 -0.178 -0.665
+    0 -0.186 -0.663
+    1 -0.194 -0.667
+    2 -0.201 -0.671
+    3 -0.204 -0.675
+    4 -0.205 -0.677
+    5 -0.204 -0.678
+    6 -0.201 -0.680
+    7 -0.195 -0.674
+    8 -0.188 -0.661
+    9 -0.175 -0.617
+    9.5 -0.157 -0.518
+
 C3 stock gain by level, gain-corrected:
   stock gain error against level (all frequencies): level mean worst
     -60 -0.233 -2.083
@@ -176,6 +323,80 @@ C3 stock gain by level, gain-corrected:
     8 -0.184 -0.660
     9 -0.172 -0.616
     9.5 -0.155 -0.518
+
+C3 stock gain by level, gain-corrected-with-elements:
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.233 -2.082
+    -47 -0.344 -2.082
+    -46 -0.607 -2.081
+    -45 -0.794 -2.348
+    -44 -0.891 -3.067
+    -43 -1.152 -3.777
+    -42 -1.288 -3.876
+    -41 -1.341 -3.924
+    -40 -1.418 -3.929
+    -39 -1.384 -3.800
+    -38 -1.314 -3.666
+    -37 -1.252 -3.528
+    -36 -1.191 -3.387
+    -35 -1.131 -3.243
+    -34 -1.070 -3.097
+    -33 -1.009 -2.978
+    -32 -0.938 -2.861
+    -31 -0.872 -2.743
+    -30 -0.815 -2.624
+    -29 -0.763 -2.504
+    -28 -0.697 -2.385
+    -27 -0.623 -2.266
+    -26 -0.572 -2.150
+    -25 -0.524 -2.035
+    -24 -0.450 -1.922
+    -23 -0.382 -1.813
+    -22 -0.340 -1.707
+    -21 -0.312 -1.604
+    -20 -0.287 -1.506
+    -19 -0.264 -1.413
+    -18 -0.243 -1.325
+    -17 -0.224 -1.242
+    -16 -0.206 -1.164
+    -15 -0.190 -1.093
+    -14 -0.176 -1.027
+    -13 -0.164 -0.967
+    -12 -0.153 -0.913
+    -11 -0.143 -0.864
+    -10 -0.135 -0.821
+    -9 -0.130 -0.783
+    -8 -0.129 -0.749
+    -7 -0.130 -0.720
+    -6 -0.133 -0.697
+    -5 -0.138 -0.685
+    -4 -0.141 -0.676
+    -3 -0.147 -0.670
+    -2 -0.158 -0.664
+    -1 -0.169 -0.660
+    0 -0.179 -0.660
+    1 -0.188 -0.664
+    2 -0.196 -0.669
+    3 -0.201 -0.673
+    4 -0.202 -0.675
+    5 -0.202 -0.677
+    6 -0.199 -0.679
+    7 -0.194 -0.674
+    8 -0.186 -0.661
+    9 -0.174 -0.617
+    9.5 -0.156 -0.518
 
 C3 stock gain by level, exponential-rectifier:
   stock gain error against level (all frequencies): level mean worst
@@ -251,6 +472,80 @@ C3 stock gain by level, exponential-rectifier:
     9 -0.177 -0.617
     9.5 -0.159 -0.518
 
+C3 stock gain by level, exponential-rectifier-with-elements:
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.233 -2.082
+    -47 -0.234 -2.082
+    -46 -0.411 -2.081
+    -45 -0.592 -2.140
+    -44 -0.649 -2.673
+    -43 -0.839 -3.357
+    -42 -0.986 -3.469
+    -41 -1.010 -3.533
+    -40 -1.101 -3.604
+    -39 -1.113 -3.592
+    -38 -1.065 -3.473
+    -37 -1.026 -3.350
+    -36 -0.986 -3.223
+    -35 -0.946 -3.093
+    -34 -0.905 -2.961
+    -33 -0.868 -2.856
+    -32 -0.820 -2.753
+    -31 -0.770 -2.648
+    -30 -0.729 -2.542
+    -29 -0.692 -2.434
+    -28 -0.655 -2.326
+    -27 -0.591 -2.218
+    -26 -0.550 -2.111
+    -25 -0.519 -2.005
+    -24 -0.467 -1.901
+    -23 -0.408 -1.799
+    -22 -0.369 -1.700
+    -21 -0.343 -1.603
+    -20 -0.321 -1.511
+    -19 -0.299 -1.422
+    -18 -0.279 -1.338
+    -17 -0.260 -1.258
+    -16 -0.242 -1.183
+    -15 -0.226 -1.112
+    -14 -0.211 -1.047
+    -13 -0.197 -0.988
+    -12 -0.185 -0.933
+    -11 -0.174 -0.884
+    -10 -0.164 -0.840
+    -9 -0.157 -0.801
+    -8 -0.154 -0.766
+    -7 -0.154 -0.735
+    -6 -0.155 -0.710
+    -5 -0.158 -0.697
+    -4 -0.161 -0.687
+    -3 -0.166 -0.679
+    -2 -0.174 -0.671
+    -1 -0.184 -0.666
+    0 -0.194 -0.665
+    1 -0.201 -0.669
+    2 -0.208 -0.673
+    3 -0.212 -0.676
+    4 -0.212 -0.678
+    5 -0.210 -0.679
+    6 -0.206 -0.681
+    7 -0.200 -0.675
+    8 -0.192 -0.662
+    9 -0.178 -0.617
+    9.5 -0.160 -0.518
+
 C3 stock gain by level, gain-corrected-exponential-rectifier:
   stock gain error against level (all frequencies): level mean worst
     -60 -0.233 -2.083
@@ -324,6 +619,80 @@ C3 stock gain by level, gain-corrected-exponential-rectifier:
     8 -0.189 -0.661
     9 -0.176 -0.617
     9.5 -0.159 -0.519
+
+C3 stock gain by level, gain-corrected-exponential-rectifier-with-elements:
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.233 -2.082
+    -47 -0.233 -2.082
+    -46 -0.238 -2.081
+    -45 -0.318 -2.081
+    -44 -0.335 -2.150
+    -43 -0.379 -2.527
+    -42 -0.437 -2.613
+    -41 -0.463 -2.689
+    -40 -0.479 -2.771
+    -39 -0.514 -2.862
+    -38 -0.515 -2.866
+    -37 -0.500 -2.768
+    -36 -0.485 -2.667
+    -35 -0.469 -2.564
+    -34 -0.454 -2.459
+    -33 -0.441 -2.381
+    -32 -0.428 -2.306
+    -31 -0.408 -2.228
+    -30 -0.391 -2.148
+    -29 -0.376 -2.067
+    -28 -0.362 -1.985
+    -27 -0.347 -1.902
+    -26 -0.323 -1.819
+    -25 -0.308 -1.736
+    -24 -0.294 -1.654
+    -23 -0.271 -1.574
+    -22 -0.249 -1.496
+    -21 -0.234 -1.419
+    -20 -0.221 -1.345
+    -19 -0.208 -1.274
+    -18 -0.196 -1.206
+    -17 -0.185 -1.142
+    -16 -0.174 -1.081
+    -15 -0.164 -1.024
+    -14 -0.156 -0.972
+    -13 -0.148 -0.923
+    -12 -0.141 -0.878
+    -11 -0.135 -0.838
+    -10 -0.130 -0.801
+    -9 -0.126 -0.769
+    -8 -0.127 -0.740
+    -7 -0.130 -0.714
+    -6 -0.134 -0.693
+    -5 -0.140 -0.684
+    -4 -0.147 -0.676
+    -3 -0.154 -0.671
+    -2 -0.164 -0.665
+    -1 -0.175 -0.662
+    0 -0.186 -0.662
+    1 -0.195 -0.666
+    2 -0.203 -0.671
+    3 -0.207 -0.674
+    4 -0.209 -0.676
+    5 -0.208 -0.678
+    6 -0.205 -0.680
+    7 -0.199 -0.675
+    8 -0.191 -0.662
+    9 -0.178 -0.618
+    9.5 -0.160 -0.519
 
 C3 stock gain by level, exponential-all:
   stock gain error against level (all frequencies): level mean worst
@@ -399,6 +768,80 @@ C3 stock gain by level, exponential-all:
     9 -0.177 -0.617
     9.5 -0.159 -0.518
 
+C3 stock gain by level, exponential-all-with-elements:
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.233 -2.082
+    -47 -0.237 -2.082
+    -46 -0.412 -2.081
+    -45 -0.593 -2.142
+    -44 -0.651 -2.676
+    -43 -0.841 -3.360
+    -42 -0.989 -3.473
+    -41 -1.013 -3.537
+    -40 -1.104 -3.608
+    -39 -1.116 -3.595
+    -38 -1.068 -3.476
+    -37 -1.028 -3.353
+    -36 -0.988 -3.226
+    -35 -0.948 -3.096
+    -34 -0.908 -2.963
+    -33 -0.870 -2.858
+    -32 -0.822 -2.755
+    -31 -0.772 -2.650
+    -30 -0.731 -2.544
+    -29 -0.694 -2.436
+    -28 -0.657 -2.328
+    -27 -0.592 -2.220
+    -26 -0.552 -2.113
+    -25 -0.521 -2.007
+    -24 -0.468 -1.902
+    -23 -0.409 -1.800
+    -22 -0.370 -1.701
+    -21 -0.345 -1.605
+    -20 -0.322 -1.512
+    -19 -0.300 -1.423
+    -18 -0.280 -1.339
+    -17 -0.261 -1.259
+    -16 -0.244 -1.184
+    -15 -0.227 -1.114
+    -14 -0.212 -1.049
+    -13 -0.199 -0.989
+    -12 -0.187 -0.934
+    -11 -0.176 -0.885
+    -10 -0.167 -0.841
+    -9 -0.160 -0.802
+    -8 -0.158 -0.767
+    -7 -0.158 -0.737
+    -6 -0.159 -0.712
+    -5 -0.163 -0.700
+    -4 -0.166 -0.689
+    -3 -0.170 -0.682
+    -2 -0.179 -0.674
+    -1 -0.189 -0.669
+    0 -0.198 -0.668
+    1 -0.204 -0.671
+    2 -0.210 -0.674
+    3 -0.213 -0.676
+    4 -0.212 -0.677
+    5 -0.210 -0.677
+    6 -0.206 -0.679
+    7 -0.200 -0.673
+    8 -0.192 -0.661
+    9 -0.178 -0.617
+    9.5 -0.160 -0.518
+
 C3 stock gain by level, gain-corrected-exponential-all:
   stock gain error against level (all frequencies): level mean worst
     -60 -0.233 -2.083
@@ -473,13 +916,93 @@ C3 stock gain by level, gain-corrected-exponential-all:
     9 -0.176 -0.617
     9.5 -0.159 -0.518
 
+C3 stock gain by level, gain-corrected-exponential-all-with-elements:
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.233 -2.083
+    -59 -0.233 -2.083
+    -58 -0.233 -2.083
+    -57 -0.233 -2.083
+    -56 -0.233 -2.083
+    -55 -0.233 -2.083
+    -54 -0.233 -2.083
+    -53 -0.233 -2.083
+    -52 -0.233 -2.083
+    -51 -0.233 -2.083
+    -50 -0.233 -2.083
+    -49 -0.233 -2.082
+    -48 -0.233 -2.082
+    -47 -0.233 -2.082
+    -46 -0.247 -2.081
+    -45 -0.319 -2.081
+    -44 -0.336 -2.151
+    -43 -0.381 -2.531
+    -42 -0.440 -2.617
+    -41 -0.466 -2.692
+    -40 -0.481 -2.775
+    -39 -0.517 -2.866
+    -38 -0.518 -2.868
+    -37 -0.502 -2.771
+    -36 -0.487 -2.670
+    -35 -0.472 -2.567
+    -34 -0.456 -2.461
+    -33 -0.443 -2.383
+    -32 -0.431 -2.308
+    -31 -0.411 -2.230
+    -30 -0.393 -2.150
+    -29 -0.378 -2.069
+    -28 -0.364 -1.987
+    -27 -0.348 -1.903
+    -26 -0.324 -1.821
+    -25 -0.310 -1.738
+    -24 -0.296 -1.656
+    -23 -0.272 -1.575
+    -22 -0.251 -1.497
+    -21 -0.235 -1.420
+    -20 -0.222 -1.346
+    -19 -0.209 -1.275
+    -18 -0.197 -1.207
+    -17 -0.186 -1.143
+    -16 -0.176 -1.082
+    -15 -0.166 -1.025
+    -14 -0.157 -0.973
+    -13 -0.150 -0.924
+    -12 -0.143 -0.879
+    -11 -0.137 -0.839
+    -10 -0.132 -0.803
+    -9 -0.129 -0.771
+    -8 -0.130 -0.742
+    -7 -0.133 -0.716
+    -6 -0.138 -0.696
+    -5 -0.144 -0.686
+    -4 -0.151 -0.679
+    -3 -0.159 -0.674
+    -2 -0.169 -0.668
+    -1 -0.180 -0.664
+    0 -0.190 -0.664
+    1 -0.199 -0.669
+    2 -0.206 -0.673
+    3 -0.210 -0.676
+    4 -0.211 -0.676
+    5 -0.209 -0.677
+    6 -0.205 -0.679
+    7 -0.199 -0.673
+    8 -0.191 -0.661
+    9 -0.178 -0.617
+    9.5 -0.160 -0.518
+
 C6 at 48 kHz: variant, judged cells within ±10%
   block-model: 2 of 18
+  block-model-with-elements: 2 of 18
   gain-corrected: 1 of 18
+  gain-corrected-with-elements: 1 of 18
   exponential-rectifier: 1 of 18
+  exponential-rectifier-with-elements: 3 of 18
   gain-corrected-exponential-rectifier: 3 of 18
+  gain-corrected-exponential-rectifier-with-elements: 5 of 18
   exponential-all: 6 of 18
+  exponential-all-with-elements: 4 of 18
   gain-corrected-exponential-all: 7 of 18
+  gain-corrected-exponential-all-with-elements: 6 of 18
 
 C6 at 48 kHz per judged cell: error (%) of block-model, then gain-corrected, exponential-rectifier, gain-corrected-exponential-rectifier, exponential-all, gain-corrected-exponential-all
   stock 1000 Hz up10/away afterDrive t10: -39.848, -6.614, 30.606, 76.609, -44.299, -11.252
@@ -501,30 +1024,74 @@ C6 at 48 kHz per judged cell: error (%) of block-model, then gain-corrected, exp
   studio-trick 5000 Hz up20/away afterDrive t10: -78.748, -57.386, -69.506, -13.907, -75.019, -47.328
   studio-trick 5000 Hz up20/away afterDrive t90: 164.624, 152.127, 137.348, 109.798, 102.644, 91.986
 
+C6 at 48 kHz per judged cell, each variant with the elements beside its base: error (%) of base / with the elements, for block-model / block-model-with-elements, gain-corrected / gain-corrected-with-elements, exponential-rectifier / exponential-rectifier-with-elements, gain-corrected-exponential-rectifier / gain-corrected-exponential-rectifier-with-elements, exponential-all / exponential-all-with-elements, gain-corrected-exponential-all / gain-corrected-exponential-all-with-elements
+  stock 1000 Hz up10/away afterDrive t10: -39.848 / -20.906, -6.614 / 15.141, 30.606 / 46.661, 76.609 / 96.820, -44.299 / -45.018, -11.252 / -14.303
+  stock 1000 Hz up10/away afterDrive t90: -5.850 / 5.516, 13.137 / 28.174, 23.182 / 34.985, 51.821 / 66.457, -28.688 / -33.056, -6.783 / -11.349
+  stock 1000 Hz up10/back afterDrive t10: 128.838 / 95.564, 99.456 / 68.637, 47.103 / 30.130, 23.857 / 8.649, 45.588 / 29.395, 22.791 / 8.062
+  stock 1000 Hz up10/back afterDrive t90: 110.477 / 83.170, 78.989 / 55.818, 37.217 / 24.912, 17.234 / 5.850, 30.800 / 22.784, 12.436 / 4.269
+  stock 1000 Hz up20/away afterDrive t10: 9.730 / 7.466, 11.344 / 8.837, 10.887 / 8.308, 12.392 / 9.090, 3.411 / 1.258, 4.506 / 1.744
+  stock 1000 Hz up20/away afterDrive t90: 130.234 / 122.025, 120.758 / 113.538, 106.247 / 101.899, 96.793 / 92.084, 44.733 / 21.486, 41.918 / 18.032
+  stock 1000 Hz up20/back afterDrive t10: 88.744 / 71.388, 73.781 / 56.940, 45.255 / 34.814, 31.725 / 21.705, 7.623 / 14.081, 2.142 / 6.523
+  stock 1000 Hz up20/back afterDrive t90: 77.963 / 63.698, 61.818 / 49.227, 34.689 / 28.089, 23.692 / 17.441, -0.772 / 9.141, -7.443 / 1.498
+  stock 5000 Hz up10/away afterDrive t10: -46.175 / -37.556, -28.609 / -17.257, -13.706 / -4.000, 14.671 / 28.770, -50.498 / -52.155, -17.520 / -18.406
+  stock 5000 Hz up10/back afterDrive t10: 75.151 / 60.519, 63.637 / 50.479, 27.643 / 21.446, 19.787 / 14.408, 26.556 / 20.608, 18.826 / 13.604
+  stock 5000 Hz up10/back afterDrive t90: 44.553 / 29.854, 28.582 / 19.078, 5.685 / -0.081, -2.712 / -8.186, 3.695 / -0.941, -4.276 / -8.874
+  stock 5000 Hz up20/away afterDrive t10: -75.068 / -74.983, -71.785 / -60.113, -73.766 / -65.243, -36.666 / -35.040, -74.811 / -74.887, -58.964 / -43.384
+  stock 5000 Hz up20/away afterDrive t90: 57.135 / 58.492, 77.526 / 79.921, 71.677 / 77.314, 96.513 / 98.153, 19.826 / 14.992, 40.518 / 28.157
+  stock 5000 Hz up20/back afterDrive t10: 54.561 / 47.092, 48.403 / 41.185, 27.228 / 22.941, 21.803 / 17.671, 9.651 / 15.489, 6.727 / none
+  stock 5000 Hz up20/back afterDrive t90: 50.445 / 40.914, 40.084 / 31.090, 17.844 / 12.411, 9.365 / 4.290, 0.480 / 5.190, -4.854 / none
+  studio-trick 5000 Hz up10/away afterDrive t10: -50.317 / -42.375, -34.098 / -23.558, -20.750 / -11.478, 6.687 / 21.120, -53.535 / -54.797, -21.961 / -21.238
+  studio-trick 5000 Hz up20/away afterDrive t10: -78.748 / -76.259, -57.386 / -45.203, -69.506 / -47.257, -13.907 / -21.261, -75.019 / -75.916, -47.328 / -43.285
+  studio-trick 5000 Hz up20/away afterDrive t90: 164.624 / 154.493, 152.127 / 138.423, 137.348 / 117.140, 109.798 / 106.147, 102.644 / 89.973, 91.986 / 67.243
+
 Control voltage at stock, 1 kHz, after 2 s: per band, mean over the last 100 ms (V) and its change from the 100 ms before (V)
   block-model:
     -45 dBV: band 1 2.983725 (2.07e-11); band 2 3.404506 (-4.55e-15); band 3 3.007565 (0.00e+0); band 4 2.958816 (1.10e-14)
     -40 dBV: band 1 2.985860 (3.61e-11); band 2 3.477723 (1.36e-14); band 3 3.054281 (3.79e-16); band 4 2.962354 (2.27e-15)
     -30 dBV: band 1 2.996627 (8.91e-11); band 2 3.732689 (3.79e-15); band 3 3.290724 (-2.65e-15); band 4 2.981533 (7.58e-16)
+  block-model-with-elements:
+    -45 dBV: band 1 2.983465 (2.22e-11); band 2 3.397371 (-5.23e-14); band 3 3.002810 (-1.44e-14); band 4 2.958356 (-2.27e-15)
+    -40 dBV: band 1 2.985467 (4.03e-11); band 2 3.467755 (3.79e-15); band 3 3.046025 (-3.79e-15); band 4 2.961659 (3.64e-14)
+    -30 dBV: band 1 2.995362 (1.10e-10); band 2 3.713565 (-8.34e-15); band 3 3.267422 (-9.47e-15); band 4 2.978999 (3.79e-14)
   gain-corrected:
     -45 dBV: band 1 2.983436 (1.85e-11); band 2 3.393091 (-2.27e-15); band 3 3.001283 (0.00e+0); band 4 2.958335 (3.26e-14)
     -40 dBV: band 1 2.985345 (3.25e-11); band 2 3.461402 (1.44e-14); band 3 3.042802 (-3.79e-16); band 4 2.961500 (5.68e-15)
     -30 dBV: band 1 2.994876 (8.24e-11); band 2 3.698872 (1.36e-14); band 3 3.253929 (-3.79e-16); band 4 2.978330 (2.01e-14)
+  gain-corrected-with-elements:
+    -45 dBV: band 1 2.983193 (1.98e-11); band 2 3.386416 (1.40e-14); band 3 2.997140 (-1.25e-14); band 4 2.957907 (2.80e-14)
+    -40 dBV: band 1 2.984983 (3.59e-11); band 2 3.452051 (-1.36e-14); band 3 3.035550 (-2.27e-15); band 4 2.960861 (-1.14e-15)
+    -30 dBV: band 1 2.993833 (1.02e-10); band 2 3.680977 (6.82e-15); band 3 3.232742 (-3.22e-14); band 4 2.976115 (-2.27e-15)
   exponential-rectifier:
     -45 dBV: band 1 2.981066 (-1.10e-12); band 2 3.383014 (-5.27e-14); band 3 2.974520 (0.00e+0); band 4 2.954497 (0.00e+0)
     -40 dBV: band 1 2.981246 (-3.11e-12); band 2 3.449516 (-1.23e-13); band 3 3.006160 (7.58e-16); band 4 2.954985 (0.00e+0)
     -30 dBV: band 1 2.983567 (-1.91e-11); band 2 3.687021 (-1.10e-12); band 3 3.205012 (-6.82e-15); band 4 2.961062 (0.00e+0)
+  exponential-rectifier-with-elements:
+    -45 dBV: band 1 2.981063 (-1.08e-12); band 2 3.378662 (-9.85e-15); band 3 2.973410 (-1.02e-14); band 4 2.954485 (0.00e+0)
+    -40 dBV: band 1 2.981235 (-3.44e-12); band 2 3.443152 (1.14e-14); band 3 3.003235 (-8.72e-15); band 4 2.954947 (0.00e+0)
+    -30 dBV: band 1 2.983454 (-2.03e-11); band 2 3.673525 (-2.27e-14); band 3 3.190776 (4.93e-15); band 4 2.960699 (3.64e-14)
   gain-corrected-exponential-rectifier:
     -45 dBV: band 1 2.981050 (-8.05e-13); band 2 3.372784 (-7.05e-14); band 3 2.970910 (0.00e+0); band 4 2.954451 (0.00e+0)
     -40 dBV: band 1 2.981194 (-2.54e-12); band 2 3.434577 (-1.13e-13); band 3 2.997917 (0.00e+0); band 4 2.954842 (0.00e+0)
     -30 dBV: band 1 2.983059 (-1.66e-11); band 2 3.655238 (-8.88e-13); band 3 3.172249 (-2.27e-15); band 4 2.959762 (0.00e+0)
+  gain-corrected-exponential-rectifier-with-elements:
+    -45 dBV: band 1 2.981047 (-1.05e-12); band 2 3.368749 (-4.93e-15); band 3 2.970002 (4.28e-14); band 4 2.954442 (0.00e+0)
+    -40 dBV: band 1 2.981185 (-2.77e-12); band 2 3.428659 (-1.67e-14); band 3 2.995470 (-1.97e-14); band 4 2.954812 (0.00e+0)
+    -30 dBV: band 1 2.982968 (-1.78e-11); band 2 3.642710 (-1.52e-15); band 3 3.159814 (-3.33e-14); band 4 2.959469 (3.41e-15)
   exponential-all:
     -45 dBV: band 1 2.981066 (-9.59e-13); band 2 3.383018 (-5.46e-14); band 3 2.974521 (0.00e+0); band 4 2.954497 (0.00e+0)
     -40 dBV: band 1 2.981246 (-2.70e-12); band 2 3.449524 (-1.22e-13); band 3 3.006161 (0.00e+0); band 4 2.954985 (0.00e+0)
     -30 dBV: band 1 2.983567 (-1.69e-11); band 2 3.687045 (-1.11e-12); band 3 3.205018 (3.03e-15); band 4 2.961062 (0.00e+0)
+  exponential-all-with-elements:
+    -45 dBV: band 1 2.981063 (-9.99e-13); band 2 3.378707 (1.97e-14); band 3 2.973415 (1.14e-15); band 4 2.954485 (-3.30e-14)
+    -40 dBV: band 1 2.981235 (-2.88e-12); band 2 3.443224 (-6.82e-15); band 3 3.003250 (-3.11e-14); band 4 2.954947 (2.46e-14)
+    -30 dBV: band 1 2.983454 (-1.71e-11); band 2 3.673730 (-3.18e-14); band 3 3.190876 (3.41e-15); band 4 2.960701 (-1.74e-14)
   gain-corrected-exponential-all:
     -45 dBV: band 1 2.981050 (-7.00e-13); band 2 3.372788 (-2.92e-14); band 3 2.970910 (0.00e+0); band 4 2.954451 (0.00e+0)
     -40 dBV: band 1 2.981194 (-2.26e-12); band 2 3.434584 (-1.24e-13); band 3 2.997918 (0.00e+0); band 4 2.954842 (0.00e+0)
     -30 dBV: band 1 2.983059 (-1.47e-11); band 2 3.655259 (-9.08e-13); band 3 3.172255 (0.00e+0); band 4 2.959762 (0.00e+0)
+  gain-corrected-exponential-all-with-elements:
+    -45 dBV: band 1 2.981047 (-7.53e-13); band 2 3.368790 (1.40e-14); band 3 2.970006 (-1.89e-15); band 4 2.954442 (0.00e+0)
+    -40 dBV: band 1 2.981185 (-2.26e-12); band 2 3.428724 (-1.52e-14); band 3 2.995482 (2.27e-15); band 4 2.954812 (-8.34e-15)
+    -30 dBV: band 1 2.982969 (-1.50e-11); band 2 3.642893 (-2.05e-14); band 3 3.159898 (-3.41e-15); band 4 2.959470 (3.79e-16)
 
-Run time 7852 s.
+Run time 24364 s.
