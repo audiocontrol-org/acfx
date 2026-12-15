@@ -26,7 +26,7 @@ import { CARD_ELEMENTS, elementsCircuit, type RectifierConfig } from "@/detector
 import type { RectifierLaw } from "@/detector-replay";
 import type { ElementsFromTp66Replay, RectifierConfigReplay, ReplayForm } from "@/detector-replay-elements";
 import type { DetectorRest } from "@/detector-rest";
-import { cardTransfers, type CardStageCell, type Stage } from "@/detector-stages-card";
+import { anodeBiasEstimateVolts, anodeBiasZeroSignalVolts, cardTransfers, type CardStageCell, type Stage } from "@/detector-stages-card";
 import { closedLoopRowsOf, type CardDriveCell, type ClosedLoopRow } from "@/detector-stages-closed-loop";
 import {
   checkCell,
@@ -184,24 +184,39 @@ function checkCellOf(what: string, row: ConfigRow, card: CardStageCell, circuit:
   checkLaw(gainLaw, row.band);
 }
 
-/** Decision 8: the tested anode-bias increment, beside the parent's card-side estimate. Unscored, no reading. */
+/**
+ * Decision 8: the tested anode-bias increment, beside the parent's card-side estimate. Unscored, no
+ * reading. Sign convention (operator, 2026-12-15): both are changes in tp67's rise, negative when
+ * the bias path lowers tp67's rise. The estimate (a drop, positive) is therefore printed negated
+ * as the tp67 rise change it predicts, and carried to the line the same way, so that agreement
+ * reads as equal figures.
+ */
 export interface AnodeBiasTested {
   band: Band;
   inputDbv: DrivenLevel;
   law: RectifierLaw;
   form: ReplayForm;
-  /** Configuration 3's tp67 rise less configuration 2's (same law and form). */
+  /** Configuration 3's tp67 rise less configuration 2's (same law and form); negative: the bias path lowers tp67's rise. */
   incrementVolts: number;
   /** The increment carried to the line from tp67 at the card's downstream transfer. */
   lineEquivalentVolts: number;
   gainEffectDb: number;
-  /** The parent's card-side estimate of the increment (anodeBiasEstimateVolts less its zero-signal value), for comparison. */
+  /** The parent's card-side estimate of the drop's increment (anodeBiasEstimateVolts less anodeBiasZeroSignalVolts), positive. */
   estimateIncrementVolts: number;
+  /** −estimateIncrementVolts: the tp67 rise change the estimate predicts (negative: the bias path lowers tp67's rise). */
+  estimateAsRiseChangeVolts: number;
+  /** estimateAsRiseChangeVolts carried to the line from tp67 at the card's downstream transfer, and its gain effect. */
+  estimateLineEquivalentVolts: number;
+  estimateGainEffectDb: number;
 }
 
-/** Decision 8: configuration 3's tp67 rise less configuration 2's, carried to the line from tp67. */
+/**
+ * Decision 8: configuration 3's tp67 rise less configuration 2's, carried to the line from tp67;
+ * beside it the card-side estimate, computed here from the same card cell and the band's
+ * zero-signal means (anodeBiasEstimateVolts, anodeBiasZeroSignalVolts), negated as a rise change.
+ */
 export function anodeBiasTested(
-  config3: ConfigRow, config2: ConfigRow, card: CardStageCell, circuit: CircuitCell, gainLaw: GainLaw, estimateIncrementVolts: number,
+  config3: ConfigRow, config2: ConfigRow, card: CardStageCell, zeroMeans: Record<Stage, number>, circuit: CircuitCell, gainLaw: GainLaw,
 ): AnodeBiasTested {
   const what = "anodeBiasTested";
   if (config3.config !== "two-diodes-bias-path" || config2.config !== "two-diodes") {
@@ -211,10 +226,16 @@ export function anodeBiasTested(
   checkPair(what, config3, config2, ["law", "form", "node"]);
   checkCellOf(what, config3, card, circuit, gainLaw);
   const incrementVolts = config3.modelRiseVolts - config2.modelRiseVolts;
-  const lineEq = lineEquivalentVolts(incrementVolts, downstreamOf(card).tp67);
+  const down = downstreamOf(card).tp67;
+  const lineEq = lineEquivalentVolts(incrementVolts, down);
+  const estimateIncrementVolts = anodeBiasEstimateVolts(card, config3.band) - anodeBiasZeroSignalVolts(zeroMeans, config3.band);
+  const estimateAsRiseChangeVolts = -estimateIncrementVolts;
+  const estimateLineEq = lineEquivalentVolts(estimateAsRiseChangeVolts, down);
   return {
     band: config3.band, inputDbv: config3.inputDbv, law: config3.law, form: config3.form,
-    incrementVolts, lineEquivalentVolts: lineEq, gainEffectDb: riseGainEffectDb(gainLaw, circuit, lineEq), estimateIncrementVolts,
+    incrementVolts, lineEquivalentVolts: lineEq, gainEffectDb: riseGainEffectDb(gainLaw, circuit, lineEq),
+    estimateIncrementVolts, estimateAsRiseChangeVolts, estimateLineEquivalentVolts: estimateLineEq,
+    estimateGainEffectDb: riseGainEffectDb(gainLaw, circuit, estimateLineEq),
   };
 }
 

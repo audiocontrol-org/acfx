@@ -146,7 +146,7 @@ export interface ClosedLoopTransferRow extends ClosedLoopStageBase {
   kind: "transfer";
   /** The ratios read only under the detector elements (decision 9 of the elements plan). */
   quantity: "rectifier efficiency" | "tp66/tp67" | "tp65/tp66" | "line/tp65";
-  /** The card's rise the discriminating rule takes (the rise into the stage; for the efficiency, the card's tp67 rise). */
+  /** The card's rise the discriminating rule takes (the rise into the stage, for a ratio under the elements too: operator, 2026-12-15; for the efficiency, the card's tp67 rise). */
   cardRiseVolts: number;
   reading: CReading<ClosedLoopTransferRow["quantity"]> | typeof NOT_DISCRIMINATING | null;
 }
@@ -330,6 +330,7 @@ function bandRows(
     const lineEq = ratioLineEquivalentVolts(r.model, r.card, r.riseInto, r.downstream);
     const difference = r.model - r.card;
     if (elements === "card") {
+      // The discriminating test takes the card's rise into the stage (operator, 2026-12-15).
       const s = scoredStage(lineEq, r.riseInto, excluded);
       rows.push({
         ...base, kind: "transfer", quantity: r.quantity, model: r.model, card: r.card, difference, cardRiseVolts: r.riseInto,

@@ -48,18 +48,18 @@ function zeroMeansOf(band: Band): Record<Stage, number> {
 }
 
 /** A configuration replay whose rises are the card's plus the offsets, stable unless a change is given. */
-function replayOf(c: CardStageCell, tp67Offset: number, tp66Offset: number, change = 0) {
+function replayOf(c: CardStageCell, tp67Offset: number, tp66Offset: number, change = 0, tp66Change = 0) {
   return {
     tp67: { meanVolts: c.rises.rectifier + tp67Offset, lastWindowChangeVolts: change },
-    tp66: { meanVolts: c.rises.preIntegrator + tp66Offset, lastWindowChangeVolts: 0 },
+    tp66: { meanVolts: c.rises.preIntegrator + tp66Offset, lastWindowChangeVolts: tp66Change },
   };
 }
 
 function configRows(
   law: RectifierLaw, config: RectifierConfig, form: ReplayForm, tp67Offset: number, tp66Offset: number,
-  band: Band = 2, level: DrivenLevel = -40, c: CardStageCell = cardAt(band, level), seam = false, change = 0,
+  band: Band = 2, level: DrivenLevel = -40, c: CardStageCell = cardAt(band, level), seam = false, change = 0, tp66Change = 0,
 ): ConfigRow[] {
-  return compareReplayConfig(band, level, law, config, form, replayOf(c, tp67Offset, tp66Offset, change), c, circuitCellFor(circuits, band, level), lawFor(laws, band), seam);
+  return compareReplayConfig(band, level, law, config, form, replayOf(c, tp67Offset, tp66Offset, change, tp66Change), c, circuitCellFor(circuits, band, level), lawFor(laws, band), seam);
 }
 
 function nodeOf<R extends { node: string }>(rows: readonly R[], node: string): R {
@@ -147,19 +147,63 @@ describe("R2 under the configurations (decision 8)", () => {
     const t = cardTransfers(c);
     const c3 = nodeOf(configRows("pwl", "two-diodes-bias-path", "loaded", -0.004, 0), "tp67");
     const c2 = nodeOf(configRows("pwl", "two-diodes", "loaded", 0.001, 0), "tp67");
-    const estimate = anodeBiasEstimateVolts(c, 2) - anodeBiasZeroSignalVolts(zeroMeansOf(2), 2);
-    const a = anodeBiasTested(c3, c2, c, circuit, lawFor(laws, 2), estimate);
+    const zm = zeroMeansOf(2);
+    const estimate = anodeBiasEstimateVolts(c, 2) - anodeBiasZeroSignalVolts(zm, 2);
+    const a = anodeBiasTested(c3, c2, c, zm, circuit, lawFor(laws, 2));
     // Hand-derived: (−4 mV) − (+1 mV) = −5 mV at tp67, carried by the card's tp66/tp67, tp65/tp66 and line/tp65.
     expect(a.incrementVolts).toBeCloseTo(-0.005, 12);
     expect(a.lineEquivalentVolts).toBeCloseTo(-0.005 * t.tp66OverTp67 * t.tp65OverTp66 * t.lineOverTp65, 12);
     expect(a.gainEffectDb).toBe(riseGainEffectDb(lawFor(laws, 2), circuit, a.lineEquivalentVolts));
     expect(a.estimateIncrementVolts).toBe(estimate);
-    expect(Object.keys(a).sort()).toEqual(["band", "estimateIncrementVolts", "form", "gainEffectDb", "incrementVolts", "inputDbv", "law", "lineEquivalentVolts"]);
+    expect(estimate).toBeGreaterThan(0);
+    // Operator, 2026-12-15: the estimate is printed negated, as the tp67 rise change it predicts, carried the same way.
+    expect(a.estimateAsRiseChangeVolts).toBe(-estimate);
+    expect(a.estimateLineEquivalentVolts).toBeCloseTo(-estimate * t.tp66OverTp67 * t.tp65OverTp66 * t.lineOverTp65, 15);
+    expect(a.estimateGainEffectDb).toBe(riseGainEffectDb(lawFor(laws, 2), circuit, a.estimateLineEquivalentVolts));
+    expect(Object.keys(a).sort()).toEqual([
+      "band", "estimateAsRiseChangeVolts", "estimateGainEffectDb", "estimateIncrementVolts", "estimateLineEquivalentVolts",
+      "form", "gainEffectDb", "incrementVolts", "inputDbv", "law", "lineEquivalentVolts",
+    ]);
     const c2iso = nodeOf(configRows("pwl", "two-diodes", "isolated", 0.001, 0), "tp67");
-    expect(() => anodeBiasTested(c2, c3, c, circuit, lawFor(laws, 2), estimate)).toThrow(/two-diodes-bias-path less two-diodes/);
-    expect(() => anodeBiasTested(c3, c2iso, c, circuit, lawFor(laws, 2), estimate)).toThrow(/form/);
+    expect(() => anodeBiasTested(c2, c3, c, zm, circuit, lawFor(laws, 2))).toThrow(/two-diodes-bias-path less two-diodes/);
+    expect(() => anodeBiasTested(c3, c2iso, c, zm, circuit, lawFor(laws, 2))).toThrow(/form/);
+    // The estimate comes from the same card cell as the rows: another level's cell is refused.
+    expect(() => anodeBiasTested(c3, c2, cardAt(2, -30), zm, circuitCellFor(circuits, 2, -30), lawFor(laws, 2))).toThrow(/-40/);
     const c3tp66 = nodeOf(configRows("pwl", "two-diodes-bias-path", "loaded", 0, 0), "tp66");
-    expect(() => anodeBiasTested(c3tp66, c2, c, circuit, lawFor(laws, 2), estimate)).toThrow(/tp67/);
+    expect(() => anodeBiasTested(c3tp66, c2, c, zm, circuit, lawFor(laws, 2))).toThrow(/tp67/);
+  });
+
+  test("a tested increment equal to minus the estimate gives the estimate's own line-equivalent and gain effect", () => {
+    const c = cardAt(2, -40);
+    const circuit = circuitCellFor(circuits, 2, -40);
+    const zm = zeroMeansOf(2);
+    const estimate = anodeBiasEstimateVolts(c, 2) - anodeBiasZeroSignalVolts(zm, 2);
+    const c3 = { ...nodeOf(configRows("pwl", "two-diodes-bias-path", "loaded", 0, 0), "tp67"), modelRiseVolts: -estimate };
+    const c2 = { ...nodeOf(configRows("pwl", "two-diodes", "loaded", 0, 0), "tp67"), modelRiseVolts: 0 };
+    const a = anodeBiasTested(c3, c2, c, zm, circuit, lawFor(laws, 2));
+    expect(a.incrementVolts).toBe(a.estimateAsRiseChangeVolts);
+    expect(a.lineEquivalentVolts).toBe(a.estimateLineEquivalentVolts);
+    expect(a.gainEffectDb).toBe(a.estimateGainEffectDb);
+  });
+
+  test("near the boundary: a configuration row at about 0.14 dB is marked, one at about 0.40 dB is not; a drifting tp66 excludes", () => {
+    // Band 2 at -40 dBV the law gives about 0.058 dB per mV on the line: 2.4 mV and 7 mV line-equivalents.
+    const c = cardAt(2, -40);
+    const t = cardTransfers(c);
+    const down = t.tp66OverTp67 * t.tp65OverTp66 * t.lineOverTp65;
+    const near = nodeOf(configRows("pwl", "two-diodes-bias-path", "loaded", 0.0024 / down, 0), "tp67");
+    expect(near.gainEffectDb).toBeGreaterThan(0.125);
+    expect(near.gainEffectDb).toBeLessThan(0.15);
+    expect(near.nearBoundary).toBe(true);
+    const far = nodeOf(configRows("exponential-rectifier", "two-diodes", "loaded", 0.007 / down, 0), "tp67");
+    expect(far.gainEffectDb).toBeGreaterThan(0.375);
+    expect(far.gainEffectDb).toBeLessThan(0.45);
+    expect(far.nearBoundary).toBe(false);
+    for (const r of configRows("pwl", "two-diodes", "loaded", 0.02, 0, 2, -40, c, false, 0, 0.001)) {
+      expect(r.excluded).toBe("model not stable");
+      expect(r.reading).toBeNull();
+    }
+    for (const r of configRows("pwl", "two-diodes", "loaded", 0.02, 0, 2, -40, c, false, 0, 0.000999)) expect(r.excluded).toBeNull();
   });
 
   test("the loading effect is loaded less isolated and carries no reading", () => {
@@ -227,10 +271,10 @@ describe("decision 17: duplicate rows are printed but counted once", () => {
 });
 
 describe("R3 under the elements (decision 10)", () => {
-  function r3Rows(law: "pwl" | "exponential-rectifier" | "exponential-all", tp65Offset: number, lineOffset: number, band: Band = 2, c: CardStageCell = cardAt(band, -40), seam = false, change = 0): ElementsR3Row[] {
+  function r3Rows(law: "pwl" | "exponential-rectifier" | "exponential-all", tp65Offset: number, lineOffset: number, band: Band = 2, c: CardStageCell = cardAt(band, -40), seam = false, change = 0, lineChange = 0): ElementsR3Row[] {
     const replay = {
       tp65: { meanVolts: c.rises.follower + tp65Offset, lastWindowChangeVolts: change },
-      line: { meanVolts: c.rises.control + lineOffset, lastWindowChangeVolts: 0 },
+      line: { meanVolts: c.rises.control + lineOffset, lastWindowChangeVolts: lineChange },
       tp66: { meanVolts: c.rises.preIntegrator, lastWindowChangeVolts: 0 },
     };
     return compareElementsR3(band, -40, law, replay, c, circuitCellFor(circuits, band, -40), lawFor(laws, band), seam);
@@ -285,6 +329,21 @@ describe("R3 under the elements (decision 10)", () => {
     expect(r.modelLineOverTp65).toBeCloseTo((c.rises.control + 0.002) / (c.rises.follower + 0.004), 12);
     expect(r.cardTp65OverTp66).toBe(t.tp65OverTp66);
     expect(r.cardLineOverTp65).toBe(t.lineOverTp65);
+  });
+
+  test("near the boundary on an R3 line row (about 0.40 dB: not marked; about 0.14 dB: marked); a drifting line excludes", () => {
+    const far = nodeOf(r3Rows("pwl", 0, 0.007), "line");
+    expect(far.gainEffectDb).toBeGreaterThan(0.375);
+    expect(far.gainEffectDb).toBeLessThan(0.45);
+    expect(far.nearBoundary).toBe(false);
+    const near = nodeOf(r3Rows("pwl", 0, 0.0024), "line");
+    expect(near.gainEffectDb).toBeGreaterThan(0.125);
+    expect(near.gainEffectDb).toBeLessThan(0.15);
+    expect(near.nearBoundary).toBe(true);
+    for (const r of r3Rows("pwl", 0.02, 0.02, 2, cardAt(2, -40), false, 0, -0.001)) {
+      expect(r.excluded).toBe("model not stable");
+      expect(r.reading).toBeNull();
+    }
   });
 
   test("eligible counts of the R3 element rows per band and in total", () => {

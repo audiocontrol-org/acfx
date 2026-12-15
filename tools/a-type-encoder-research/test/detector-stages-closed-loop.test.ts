@@ -318,7 +318,22 @@ describe("(C) under the detector elements (elements plan decision 9)", () => {
     }
   });
 
-  test("a ratio's discriminating rule takes the card's rise into its stage", () => {
+  test("near the boundary on a (C) ratio row: about 0.40 dB is not marked, about 0.14 dB is", () => {
+    // line/tp65 scaled so its line-equivalent is (k − 1) × the card's line rise: 7 mV and 2.4 mV.
+    const lineRise = cardAt(2, -40).rises.control;
+    const far = rowOf(compareClosedLoop("block-model-with-elements", scaledFrom("line", 1 + 0.007 / lineRise), -40, card.driven, drives, circuits, laws), 2, "line/tp65");
+    if (far.kind !== "transfer") throw new Error("line/tp65 is a transfer row");
+    expect(far.gainEffectDb).toBeGreaterThan(0.375);
+    expect(far.gainEffectDb).toBeLessThan(0.45);
+    expect(far.nearBoundary).toBe(false);
+    const near = rowOf(compareClosedLoop("block-model-with-elements", scaledFrom("line", 1 + 0.0024 / lineRise), -40, card.driven, drives, circuits, laws), 2, "line/tp65");
+    if (near.kind !== "transfer") throw new Error("line/tp65 is a transfer row");
+    expect(near.gainEffectDb).toBeGreaterThan(0.125);
+    expect(near.gainEffectDb).toBeLessThan(0.15);
+    expect(near.nearBoundary).toBe(true);
+  });
+
+  test("a ratio's discriminating rule takes the card's rise into its stage (operator, 2026-12-15)", () => {
     // Band 2's card follower rise set to 9 mV: line/tp65 (rise into it: the follower) cannot discriminate;
     // the efficiency and tp66/tp67 (rise into them: the rectifier, unchanged) still can.
     const c = cardAt(2, -40);

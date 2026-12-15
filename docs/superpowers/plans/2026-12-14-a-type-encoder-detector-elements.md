@@ -66,7 +66,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
    - Every base-to-counterpart difference therefore mixes the rest placement with the four elements.
    - Options:
      - (a) Accept as designed. The rest diagnostic (decision 11) prints, per band and law, the base variant's implied Qn09 rest current and cut-off margin beside the counterpart's solved ones. Every reading of a counterpart states that its difference from the base includes the rest placement.
-       - **Operator, 2026-12-15:** the cut-off margin is tp65's rest less theveninEb: baselineControlV − theveninEb for the base, the solved tp65 − theveninEb for the counterpart (−eb under the base and the rest-only placements).
+       - **Operator, 2026-12-15:** the cut-off margin is tp65's rest less theveninEb: baselineControlV − theveninEb for the base, the solved tp65 − theveninEb for the counterpart. Note: that is −eb under the base and the rest-only placements.
      - (b) As (a), plus a **rest-only control** that separates the two stage by stage:
        - It is the base variant's own detector (the classic steps, unchanged laws), with the one rest quantity the classic model carries, `eb`, placed by the solved rest: `eb = theveninEb − T_rest`, with T_rest the `CARD_ELEMENTS` rest's absolute tp65 for the same band and law. There are no element increments.
        - It runs in (C) of the detector-stages comparison under the six bases, and in R3's existing integrator replay.
@@ -96,12 +96,15 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
    - Beside each configuration-3 row, unscored and without a reading:
      - the tested anode-bias increment (the configuration-3 rise less the configuration-2 rise, same law and form), carried to the line, with its gain effect;
      - beside it, the parent's card-side estimate (`anodeBiasEstimateVolts`, the increment) for comparison.
+     - **Operator, 2026-12-15:** keep the tested increment as approved (configuration 3's tp67 rise less configuration 2's; negative when the bias path lowers tp67). Print the card-side estimate negated, as the tp67 rise change it predicts (estimateAsRiseChangeVolts = −estimateIncrementVolts), carried to the line the same way (line-equivalent from tp67, riseGainEffectDb), so agreement reads as equal figures.
+     - Note: the increment is computed from tp67 (the configuration rows' tp67 rises), and carried to the line from tp67 at the card's downstream transfer, as the parent carried its anode-bias estimate.
    - Beside each loaded row, unscored and without a reading: the loading effect (loaded less isolated, same configuration). It is the base current's effect on tp67 and tp66 at the card's drive.
 9. **(C) under the new variants (approved by the operator, 2026-12-14, at 8747245, as recommended; design §6).**
    - Under the six new variants, tp66/tp67, tp65/tp66 and line/tp65 are no longer 1 by construction. Each reads by decision 4's (C) rule, as the rectifier efficiency does:
      - agrees: "weakens <ratio>, under this variant, as a source of the excess";
      - otherwise, with a positive gain effect: "supports <ratio>, under this variant, as a source of the excess";
      - with a negative one: "<ratio>, under this variant, departs below the card".
+   - **Operator, 2026-12-15:** the (C) ratio rows keep the card's rise into the stage for the discriminating test (tp67's rise for tp66/tp67, tp66's for tp65/tp66, tp65's for line/tp65).
    - Under the six existing variants the three rows stay as they are: "no reading: the model's ratio is 1 by construction; ...".
 10. **R3 under the elements (approved by the operator, 2026-12-14, at 8747245, as recommended; design §6, §10).**
     - One replay per band, level and diode law of the variants (three laws: `pwl`, `exponential-rectifier`, `exponential-all`). It is per diode law, not per integrator law, because the solved rest the replay starts from (tp66's rest, Qn09's rest current, d₀) depends on the rectifier law.
