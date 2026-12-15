@@ -6,7 +6,7 @@ import type { DiodeLaw } from "@/compressor-sim";
 import { diodePair, integratorDiodes, singleDiode } from "@/detector-exp-network";
 import { diodeCurrent, diodeModel } from "@/diode";
 import { CARD_ELEMENTS, RECTIFIER_CONFIGS, type ElementsTopology } from "@/detector-elements-circuit";
-import { ELEMENTS_MAX_ITERATIONS, limitJunction, regionConsistent, solveElements, solveRegion } from "@/detector-elements-solve";
+import { ELEMENTS_MAX_ITERATIONS, limitJunction, regionConsistent, reverseLimitCounts, solveElements, solveRegion } from "@/detector-elements-solve";
 import { junctionLimit, pnjlim } from "@/junction-newton";
 import { branchLawCurrent, layoutFor, residuals, type Drive } from "@/detector-elements-system";
 import { H, LAWS, TOPOLOGIES, capsAtRest, circuitFor, railStart, randomCase, restSolve, rng, runDrive, sineDrive, stepMode } from "./detector-elements-helpers";
@@ -178,7 +178,7 @@ describe("the PWL region search", () => {
     expect(cases).toBeGreaterThan(0);
   });
 
-  test("a non-finite Jacobian ends the region as not converged, not as a throw", () => {
+  test("a non-finite Jacobian ends the region as a singular Jacobian, not as a throw", () => {
     const c = circuitFor("pwl", CARD_ELEMENTS);
     const layout = layoutFor(c);
     const drive: Drive = { node: "splitter", a: 0 };
@@ -188,11 +188,40 @@ describe("the PWL region search", () => {
     if (vbe === null) throw new Error("no vbe");
     x[vbe] = 50;
     const out = solveRegion(c, layout, { kind: "rest" }, drive, 0, x, ELEMENTS_MAX_ITERATIONS);
-    expect(out.kind).toBe("not-converged");
+    expect(out.kind).toBe("singular");
     expect(out.iterations).toBe(1);
-    expect(() => solveElements(c, { kind: "rest" }, drive, { x, region: 0 }, "overflow", ELEMENTS_MAX_ITERATIONS)).toThrow("region 0: not converged after 1 iteration");
+    expect(() => solveElements(c, { kind: "rest" }, drive, { x, region: 0 }, "overflow", ELEMENTS_MAX_ITERATIONS)).toThrow(/region 0: singular Jacobian at column \d+ in iteration 1/);
   });
 
+  test("a non-finite iterate ends the region as such, with its last iterate", () => {
+    const c = circuitFor("pwl", CARD_ELEMENTS);
+    const layout = layoutFor(c);
+    const drive: Drive = { node: "splitter", a: 0 };
+    const x = railStart(c, layout, drive);
+    // A NaN at tp65: the Jacobian stays finite (tp65 enters it only through constants), so the
+    // linear solve succeeds and the step, and with it the iterate, is NaN.
+    const t = layout.node.tp65;
+    if (t === null) throw new Error("no tp65");
+    x[t] = NaN;
+    const out = solveRegion(c, layout, { kind: "rest" }, drive, 0, x, ELEMENTS_MAX_ITERATIONS);
+    expect(out.kind).toBe("non-finite");
+    expect(out.iterations).toBe(1);
+    expect(() => solveElements(c, { kind: "rest" }, drive, { x, region: 0 }, "nan", ELEMENTS_MAX_ITERATIONS)).toThrow(/region 0: non-finite iterate in iteration 1, last iterate \[.*NaN/);
+  });
+
+  test("the reverse junction limit fires in an accepted region on a large step: exponential-rectifier, 3 V from rest", () => {
+    const c = circuitFor("exponential-rectifier", CARD_ELEMENTS);
+    const layout = layoutFor(c);
+    const r = restSolve(c, layout);
+    const before = reverseLimitCounts(c).accepted;
+    // Dn02's junction goes from about +0.23 V to about −5.5 V in one step; from a forward vold the
+    // limit stops each step at −vold − 1 V.
+    const s = solveElements(c, stepMode(c, capsAtRest(layout, r.x), H), { node: "splitter", a: 3 }, { x: r.x, region: r.region }, "large step", ELEMENTS_MAX_ITERATIONS);
+    expect(reverseLimitCounts(c).accepted).toBeGreaterThan(before);
+    const d2 = layout.junction.d2;
+    if (d2 === null) throw new Error("no d2");
+    expect(s.x[d2] ?? NaN).toBeLessThan(-1.5);
+  });
   test("a converged region whose residuals cannot meet their limits throws, naming them", () => {
     const c = circuitFor("pwl", CARD_ELEMENTS);
     const layout = layoutFor(c);

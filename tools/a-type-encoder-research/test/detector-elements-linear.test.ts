@@ -19,7 +19,7 @@ describe("the in-place dense solve", () => {
         a.forEach((r, i) => r.forEach((v, j) => (s.a[i * n + j] = v)));
         b.forEach((v, i) => (s.b[i] = v));
         const want = solveLinear(a.map((r) => [...r]), [...b], "reference");
-        expect(solveDenseInPlace(s)).toBe(true);
+        expect(solveDenseInPlace(s)).toBe(-1);
         expect(Array.from(s.x)).toEqual(want);
         systems++;
       }
@@ -27,16 +27,17 @@ describe("the in-place dense solve", () => {
     expect(systems).toBe(13 * 60);
   });
 
-  test("reports a singular or non-finite matrix as false", () => {
+  test("reports a singular or non-finite matrix by the column whose pivot fails (−1 when solved)", () => {
     const s = denseScratch(3);
     s.a.set([1, 2, 3, 2, 4, 6, 0, 1, 1]);
     s.b.set([1, 2, 3]);
-    expect(solveDenseInPlace(s)).toBe(false);
+    // Rows 1 and 2 are dependent: column 2's pivot is zero after the elimination.
+    expect(solveDenseInPlace(s)).toBe(2);
     s.a.set([1, 0, 0, 0, Infinity, 0, 0, 0, 1]);
     s.b.set([1, 2, 3]);
-    expect(solveDenseInPlace(s)).toBe(false);
+    expect(solveDenseInPlace(s)).toBe(1);
     s.a.set([1, 0, 0, 0, NaN, 0, 0, 0, 1]);
     s.b.set([1, 2, 3]);
-    expect(solveDenseInPlace(s)).toBe(false);
+    expect(solveDenseInPlace(s)).toBe(1);
   });
 });

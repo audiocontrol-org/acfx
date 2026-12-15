@@ -7,8 +7,8 @@
 // (limitJunction: pnjlim forward, and the reverse limit; junctionLimit per diode model, qn09Limit
 // for Qn09's vbe). A region converges when no step is
 // limited and every |Δx| < 1e-14 V, within the iteration cap the caller passes (the module's call
-// sites pass ELEMENTS_MAX_ITERATIONS). A singular or non-finite Jacobian ends the region as not
-// converged.
+// sites pass ELEMENTS_MAX_ITERATIONS). A singular or non-finite Jacobian (a failing pivot) and a
+// non-finite iterate each end the region with their own outcome.
 //
 // The PWL branches are handled by region search: the start's region first, then its single-bit
 // flips in ascending bit order, then every other region in ascending order. Every region's Newton
@@ -21,8 +21,9 @@
 // when no region is consistent, the solve throws, naming the label, band, law, topology, drive and
 // start, and listing each region's outcome. No root solve is nested.
 //
-// Every buffer is preallocated once per circuit; the per-sample path allocates only the returned
-// solution. The region outcomes are recorded as codes, and their text (with each failed region's
+// Every buffer is preallocated once per circuit; after a circuit's first call, solveElements
+// allocates only its returned solution (the Solution and its x) unless it throws. solveRegion and
+// regionConsistent, for tests, allocate their results. The region outcomes are recorded as codes, and their text (with each failed region's
 // last iterate, recomputed: Newton from the same start is deterministic) is built only to throw.
 //
 // Omitted: as detector-elements-circuit.ts states.
@@ -48,10 +49,22 @@ export interface Solution {
   iterations: number;
 }
 
+/**
+ * One region's Newton: converged; not converged within the cap; a singular or non-finite
+ * Jacobian (its pivot failing at column `column`); or a non-finite iterate. x is the last
+ * iterate; iterations counts the iterations, the failing one included.
+ */
 export type RegionOutcome =
   | { kind: "converged"; x: Float64Array; iterations: number }
-  /** x is the last iterate. */
-  | { kind: "not-converged"; x: Float64Array; iterations: number };
+  | { kind: "not-converged"; x: Float64Array; iterations: number }
+  | { kind: "singular"; column: number; x: Float64Array; iterations: number }
+  | { kind: "non-finite"; x: Float64Array; iterations: number };
+
+const CONVERGED = 0;
+const NOT_CONVERGED = 1;
+const SINGULAR = 2;
+const NON_FINITE = 3;
+const INCONSISTENT = 4;
 
 /** Scratch for solveDenseInPlace: a (n × n, row-major) and b are overwritten; the solution is x. */
 export interface DenseScratch {
@@ -81,10 +94,10 @@ function geti(a: Int32Array | Uint8Array, i: number): number {
 
 /**
  * Solve a·x = b by Gaussian elimination with scaled partial pivoting, exactly as solveLinear
- * (junction-newton.ts) does, with the row swaps kept as a permutation. Returns false, in place of
- * solveLinear's throw, when a pivot is zero or not finite.
+ * (junction-newton.ts) does, with the row swaps kept as a permutation. Returns −1 when solved, or,
+ * in place of solveLinear's throw, the column whose pivot is zero or not finite.
  */
-export function solveDenseInPlace(s: DenseScratch): boolean {
+export function solveDenseInPlace(s: DenseScratch): number {
   const { n, a, b, x, scale, perm } = s;
   for (let r = 0; r < n; r++) {
     perm[r] = r;
@@ -102,7 +115,7 @@ export function solveDenseInPlace(s: DenseScratch): boolean {
         piv = r;
       }
     }
-    if (!(best > 0)) return false;
+    if (!(best > 0)) return col;
     if (piv !== col) {
       const pr = geti(perm, col);
       perm[col] = geti(perm, piv);
@@ -131,7 +144,7 @@ export function solveDenseInPlace(s: DenseScratch): boolean {
     for (let j = r + 1; j < n; j++) sum -= get(a, rRow + j) * get(x, j);
     x[r] = sum / get(a, rRow + r);
   }
-  return true;
+  return -1;
 }
 
 /**
@@ -158,11 +171,20 @@ interface Prepared {
   proposed: Float64Array;
   /** Row s·R holds the search order from start region s (R regions). */
   order: Int32Array;
-  /** Per search position: 0 not tried, 1 not converged, 2 inconsistent; and the iterations. */
+  /** Per search position: whether tried, its outcome code, iterations and singular column. */
+  tried: Uint8Array;
   outcome: Uint8Array;
   outcomeIterations: Int32Array;
-  /** The last Newton's iteration count. */
+  outcomeColumn: Int32Array;
+  /** The last Newton's iteration count, failing pivot column, and reverse-limited junction steps. */
   iterations: number;
+  column: number;
+  reverseSteps: number;
+  /** Reverse-limited junction steps in Newtons whose region solveElements accepted, and in the rest. */
+  reverseAccepted: number;
+  reverseRejected: number;
+  maxKcl: number;
+  maxCap: number;
 }
 
 const prepared = new WeakMap<ElementsCircuit, Prepared>();
@@ -204,23 +226,33 @@ function prepare(c: ElementsCircuit): Prepared {
   const p: Prepared = {
     layout, ws: workspaceFor(layout), dense: denseScratch(n), limitIndex: Int32Array.from(index), limits,
     x: new Float64Array(n), proposed: new Float64Array(n), order,
-    outcome: new Uint8Array(regions), outcomeIterations: new Int32Array(regions), iterations: 0,
+    tried: new Uint8Array(regions), outcome: new Uint8Array(regions), outcomeIterations: new Int32Array(regions),
+    outcomeColumn: new Int32Array(regions), iterations: 0, column: -1, reverseSteps: 0, reverseAccepted: 0, reverseRejected: 0, maxKcl: NaN, maxCap: NaN,
   };
   prepared.set(c, p);
   return p;
 }
 
-/** Newton in one region from x0 into p.x; true when converged. p.iterations counts the iterations. */
-function newton(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, region: Region, x0: Float64Array, maxIterations: number): boolean {
+/**
+ * Newton in one region from x0 into p.x; returns its outcome code. p.iterations counts the
+ * iterations, p.column is a singular pivot's column, p.reverseSteps the reverse-limited steps.
+ */
+function newton(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, region: Region, x0: Float64Array, maxIterations: number): number {
   const { ws, dense, x, proposed, limitIndex, limits } = p;
   const n = x.length;
   x.set(x0);
+  p.column = -1;
+  p.reverseSteps = 0;
   for (let it = 0; it < maxIterations; it++) {
     p.iterations = it + 1;
     evaluateInto(ws, c, p.layout, mode, drive, region, x);
     dense.a.set(ws.jac);
     for (let i = 0; i < n; i++) dense.b[i] = -get(ws.f, i);
-    if (!solveDenseInPlace(dense)) return false;
+    const column = solveDenseInPlace(dense);
+    if (column >= 0) {
+      p.column = column;
+      return SINGULAR;
+    }
     let maxStep = 0;
     for (let i = 0; i < n; i++) {
       const d = get(dense.x, i);
@@ -233,26 +265,43 @@ function newton(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, regio
       const lim = limits[k];
       if (lim === undefined) throw new Error(`detector elements: no limit ${k}`);
       const want = get(proposed, index);
-      const got = limitJunction(want, get(x, index), lim);
+      const old = get(x, index);
+      const got = limitJunction(want, old, lim);
       if (got !== want) {
         limited = true;
         proposed[index] = got;
+        if (!(want > lim.vcrit && Math.abs(want - old) > 2 * lim.nvt)) p.reverseSteps++;
       }
     }
     x.set(proposed);
-    if (!x.every(Number.isFinite)) return false;
-    if (!limited && maxStep < STEP_TOL_V) return true;
+    if (!x.every(Number.isFinite)) return NON_FINITE;
+    if (!limited && maxStep < STEP_TOL_V) return CONVERGED;
   }
   p.iterations = maxIterations;
-  return false;
+  return NOT_CONVERGED;
+}
+
+/**
+ * Reverse-limited junction steps (limitJunction's DEVpnjlim reverse limit) counted by
+ * solveElements for this circuit: in Newtons whose region it accepted, and in every other Newton
+ * it ran. A diagnostic only; it changes nothing.
+ */
+export function reverseLimitCounts(c: ElementsCircuit): { accepted: number; rejected: number } {
+  const p = prepare(c);
+  return { accepted: p.reverseAccepted, rejected: p.reverseRejected };
 }
 
 /** Newton in one region from x0, at most maxIterations iterations. */
 export function solveRegion(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, region: Region, x0: Float64Array, maxIterations: number): RegionOutcome {
   const p = prepare(c);
   if (layout.size !== p.layout.size) throw new Error(`detector elements: the layout given does not match the circuit's`);
-  const ok = newton(c, p, mode, drive, region, x0, maxIterations);
-  return { kind: ok ? "converged" : "not-converged", x: Float64Array.from(p.x), iterations: p.iterations };
+  const code = newton(c, p, mode, drive, region, x0, maxIterations);
+  const x = Float64Array.from(p.x);
+  const iterations = p.iterations;
+  if (code === CONVERGED) return { kind: "converged", x, iterations };
+  if (code === SINGULAR) return { kind: "singular", column: p.column, x, iterations };
+  if (code === NON_FINITE) return { kind: "non-finite", x, iterations };
+  return { kind: "not-converged", x, iterations };
 }
 
 function consistentIn(margins: Float64Array, region: Region): boolean {
@@ -284,8 +333,8 @@ function describe(c: ElementsCircuit, drive: Drive, start: { x: Float64Array; re
   return `${label}: detector elements, band ${c.band}, law ${c.law}, topology ${t.rectifier}/${t.downstream}/${t.drive}, drive ${d}, start region ${start.region}, start x [${Array.from(start.x).join(", ")}]`;
 }
 
-/** The largest |residual| over the nodes and capacitors present (NaN if any is NaN). */
-function residualMaxima(p: Prepared, mode: Mode): { kcl: number; cap: number } {
+/** The largest |residual| over the nodes and capacitors present into p.maxKcl and p.maxCap (NaN if any is NaN). */
+function residualMaxima(p: Prepared, mode: Mode): void {
   const { node } = p.layout;
   let kcl = 0;
   for (let k = 0; k < ELEMENTS_NODES.length; k++) {
@@ -300,7 +349,8 @@ function residualMaxima(p: Prepared, mode: Mode): { kcl: number; cap: number } {
       if (present) cap = Math.max(cap, Math.abs(get(p.ws.cap, k)));
     }
   }
-  return { kcl, cap };
+  p.maxKcl = kcl;
+  p.maxCap = cap;
 }
 
 /** The text of each region outcome recorded, recomputing each failed region's last iterate. */
@@ -308,15 +358,17 @@ function outcomeText(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, 
   const regions = 2 ** p.layout.bits;
   const lines: string[] = [];
   for (let k = 0; k < regions; k++) {
+    if (geti(p.tried, k) === 0) continue;
     const kind = geti(p.outcome, k);
-    if (kind === 0) continue;
     const region = geti(p.order, start.region * regions + k);
     newton(c, p, mode, drive, region, start.x, maxIterations);
     const n = geti(p.outcomeIterations, k);
     const its = `${n} iteration${n === 1 ? "" : "s"}`;
-    if (kind === 1) {
-      lines.push(`region ${region}: not converged after ${its}, last iterate [${Array.from(p.x).join(", ")}]`);
-    } else {
+    const last = `last iterate [${Array.from(p.x).join(", ")}]`;
+    if (kind === NOT_CONVERGED) lines.push(`region ${region}: not converged after ${its}, ${last}`);
+    else if (kind === SINGULAR) lines.push(`region ${region}: singular Jacobian at column ${geti(p.outcomeColumn, k)} in iteration ${n}, ${last}`);
+    else if (kind === NON_FINITE) lines.push(`region ${region}: non-finite iterate in iteration ${n}, ${last}`);
+    else {
       pwlMarginsInto(p.ws.margins, c, p.layout, drive, p.x);
       lines.push(`region ${region}: inconsistent (converged in ${its}; branch margins [${Array.from(p.ws.margins).join(", ")}] V)`);
     }
@@ -336,24 +388,29 @@ export function solveElements(
   if (!(Number.isInteger(start.region) && start.region >= 0 && start.region < regions)) {
     throw new Error(`${describe(c, drive, start, label)}: start region out of range (${layout.bits} PWL bits)`);
   }
-  p.outcome.fill(0);
+  p.tried.fill(0);
   for (let k = 0; k < regions; k++) {
     const region = geti(p.order, start.region * regions + k);
-    const converged = newton(c, p, mode, drive, region, start.x, maxIterations);
+    const code = newton(c, p, mode, drive, region, start.x, maxIterations);
+    p.tried[k] = 1;
+    p.outcome[k] = code;
     p.outcomeIterations[k] = p.iterations;
-    if (!converged) {
-      p.outcome[k] = 1;
+    p.outcomeColumn[k] = p.column;
+    if (code !== CONVERGED) {
+      p.reverseRejected += p.reverseSteps;
       continue;
     }
     pwlMarginsInto(ws.margins, c, layout, drive, p.x);
     if (!consistentIn(ws.margins, region)) {
-      p.outcome[k] = 2;
+      p.outcome[k] = INCONSISTENT;
+      p.reverseRejected += p.reverseSteps;
       continue;
     }
+    p.reverseAccepted += p.reverseSteps;
     const iterations = p.iterations;
     solutionResidualsInto(ws, c, layout, mode, drive, p.x);
-    const max = residualMaxima(p, mode);
-    if (!(max.kcl < KCL_LIMIT_A) || !(max.cap < CAPACITOR_LIMIT_V)) {
+    residualMaxima(p, mode);
+    if (!(p.maxKcl < KCL_LIMIT_A) || !(p.maxCap < CAPACITOR_LIMIT_V)) {
       const r = solutionResiduals(c, layout, mode, drive, p.x);
       throw new Error(`${describe(c, drive, start, label)}: region ${region}'s residuals exceed their limits (KCL ${JSON.stringify(r.kclA)} A, capacitors ${JSON.stringify(r.capacitorsV)} V)`);
     }

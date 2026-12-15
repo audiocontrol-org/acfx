@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { elementsCircuit, type ElementsCircuit } from "@/detector-elements-circuit";
-import { ELEMENTS_MAX_ITERATIONS, solveElements } from "@/detector-elements-solve";
+import { ELEMENTS_MAX_ITERATIONS, reverseLimitCounts, solveElements } from "@/detector-elements-solve";
 import { layoutFor, type Drive, type Layout } from "@/detector-elements-system";
 import { solveElements as frozenSolveElements } from "./frozen/detector-elements-solve-90071a4";
 import type { Mode as FrozenMode } from "./frozen/detector-elements-system-90071a4";
@@ -91,6 +91,9 @@ describe("the detector elements' solve against its frozen copy", () => {
         const c = elementsCircuit(BAND, law, topology, baseline(BAND));
         const layout = layoutFor(c);
         for (const form of ["sine", "burst"] as const) expect(sideBySide(c, layout, form, 960)).toBe(0);
+        // Bit-identity with the frozen plain-pnjlim solve holds because the reverse junction
+        // limit never fires in a Newton whose region is accepted (it does fire in rejected ones).
+        expect(reverseLimitCounts(c).accepted).toBe(0);
       }
     }, 60000);
   }

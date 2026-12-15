@@ -56,15 +56,36 @@ export interface Qn09Point {
 }
 
 export function qn09AtVbe(m: Qn09Model, vbe: number): Qn09Point {
+  const out: Qn09Point = { vbe, iC: 0, iE: 0, iB: 0, gE: 0, gB: 0, active: false };
+  qn09Into(m, vbe, out);
+  return out;
+}
+
+/** qn09AtVbe into a caller's point, with no allocation (the elements' Newton rows). */
+export function qn09Into(m: Qn09Model, vbe: number, out: Qn09Point): void {
   if (Number.isNaN(vbe)) throw new Error(`Qn09: Vbe is NaN`);
-  if (vbe <= 0) return { vbe, iC: 0, iE: 0, iB: 0, gE: 0, gB: 0, active: false };
+  out.vbe = vbe;
+  if (vbe <= 0) {
+    out.iC = 0;
+    out.iE = 0;
+    out.iB = 0;
+    out.gE = 0;
+    out.gB = 0;
+    out.active = false;
+    return;
+  }
   const nfvt = m.nf * THERMAL_VOLTAGE;
   const nevt = m.ne * THERMAL_VOLTAGE;
   const iC = m.is * Math.expm1(vbe / nfvt);
   const gC = (m.is / nfvt) * Math.exp(vbe / nfvt);
   const iB = iC / m.bf + m.ise * Math.expm1(vbe / nevt);
   const gB = gC / m.bf + (m.ise / nevt) * Math.exp(vbe / nevt);
-  return { vbe, iC, iE: iC + iB, iB, gE: gC + gB, gB, active: true };
+  out.iC = iC;
+  out.iE = iC + iB;
+  out.iB = iB;
+  out.gE = gC + gB;
+  out.gB = gB;
+  out.active = true;
 }
 
 /**
