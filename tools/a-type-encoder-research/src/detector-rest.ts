@@ -20,18 +20,18 @@
 //   - an absent branch's current is 0: the rectifier and pre-integrator under drive "tp66"; the
 //     attack, release and leak under downstream "none"; rectifier2 under the single source,
 //     whose one branch is reported as rectifier1.
-// Each current is its branch's own law at the solved node voltages (branchLawCurrent): rectifier1
-// is Dn03's (anode 1) and rectifier2 Dn02's (anode 2); pre is the Dn04-Dn05 pair alone (not
-// Rn36); attack is Dn06-Dn07, release Dn08, leak the line over leakOhm. Qn09's currents are its
-// law (qn09.ts) at tp66 − tp65.
+// Each current is its branch's own law at the solved node voltages (elementsCurrents,
+// detector-elements-currents.ts): rectifier1 is Dn03's (anode 1) and rectifier2 Dn02's (anode 2);
+// pre is the Dn04-Dn05 pair alone (not Rn36); attack is Dn06-Dn07, release Dn08, leak the line
+// over leakOhm. Qn09's currents are its law (qn09.ts) at tp66 − tp65.
 //
 // Omitted: as detector-elements-circuit.ts states.
 import type { DiodeLaw } from "@/compressor-sim";
 import type { Band } from "@/detector";
 import { CARD_ELEMENTS, elementsCircuit, type ElementsCircuit, type ElementsTopology } from "@/detector-elements-circuit";
-import { pwlLawCurrent } from "@/detector-elements-branch";
+import { elementsCurrents } from "@/detector-elements-currents";
 import { ELEMENTS_MAX_ITERATIONS, solveElements } from "@/detector-elements-solve";
-import { branchLawCurrent, kclResidualsA, layoutFor, type Drive, type ElementsNode, type Layout, type Region } from "@/detector-elements-system";
+import { kclResidualsA, layoutFor, type Drive, type ElementsNode, type Layout, type Region } from "@/detector-elements-system";
 import { qn09AtVbe } from "@/qn09";
 
 export interface DetectorRest {
@@ -119,28 +119,9 @@ export function detectorRest(c: ElementsCircuit, tp66RestVolts: number | null): 
   const tp65 = at(x, node.tp65);
   const line = at(x, node.line);
 
-  let rectifier1 = 0;
-  let rectifier2 = 0;
-  let pre = 0;
-  if (tp67 !== null) {
-    if (t.rectifier === "single-source") {
-      rectifier1 = pwlLawCurrent(0, c.singleSource.r02, c.singleSource.restCathodeV - tp67);
-    } else {
-      const v1 = anode1 === null ? c.rail38 : anode1;
-      const v2 = anode2 === null ? c.rail38 : anode2;
-      rectifier1 = branchLawCurrent(c.rectifierDiode, v1 - tp67);
-      rectifier2 = branchLawCurrent(c.rectifierDiode, v2 - tp67);
-    }
-    pre = branchLawCurrent(c.pre, tp67 - tp66);
-  }
-  let attack = 0;
-  let release = 0;
-  let leak = 0;
+  const currents = elementsCurrents(c, layout, drive, x);
   let qn: { d0: number; iE0: number; iB0: number; vbe0: number } | null = null;
   if (tp65 !== null && line !== null) {
-    attack = branchLawCurrent(c.attack, tp65 - line);
-    release = branchLawCurrent(c.release, line - tp65);
-    leak = line / c.leakOhm;
     const vbe0 = tp66 - tp65;
     const p = qn09AtVbe(c.qn09, vbe0);
     qn = { d0: tp65 - line, iE0: p.iE, iB0: p.iB, vbe0 };
@@ -156,8 +137,8 @@ export function detectorRest(c: ElementsCircuit, tp66RestVolts: number | null): 
     iE0: qn === null ? null : qn.iE0,
     iB0: qn === null ? null : qn.iB0,
     vbe0: qn === null ? null : qn.vbe0,
-    anodeDrops: anode1 !== null && anode2 !== null ? { anode1: c.r34 * rectifier1, anode2: c.r33 * rectifier2 } : null,
-    currents: { rectifier1, rectifier2, pre, attack, release, leak },
+    anodeDrops: anode1 !== null && anode2 !== null ? { anode1: c.r34 * currents.rectifier1, anode2: c.r33 * currents.rectifier2 } : null,
+    currents,
     kclResidualsA: kcl,
     maxResidualA,
     x,
