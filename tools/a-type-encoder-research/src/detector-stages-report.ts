@@ -153,6 +153,28 @@ const KIND_LABEL: Record<RowKind, string> = {
   elements: "R3 nodes under the elements (tp65 and the line)",
 };
 
+/** The (C) transfer quantities in report order: the rectifier efficiency, then the ratios read under the elements (decision 9). */
+const TRANSFER_ORDER = ["rectifier efficiency", "tp66/tp67", "tp65/tp66", "line/tp65"] as const;
+
+/**
+ * The label of the "transfer" kind for the rows counted. Under the six existing variants the kind
+ * holds only the rectifier efficiency, and keeps its label; under the detector elements it also
+ * holds the three transfer ratios (the elements plan, decision 9), which the label names.
+ */
+export function transferKindLabel(quantities: readonly string[]): string {
+  const unknown = quantities.filter((q) => !TRANSFER_ORDER.some((t) => t === q));
+  if (unknown.length > 0) throw new Error(`transferKindLabel: unknown transfer quantities ${unknown.join(", ")}`);
+  const present = TRANSFER_ORDER.filter((t) => quantities.includes(t));
+  if (present.length === 1 && present[0] === "rectifier efficiency") return KIND_LABEL.transfer;
+  if (present.length === 0) throw new Error("transferKindLabel: no transfer rows");
+  return `the transfer quantities read in (C): ${present.join(", ")} (the ratios read under the detector elements, decision 9 of the elements plan)`;
+}
+
+function kindLabel(kind: RowKind, rows: readonly ScoredRow[]): string {
+  if (kind !== "transfer") return KIND_LABEL[kind];
+  return transferKindLabel(rows.flatMap((r) => (r.kind === "transfer" && "quantity" in r && typeof r.quantity === "string" ? [r.quantity] : [])));
+}
+
 const countText = (c: Counts, kind: RowKind): string =>
   `eligible ${c.eligible}, discriminating ${c.discriminating}, not subject to the discriminating rule ${c.notSubject}, ` +
   (kind === "constructed" ? "agrees not applicable (no reading)" : `agrees ${c.agrees}${c.reportedOnly ? " (reported, not read)" : ""}`);
@@ -165,8 +187,8 @@ export function countLines<R extends ScoredRow>(rows: readonly R[], label: (r: R
   const c = eligibleCounts(rows);
   const out: string[] = [];
   for (const [kind, k] of c.byKind) {
-    const total = rows.filter((r) => r.kind === kind).length;
-    out.push(`${indent}${KIND_LABEL[kind]} (${total} rows):`);
+    const ofKind = rows.filter((r) => r.kind === kind);
+    out.push(`${indent}${kindLabel(kind, ofKind)} (${ofKind.length} rows):`);
     for (const [band, b] of k.perBand) out.push(`${indent}  band ${band}: ${countText(b, kind)}`);
     out.push(`${indent}  total: ${countText(k.total, kind)}`);
   }

@@ -1,4 +1,4 @@
-// Usage: bun scripts/detector-stages-comparison.ts
+// Usage: bun scripts/detector-stages-comparison.ts [--existing-variants-only]
 // The block model's detector stages beside the CAT22 card's (the vendored diagnostic detector-stages
 // fixture and its replay traces), per band and level (1 kHz; -45, -40 and -30 dBV), two ways: open-loop
 // replay driven by the card's own stage inputs (R1-R3, 64 kHz), and the closed loop under each of the six
@@ -6,13 +6,21 @@
 // Diagnostic only: the thresholds are the operator's screening thresholds (plan decision 4); nothing is
 // fitted, tuned or adopted from the outcome. Each detectorStagesAt call renders 2 s; the exponential
 // variants are slower.
+// Under the detector elements (the elements plan docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md,
+// Task 10): the rest diagnostic, R2 under the rectifier configurations, R3 under the elements, the
+// rest-only controls (decision 4(b)), (C) under all twelve variants and the 48 kHz discretisation
+// error. --existing-variants-only restricts (C) to the six existing variants (the Task 10 check run);
+// every replay section still runs in full.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import { detectorElementsOf } from "@/compressor-sim";
 import { circuitCells, DRIVEN_LEVELS, type DrivenLevel } from "@/control-voltage-comparison";
 import { BANDS, type Band } from "@/detector";
 import { amplifierOperatingPoint } from "@/detector-amplifier";
+import { discretisationAt48k } from "@/detector-discretisation";
 import { INTEGRATOR_LAWS, integratorRestVolts, RECTIFIER_LAWS, replayIntegrator, replayRectifier } from "@/detector-replay";
+import { integratorLawOf, replayIntegratorRestOnly } from "@/detector-replay-elements";
 import {
   anodeBiasEstimateVolts,
   anodeBiasZeroSignalVolts,
@@ -57,13 +65,28 @@ import {
   smv,
   smv6,
 } from "@/detector-stages-report";
+import { restOnlyRows, restOnlySteps } from "@/detector-stages-elements";
+import {
+  approvedSection,
+  C_ELEMENTS_NOTE,
+  discretisationLines,
+  elementsHeaderLines,
+  readingLine,
+  remainingOmissionLines,
+  REST_ONLY_R3_NOTE,
+  restOnlyIntegratorLine,
+  restOnlyRowLine,
+  runScope,
+} from "@/detector-stages-elements-report";
+import { configSection, DIODE_LAWS, r3ElementsSection, restDiagnosticSection, type SectionsContext } from "@/detector-stages-elements-sections";
 import { loadDetectorStagesTraces, traceFor } from "@/detector-stages-traces";
-import { detectorStagesAt, DETECTOR_VARIANTS } from "@/detector-variants";
+import { baseVariantOf, detectorStagesAt, DETECTOR_VARIANTS, REST_ONLY_CONTROLS, type BandStages, type DetectorVariant } from "@/detector-variants";
 import { CONTROL_VOLTAGE_DIR, DETECTOR_STAGES_DIR, loadFixture } from "@/fixtures";
 import { GAIN_LAW_FIT_PATH, lawFor, loadGainLaws } from "@/gain-law-file";
 import { modelFingerprint } from "@/run-cache";
 
 const FS = 48000;
+const scope = runScope(process.argv.slice(2));
 const lines: string[] = [];
 const out = (s: string = ""): void => {
   lines.push(s);
@@ -88,6 +111,18 @@ if (eligibilityAt < 0) throw new Error(`decision 3's "   - **Eligibility.**" bul
 const DECISION_3_RULES = DECISION_3.slice(eligibilityAt);
 const R2_R3_NOTES = operatorNotes(DECISION_3.slice(0, DECISION_3.findIndex((l) => l.startsWith("   - **(C) Closed loop.**"))));
 if (R2_R3_NOTES.length !== 2) throw new Error(`expected the operator's two 2026-12-14 notes in decision 3's R2 and R3, found ${R2_R3_NOTES.length}`);
+
+// The elements plan, read at run time: its approved decisions 4, 8-11 and 17, verbatim.
+const ELEMENTS_PLAN_REL = "docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md";
+const ELEMENTS_PLAN_PATH = resolve(REPO_ROOT, ELEMENTS_PLAN_REL);
+const elementsPlanBytes = readFileSync(ELEMENTS_PLAN_PATH);
+const elementsPlanBlobHash = createHash("sha1").update(`blob ${elementsPlanBytes.length}\0`).update(elementsPlanBytes).digest("hex");
+const elementsPlanLines = elementsPlanBytes.toString("utf8").split("\n");
+const elementsQuoted = [
+  { title: "Decision 4", start: "4. **What the absolute rest solve", end: "5. **Qn09's cut-off" },
+  { title: "Decisions 8-11", start: "8. **R2 under the configurations", end: "12. **The C3 sensitivity" },
+  { title: "Decision 17", start: "17. **Counting duplicate R2 rows", end: "18. **Design §8" },
+].map((d) => ({ title: d.title, lines: approvedSection(planSection(elementsPlanLines, d.start, d.end, ELEMENTS_PLAN_PATH), `${d.title} of ${ELEMENTS_PLAN_REL}`) }));
 
 // The vendored files: source commit and sha256, each checked against VENDORED.md.
 const vendored = readFileSync(resolve(DETECTOR_STAGES_DIR, "VENDORED.md"), "utf8");
@@ -151,6 +186,8 @@ out("  - (C): the rectifier efficiency, where it does not agree with the model b
 out("  - (C) (Task 6 review I1): tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by construction and give no reading; each row reads \"no reading: the model's");
 out("    ratio is 1 by construction; this is R3's omission '<omission>', sized there (same in every variant)\", with its raw figures. Only the rectifier");
 out("    efficiency reads in (C). The R2 tp66 row carries a note that it includes the Qn09 base-current omission, with that omission's gain effect.");
+out();
+for (const l of elementsHeaderLines(ELEMENTS_PLAN_REL, elementsPlanBlobHash, elementsQuoted, scope)) out(l);
 out();
 
 // R1.
@@ -229,6 +266,15 @@ for (const [law, rows] of r2ByLaw) {
 }
 out();
 
+// The rest diagnostic and R2 under the configurations (elements plan, decisions 6, 8, 11 and 17).
+const sections: SectionsContext = { cells, cardAt, zeroMeansOf, traces, circuits, laws, log };
+const baselineOf = (band: Band): number => lawFor(laws, band).context.baselineControlV;
+for (const l of restDiagnosticSection(sections)) out(l);
+out();
+const configs = configSection(sections);
+for (const l of configs.lines) out(l);
+out();
+
 // R3.
 out("(R3) Follower and integrator: model omissions, sized by the card. Unscored, without supports/weakens readings.");
 out("     In the model these stages have unity DC transfer by construction: Qn09's Vbe is folded into the rest point and it draws no base current,");
@@ -251,10 +297,21 @@ for (const { band, level } of cells) {
   out(`    ${level} dBV band ${band}:`);
   const trace = traceFor(traces, band, level);
   for (const law of INTEGRATOR_LAWS) {
-    const replay = replayIntegrator(band, law, replayFollower(trace, zeroMeansOf(band).follower, integratorRestVolts(band, law)));
-    for (const l of integratorLines(integratorRow(band, level, law, replay, trace, circuitCellFor(circuits, band, level)))) out(l);
+    const follower = replayFollower(trace, zeroMeansOf(band).follower, integratorRestVolts(band, law));
+    const baseRow = integratorRow(band, level, law, replayIntegrator(band, law, follower), trace, circuitCellFor(circuits, band, level));
+    for (const l of integratorLines(baseRow)) out(l);
+    for (const rectifierLaw of RECTIFIER_LAWS.filter((r) => integratorLawOf(r) === law)) {
+      const control = integratorRow(band, level, law, replayIntegratorRestOnly(band, law, rectifierLaw, follower), trace, circuitCellFor(circuits, band, level));
+      out(restOnlyIntegratorLine(control, rectifierLaw, baseRow));
+    }
   }
 }
+for (const l of REST_ONLY_R3_NOTE) out(l);
+out();
+
+// R3 under the elements (elements plan, decision 10).
+const r3e = r3ElementsSection(sections);
+for (const l of r3e.lines) out(l);
 out();
 
 // (C).
@@ -266,14 +323,24 @@ out("    to the line at the card's later transfer ratios; a ratio difference is 
 out("    The rises, the mix and the running gain are reported, not read. tp66/tp67, tp65/tp66 and line/tp65 are 1 in the model by construction:");
 out("    their raw figures are given, and they give no reading (each is R3's omission, sized there). Readings come only from the rectifier efficiency.");
 const drives = cells.map(({ band, level }) => cardDriveCell(traceFor(traces, band, level)));
+if (scope === "all") for (const l of C_ELEMENTS_NOTE) out(l);
 const cByVariant = new Map<string, ClosedLoopRow[]>();
 const modelLineMeans = new Map<string, string>();
-for (const v of DETECTOR_VARIANTS) {
+type LevelRun = { level: DrivenLevel; stages: readonly BandStages[] };
+const runVariant = (v: DetectorVariant): LevelRun[] =>
+  DRIVEN_LEVELS.map((level) => {
+    log(`C ${v.id} ${level} dBV`);
+    return { level, stages: detectorStagesAt(v.options, 1000, level, FS) };
+  });
+const theOne = <T>(xs: readonly T[], what: string): T => {
+  const [x] = xs;
+  if (xs.length !== 1 || x === undefined) throw new Error(`${xs.length} ${what}`);
+  return x;
+};
+const printVariant = (v: DetectorVariant, runs: readonly LevelRun[]): ClosedLoopRow[] => {
   const rows: ClosedLoopRow[] = [];
   out(`  ${v.id}:`);
-  for (const level of DRIVEN_LEVELS) {
-    log(`C ${v.id} ${level} dBV`);
-    const stages = detectorStagesAt(v.options, 1000, level, FS);
+  for (const { level, stages } of runs) {
     const levelRows = compareClosedLoop(v.id, stages, level, card.driven, drives, circuits, laws);
     rows.push(...levelRows);
     for (const band of BANDS) {
@@ -286,6 +353,28 @@ for (const v of DETECTOR_VARIANTS) {
     }
   }
   cByVariant.set(v.id, rows);
+  return rows;
+};
+for (const base of DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options) === "none")) {
+  const baseRows = printVariant(base, runVariant(base));
+  if (scope === "existing-only") continue;
+  const control = theOne(REST_ONLY_CONTROLS.filter((c) => c.id === `${base.id}-rest-only`), `rest-only controls for ${base.id}`);
+  const counterpart = theOne(DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options) === "card" && baseVariantOf(v.id).id === base.id), `counterparts of ${base.id}`);
+  const controlRows = runVariant(control).flatMap(({ level, stages }) => restOnlyRows(control.id, stages, level, card.driven, drives, circuits, laws));
+  const counterpartRuns = runVariant(counterpart);
+  const counterpartRows = counterpartRuns.flatMap(({ level, stages }) => compareClosedLoop(counterpart.id, stages, level, card.driven, drives, circuits, laws));
+  const steps = restOnlySteps(baseRows, controlRows, counterpartRows);
+  out(`  ${control.id} (rest-only control, decision 4(b): a diagnostic, not a variant; unscored, not counted):`);
+  for (const level of DRIVEN_LEVELS) {
+    for (const band of BANDS) {
+      out(`    ${level} dBV band ${band}:`);
+      for (const r of controlRows.filter((x) => x.figures.band === band && x.figures.inputDbv === level)) {
+        const step = theOne(steps.filter((x) => x.band === band && x.inputDbv === level && x.quantity === r.figures.quantity), `steps for ${control.id} ${r.figures.quantity}`);
+        out(restOnlyRowLine(r, step));
+      }
+    }
+  }
+  printVariant(counterpart, counterpartRuns);
 }
 out("  (C) non-discriminating rises and rectifier efficiencies, per variant:");
 for (const [id, rows] of cByVariant) {
@@ -304,10 +393,16 @@ for (const [id, rows] of cByVariant) {
 }
 out();
 
+for (const l of remainingOmissionLines()) out(l);
+out();
+
 // Readings.
 out("Readings of decision 4 that the outcomes meet, from eligible, discriminating rows only. Each supports or weakens a hypothesis, or states a");
 out("departure below the card; none finds a cause. R3 gives no readings; the (C) rises, mix and running gain give none,");
 out("and the (C) ratios that are 1 by construction give none (each is R3's omission, sized there). Only the rectifier efficiency reads in (C).");
+out("Under the detector elements (the elements plan): R2's configuration rows read by decision 8, R3 under the elements by decision 10, and under the six");
+out("variants with the elements the (C) ratios by decision 9. The R3 omissions above, the anode-bias increments, the loading effects, the rest diagnostic");
+out("and the rest-only controls give none. Duplicate configuration rows are marked (decision 17).");
 out("  R1 (per splitter output, against the ideal and the corrected gain):");
 for (const r of r1Rows.filter((x) => x.model === "ideal")) {
   const corrected = r1Rows.filter((x) => x.model === "corrected" && x.band === r.band && x.inputDbv === r.inputDbv && x.output === r.output);
@@ -322,6 +417,20 @@ for (const [law, rows] of r2ByLaw) {
   if (read.length === 0) out("    no eligible, discriminating rows");
   for (const r of read) out(`    ${cellName(r)} ${r.node}: ${r.reading ?? "none"} (gain effect ${signed(r.gainEffectDb, 4)} dB${near(r.nearBoundary)})`);
 }
+out("  R2 under the configurations (decision 8), per law, configuration and form:");
+for (const heading of [...new Set(configs.rows.map((r) => r.heading))]) {
+  out(`    ${heading}:`);
+  const read = configs.rows.filter((r) => r.heading === heading && r.excluded === null && r.discriminating === true);
+  if (read.length === 0) out("      no eligible, discriminating rows");
+  for (const r of read) out(readingLine(r));
+}
+out("  R3 under the elements (decision 10), per diode law:");
+for (const [law, rows] of r3e.byLaw) {
+  out(`    ${law}:`);
+  const read = rows.filter((r) => r.excluded === null && r.discriminating === true);
+  if (read.length === 0) out("      no eligible, discriminating rows");
+  for (const r of read) out(readingLine(r));
+}
 for (const [id, rows] of cByVariant) {
   out(`  (C) ${id}:`);
   const read = rows.filter((r): r is ClosedLoopTransferRow => r.kind === "transfer" && r.excluded === null && r.discriminating === true);
@@ -330,6 +439,12 @@ for (const [id, rows] of cByVariant) {
     out(`    ${cellName(r)} ${r.quantity}: ${r.reading ?? "none"} (gain effect ${signed(r.gainEffectDb, 4)} dB${near(r.nearBoundary)})`);
   }
 }
+out();
+
+log("discretisation error at 48 kHz");
+const discretisation = DIODE_LAWS.flatMap((law) =>
+  ([2, 3] as const).flatMap((band) => [0.3, 1.5].map((peak) => discretisationAt48k(law, band, peak, 1000, baselineOf(band)))));
+for (const l of discretisationLines(discretisation)) out(l);
 out();
 
 // Plan Task 6, Step 2: the (C) control-line means against the control-voltage comparison's model means.

@@ -160,7 +160,7 @@ export function replayElementsFromTp66(band: Band, law: DiodeLaw, tp66: Float64A
 }
 
 /** The integrator law each rectifier law's variant steps (detector-replay.ts's header). */
-function integratorLawOf(law: RectifierLaw): IntegratorLaw {
+export function integratorLawOf(law: RectifierLaw): IntegratorLaw {
   return law === "exponential-rectifier-and-pre" ? "exponential" : "pwl";
 }
 
