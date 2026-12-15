@@ -66,6 +66,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
    - Every base-to-counterpart difference therefore mixes the rest placement with the four elements.
    - Options:
      - (a) Accept as designed. The rest diagnostic (decision 11) prints, per band and law, the base variant's implied Qn09 rest current and cut-off margin beside the counterpart's solved ones. Every reading of a counterpart states that its difference from the base includes the rest placement.
+       - **Operator, 2026-12-15:** the cut-off margin is tp65's rest less theveninEb: baselineControlV − theveninEb for the base, the solved tp65 − theveninEb for the counterpart (−eb under the base and the rest-only placements).
      - (b) As (a), plus a **rest-only control** that separates the two stage by stage:
        - It is the base variant's own detector (the classic steps, unchanged laws), with the one rest quantity the classic model carries, `eb`, placed by the solved rest: `eb = theveninEb − T_rest`, with T_rest the `CARD_ELEMENTS` rest's absolute tp65 for the same band and law. There are no element increments.
        - It runs in (C) of the detector-stages comparison under the six bases, and in R3's existing integrator replay.
@@ -91,7 +92,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
    - R2 runs each rectifier law × the three configurations × two forms:
      - *isolated*: the rectifier and pre-integrator only, tp66 loaded by Rn37/Cn10 alone (Qn09 absent), so the configurations alone differ;
      - *loaded*: the full downstream network the law's variant uses (Qn09 on the BC169 law with base current, the integrator with the law's diodes, and the leak), held the same across the pair.
-   - Each row reads by decision 4's R2 rule, unchanged. The reading's heading names the law, configuration and form: "the rectifier stage as modelled: <law>, <configuration>, <form>". The isolated single-source rows keep the parent's tp66 note that they include Qn09's base-current omission. The loaded rows carry no such note.
+   - Each row reads by decision 4's R2 rule, unchanged. The reading's heading names the law, configuration and form: "the rectifier stage as modelled: <law>, <configuration>, <form>". The isolated single-source rows keep the parent's tp66 note that they include Qn09's base-current omission. The loaded rows carry no such note. **Operator, 2026-12-15:** the base-current note goes on every isolated tp66 row, in all three configurations (single-source, two-diodes, two-diodes-bias-path), since Qn09 is absent in each; loaded rows carry no such note.
    - Beside each configuration-3 row, unscored and without a reading:
      - the tested anode-bias increment (the configuration-3 rise less the configuration-2 rise, same law and form), carried to the line, with its gain effect;
      - beside it, the parent's card-side estimate (`anodeBiasEstimateVolts`, the increment) for comparison.
@@ -119,7 +120,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
     - both anodes, tp67, tp66, tp65 and the line;
     - d₀, I_E0, I_B0 and Vbe(I_E0); each anode's drop; every quiescent diode current;
     - the largest KCL residual;
-    - the base variant's implied Qn09 rest current ((baselineControlV − theveninEb)/rb; the base model has no leak), and its cut-off margin, beside the counterpart's solved ones (decision 4).
+    - the base variant's implied Qn09 rest current ((baselineControlV − theveninEb)/rb; the base model has no leak), and its cut-off margin, beside the counterpart's solved ones (decision 4). **Operator, 2026-12-15:** the cut-off margin is tp65's rest less theveninEb: baselineControlV − theveninEb for the base, the solved tp65 − theveninEb for the counterpart.
 
     Beside them, the card's zero-signal means (rectifier, pre-integrator, follower, control), the card's tp65 − line, and the parent's card-side anode-drop estimate at zero signal (2.7234 mV in bands 1-2). It is a diagnostic. It enters nothing and gives no reading.
 12. **The C3 sensitivity under twelve variants.**

@@ -108,7 +108,7 @@ describe("R2 under the configurations (decision 8)", () => {
     }
   });
 
-  test("the isolated single-source tp66 row keeps the parent's base-current note; other rows carry none", () => {
+  test("every isolated tp66 row carries the parent's base-current note; tp67 and the loaded rows carry none", () => {
     const c = cardAt(2, -40);
     const t = cardTransfers(c);
     const iso = nodeOf(configRows("pwl", "single-source", "isolated", 0, 0), "tp66");
@@ -117,8 +117,14 @@ describe("R2 under the configurations (decision 8)", () => {
     expect(iso.omissionNote?.lineEquivalentVolts).toBeCloseTo(lineEq, 12);
     expect(nodeOf(configRows("pwl", "single-source", "isolated", 0, 0), "tp67").omissionNote).toBeNull();
     for (const config of RECTIFIER_CONFIGS) expect(nodeOf(configRows("pwl", config, "loaded", 0, 0), "tp66").omissionNote).toBeNull();
-    // Decision 8 as written: the note is kept on the isolated single-source rows only.
-    for (const config of ["two-diodes", "two-diodes-bias-path"] as const) expect(nodeOf(configRows("pwl", config, "isolated", 0, 0), "tp66").omissionNote).toBeNull();
+    // Operator, 2026-12-15: Qn09 is absent in every isolated configuration, so each carries the note.
+    for (const config of RECTIFIER_CONFIGS) {
+      for (const law of RECTIFIER_LAWS) {
+        const rows = configRows(law, config, "isolated", 0, 0);
+        expect(nodeOf(rows, "tp66").omissionNote).toEqual(iso.omissionNote);
+        expect(nodeOf(rows, "tp67").omissionNote).toBeNull();
+      }
+    }
   });
 
   test("eligibility as decision 3: an unstable card node, a drifting replay and a drive seam each exclude", () => {

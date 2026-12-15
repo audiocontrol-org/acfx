@@ -125,8 +125,9 @@ export interface ConfigRow extends Omit<ScoredRow, "discriminating">, ScoredRise
   heading: R2ConfigHeading;
   node: "tp67" | "tp66";
   /**
-   * The isolated single-source tp66 row only (decision 8): the parent's note that the model's
-   * tp66 includes Qn09's base-current omission, with its size for the cell, unscored. Null otherwise.
+   * Every isolated tp66 row, in each configuration (decision 8; operator, 2026-12-15: Qn09 is
+   * absent in each): the parent's note that the model's tp66 includes Qn09's base-current
+   * omission, with its size for the cell, unscored. Null on tp67 and on every loaded row.
    */
   omissionNote: { omission: "Qn09 base current"; lineEquivalentVolts: number; gainEffectDb: number } | null;
   reading: R2Reading | typeof NOT_DISCRIMINATING | null;
@@ -155,7 +156,7 @@ export function compareReplayConfig(
   const down = downstreamOf(card);
   const t = cardTransfers(card);
   const noteLineEq = ratioLineEquivalentVolts(1, t.tp66OverTp67, card.rises.rectifier, down.tp66);
-  const note = form === "isolated" && config === "single-source"
+  const note = form === "isolated"
     ? { omission: "Qn09 base current" as const, lineEquivalentVolts: noteLineEq, gainEffectDb: riseGainEffectDb(gainLaw, circuit, noteLineEq) }
     : null;
   const nodes = [
@@ -331,8 +332,9 @@ export interface RestDiagnosticRow {
   maxResidualA: number;
   /**
    * Decision 4: Qn09's rest current and cut-off margin, the base variant's beside the counterpart's.
-   * The base's current is (baselineControlV − theveninEb)/rb (no leak); each margin is tp65's rest
-   * less theveninEb (baselineControlV for the base, the solved tp65 for the counterpart), the
+   * The base's current is (baselineControlV − theveninEb)/rb (no leak). The cut-off margin
+   * (operator, 2026-12-15) is tp65's rest less theveninEb: baselineControlV − theveninEb for the
+   * base, the solved tp65 − theveninEb for the counterpart; it is the
    * tp66 fall at which the classic step's cut-off check ((tp66 − eb)/rb + i ≥ 0, at i = 0) trips,
    * i.e. −eb under the base and under the rest-only placement.
    */
