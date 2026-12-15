@@ -3,8 +3,9 @@
 //
 // One Newton system per sample over every node voltage and every exponential junction voltage
 // (dense, solved in place by solveDenseInPlace: solveLinear's scaled partial pivoting, the same
-// operations in the same order), with each junction's step limited by SPICE's pnjlim
-// (junctionLimit per diode model, qn09Limit for Qn09's vbe). A region converges when no step is
+// operations in the same order), with each junction's step limited as ngspice's DEVpnjlim does
+// (limitJunction: pnjlim forward, and the reverse limit; junctionLimit per diode model, qn09Limit
+// for Qn09's vbe). A region converges when no step is
 // limited and every |Δx| < 1e-14 V, within the iteration cap the caller passes (the module's call
 // sites pass ELEMENTS_MAX_ITERATIONS). A singular or non-finite Jacobian ends the region as not
 // converged.
@@ -133,6 +134,20 @@ export function solveDenseInPlace(s: DenseScratch): boolean {
   return true;
 }
 
+/**
+ * A junction's Newton step, limited as ngspice's DEVpnjlim: a large forward step above vcrit is
+ * pnjlim's logarithmic step; otherwise a step to a negative voltage stops at −vold − 1 from a
+ * forward vold, or at 2·vold − 1 from a reverse one.
+ */
+export function limitJunction(vnew: number, vold: number, lim: JunctionLimit): number {
+  if (vnew > lim.vcrit && Math.abs(vnew - vold) > 2 * lim.nvt) return pnjlim(vnew, vold, lim);
+  if (vnew < 0) {
+    const floor = vold > 0 ? -vold - 1 : 2 * vold - 1;
+    if (vnew < floor) return floor;
+  }
+  return vnew;
+}
+
 interface Prepared {
   layout: Layout;
   ws: Workspace;
@@ -218,7 +233,7 @@ function newton(c: ElementsCircuit, p: Prepared, mode: Mode, drive: Drive, regio
       const lim = limits[k];
       if (lim === undefined) throw new Error(`detector elements: no limit ${k}`);
       const want = get(proposed, index);
-      const got = pnjlim(want, get(x, index), lim);
+      const got = limitJunction(want, get(x, index), lim);
       if (got !== want) {
         limited = true;
         proposed[index] = got;

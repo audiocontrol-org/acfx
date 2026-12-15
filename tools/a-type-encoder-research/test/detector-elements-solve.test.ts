@@ -6,9 +6,10 @@ import type { DiodeLaw } from "@/compressor-sim";
 import { diodePair, integratorDiodes, singleDiode } from "@/detector-exp-network";
 import { diodeCurrent, diodeModel } from "@/diode";
 import { CARD_ELEMENTS, RECTIFIER_CONFIGS, type ElementsTopology } from "@/detector-elements-circuit";
-import { ELEMENTS_MAX_ITERATIONS, regionConsistent, solveElements, solveRegion } from "@/detector-elements-solve";
+import { ELEMENTS_MAX_ITERATIONS, limitJunction, regionConsistent, solveElements, solveRegion } from "@/detector-elements-solve";
+import { junctionLimit, pnjlim } from "@/junction-newton";
 import { branchLawCurrent, layoutFor, residuals, type Drive } from "@/detector-elements-system";
-import { H, LAWS, TOPOLOGIES, circuitFor, railStart, randomCase, rng, runDrive, sineDrive, stepMode } from "./detector-elements-helpers";
+import { H, LAWS, TOPOLOGIES, capsAtRest, circuitFor, railStart, randomCase, restSolve, rng, runDrive, sineDrive, stepMode } from "./detector-elements-helpers";
 
 function maxDiff(a: Float64Array, b: Float64Array): number {
   let m = 0;
@@ -175,5 +176,60 @@ describe("the PWL region search", () => {
       }
     }
     expect(cases).toBeGreaterThan(0);
+  });
+
+  test("a non-finite Jacobian ends the region as not converged, not as a throw", () => {
+    const c = circuitFor("pwl", CARD_ELEMENTS);
+    const layout = layoutFor(c);
+    const drive: Drive = { node: "splitter", a: 0 };
+    const x = railStart(c, layout, drive);
+    // Qn09's exponential overflows at a 50 V junction voltage: the rows and Jacobian are infinite.
+    const vbe = layout.junction.vbe;
+    if (vbe === null) throw new Error("no vbe");
+    x[vbe] = 50;
+    const out = solveRegion(c, layout, { kind: "rest" }, drive, 0, x, ELEMENTS_MAX_ITERATIONS);
+    expect(out.kind).toBe("not-converged");
+    expect(out.iterations).toBe(1);
+    expect(() => solveElements(c, { kind: "rest" }, drive, { x, region: 0 }, "overflow", ELEMENTS_MAX_ITERATIONS)).toThrow("region 0: not converged after 1 iteration");
+  });
+
+  test("a converged region whose residuals cannot meet their limits throws, naming them", () => {
+    const c = circuitFor("pwl", CARD_ELEMENTS);
+    const layout = layoutFor(c);
+    const r = restSolve(c, layout);
+    const caps = capsAtRest(layout, r.x);
+    if (caps.c06 === null) throw new Error("no Cn06");
+    // Cn06's companion k = 1e-30 ohm pins the line to its history 10 mV above rest; the line's
+    // network current (about 1e-5 A) is then below one ulp of the companion's, so Newton's step
+    // vanishes while KCL at the line stays far above 1e-12 A.
+    const mode = stepMode(c, { ...caps, c06: { v: caps.c06.v + 0.01, i: 0 } }, H);
+    if (mode.kind !== "step" || mode.c06 === null) throw new Error("step mode");
+    const pinned = { ...mode, c06: { ...mode.c06, k: 1e-30 } };
+    const drive: Drive = { node: "splitter", a: 0 };
+    let message = "";
+    try {
+      solveElements(c, pinned, drive, { x: r.x, region: r.region }, "pinned line", ELEMENTS_MAX_ITERATIONS);
+    } catch (e) {
+      message = e instanceof Error ? e.message : String(e);
+    }
+    expect(message).toContain("pinned line");
+    expect(message).toContain("band 2, law pwl");
+    expect(message).toContain("residuals exceed their limits");
+    expect(message).toContain('"line"');
+  });
+});
+
+describe("the junction step limit", () => {
+  test("forward steps are pnjlim's; a reverse step is limited as ngspice's DEVpnjlim does", () => {
+    const lim = junctionLimit(diodeModel("1N914"));
+    for (const [vnew, vold] of [[0.9, 0.3], [2, 0.1], [0.7, -0.4], [0.5, 0.45], [0.2, 0.1]] as const) {
+      expect(limitJunction(vnew, vold, lim)).toBe(pnjlim(vnew, vold, lim));
+    }
+    // vnew < 0: the floor is −vold − 1 from a forward vold, 2·vold − 1 from a reverse one.
+    expect(limitJunction(-5, 0.3, lim)).toBe(-0.3 - 1);
+    expect(limitJunction(-5, -0.2, lim)).toBe(2 * -0.2 - 1);
+    expect(limitJunction(-1, 0.3, lim)).toBe(-1);
+    expect(limitJunction(-0.5, 0, lim)).toBe(-0.5);
+    expect(limitJunction(-3, 0, lim)).toBe(-1);
   });
 });
