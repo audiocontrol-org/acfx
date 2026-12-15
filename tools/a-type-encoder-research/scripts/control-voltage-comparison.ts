@@ -1,7 +1,11 @@
 // Usage: bun scripts/control-voltage-comparison.ts
 // The block model's control voltage beside the CAT22 card's measured control voltage (the vendored
-// diagnostic fixture), for each of the six detector variants (src/detector-variants.ts), at 48 kHz,
+// diagnostic fixture), for each of the twelve detector variants (src/detector-variants.ts), at 48 kHz,
 // 1 kHz, and -45, -40 and -30 dBV. Writes docs/a-type-encoder/research/data/control-voltage-comparison.txt.
+// The twelve are the six existing variants, each followed by its counterpart with the detector's
+// omitted elements (the elements plan docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md,
+// Task 11); the rules and their text are unchanged, and (i) is unchanged by construction. The rest-only
+// controls (decision 4(b)) are not run here: they run only in the detector-stages comparison's (C).
 // Diagnostic only: the thresholds are the operator's screening thresholds (plan decision 3); nothing is
 // fitted, tuned or adopted from the outcome. Each controlVoltsAt call renders 2 s; the exponential
 // variants are slower.
@@ -15,8 +19,9 @@ import {
   eligibleCounts,
   type ComparisonRow,
 } from "@/control-voltage-comparison";
-import { controlVoltsAt, DETECTOR_VARIANTS } from "@/detector-variants";
-import { BANDS } from "@/detector";
+import { riseSectionLines } from "@/control-voltage-report";
+import { controlVoltsAt, VARIANTS_BESIDE_BASES } from "@/detector-variants";
+import { BANDS, type Band } from "@/detector";
 import { GAIN_LAW_FIT_PATH, loadGainLaws } from "@/gain-law-file";
 import { CONTROL_VOLTAGE_DIR, loadFixture } from "@/fixtures";
 import { modelFingerprint } from "@/run-cache";
@@ -29,7 +34,6 @@ const out = (s: string = ""): void => {
 const log = (s: string): void => console.error(`[${new Date().toISOString()}] ${s}`);
 
 const fx = (v: number, d: number): string => v.toFixed(d);
-const mv = (volts: number): string => (volts * 1e3).toFixed(4);
 const signed = (v: number, d: number): string => `${v >= 0 ? "+" : ""}${v.toFixed(d)}`;
 const near = (b: boolean | null): string => (b === true ? " [near the boundary]" : "");
 const yn = (b: boolean | null): string => (b === null ? "not scored" : b ? "agrees" : "does not agree");
@@ -77,7 +81,7 @@ out();
 
 // Model runs: per variant, per level.
 const rowsByVariant = new Map<string, ComparisonRow[]>();
-for (const v of DETECTOR_VARIANTS) {
+for (const v of VARIANTS_BESIDE_BASES) {
   const rows: ComparisonRow[] = [];
   for (const level of DRIVEN_LEVELS) {
     log(`control ${v.id} ${level} dBV`);
@@ -90,12 +94,12 @@ const rowsOf = (id: string): ComparisonRow[] => {
   if (r === undefined) throw new Error(`no rows for variant ${id}`);
   return r;
 };
-const baselineOf = (r: ComparisonRow): number => {
-  const law = laws.get(r.band);
-  if (law === undefined) throw new Error(`no gain law for band ${r.band}`);
+const baselineOf = (band: Band): number => {
+  const law = laws.get(band);
+  if (law === undefined) throw new Error(`no gain law for band ${band}`);
   return law.context.baselineControlV;
 };
-const first = DETECTOR_VARIANTS[0];
+const first = VARIANTS_BESIDE_BASES[0];
 if (first === undefined) throw new Error("no detector variants");
 
 // (i) per band: independent of the variant (the model's rest is the law's baselineControlV by construction).
@@ -131,7 +135,7 @@ out();
 out("(iv) Compressor input level, per variant, band and level: the running model's AC RMS at the compressor input (last 100 ms),");
 out("     20*log10(RMS) in dBV, beside 20*log10(the circuit's compressorInputRms). Model minus circuit. The analog design's level");
 out("     (|inputLowPass * bandFilter(n)| at 1 kHz + the pin-10 level) is a separate diagnostic column and scores nothing.");
-for (const v of DETECTOR_VARIANTS) {
+for (const v of VARIANTS_BESIDE_BASES) {
   out(`  ${v.id}:`);
   for (const r of rowsOf(v.id)) {
     out(`    ${r.inputDbv} dBV band ${r.band}: model ${fx(r.modelInputDbv, 4)} dBV; circuit ${fx(r.circuitInputDbv, 4)} dBV; ` +
@@ -141,27 +145,12 @@ for (const v of DETECTOR_VARIANTS) {
 }
 out();
 
-// (ii) per variant, band, level.
-out("(ii) Rise, per variant, band and level: the model's rise (its 2 s probe mean minus baselineControlV) beside the circuit's controlRiseVolts.");
-out("     Difference is model minus circuit, in mV; ratio is model/circuit (null where the circuit's |rise| is under 10 mV);");
-out("     gain effect is the law's gainDb at the circuit's mean control voltage minus at that voltage plus the difference, at the circuit's");
-out("     input level, in dB (positive: the model loses gain relative to the card). The gain law is flat below a control-voltage knee, so many");
-out("     gain effects are exactly 0 dB; that is the law's result.");
-for (const v of DETECTOR_VARIANTS) {
-  out(`  ${v.id}:`);
-  for (const r of rowsOf(v.id)) {
-    const ratio = r.riseRatio === null ? "null" : fx(r.riseRatio, 4);
-    out(`    ${r.inputDbv} dBV band ${r.band}: model mean ${fx(baselineOf(r) + r.modelRiseVolts, 6)} V; model rise ${mv(r.modelRiseVolts)} mV; circuit rise ${mv(r.circuitRiseVolts)} mV; ` +
-      `difference ${signed(r.riseDifferenceVolts * 1e3, 4)} mV; ratio ${ratio}; rule ${r.riseRule}; ` +
-      `gain effect ${signed(r.riseGainEffectDb, 4)} dB; (ii) ${yn(r.riseAgrees)}${near(r.nearBoundary.rise)}` +
-      (r.excluded === null ? "" : ` (excluded: ${r.excluded})`));
-  }
-}
-out();
+// (ii) per variant, band, level (the text is control-voltage-report.ts's; the detector-stages comparison checks its line means against it).
+for (const l of riseSectionLines(VARIANTS_BESIDE_BASES.map((v) => v.id), rowsOf, baselineOf)) out(l);
 
 // Excluded cells and counts.
 out("(ii) Excluded cells and counts, per variant (counts are out of the eligible cells)");
-for (const v of DETECTOR_VARIANTS) {
+for (const v of VARIANTS_BESIDE_BASES) {
   const c = eligibleCounts(rowsOf(v.id));
   out(`  ${v.id}: (ii) agrees in ${c.agrees} of ${c.eligible} eligible cells; excluded ${c.excluded.length} of ${rowsOf(v.id).length}`);
   for (const e of c.excluded) out(`    excluded: ${e.row.inputDbv} dBV band ${e.row.band}: ${e.reason}`);
@@ -172,7 +161,7 @@ out();
 out("Readings of decision 3 that each variant's outcomes meet, per band and level. Words as decision 3 assigns them: supports, weakens,");
 out("unresolved; \"no reading applies\" when no reading's condition is met. Each is a reading of the outcome, not a cause found.");
 out("  (i) is the same for every variant; (iii) is the same for every variant; (iv) and (ii) depend on the variant.");
-for (const v of DETECTOR_VARIANTS) {
+for (const v of VARIANTS_BESIDE_BASES) {
   out(`  ${v.id}:`);
   for (const r of rowsOf(v.id)) {
     const readings: string[] = [];
