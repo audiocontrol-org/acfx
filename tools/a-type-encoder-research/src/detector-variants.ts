@@ -1,6 +1,9 @@
 // The detector sensitivity variants: six fixed replacements of the detector's Estimated elements
-// (the amplifier's finite-gain correction and the diode laws), each with its own run caches, and a
-// probe of the control voltage the model settles to. Sensitivities only: not scored, not adopted,
+// (the amplifier's finite-gain correction and the diode laws), and six more, one per existing
+// variant, each with its base's options plus the detector's omitted elements (design
+// 2026-12-14-a-type-encoder-detector-omissions-design.md §5); each with its own run caches. Also
+// the rest-only controls (the elements plan's decision 4(b)), one per base, which are diagnostics
+// and not variants. And a probe of the control voltage the model settles to. Sensitivities only: not scored, not adopted,
 // and not used to tune. No variant's parameters were chosen or adjusted to fit C1-C6.
 //
 // SFD108 restriction: Dn07's SFD108 law (in "exponential-all") is a stand-in model. No claim about
@@ -25,7 +28,7 @@ export interface DetectorVariant {
 /** The Estimated finite-gain correction on the ideal detector amplifier gain (detector.md). */
 export const GAIN_CORRECTION = 10 ** (-0.97 / 20);
 
-export const DETECTOR_VARIANTS: readonly DetectorVariant[] = [
+const EXISTING_VARIANTS: readonly DetectorVariant[] = [
   {
     id: "block-model",
     label: "block model (PWL diodes, rectifier at 0.1 mA, ideal detector gain)",
@@ -69,6 +72,59 @@ export const DETECTOR_VARIANTS: readonly DetectorVariant[] = [
     c6CacheLabel: "c6-gain-exp-all",
   },
 ];
+
+/** Each existing variant's id and the cache stem its counterpart and rest-only control take. */
+const CACHE_STEMS: readonly (readonly [string, string])[] = [
+  ["block-model", "block-model"],
+  ["gain-corrected", "gain-corrected"],
+  ["exponential-rectifier", "exponential-rectifier"],
+  ["gain-corrected-exponential-rectifier", "gain-exp-rectifier"],
+  ["exponential-all", "exponential-all"],
+  ["gain-corrected-exponential-all", "gain-exp-all"],
+];
+
+function stemOf(base: DetectorVariant): string {
+  const found = CACHE_STEMS.find(([id]) => id === base.id);
+  if (found === undefined) throw new Error(`detector variants: no cache stem for ${base.id}`);
+  return found[1];
+}
+
+const ELEMENTS_SUFFIX = "-with-elements";
+const ELEMENTS_LABEL = ", with the detector's omitted elements (control-line leak, Qn09 BC169 law with base current, two-anode rectifier with its bias path)";
+
+/** The six existing variants, then each one's counterpart with the detector's omitted elements, in the design §5 order. */
+export const DETECTOR_VARIANTS: readonly DetectorVariant[] = [
+  ...EXISTING_VARIANTS,
+  ...EXISTING_VARIANTS.map((base): DetectorVariant => ({
+    id: `${base.id}${ELEMENTS_SUFFIX}`,
+    label: `${base.label}${ELEMENTS_LABEL}`,
+    options: { ...base.options, detectorElements: "card" },
+    settledCacheLabel: `settled-${stemOf(base)}${ELEMENTS_SUFFIX}`,
+    c6CacheLabel: `c6-${stemOf(base)}${ELEMENTS_SUFFIX}`,
+  })),
+];
+
+/**
+ * The rest-only controls (decision 4(b)): each base's options plus detectorRestPlacement "solved".
+ * Diagnostics, not variants; their cache labels are used only if they are run in C3 and C6.
+ */
+export const REST_ONLY_CONTROLS: readonly DetectorVariant[] = EXISTING_VARIANTS.map((base): DetectorVariant => ({
+  id: `${base.id}-rest-only`,
+  label: `${base.label}, rest-only control (eb placed by the elements' solved rest; a diagnostic, not a variant)`,
+  options: { ...base.options, detectorRestPlacement: "solved" },
+  settledCacheLabel: `settled-${stemOf(base)}-rest-only`,
+  c6CacheLabel: `c6-${stemOf(base)}-rest-only`,
+}));
+
+/** The base of a "-with-elements" variant; throws for an unknown id or a base id. */
+export function baseVariantOf(id: string): DetectorVariant {
+  if (!DETECTOR_VARIANTS.some((v) => v.id === id)) throw new Error(`detector variants: no variant ${id}`);
+  if (!id.endsWith(ELEMENTS_SUFFIX)) throw new Error(`detector variants: ${id} is a base variant, with no base of its own`);
+  const baseId = id.slice(0, -ELEMENTS_SUFFIX.length);
+  const base = EXISTING_VARIANTS.find((v) => v.id === baseId);
+  if (base === undefined) throw new Error(`detector variants: no base ${baseId} for ${id}`);
+  return base;
+}
 
 /**
  * A runner for a sensitivity: stock and all-off run with the variant's options; studio-trick runs

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createCompressor } from "@/compressor-sim";
+import { createCompressor, detectorElementsOf } from "@/compressor-sim";
 import { DETECTOR_VARIANTS, type DetectorVariant } from "@/detector-variants";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 import { testSineVolts } from "@/settled-run";
@@ -27,7 +27,7 @@ const EXISTING_VARIANT_IDS = [
  * would ignore that option. Asserted to be exactly the six existing variants, by id.
  */
 function existingVariants(): DetectorVariant[] {
-  const existing = DETECTOR_VARIANTS.filter((v) => !("detectorElements" in v.options));
+  const existing = DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options) === "none");
   expect(existing.map((v) => v.id)).toEqual(EXISTING_VARIANT_IDS);
   return existing;
 }

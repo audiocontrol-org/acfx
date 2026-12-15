@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { abs, arg, div } from "@/analog";
 import { createBlockModel, simulate, smallSignal } from "@/block-sim";
 import { c3Boost, measureC3Cell, runKey, type SettledRun } from "@/c3-measure";
-import { detectorGainScaleOf, type DetectorSample } from "@/compressor-sim";
+import { detectorElementsOf, detectorGainScaleOf, type DetectorSample } from "@/compressor-sim";
 import { amplifierGain, type Band } from "@/detector";
 import { detectorCircuit, restLevel } from "@/detector-step";
 import { DETECTOR_VARIANTS } from "@/detector-variants";
@@ -34,8 +34,13 @@ function tailRms(x: Float64Array, samples: number): number {
  */
 const COLD_DESIGN_TIMEOUT_MS = 900_000;
 
-/** Timeout for the tests that run every detector variant (exponential-all is the slow one). */
-const VARIANTS_TIMEOUT_MS = 300_000;
+/**
+ * Timeout for the tests that run every detector variant (twelve since the detector elements).
+ * Measured in Task 7 of the elements plan (2026-12-14), alone on this machine: the lastSample test
+ * 312 s, the observer test 40 s. Run times here vary about 3-4× with load, so the timeout allows
+ * about 3.9× the slower one.
+ */
+const VARIANTS_TIMEOUT_MS = 1_200_000;
 
 describe("block model", () => {
   beforeAll(() => {
@@ -141,14 +146,16 @@ describe("block model", () => {
     }
   }, VARIANTS_TIMEOUT_MS);
 
-  test("restVolts is the frame's rest: restLevel for PWL, 0 for the exponential laws", () => {
+  test("restVolts is the frame's rest: restLevel for PWL, 0 for the exponential laws and for the elements", () => {
     const laws = loadGainLaws();
+    expect(DETECTOR_VARIANTS.filter((v) => detectorElementsOf(v.options) === "card").length).toBe(6);
     for (const variant of DETECTOR_VARIANTS) {
       const model = createBlockModel({ bandsOn: ALL_ON }, FS, variant.options);
       for (const c of model.compressors) {
         const pwl = variant.options.diodeLaw === undefined || variant.options.diodeLaw === "pwl";
         const circuit = detectorCircuit(c.band, lawFor(laws, c.band).context.baselineControlV);
-        expect(c.restVolts()).toBe(pwl ? restLevel(circuit) : 0);
+        const expected = detectorElementsOf(variant.options) === "card" ? 0 : pwl ? restLevel(circuit) : 0;
+        expect(c.restVolts()).toBe(expected);
       }
     }
   });

@@ -14,7 +14,8 @@
 // correction (about −1 dB, detector.md) is not applied (gain-law.md, "Composition").
 import { bilinear } from "@/bilinear";
 import { detectorWeights, amplifierGain, type Band } from "@/detector";
-import { classicDetector, type DetectorModel } from "@/detector-model";
+import { classicDetector, elementsDetector, type DetectorModel } from "@/detector-model";
+import type { ElementsResult } from "@/detector-elements-step";
 import { makeupTransfer } from "@/gain-element";
 import { attenuatorFactor, type GainLaw } from "@/gain-law";
 import { clip, limiterTable, type LimiterTable } from "@/limiter-table";
@@ -32,6 +33,27 @@ export interface CompressorOptions {
    * exponential law). The exponential laws are sensitivities only, not scored and not adopted.
    */
   diodeLaw?: DiodeLaw;
+  /**
+   * The detector's omitted elements (design 2026-12-14): the control-line leak, Qn09 on the BC169
+   * law with base current, and the two-anode rectifier with Rn33/Rn34 and Cn08/Cn09. Sensitivity
+   * only.
+   */
+  detectorElements?: "card";
+  /**
+   * The rest-only control (the elements plan's decision 4(b)): the classic detector with the
+   * Rn38/Rn39 Thevenin voltage placed by the elements' solved rest (detector-model.ts). A
+   * diagnostic only; refused together with detectorElements.
+   */
+  detectorRestPlacement?: "solved";
+}
+
+/**
+ * Test-only: sees each trial's signed drive (gain·mix) as the loop solve evaluates it, and each
+ * accepted result of the elements detector. It changes no output.
+ */
+export interface CompressorObserver {
+  trial?(drive: number): void;
+  elements?(result: Readonly<ElementsResult>): void;
 }
 
 export interface CompressorStats {
@@ -60,7 +82,10 @@ export interface Compressor {
   step(x: number): number;
   /** The control line in volts after the last step. */
   controlVolts(): number;
-  /** The detector frame's rest: restLevel for the PWL law, 0 for the exponential laws. */
+  /**
+   * The detector frame's rest: restLevel for the PWL law, 0 for the exponential laws and for the
+   * detector elements (each node relative to its own solved rest).
+   */
   restVolts(): number;
   /**
    * The detector's accepted sample after the last step (at rest before the first). The object is
@@ -78,11 +103,24 @@ export function detectorGainScaleOf(options: CompressorOptions): number {
   return options.detectorGainScale ?? 1;
 }
 
-export function createCompressor(law: GainLaw, sampleRateHz: number, options: CompressorOptions = {}): Compressor {
+/** The detector elements the options give: "none" (the existing variants' meaning) when absent. */
+export function detectorElementsOf(options: CompressorOptions): "none" | "card" {
+  return options.detectorElements ?? "none";
+}
+
+export function createCompressor(law: GainLaw, sampleRateHz: number, options: CompressorOptions = {}, observer?: CompressorObserver): Compressor {
   const band = law.band;
   const h = 1 / sampleRateHz;
   const diodeLaw = options.diodeLaw ?? "pwl";
-  const detector: DetectorModel = classicDetector(band, law.context.baselineControlV, h, diodeLaw);
+  const elements = detectorElementsOf(options) === "card";
+  if (elements && options.detectorRestPlacement !== undefined) {
+    throw new Error(`band ${band} compressor: detectorRestPlacement "${options.detectorRestPlacement}" and detectorElements "card" together: the rest-only control is the classic detector`);
+  }
+  const placement = options.detectorRestPlacement === "solved" ? "solved" : "base";
+  const onTrial = observer?.trial;
+  const detector: DetectorModel = elements
+    ? elementsDetector(band, law.context.baselineControlV, h, diodeLaw, observer?.elements)
+    : classicDetector(band, law.context.baselineControlV, h, diodeLaw, placement);
   const rest = detector.rest;
   const table: LimiterTable = limiterTable(band);
   const g0 = 10 ** (law.context.baselineGainDb1k / 20) / table.smallSignalGain;
@@ -113,6 +151,7 @@ export function createCompressor(law: GainLaw, sampleRateHz: number, options: Co
     const y = clip(table, g0 * (b0 * u + z1));
     const mix = w.input * x + w.output * y;
     const drive = gain * mix;
+    if (onTrial !== undefined) onTrial(drive);
     trialLine = detector.trial(drive);
     trialU = u;
     trialY = y;

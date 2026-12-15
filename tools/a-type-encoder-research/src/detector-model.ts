@@ -5,6 +5,19 @@
 // rectifier of detector-exp.ts and the exponential pre-integrator pair and integrator diodes of
 // detector-exp-network.ts).
 //
+// elementsDetector is the detector with its omitted elements (design
+// 2026-12-14-a-type-encoder-detector-omissions-design.md): the elements circuit
+// (detector-elements-circuit.ts) in the CARD_ELEMENTS topology, from its own solved rest
+// (detector-rest.ts), stepped by elementsStep (detector-elements-step.ts). Sensitivity only: not
+// scored, not adopted, not used to tune. Its frame is each node relative to its own solved rest
+// (the elements plan's decision 3), so its rest is 0. A trial never changes the committed state;
+// accept() commits the last trial's `next` (design §10).
+//
+// The rest-only control (the elements plan's decision 4(b)) is classicDetector with one change:
+// the Rn38/Rn39 Thevenin voltage eb placed by the solved rest, eb = theveninEb − T_rest, with
+// T_rest the absolute tp65 of the CARD_ELEMENTS rest for the same band and diode law, in place of
+// theveninEb − baselineControlV. It is a diagnostic, not a variant.
+//
 // Frames: trial() returns the stepped line in the detector's own frame, whose rest is `rest`
 // (restLevel for the classic PWL law, 0 for the exponential laws). The drive is signed, gain·mix;
 // the classic rectifier takes its magnitude.
@@ -12,6 +25,9 @@
 // Omitted: as each law's own module states.
 import type { DiodeLaw } from "@/compressor-sim";
 import type { Band } from "@/detector";
+import { CARD_ELEMENTS, elementsCircuit } from "@/detector-elements-circuit";
+import { elementsRestState, elementsStep, type ElementsResult, type ElementsState } from "@/detector-elements-step";
+import { detectorRest, detectorRestFor } from "@/detector-rest";
 import { detectorCircuit, integratorStep, preIntegratorStep, restLevel, restState, type DetectorCircuit, type DetectorState, type IntegratorResult, type PreIntegratorResult } from "@/detector-step";
 import { diodePair, exponentialIntegratorStep, exponentialPreNetwork, integratorDiodes } from "@/detector-exp-network";
 import { exponentialCircuit, exponentialPreIntegratorStep, exponentialRectifier, exponentialRestState } from "@/detector-exp";
@@ -43,9 +59,26 @@ export interface DetectorModel {
   sample(): Readonly<DetectorNodes>;
 }
 
+/** "base": eb = theveninEb − baselineControlV (detectorCircuit). "solved": the rest-only control's eb (header). */
+export type RestPlacement = "base" | "solved";
+
+/** The rest-only control's eb: theveninEb − T_rest, T_rest the CARD_ELEMENTS rest's absolute tp65. */
+export function solvedRestEb(band: Band, baselineControlV: number, diodeLaw: DiodeLaw): number {
+  const rest = detectorRestFor(band, diodeLaw, CARD_ELEMENTS, baselineControlV);
+  const tRest = rest.volts.tp65;
+  if (tRest === null) throw new Error(`rest-only control: the CARD_ELEMENTS rest has no tp65 (band ${band}, law ${diodeLaw})`);
+  return elementsCircuit(band, diodeLaw, CARD_ELEMENTS, baselineControlV).theveninEb - tRest;
+}
+
+/** The classic PWL circuit with eb placed as `placement` says; "base" is detectorCircuit's own object. */
+export function placedCircuit(band: Band, baselineControlV: number, diodeLaw: DiodeLaw, placement: RestPlacement): DetectorCircuit {
+  const base = detectorCircuit(band, baselineControlV);
+  return placement === "base" ? base : { ...base, eb: solvedRestEb(band, baselineControlV, diodeLaw) };
+}
+
 /** The block model's detector (PWL) or an exponential-diode sensitivity: the classic steps. */
-export function classicDetector(band: Band, baselineControlV: number, h: number, diodeLaw: DiodeLaw): DetectorModel {
-  const pwlCircuit: DetectorCircuit = detectorCircuit(band, baselineControlV);
+export function classicDetector(band: Band, baselineControlV: number, h: number, diodeLaw: DiodeLaw, placement: RestPlacement): DetectorModel {
+  const pwlCircuit: DetectorCircuit = placedCircuit(band, baselineControlV, diodeLaw, placement);
   const exponential = diodeLaw === "pwl" ? null : exponentialRectifier(band);
   const preNetwork = diodeLaw === "exponential-all" ? exponentialPreNetwork(diodePair("1N914", "1N914")) : null;
   const intDiodes = diodeLaw === "exponential-all" ? integratorDiodes() : null;
@@ -82,6 +115,48 @@ export function classicDetector(band: Band, baselineControlV: number, h: number,
       nodes.tp66 = trialPre.tp66;
       nodes.tp65 = trialLine.tp65;
       nodes.line = trialLine.line;
+      return nodes;
+    },
+  };
+}
+
+/** Sees each accepted elements result (test-only); it changes nothing. */
+export type ElementsObserver = (result: Readonly<ElementsResult>) => void;
+
+function present(v: number | null, name: string, band: Band, diodeLaw: DiodeLaw): number {
+  if (v === null) throw new Error(`elements detector: the step gave no ${name} (band ${band}, law ${diodeLaw})`);
+  return v;
+}
+
+/** The detector with its omitted elements, in the CARD_ELEMENTS topology (header). */
+export function elementsDetector(band: Band, baselineControlV: number, h: number, diodeLaw: DiodeLaw, observer?: ElementsObserver): DetectorModel {
+  const circuit = elementsCircuit(band, diodeLaw, CARD_ELEMENTS, baselineControlV);
+  const rest = detectorRest(circuit, null);
+  let state: ElementsState = elementsRestState(rest);
+  let last: ElementsResult | null = null;
+  let committedLine = 0;
+  const nodes: DetectorNodes = { tp67: 0, tp66: 0, tp65: 0, line: 0 };
+  return {
+    rest: 0,
+    trial(drive: number): number {
+      last = elementsStep(circuit, rest, state, { node: "splitter", a: drive }, h);
+      return present(last.line, "line", band, diodeLaw);
+    },
+    accept(): void {
+      if (last === null) throw new Error(`elements detector: accept() before any trial (band ${band}, law ${diodeLaw})`);
+      state = last.next;
+      committedLine = present(last.line, "line", band, diodeLaw);
+      if (observer !== undefined) observer(last);
+    },
+    line(): number {
+      return committedLine;
+    },
+    sample(): Readonly<DetectorNodes> {
+      if (last === null) throw new Error(`elements detector: sample() before any trial (band ${band}, law ${diodeLaw})`);
+      nodes.tp67 = present(last.tp67, "tp67", band, diodeLaw);
+      nodes.tp66 = last.tp66;
+      nodes.tp65 = present(last.tp65, "tp65", band, diodeLaw);
+      nodes.line = present(last.line, "line", band, diodeLaw);
       return nodes;
     },
   };
