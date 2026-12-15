@@ -2,7 +2,7 @@ Block-model plausibility against C1-C6 (agreement checks, not fit residuals)
 The block model's only fitted parameters are the gain law's, fitted to the gain-stage sweep
 (a-type-encoder/research/data/gain-law-fit.json); G_L is fitted to the Simulated full-node run (Task 6).
 No parameter was fitted or tuned to C1-C6.
-Model fingerprint 02009fe0a2ec58c4; time domain at 48000 Hz; input low-pass band limit at 48000 Hz: 12.20 kHz (12201 Hz).
+Model fingerprint 077f13213db8e0f0; time domain at 48000 Hz; input low-pass band limit at 48000 Hz: 12.20 kHz (12201 Hz).
 Band 4 band limit at 48000 Hz, for reference: 13672 Hz.
 C1, C2 and C5 use smallSignal (analog domain); C3, C4 and C6 use simulate.
 
@@ -1354,4 +1354,4 @@ Summary (approved tolerances; every judged cell, including those above the band 
   C4 gain at level, pin 4 / pin 10: FAIL (201/310 judged cells within tolerance)
   C6 at 48 kHz: FAIL (2/18 judged cells within tolerance)
   C6 at 64 samples per cycle: FAIL (2/18 judged cells within tolerance)
-Run time 733 s.
+Run time 477 s.
