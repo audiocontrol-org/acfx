@@ -191,6 +191,15 @@ export function replayFollower(trace: StageTrace, zeroMean: number, modelRest: n
   return trace.volts.follower.map((v) => v - zeroMean + modelRest);
 }
 
+/**
+ * Any node's trace rebased from its zero-signal mean onto a model rest, the same arithmetic as
+ * replayFollower (the elements plan, Task 8: R3 under the elements takes the card's pre-integrator
+ * trace onto the solved absolute tp66 rest).
+ */
+export function rebasedTrace(trace: StageTrace, node: TraceNode, zeroMean: number, modelRest: number): Float64Array {
+  return trace.volts[node].map((v) => v - zeroMean + modelRest);
+}
+
 /** A seam check's figures: departure is |seamStep − periodicStep|, volts. */
 export interface SeamCheck {
   seamStep: number;

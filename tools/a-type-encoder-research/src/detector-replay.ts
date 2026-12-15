@@ -82,7 +82,7 @@ export function integratorRestVolts(band: Band, law: IntegratorLaw): number {
 }
 
 /** Refuses an input that is not whole 64-point cycles dividing the window (so each window holds whole repeats). */
-function checkInput(x: Float64Array, what: string): void {
+export function checkInput(x: Float64Array, what: string): void {
   const n = x.length;
   if (n === 0 || n % POINTS_PER_CYCLE !== 0 || REPLAY_WINDOW_SAMPLES % n !== 0) {
     throw new Error(
@@ -93,14 +93,14 @@ function checkInput(x: Float64Array, what: string): void {
 }
 
 /** Sample n of the input repeated periodically (length already checked). */
-function periodic(x: Float64Array, n: number): number {
+export function periodic(x: Float64Array, n: number): number {
   const v = x[n % x.length];
   if (v === undefined) throw new Error(`replay: no input sample ${n % x.length}`);
   return v;
 }
 
 /** Window sums for one node: the last window and the one before. */
-class Windows {
+export class Windows {
   last = 0;
   previous = 0;
   min = Number.POSITIVE_INFINITY;
@@ -153,7 +153,7 @@ function rectifierStep(band: Band, law: RectifierLaw, circuit: DetectorCircuit):
 }
 
 /** The law's integrator step, as createCompressor's lineStep. */
-function integratorStepFor(law: IntegratorLaw, circuit: DetectorCircuit): (state: DetectorState, tp66: number) => { r: IntegratorResult; cutOff: boolean } {
+export function integratorStepFor(law: IntegratorLaw, circuit: DetectorCircuit): (state: DetectorState, tp66: number) => { r: IntegratorResult; cutOff: boolean } {
   if (law === "pwl") {
     return (state, tp66) => {
       const r = integratorStep(circuit, state, tp66, H);
