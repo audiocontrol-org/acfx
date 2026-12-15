@@ -31,11 +31,15 @@
 //     (branchLawCurrent solves it by rtsafe in one junction voltage) would nest a root solve in
 //     Newton.
 //
+// Rows and Jacobian are written into a workspace preallocated once per layout (workspaceFor,
+// detector-elements-stamp.ts), with no allocation in the Newton rows.
+//
 // Omitted: as detector-elements-circuit.ts states. Nothing here solves; the solver is
 // detector-elements-solve.ts.
 import type { BranchLaw, ElementsCircuit } from "@/detector-elements-circuit";
-import { THERMAL_VOLTAGE, diodeConductance, diodeCurrent, type DiodeModel } from "@/diode";
-import { solveIncreasing, type Point } from "@/junction-newton";
+import { branchLawCurrent } from "@/detector-elements-branch";
+import { at, branch, row, type Workspace } from "@/detector-elements-stamp";
+import { diodeConductance, diodeCurrent, type DiodeModel } from "@/diode";
 import { qn09AtVbe } from "@/qn09";
 
 export type ElementsNode = "anode1" | "anode2" | "tp67" | "tp66" | "tp65" | "line";
@@ -152,176 +156,40 @@ function pwlOf(law: BranchLaw): { thresholdV: number; onOhm: number } {
   return law;
 }
 
-/**
- * A branch's current at branch voltage v: PWL max(0, (v − threshold)/on-resistance); one
- * junction's law (no RS); or a string of junctions, each with its RS, solved for the common
- * current by bisection.
- */
-export function branchLawCurrent(law: BranchLaw, v: number): number {
-  if (!Number.isFinite(v)) throw new Error(`branch law (${law.kind}): non-finite voltage ${v}`);
-  if (law.kind === "pwl") return Math.max(0, (v - law.thresholdV) / law.onOhm);
-  if (law.kind === "junction") return diodeCurrent(law.model, v);
-  return seriesCurrent(law.models, v);
-}
-
-/**
- * The common current of junctions in series, each with its RS, at voltage v. At most one junction
- * may carry a recombination term (ISR); it is the reference (else the first junction). The
- * string is solved in the reference's junction voltage u, of which the current I_ref(u) is
- * explicit and every other junction's voltage is closed form (n·V_T·log1p(i/IS)):
- * F(u) = u + Σ others + RS·I_ref(u) − v rises with u, and lies in [0, v] for v > 0 and [v, 0]
- * for v < 0. Where I_ref(u) is at or below another junction's −IS the string cannot carry it,
- * and F is −∞. rtsafe, to 1e-16 V in F.
- */
-function seriesCurrent(models: readonly DiodeModel[], v: number): number {
-  const withIsr = models.filter((m) => m.isr > 0);
-  if (models.length === 0 || withIsr.length > 1) throw new Error(`branch law: a string of ${models.length} junctions, ${withIsr.length} with ISR, is not modelled`);
-  if (v === 0) return 0;
-  const ref = withIsr[0] ?? models[0];
-  if (ref === undefined) throw new Error(`branch law: a string with no junctions`);
-  const others = models.filter((m) => m !== ref);
-  const floor = Math.min(Infinity, ...others.map((m) => m.is));
-  const rs = models.reduce((s, m) => s + m.rs, 0);
-  const vt = THERMAL_VOLTAGE;
-  const f = (u: number): Point => {
-    const i = diodeCurrent(ref, u);
-    if (!(i > -floor)) return { v: -Infinity, d: Infinity };
-    const g = diodeConductance(ref, u);
-    let sum = u + rs * i - v;
-    let slope = rs;
-    for (const m of others) {
-      sum += m.n * vt * Math.log1p(i / m.is);
-      slope += (m.n * vt) / (m.is + i);
-    }
-    const d = 1 + slope * g;
-    return { v: sum, d, scale: d };
-  };
-  const lo = Math.min(0, v);
-  const hi = Math.max(0, v);
-  return diodeCurrent(ref, solveIncreasing(f, lo, hi, 0.5 * (lo + hi), 1e-16, 0, `branch law: string current at ${v} V`));
-}
+export { branchLawCurrent };
+export type { Workspace };
 
 export interface System {
   f: number[];
   jac: number[][];
 }
 
-function at(x: Float64Array, i: number): number {
-  const v = x[i];
-  if (v === undefined) throw new Error(`detector elements: no unknown ${i} (size ${x.length})`);
-  return v;
-}
+export const CAPACITORS: readonly Capacitor[] = ["c08", "c09", "c10", "c06"];
+const workspaces = new WeakMap<Layout, Workspace>();
 
-type Grad = readonly [number | null, number];
-
-class Stamper {
-  readonly f: number[];
-  readonly jac: number[][];
-  constructor(n: number) {
-    this.f = new Array<number>(n).fill(0);
-    this.jac = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  }
-  addJ(row: number, col: number | null, g: number): void {
-    if (col === null) return;
-    const r = this.jac[row];
-    const v = r?.[col];
-    if (r === undefined || v === undefined) throw new Error(`detector elements: no Jacobian entry ${row},${col}`);
-    r[col] = v + g;
-  }
-  addF(row: number, v: number): void {
-    const f = this.f[row];
-    if (f === undefined) throw new Error(`detector elements: no row ${row}`);
-    this.f[row] = f + v;
-  }
-  /** Current i from node `from` to node `to` (null: a fixed node), with dI/dx per unknown. */
-  branch(from: number | null, to: number | null, i: number, grads: readonly Grad[]): void {
-    if (from !== null) {
-      this.addF(from, -i);
-      for (const [c, g] of grads) this.addJ(from, c, -g);
-    }
-    if (to !== null) {
-      this.addF(to, i);
-      for (const [c, g] of grads) this.addJ(to, c, g);
-    }
-  }
-  /** A junction row: its value and dRow/dx per unknown. */
-  row(r: number, value: number, grads: readonly Grad[]): void {
-    this.addF(r, value);
-    for (const [c, g] of grads) this.addJ(r, c, g);
-  }
-}
-
-/** A PWL branch: fixed on/off by its region bit, or (region null) its own law, branchLawCurrent. */
-function pwlBranch(law: { thresholdV: number; onOhm: number }, region: Region | null, bit: number | null, v: number): { i: number; g: number } {
-  if (bit === null) throw new Error(`detector elements: a PWL branch with no region bit`);
-  if (region === null) {
-    const i = branchLawCurrent({ kind: "pwl", thresholdV: law.thresholdV, onOhm: law.onOhm }, v);
-    return { i, g: i > 0 ? 1 / law.onOhm : 0 };
-  }
-  return (region & (1 << bit)) !== 0 ? { i: (v - law.thresholdV) / law.onOhm, g: 1 / law.onOhm } : { i: 0, g: 0 };
-}
-
-function evaluate(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, region: Region | null, x: Float64Array): Stamper {
-  if (drive.node !== c.topology.drive) throw new Error(`detector elements: drive "${drive.node}" given to a "${c.topology.drive}"-driven circuit (band ${c.band}, law ${c.law})`);
-  if (x.length !== layout.size) throw new Error(`detector elements: ${x.length} unknowns given, the layout has ${layout.size}`);
-  const s = new Stamper(layout.size);
-  const val = (i: number | null, name: string): number => {
-    if (i === null) throw new Error(`detector elements: ${name} is not an unknown here`);
-    return at(x, i);
+/** The layout's workspace, made once. Not reentrant: one evaluation at a time per layout. */
+export function workspaceFor(layout: Layout): Workspace {
+  const known = workspaces.get(layout);
+  if (known !== undefined) return known;
+  const n = layout.size;
+  const ws = {
+    n, f: new Float64Array(n), jac: new Float64Array(n * n), kcl: new Float64Array(ELEMENTS_NODES.length),
+    cap: new Float64Array(CAPACITORS.length), margins: new Float64Array(layout.bits),
   };
-  const { node, junction: jn, bit } = layout;
-  if (drive.node === "splitter") stampFront(c, layout, mode, drive.a, region, x, s, val);
-  if (c.topology.downstream === "elements") {
-    const Ti = node.tp65;
-    const Li = node.line;
-    const T = val(Ti, "tp65");
-    const L = val(Li, "line");
-    const Qi = node.tp66;
-    const Q = drive.node === "tp66" ? drive.volts : val(Qi, "tp66");
-    const vbeI = jn.vbe;
-    if (vbeI === null) throw new Error(`detector elements: Qn09's vbe is not an unknown`);
-    const vbe = at(x, vbeI);
-    // Free (no region, the KCL check): Qn09 at its node voltages, not at the vbe unknown.
-    const q = qn09AtVbe(c.qn09, region === null ? Q - T : vbe);
-    s.branch(Qi, null, q.iB, [[vbeI, q.gB]]);
-    s.branch(null, Ti, q.iE, [[vbeI, q.gE]]);
-    s.row(vbeI, vbe - (Q - T), [[vbeI, 1], [Qi, -1], [Ti, 1]]);
-    s.branch(Ti, null, (T - c.theveninEb) / c.rb, [[Ti, 1 / c.rb]]);
-    s.branch(Ti, Li, (T - L) / c.r40, [[Ti, 1 / c.r40], [Li, -1 / c.r40]]);
-    if (c.attack.kind === "pwl") {
-      const a = pwlBranch(pwlOf(c.attack), region, bit.attack, T - L);
-      s.branch(Ti, Li, a.i, [[Ti, a.g], [Li, -a.g]]);
-      const r = pwlBranch(pwlOf(c.release), region, bit.release, L - T);
-      s.branch(Li, Ti, r.i, [[Li, r.g], [Ti, -r.g]]);
-    } else {
-      const [m1, m2] = attackModels(c.attack);
-      const a1I = jn.a1;
-      const a2I = jn.a2;
-      const rI = jn.r;
-      if (a1I === null || a2I === null || rI === null) throw new Error(`detector elements: the integrator junctions are not unknowns`);
-      const a1 = at(x, a1I);
-      const a2 = at(x, a2I);
-      const i1 = diodeCurrent(m1, a1);
-      const g1 = diodeConductance(m1, a1);
-      const g2 = diodeConductance(m2, a2);
-      const rsA = m1.rs + m2.rs;
-      s.branch(Ti, Li, region === null ? branchLawCurrent(c.attack, T - L) : i1, [[a1I, g1]]);
-      s.row(a1I, i1 - diodeCurrent(m2, a2), [[a1I, g1], [a2I, -g2]]);
-      s.row(a2I, a1 + a2 + rsA * i1 - (T - L), [[a1I, 1 + rsA * g1], [a2I, 1], [Ti, -1], [Li, 1]]);
-      const mr = releaseModel(c.release);
-      const r = at(x, rI);
-      const ir = diodeCurrent(mr, r);
-      const gr = diodeConductance(mr, r);
-      s.branch(Li, Ti, region === null ? branchLawCurrent(c.release, L - T) : ir, [[rI, gr]]);
-      s.row(rI, r + mr.rs * ir - (L - T), [[rI, 1 + mr.rs * gr], [Li, -1], [Ti, 1]]);
-    }
-    s.branch(Li, null, L / c.leakOhm, [[Li, 1 / c.leakOhm]]);
-    if (mode.kind === "step") {
-      const c06 = need(mode.c06, "Cn06", c);
-      s.branch(Li, null, (L - baseOf(c06)) / c06.k, [[Li, 1 / c06.k]]);
-    }
-  }
-  return s;
+  workspaces.set(layout, ws);
+  return ws;
+}
+
+/** A PWL branch's state: fixed by its region bit, or (region null) on its own law. */
+function pwlOn(law: { thresholdV: number }, region: Region | null, bit: number | null, v: number): boolean {
+  if (bit === null) throw new Error(`detector elements: a PWL branch with no region bit`);
+  return region === null ? v > law.thresholdV : (region & (1 << bit)) !== 0;
+}
+
+/** A PWL branch's current: its on line in the region, or (region null) branchLawCurrent. */
+function pwlI(law: { thresholdV: number; onOhm: number }, region: Region | null, on: boolean, v: number): number {
+  if (region === null) return branchLawCurrent({ kind: "pwl", thresholdV: law.thresholdV, onOhm: law.onOhm }, v);
+  return on ? (v - law.thresholdV) / law.onOhm : 0;
 }
 
 function need(comp: Companion | null, name: string, c: ElementsCircuit): Companion {
@@ -329,54 +197,121 @@ function need(comp: Companion | null, name: string, c: ElementsCircuit): Compani
   return comp;
 }
 
-/** The rectifier, Rn35, the pre-integrator and the Cn10 branch (splitter drive only). */
-function stampFront(
-  c: ElementsCircuit, layout: Layout, mode: Mode, a: number, region: Region | null, x: Float64Array, s: Stamper,
-  val: (i: number | null, name: string) => number,
+const REST: Mode = { kind: "rest" };
+
+/** The rows and Jacobian into ws. With region null every branch is on its own law at its node voltages (the KCL check). */
+export function evaluateInto(ws: Workspace, c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, region: Region | null, x: Float64Array): void {
+  if (drive.node !== c.topology.drive) throw new Error(`detector elements: drive "${drive.node}" given to a "${c.topology.drive}"-driven circuit (band ${c.band}, law ${c.law})`);
+  if (x.length !== layout.size || ws.n !== layout.size) throw new Error(`detector elements: ${x.length} unknowns given, the layout has ${layout.size}`);
+  ws.f.fill(0);
+  ws.jac.fill(0);
+  const { node, junction: jn, bit } = layout;
+  if (drive.node === "splitter") stampFront(ws, c, layout, mode, drive.a, region, x);
+  if (c.topology.downstream !== "elements") return;
+  const Ti = node.tp65;
+  const Li = node.line;
+  const T = at(x, Ti);
+  const L = at(x, Li);
+  const Qi = node.tp66;
+  const Q = drive.node === "tp66" ? drive.volts : at(x, Qi);
+  const vbeI = jn.vbe;
+  if (vbeI === null) throw new Error(`detector elements: Qn09's vbe is not an unknown`);
+  const vbe = at(x, vbeI);
+  // Free (no region, the KCL check): Qn09 at its node voltages, not at the vbe unknown.
+  const q = qn09AtVbe(c.qn09, region === null ? Q - T : vbe);
+  branch(ws, Qi, null, q.iB, vbeI, q.gB, null, 0);
+  branch(ws, null, Ti, q.iE, vbeI, q.gE, null, 0);
+  row(ws, vbeI, vbe - (Q - T), vbeI, 1, Qi, -1, Ti, 1, null, 0);
+  branch(ws, Ti, null, (T - c.theveninEb) / c.rb, Ti, 1 / c.rb, null, 0);
+  branch(ws, Ti, Li, (T - L) / c.r40, Ti, 1 / c.r40, Li, -1 / c.r40);
+  if (c.attack.kind === "pwl") {
+    const att = pwlOf(c.attack);
+    const onA = pwlOn(att, region, bit.attack, T - L);
+    const gA = onA ? 1 / att.onOhm : 0;
+    branch(ws, Ti, Li, pwlI(att, region, onA, T - L), Ti, gA, Li, -gA);
+    const rel = pwlOf(c.release);
+    const onR = pwlOn(rel, region, bit.release, L - T);
+    const gR = onR ? 1 / rel.onOhm : 0;
+    branch(ws, Li, Ti, pwlI(rel, region, onR, L - T), Li, gR, Ti, -gR);
+  } else {
+    const [m1, m2] = attackModels(c.attack);
+    const a1I = jn.a1;
+    const a2I = jn.a2;
+    const rI = jn.r;
+    if (a1I === null || a2I === null || rI === null) throw new Error(`detector elements: the integrator junctions are not unknowns`);
+    const a1 = at(x, a1I);
+    const a2 = at(x, a2I);
+    const i1 = diodeCurrent(m1, a1);
+    const g1 = diodeConductance(m1, a1);
+    const g2 = diodeConductance(m2, a2);
+    const rsA = m1.rs + m2.rs;
+    branch(ws, Ti, Li, region === null ? branchLawCurrent(c.attack, T - L) : i1, a1I, g1, null, 0);
+    row(ws, a1I, i1 - diodeCurrent(m2, a2), a1I, g1, a2I, -g2, null, 0, null, 0);
+    row(ws, a2I, a1 + a2 + rsA * i1 - (T - L), a1I, 1 + rsA * g1, a2I, 1, Ti, -1, Li, 1);
+    const mr = releaseModel(c.release);
+    const r = at(x, rI);
+    const ir = diodeCurrent(mr, r);
+    const gr = diodeConductance(mr, r);
+    branch(ws, Li, Ti, region === null ? branchLawCurrent(c.release, L - T) : ir, rI, gr, null, 0);
+    row(ws, rI, r + mr.rs * ir - (L - T), rI, 1 + mr.rs * gr, Li, -1, Ti, 1, null, 0);
+  }
+  branch(ws, Li, null, L / c.leakOhm, Li, 1 / c.leakOhm, null, 0);
+  if (mode.kind === "step") {
+    const c06 = need(mode.c06, "Cn06", c);
+    branch(ws, Li, null, (L - baseOf(c06)) / c06.k, Li, 1 / c06.k, null, 0);
+  }
+}
+
+/** One rectifier diode from its anode (an unknown, or the ideal source at va) to tp67, with its bias path. */
+function stampAnode(
+  ws: Workspace, c: ElementsCircuit, mode: Mode, region: Region | null, x: Float64Array, Pi: number | null, P: number,
+  ai: number | null, drive: number, r: number, cap: Companion | null, capName: string, ji: number | null, bi: number | null,
 ): void {
+  const va = ai !== null ? at(x, ai) : c.rail38 + drive;
+  if (ai !== null) {
+    branch(ws, null, ai, (c.rail38 - va) / r, ai, -1 / r, null, 0);
+    if (mode.kind === "step") {
+      const comp = need(cap, capName, c);
+      branch(ws, null, ai, (drive - va - baseOf(comp)) / comp.k, ai, -1 / comp.k, null, 0);
+    }
+  }
+  if (c.rectifierDiode.kind === "pwl") {
+    const on = pwlOn(c.rectifierDiode, region, bi, va - P);
+    const g = on ? 1 / c.rectifierDiode.onOhm : 0;
+    branch(ws, ai, Pi, pwlI(c.rectifierDiode, region, on, va - P), ai, g, Pi, -g);
+  } else {
+    const m = rectifierModel(c.rectifierDiode);
+    if (ji === null) throw new Error(`detector elements: the rectifier junction is not an unknown`);
+    const vd = at(x, ji);
+    branch(ws, ai, Pi, branchLawCurrent(c.rectifierDiode, region === null ? va - P : vd), ji, diodeConductance(m, vd), null, 0);
+    row(ws, ji, vd - (va - P), ji, 1, ai, -1, Pi, 1, null, 0);
+  }
+}
+
+/** The rectifier, Rn35, the pre-integrator and the Cn10 branch (splitter drive only). */
+function stampFront(ws: Workspace, c: ElementsCircuit, layout: Layout, mode: Mode, a: number, region: Region | null, x: Float64Array): void {
   const { node, junction: jn, bit } = layout;
   const Pi = node.tp67;
   const Qi = node.tp66;
-  const P = val(Pi, "tp67");
-  const Q = val(Qi, "tp66");
+  const P = at(x, Pi);
+  const Q = at(x, Qi);
   if (c.topology.rectifier === "single-source") {
     const src = c.singleSource.restCathodeV + Math.abs(a);
-    const d = pwlBranch({ thresholdV: 0, onOhm: c.singleSource.r02 }, region, bit.single, src - P);
-    s.branch(null, Pi, d.i, [[Pi, -d.g]]);
+    const law = { thresholdV: 0, onOhm: c.singleSource.r02 };
+    const on = pwlOn(law, region, bit.single, src - P);
+    branch(ws, null, Pi, pwlI(law, region, on, src - P), Pi, -(on ? 1 / law.onOhm : 0), null, 0);
   } else {
     const bias = c.topology.rectifier === "two-diodes-bias-path";
-    const anodes = [
-      { ai: node.anode1, drive: a, r: c.r34, cap: mode.kind === "step" ? mode.c09 : null, name: "Cn09", ji: jn.d1, bi: bit.d1 },
-      { ai: node.anode2, drive: -a, r: c.r33, cap: mode.kind === "step" ? mode.c08 : null, name: "Cn08", ji: jn.d2, bi: bit.d2 },
-    ];
-    for (const an of anodes) {
-      const ai = bias ? an.ai : null;
-      const va = bias ? val(ai, "an anode") : c.rail38 + an.drive;
-      if (bias) {
-        s.branch(null, ai, (c.rail38 - va) / an.r, [[ai, -1 / an.r]]);
-        if (mode.kind === "step") {
-          const cap = need(an.cap, an.name, c);
-          s.branch(null, ai, (an.drive - va - baseOf(cap)) / cap.k, [[ai, -1 / cap.k]]);
-        }
-      }
-      if (c.rectifierDiode.kind === "pwl") {
-        const d = pwlBranch(c.rectifierDiode, region, an.bi, va - P);
-        s.branch(ai, Pi, d.i, [[ai, d.g], [Pi, -d.g]]);
-      } else {
-        const m = rectifierModel(c.rectifierDiode);
-        const ji = an.ji;
-        if (ji === null) throw new Error(`detector elements: the rectifier junction is not an unknown`);
-        const vd = at(x, ji);
-        s.branch(ai, Pi, branchLawCurrent(c.rectifierDiode, region === null ? va - P : vd), [[ji, diodeConductance(m, vd)]]);
-        s.row(ji, vd - (va - P), [[ji, 1], [ai, -1], [Pi, 1]]);
-      }
-    }
+    const step = mode.kind === "step";
+    stampAnode(ws, c, mode, region, x, Pi, P, bias ? node.anode1 : null, a, c.r34, step ? mode.c09 : null, "Cn09", jn.d1, bit.d1);
+    stampAnode(ws, c, mode, region, x, Pi, P, bias ? node.anode2 : null, -a, c.r33, step ? mode.c08 : null, "Cn08", jn.d2, bit.d2);
   }
-  s.branch(Pi, null, (P - c.rail32) / c.r35, [[Pi, 1 / c.r35]]);
-  s.branch(Pi, Qi, (P - Q) / c.r36, [[Pi, 1 / c.r36], [Qi, -1 / c.r36]]);
+  branch(ws, Pi, null, (P - c.rail32) / c.r35, Pi, 1 / c.r35, null, 0);
+  branch(ws, Pi, Qi, (P - Q) / c.r36, Pi, 1 / c.r36, Qi, -1 / c.r36);
   if (c.pre.kind === "pwl") {
-    const d = pwlBranch(c.pre, region, bit.pre, P - Q);
-    s.branch(Pi, Qi, d.i, [[Pi, d.g], [Qi, -d.g]]);
+    const on = pwlOn(c.pre, region, bit.pre, P - Q);
+    const g = on ? 1 / c.pre.onOhm : 0;
+    branch(ws, Pi, Qi, pwlI(c.pre, region, on, P - Q), Pi, g, Qi, -g);
   } else {
     const m = identicalPair(c.pre);
     const ji = jn.vj;
@@ -384,20 +319,26 @@ function stampFront(
     const vj = at(x, ji);
     const i = diodeCurrent(m, vj);
     const g = diodeConductance(m, vj);
-    s.branch(Pi, Qi, region === null ? branchLawCurrent(c.pre, P - Q) : i, [[ji, g]]);
-    s.row(ji, 2 * vj + 2 * m.rs * i - (P - Q), [[ji, 2 + 2 * m.rs * g], [Pi, -1], [Qi, 1]]);
+    branch(ws, Pi, Qi, region === null ? branchLawCurrent(c.pre, P - Q) : i, ji, g, null, 0);
+    row(ws, ji, 2 * vj + 2 * m.rs * i - (P - Q), ji, 2 + 2 * m.rs * g, Pi, -1, Qi, 1, null, 0);
   }
   if (mode.kind === "step") {
     const r = c.r37 + mode.c10.k;
-    s.branch(Qi, null, (Q - baseOf(mode.c10)) / r, [[Qi, 1 / r]]);
+    branch(ws, Qi, null, (Q - baseOf(mode.c10)) / r, Qi, 1 / r, null, 0);
   }
 }
 
-/** The residuals and their Jacobian in the region (each PWL branch fixed by its bit). */
-export function residuals(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, region: Region, x: Float64Array): System {
+function checkRegion(layout: Layout, region: Region): void {
   if (!(Number.isInteger(region) && region >= 0 && region < 2 ** layout.bits)) throw new Error(`detector elements: region ${region} out of range (${layout.bits} PWL bits)`);
-  const s = evaluate(c, layout, mode, drive, region, x);
-  return { f: s.f, jac: s.jac };
+}
+
+/** The residuals and their Jacobian in the region (each PWL branch fixed by its bit), as fresh arrays. */
+export function residuals(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, region: Region, x: Float64Array): System {
+  checkRegion(layout, region);
+  const ws = workspaceFor(layout);
+  evaluateInto(ws, c, layout, mode, drive, region, x);
+  const n = layout.size;
+  return { f: Array.from(ws.f), jac: Array.from({ length: n }, (_, r) => Array.from(ws.jac.subarray(r * n, (r + 1) * n))) };
 }
 
 export interface SolutionResiduals {
@@ -408,28 +349,28 @@ export interface SolutionResiduals {
 }
 
 /**
- * The residuals at a solution, from one evaluation of the network with every capacitor open and
- * every branch on its own law at its node voltages (no region). KCL at a capacitor's node adds
- * the capacitor's companion current. Each capacitor's residual is its trapezoidal identity
- * against its committed state, v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the
- * network gives it and v(n+1) its voltage (drive side less anode for Cn08/Cn09, tp66 less
- * Rn37·i for Cn10, the line for Cn06), so a wrong companion base shows in it.
+ * The residuals at a solution into ws.kcl and ws.cap (NaN where absent), from one evaluation of
+ * the network with every capacitor open and every branch on its own law at its node voltages (no
+ * region). KCL at a capacitor's node adds the capacitor's companion current. Each capacitor's
+ * residual is its trapezoidal identity against its committed state,
+ * v(n+1) − v(n) − k·(i(n+1) + i(n)), with i(n+1) the current the network gives it and v(n+1) its
+ * voltage (drive side less anode for Cn08/Cn09, tp66 less Rn37·i for Cn10, the line for Cn06), so
+ * a wrong companion base shows in it.
  */
-export function solutionResiduals(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): SolutionResiduals {
-  const net = evaluate(c, layout, { kind: "rest" }, drive, null, x).f;
-  const kclA: Partial<Record<ElementsNode, number>> = {};
-  const capacitorsV: Partial<Record<Capacitor, number>> = {};
+export function solutionResidualsInto(ws: Workspace, c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): void {
+  evaluateInto(ws, c, layout, REST, drive, null, x);
   const { node } = layout;
-  const netAt = (i: number): number => {
-    const v = net[i];
+  const net = (i: number | null): number => {
+    const v = i === null ? undefined : ws.f[i];
     if (v === undefined) throw new Error(`detector elements: no row ${i}`);
     return v;
   };
-  for (const name of ELEMENTS_NODES) {
-    const i = layout.node[name];
-    if (i !== null) kclA[name] = netAt(i);
-  }
-  if (mode.kind === "rest") return { kclA, capacitorsV };
+  ELEMENTS_NODES.forEach((name, k) => {
+    const i = node[name];
+    ws.kcl[k] = i === null ? NaN : net(i);
+  });
+  ws.cap.fill(NaN);
+  if (mode.kind === "rest") return;
   const trap = (vNext: number, iNext: number, comp: Companion): number => vNext - comp.v - comp.k * (iNext + comp.i);
   if (drive.node === "splitter" && node.anode1 !== null && node.anode2 !== null) {
     const a = drive.a;
@@ -437,24 +378,40 @@ export function solutionResiduals(c: ElementsCircuit, layout: Layout, mode: Mode
     const c08 = need(mode.c08, "Cn08", c);
     const v09 = a - at(x, node.anode1);
     const v08 = -a - at(x, node.anode2);
-    kclA.anode1 = netAt(node.anode1) + (v09 - baseOf(c09)) / c09.k;
-    kclA.anode2 = netAt(node.anode2) + (v08 - baseOf(c08)) / c08.k;
-    capacitorsV.c09 = trap(v09, -netAt(node.anode1), c09);
-    capacitorsV.c08 = trap(v08, -netAt(node.anode2), c08);
+    ws.kcl[0] = net(node.anode1) + (v09 - baseOf(c09)) / c09.k;
+    ws.kcl[1] = net(node.anode2) + (v08 - baseOf(c08)) / c08.k;
+    ws.cap[1] = trap(v09, -net(node.anode1), c09);
+    ws.cap[0] = trap(v08, -net(node.anode2), c08);
   }
   if (node.tp66 !== null) {
     const q = at(x, node.tp66);
-    const i10 = netAt(node.tp66);
-    kclA.tp66 = i10 - (q - baseOf(mode.c10)) / (c.r37 + mode.c10.k);
-    capacitorsV.c10 = trap(q - c.r37 * i10, i10, mode.c10);
+    const i10 = net(node.tp66);
+    ws.kcl[3] = i10 - (q - baseOf(mode.c10)) / (c.r37 + mode.c10.k);
+    ws.cap[2] = trap(q - c.r37 * i10, i10, mode.c10);
   }
   if (node.line !== null) {
     const c06 = need(mode.c06, "Cn06", c);
     const l = at(x, node.line);
-    const i06 = netAt(node.line);
-    kclA.line = i06 - (l - baseOf(c06)) / c06.k;
-    capacitorsV.c06 = trap(l, i06, c06);
+    const i06 = net(node.line);
+    ws.kcl[5] = i06 - (l - baseOf(c06)) / c06.k;
+    ws.cap[3] = trap(l, i06, c06);
   }
+}
+
+/** solutionResidualsInto, as records of the nodes and capacitors present. */
+export function solutionResiduals(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, x: Float64Array): SolutionResiduals {
+  const ws = workspaceFor(layout);
+  solutionResidualsInto(ws, c, layout, mode, drive, x);
+  const kclA: Partial<Record<ElementsNode, number>> = {};
+  const capacitorsV: Partial<Record<Capacitor, number>> = {};
+  ELEMENTS_NODES.forEach((name, k) => {
+    const v = ws.kcl[k];
+    if (v !== undefined && !Number.isNaN(v)) kclA[name] = v;
+  });
+  CAPACITORS.forEach((name, k) => {
+    const v = ws.cap[k];
+    if (v !== undefined && !Number.isNaN(v)) capacitorsV[name] = v;
+  });
   return { kclA, capacitorsV };
 }
 
@@ -469,30 +426,34 @@ export function capacitorResidualsV(c: ElementsCircuit, layout: Layout, mode: Mo
 }
 
 /**
- * Each PWL branch's voltage less its threshold, indexed by bit: the single source's voltage less
- * tp67, a rectifier diode's anode less tp67, tp67 less tp66 (pre), tp65 less the line (attack),
- * the line less tp65 (release), each less its threshold.
+ * Each PWL branch's voltage less its threshold into out, indexed by bit: the single source's
+ * voltage less tp67, a rectifier diode's anode less tp67, tp67 less tp66 (pre), tp65 less the
+ * line (attack), the line less tp65 (release), each less its threshold.
  */
-export function pwlMargins(c: ElementsCircuit, layout: Layout, drive: Drive, x: Float64Array): number[] {
-  const out = new Array<number>(layout.bits).fill(NaN);
+export function pwlMarginsInto(out: Float64Array, c: ElementsCircuit, layout: Layout, drive: Drive, x: Float64Array): void {
   const { node, bit } = layout;
-  const v = (i: number | null): number => (i === null ? NaN : at(x, i));
   const set = (b: number | null, m: number): void => {
     if (b !== null) out[b] = m;
   };
   if (drive.node === "splitter") {
-    const P = v(node.tp67);
+    const P = at(x, node.tp67);
     const a = drive.a;
     set(bit.single, c.singleSource.restCathodeV + Math.abs(a) - P);
     if (bit.d1 !== null || bit.d2 !== null) {
       const thr = pwlOf(c.rectifierDiode).thresholdV;
       const bias = c.topology.rectifier === "two-diodes-bias-path";
-      set(bit.d1, (bias ? v(node.anode1) : c.rail38 + a) - P - thr);
-      set(bit.d2, (bias ? v(node.anode2) : c.rail38 - a) - P - thr);
+      set(bit.d1, (bias ? at(x, node.anode1) : c.rail38 + a) - P - thr);
+      set(bit.d2, (bias ? at(x, node.anode2) : c.rail38 - a) - P - thr);
     }
-    if (bit.pre !== null) set(bit.pre, P - v(node.tp66) - pwlOf(c.pre).thresholdV);
+    if (bit.pre !== null) set(bit.pre, P - at(x, node.tp66) - pwlOf(c.pre).thresholdV);
   }
-  if (bit.attack !== null) set(bit.attack, v(node.tp65) - v(node.line) - pwlOf(c.attack).thresholdV);
-  if (bit.release !== null) set(bit.release, v(node.line) - v(node.tp65) - pwlOf(c.release).thresholdV);
-  return out;
+  if (bit.attack !== null) set(bit.attack, at(x, node.tp65) - at(x, node.line) - pwlOf(c.attack).thresholdV);
+  if (bit.release !== null) set(bit.release, at(x, node.line) - at(x, node.tp65) - pwlOf(c.release).thresholdV);
+}
+
+/** pwlMarginsInto, as a fresh array. */
+export function pwlMargins(c: ElementsCircuit, layout: Layout, drive: Drive, x: Float64Array): number[] {
+  const out = new Float64Array(layout.bits);
+  pwlMarginsInto(out, c, layout, drive, x);
+  return Array.from(out);
 }
