@@ -15,7 +15,8 @@
 //
 // Omitted stand-in parameters, and stated:
 //   - RB, RE and RC (each under 1 ohm);
-//   - VAF = 80 V (Early effect; it raises the effective beta by about 1 + V_CE/VAF) and VAR;
+//   - VAF = 80 V and VAR = 12.5 V (Early effect: in Gummel-Poon the forward current scales by about
+//     1 + |V_bc|/VAF - Vbe/VAR, so VAR's term offsets part of VAF's);
 //   - IKF and IKR (high injection);
 //   - ISC and NC (base-collector leakage), BR and NR (reverse operation);
 //   - XTI, XTB and EG (temperature; the model runs at the nominal 300.15 K);
@@ -82,7 +83,7 @@ export function qn09Vbe(m: Qn09Model, iE: number): number {
   return solveIncreasing(f, 0, hi, hi, 1e-15, 0, `Qn09 Vbe at ${iE} A`);
 }
 
-/** SPICE's limiting constants for Vbe, as junctionLimit builds a diode's with is + isr. */
+/** Limiting constants for Vbe, as junctionLimit builds a diode's, with is + ise and min(NF, NE). */
 export function qn09Limit(m: Qn09Model): JunctionLimit {
   const nvt = Math.min(m.nf, m.ne) * THERMAL_VOLTAGE;
   return { nvt, vcrit: nvt * Math.log(nvt / (Math.SQRT2 * (m.is + m.ise))) };

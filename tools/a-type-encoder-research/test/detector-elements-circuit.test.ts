@@ -66,7 +66,7 @@ describe("the detector elements circuit", () => {
     for (const band of BANDS) {
       const base = detectorCircuit(band, baseline(band));
       const c = elementsCircuit(band, "pwl", CARD_ELEMENTS, baseline(band));
-      expect(pwlOf(c.rectifierDiode)).toEqual({ thresholdV: pwlDiode("1N914", DIODE_REFERENCE_CURRENTS.rectifier).thresholdV, onOhm: base.r02 });
+      expect(pwlOf(c.rectifierDiode)).toEqual({ thresholdV: rectifierRest(band, DIODE_REFERENCE_CURRENTS.rectifier).thresholdV, onOhm: base.r02 });
       expect(pwlOf(c.pre)).toEqual({ thresholdV: base.preThreshold, onOhm: base.preOhm });
       expect(pwlOf(c.attack)).toEqual({ thresholdV: base.attackThreshold, onOhm: base.attackOhm });
       expect(pwlOf(c.release)).toEqual({ thresholdV: base.releaseThreshold, onOhm: base.releaseOhm });

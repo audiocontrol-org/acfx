@@ -57,7 +57,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
      - ISC and NC (base-collector leakage), BR and NR (reverse operation);
      - XTI, XTB and EG (temperature; the model runs at the nominal 300.15 K);
      - the charge and capacitance parameters.
-   - VAF is the one whose size is comparable to the base-current element (review Minor 25). The Early effect raises the effective β by about 1 + V_CE/VAF, that is 10-20% at a V_CE of 8-16 V. The report names it with that order of size, unscored. If card-values carries Qn09's collector rail, the report computes V_CE from it; otherwise it states the size unsized, with the reason.
+   - VAF is the one whose size is comparable to the base-current element (review Minor 25). The Early effect scales the forward current by about 1 + |V_bc|/VAF − Vbe/VAR (Gummel-Poon; VAR's term offsets part of VAF's: about +5.7% at V_bc = −8 V, from the Task 3 review's full-model check, not the 10-20% first stated). The report names it with that order of size, unscored. If card-values carries Qn09's collector rail, the report computes V_CE from it; otherwise it states the size unsized, with the reason.
 3. **The rest frame.** The design says "every node's rest in the relative frame is its DC value less that solution's". The plan reads that as each node relative to its own solved rest. So every node is 0 at rest, `restVolts()` is 0 for the new variants, and `controlVolts()` is baselineControlV + line. The probe's rises (mean less `restVolts()`) then stay correct for every node. The other reading, one common shift by the line's rest, would give every node a different rest. `Compressor.restVolts()` is one scalar, and `detectorStagesAt` and the block-sim tests take every node's rise against it, so that reading would need an interface change to a per-node rest. The per-node reading matches the design's own "Δ, the departure from rest" (§3.1). **Recommended: the per-node reading.** Both readings give the same control voltage.
 4. **What the absolute rest solve changes by itself, and how to separate it.** This decision **amends design §3.2's sentence "The PWL counterparts change only by the four elements"**: under any option below that sentence no longer holds as written. The conflict is inside the design, between §3 (the self-consistent rest, review finding 1) and §3.2.
    - Taking no rest quantity from the card (design §3) moves two things that are not among the four elements:
@@ -407,6 +407,7 @@ No model change. This task's commit must precede every change to the five files 
     - configuration 1: there are no anodes. The PWL single source is restCathodeV + |a| behind r02.
   - `interface Layout`: the index of each unknown present for the topology and law. Node voltages first; then the exponential junction voltages (rectifier d1 and d2 under an exponential rectifier law; the pre-integrator pair's junction vj under exponential-all; Qn09's vbe under downstream "elements"; attack a1 and a2 and release r under exponential-all).
   - `layoutFor(circuit): Layout`.
+  - `branchLawCurrent(law: BranchLaw, v: number): number`, exported: a branch's current at branch voltage v (PWL max(0, (v − thr)/ohm); a junction's law; a series pair solved for its common current). The residuals use this same function, and Task 7's `counterpart laws equal base laws` evaluates the counterpart through it (Task 3 review, Minor 1).
   - `type Region = number`: a bit per PWL branch present (rectifier d1, d2 or the single source; pre; attack; release), set when on.
   - `residuals(circuit, layout, mode, drive, region, x): { f: number[]; jac: number[][] }`:
     - KCL rows, in amperes:
@@ -656,7 +657,7 @@ No model change. This task's commit must precede every change to the five files 
 
 ### Task 9: The comparison under the new rows
 
-Depends on decisions 4, 8-11 and 17 being approved; it implements them as approved.
+Depends on decisions 4, 8-11 and 17 being approved; it implements them as approved. Row labels come from the requested configuration, never from `rest.topology` or `circuit.topology`, which report the effective one (configuration 1 under an exponential law is "two-diodes") (Task 3 review note).
 
 **Files:**
 - Modify: `src/detector-stages-rules.ts` (the new reading literals), `src/detector-stages-closed-loop.ts` (the ratios under the new variants).
