@@ -41,7 +41,7 @@ describe("gain law", () => {
     expect(Math.abs(fit.r0Ohm / 2000 - 1)).toBeLessThan(0.01);
     expect(Math.abs(fit.pinchOffV / -3 - 1)).toBeLessThan(0.01);
     expect(fit.residualDb.max).toBeLessThan(1e-3);
-  });
+  }, 30_000); // about 5 s on a loaded desktop: bun's 5 s default fails it under load
 
   test("limiter-flagged points are excluded and counted", () => {
     const sweep = syntheticSweep(2000, -3);
