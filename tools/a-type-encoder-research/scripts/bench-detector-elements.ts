@@ -1,4 +1,5 @@
-// Benchmark (the elements plan's decision 13, the run-time gate): the wall time of a 2 s
+// Sensitivity only: not scored, not adopted, not used to tune. Benchmark (the elements plan's
+// decision 13, the run-time gate): the wall time of a 2 s
 // controlVoltsAt run (the stock block model, 48 kHz) under every detector variant and rest-only
 // control, at 1 and 5 kHz and −40 and −20 dBV, one at a time; then a proxy for the replays Task 8
 // adds (the elements step alone at 64 kHz for 128000 samples, one band, per diode law,
@@ -10,12 +11,16 @@
 // adds its base's share scaled by its measured ratio to that base. The replay proxy is added to
 // the detector-stages report and to Task 10's check run. Nothing here is scored.
 //
+// An untimed controlVoltsAt run first warms up the JIT and the filter designs, so the first timed
+// variant is not charged for them.
+//
 // Usage: bun scripts/bench-detector-elements.ts
 import type { DiodeLaw } from "@/compressor-sim";
 import { RECTIFIER_CONFIGS, elementsCircuit, type ElementsTopology } from "@/detector-elements-circuit";
 import { elementsRestState, elementsStep } from "@/detector-elements-step";
 import { detectorRestFor } from "@/detector-rest";
 import { DETECTOR_VARIANTS, REST_ONLY_CONTROLS, baseVariantOf, controlVoltsAt, type DetectorVariant } from "@/detector-variants";
+import { lawFor, loadGainLaws } from "@/gain-law-file";
 
 const FS = 48000;
 const FREQUENCIES = [1000, 5000];
@@ -46,7 +51,7 @@ function timeVariant(v: DetectorVariant): number {
 
 function timeReplay(law: DiodeLaw, topology: ElementsTopology): number {
   const band = 2;
-  const baseline = 2.981;
+  const baseline = lawFor(loadGainLaws(), band).context.baselineControlV;
   const c = elementsCircuit(band, law, topology, baseline);
   const t0 = performance.now();
   const rest = detectorRestFor(band, law, topology, baseline);
@@ -62,6 +67,7 @@ function timeReplay(law: DiodeLaw, topology: ElementsTopology): number {
 
 const started = performance.now();
 console.log("Detector elements benchmark (decision 13): 2 s controlVoltsAt at 48 kHz, one run at a time.");
+controlVoltsAt({}, 1000, -40, FS);
 const times = new Map<string, number>();
 for (const v of [...DETECTOR_VARIANTS, ...REST_ONLY_CONTROLS]) times.set(v.id, timeVariant(v));
 const timeOf = (id: string): number => {
