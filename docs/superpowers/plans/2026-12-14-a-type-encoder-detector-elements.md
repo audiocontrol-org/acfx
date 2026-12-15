@@ -24,7 +24,7 @@ Revised after the independent review ([2026-12-14-a-type-encoder-detector-elemen
 
 ## Operator decisions for this plan
 
-**Approved by the operator, 2026-12-14**, at 8747245: decision 2 option (b) (ISE and NE vendored, the recombination term added); decision 4 option (b) (the rest-only control in (C) and R3's integrator replay, unscored); decision 17 option (a) (print every row, count each circuit once); every other decision as recommended; subagent-driven execution. The design settles these, and they are not reopened: all four elements; as new variants, one per existing variant; the three reruns; the zero-signal rest mapped onto the gain law's baselineControlV, with the elements acting on departures from rest; NF and IS vendored beside BF; the splitter's source resistance left out and listed as an omission in the report (design §9, approved). Each decision below is a recommendation from the controller, for the operator to approve or change. Decisions 2, 4, 6 and 18 come from grounding the design in the code. Each says plainly what the code showed. Decisions 8-11 and 17 are the new reading rules the design leaves to this plan (design §6, §9). The operator's approval, with any change, is recorded here before Task 1 starts. Task 10 quotes decisions 4, 8-11 and 17 verbatim into the report, so the "(proposal; ...)" markers are replaced by the approval record before Task 10 (review Minor 26).
+**Approved by the operator, 2026-12-14**, at 8747245: decision 2 option (b) (ISE and NE vendored, the recombination term added); decision 4 option (b) (the rest-only control in (C) and R3's integrator replay, unscored); decision 17 option (a) (print every row, count each circuit once); every other decision as recommended; subagent-driven execution. The design settles these, and they are not reopened: all four elements; as new variants, one per existing variant; the three reruns; the zero-signal rest mapped onto the gain law's baselineControlV, with the elements acting on departures from rest; NF and IS vendored beside BF; the splitter's source resistance left out and listed as an omission in the report (design §9, approved). Each decision below is a recommendation from the controller, for the operator to approve or change. Decisions 2, 4, 6 and 18 come from grounding the design in the code. Each says plainly what the code showed. Decisions 8-11 and 17 are the new reading rules the design leaves to this plan (design §6, §9). The operator's approval, with any change, is recorded here before Task 1 starts. Task 10 quotes decisions 4, 8-11 and 17 verbatim into the report, so their proposal markers have been replaced by this approval record (in Task 9, before Task 10; review Minor 26): each of those decisions' headings now names the approval and the option approved.
 
 **The base-variant law mapping (review Critical 1).** Each new variant's diode laws are exactly its base's, as `createCompressor` builds them (compressor-sim.ts:87-101: `preNetwork` and `intDiodes` are non-null only under "exponential-all"):
 - `pwl`: PWL rectifier, PWL Dn04-Dn05, PWL Dn06-Dn07 and Dn08;
@@ -59,7 +59,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
      - the charge and capacitance parameters.
    - VAF is the one whose size is comparable to the base-current element (review Minor 25). The Early effect scales the forward current by about 1 + |V_bc|/VAF − Vbe/VAR (Gummel-Poon; VAR's term offsets part of VAF's: about +5.7% at V_bc = −8 V, from the Task 3 review's full-model check, not the 10-20% first stated). The report names it with that order of size, unscored. If card-values carries Qn09's collector rail, the report computes V_CE from it; otherwise it states the size unsized, with the reason.
 3. **The rest frame.** The design says "every node's rest in the relative frame is its DC value less that solution's". The plan reads that as each node relative to its own solved rest. So every node is 0 at rest, `restVolts()` is 0 for the new variants, and `controlVolts()` is baselineControlV + line. The probe's rises (mean less `restVolts()`) then stay correct for every node. The other reading, one common shift by the line's rest, would give every node a different rest. `Compressor.restVolts()` is one scalar, and `detectorStagesAt` and the block-sim tests take every node's rise against it, so that reading would need an interface change to a per-node rest. The per-node reading matches the design's own "Δ, the departure from rest" (§3.1). **Recommended: the per-node reading.** Both readings give the same control voltage.
-4. **What the absolute rest solve changes by itself, and how to separate it.** This decision **amends design §3.2's sentence "The PWL counterparts change only by the four elements"**: under any option below that sentence no longer holds as written. The conflict is inside the design, between §3 (the self-consistent rest, review finding 1) and §3.2.
+4. **What the absolute rest solve changes by itself, and how to separate it (approved by the operator, 2026-12-14, at 8747245: option (b)).** This decision **amends design §3.2's sentence "The PWL counterparts change only by the four elements"**: under any option below that sentence no longer holds as written. The conflict is inside the design, between §3 (the self-consistent rest, review finding 1) and §3.2.
    - Taking no rest quantity from the card (design §3) moves two things that are not among the four elements:
      - **Thevenin placement.** Rn38 ∥ Rn39's Thevenin voltage (9.1 V·Rn38/(Rn38 + Rn39), about 2.171 V) is placed against the solved absolute tp65. The existing variants place it against baselineControlV (`detectorCircuit`'s `eb`, detector-step.ts:75), which implies a Qn09 rest current of about 22.6 µA in bands 1-2.
      - **Rest cathode.** The PWL rectifier's own rest cathode is 3.353 V; the exponential's is 3.584 V. The solved Qn09 rest current is therefore about 19.3 µA (PWL) or 25.4 µA (exponential), −15% or +12% against the base variants, and the cut-off margin moves by about ±0.1 V. d₀ is about 48 or 52 mV. These are the controller's and the reviewer's scratch figures, not results.
@@ -87,7 +87,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
    - The Newton start is a function of the committed state only, never of an earlier trial. A rejected trial therefore cannot change any later result (design §10).
    - On return, the step checks every KCL residual under 1e-12 A and every capacitor's trapezoidal residual under 1e-12 V. It throws on a larger residual, on non-convergence or on no consistent region, naming band, law, topology, drive and committed state.
    - **Recommended** (for the reviewer to check against the design; it is a technical choice, not a scope one).
-8. **R2 under the configurations (proposal; design §6, §10).**
+8. **R2 under the configurations (approved by the operator, 2026-12-14, at 8747245, as recommended; design §6, §10).**
    - R2 runs each rectifier law × the three configurations × two forms:
      - *isolated*: the rectifier and pre-integrator only, tp66 loaded by Rn37/Cn10 alone (Qn09 absent), so the configurations alone differ;
      - *loaded*: the full downstream network the law's variant uses (Qn09 on the BC169 law with base current, the integrator with the law's diodes, and the leak), held the same across the pair.
@@ -96,13 +96,13 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
      - the tested anode-bias increment (the configuration-3 rise less the configuration-2 rise, same law and form), carried to the line, with its gain effect;
      - beside it, the parent's card-side estimate (`anodeBiasEstimateVolts`, the increment) for comparison.
    - Beside each loaded row, unscored and without a reading: the loading effect (loaded less isolated, same configuration). It is the base current's effect on tp67 and tp66 at the card's drive.
-9. **(C) under the new variants (proposal; design §6).**
+9. **(C) under the new variants (approved by the operator, 2026-12-14, at 8747245, as recommended; design §6).**
    - Under the six new variants, tp66/tp67, tp65/tp66 and line/tp65 are no longer 1 by construction. Each reads by decision 4's (C) rule, as the rectifier efficiency does:
      - agrees: "weakens <ratio>, under this variant, as a source of the excess";
      - otherwise, with a positive gain effect: "supports <ratio>, under this variant, as a source of the excess";
      - with a negative one: "<ratio>, under this variant, departs below the card".
    - Under the six existing variants the three rows stay as they are: "no reading: the model's ratio is 1 by construction; ...".
-10. **R3 under the elements (proposal; design §6, §10).**
+10. **R3 under the elements (approved by the operator, 2026-12-14, at 8747245, as recommended; design §6, §10).**
     - One replay per band, level and diode law of the variants (three laws: `pwl`, `exponential-rectifier`, `exponential-all`). It is per diode law, not per integrator law, because the solved rest the replay starts from (tp66's rest, Qn09's rest current, d₀) depends on the rectifier law.
     - The drive is the card's pre-integrator trace (tp66), rebased onto the model's solved absolute tp66 rest. tp66 is an ideal source, so Qn09's base current cannot reach anything. The report states: "R3 tests the follower's Vbe law and the leak. It does not test the base-current omission. That is read only through R2-loaded and (C)."
     - Rows, each with decision 4's raw figures, gain effect, near-the-boundary mark, descriptive rule (ii) columns, and the discriminating rule:
@@ -115,7 +115,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
     - The model's tp65/tp66 and line/tp65 beside the card's are printed, descriptive only.
     - Eligibility as decision 3. The card's pre-integrator, follower and control are stable; the model's tp65 and line are stable. The seam check of the pre-integrator trace *excludes*, as for R2, because these rows now read.
     - The existing R3 sections (the omissions sized by the card, and the integrator replay with ripple) stay as they are: sizes, not readings.
-11. **The rest diagnostic (proposal; design §3).** Per band and diode law, the report prints the new variants' solved absolute rest:
+11. **The rest diagnostic (approved by the operator, 2026-12-14, at 8747245, as recommended; design §3).** Per band and diode law, the report prints the new variants' solved absolute rest:
     - both anodes, tp67, tp66, tp65 and the line;
     - d₀, I_E0, I_B0 and Vbe(I_E0); each anode's drop; every quiescent diode current;
     - the largest KCL residual;
@@ -155,7 +155,7 @@ Qn09 is on the BC169 law in every new variant (design §3.2); that and the four 
     - provenance.md is regenerated (decision 1).
     - They state outcomes against the approved rules, and no conclusion beyond them.
 16. **Execution.** Subagent-driven, with a separate implementer and reviewer per task, as the parent plan.
-17. **Counting duplicate R2 rows (proposal; review Important 9).** Two kinds of R2 row repeat another row's circuit:
+17. **Counting duplicate R2 rows (approved by the operator, 2026-12-14, at 8747245: option (a); review Important 9).** Two kinds of R2 row repeat another row's circuit:
     - under the two exponential laws, configurations 1 and 2 are one circuit (decision 6), so their rows are identical;
     - configuration-1 isolated is the parent's existing R2 row (Review Focus 8: within 1e-9 V). The parent's R2 table stays in the report, unchanged.
 
