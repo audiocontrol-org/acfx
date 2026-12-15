@@ -450,13 +450,13 @@ No model change. This task's commit must precede every change to the five files 
 **Interfaces:**
 - `interface DetectorRest`:
   - `band`, `law`, `topology`;
-  - `volts: { anode1: number | null; anode2: number | null; tp67: number; tp66: number; tp65: number | null; line: number | null }`, all absolute. The anodes are null unless configuration 3; tp65 and the line are null under downstream "none".
+  - `volts: { anode1: number | null; anode2: number | null; tp67: number | null; tp66: number; tp65: number | null; line: number | null }`, all absolute. The anodes are null unless configuration 3; tp67 is null under drive "tp66" (no rectifier or pre-integrator is modelled there; Task 5 review); tp65 and the line are null under downstream "none".
   - `d0: number | null` (tp65 − line); `iE0`, `iB0`, `vbe0: number | null`;
   - `anodeDrops: { anode1: number; anode2: number } | null` (Rn34·I_Dn03 and Rn33·I_Dn02);
   - `currents: { rectifier1: number; rectifier2: number; pre: number; attack: number; release: number; leak: number }`, with absent branches 0 and named in the header;
   - `kclResidualsA: Partial<Record<ElementsNode, number>>`; `maxResidualA: number`;
   - `x: Float64Array; region: Region`: the solution, which the step starts from.
-- `detectorRest(circuit: ElementsCircuit): DetectorRest`: `solveElements` in "rest" mode with zero drive (for drive "tp66", the tp66 of the matching splitter-driven rest, passed in as `tp66RestVolts`, required for that drive and refused otherwise). It starts from a fixed point built from the rails (anodes at 3.8 V, tp67 at 3.4 V, tp66 = tp67, tp65 = tp66 − 0.55 V, line = tp65 − 0.05 V, junctions at their branch voltages) and region 0, then every region.
+- `detectorRest(circuit: ElementsCircuit, tp66RestVolts: number | null): DetectorRest`: `solveElements` in "rest" mode with zero drive (for drive "tp66", the tp66 of the matching splitter-driven rest, passed in as `tp66RestVolts`, required and finite for that drive, and refused (non-null) otherwise; no default). It starts from a fixed point built from the rails (anodes at 3.8 V, tp67 at 3.4 V, tp66 = tp67, tp65 = tp66 − 0.55 V, line = tp65 − 0.05 V, each junction at its branch voltage, and each junction of a string at its equal share of the string's branch voltage) and region 0, then every region.
 - `detectorRestFor(band, law, topology, baselineControlV)`: a convenience that builds the circuit. For drive "tp66" it first solves the `CARD_ELEMENTS` rest of the same band and law for tp66.
 - [ ] **Step 1: Write the failing tests:**
   - `the rest's KCL residual is under 1e-12 A at every node`, per band (1-4) × law (three) × topology (every configuration × downstream, and drive "tp66") (Review Focus 2);
@@ -492,8 +492,8 @@ No model change. This task's commit must precede every change to the five files 
   - `start: { x: Float64Array; region: Region }`: the last accepted solution, the next step's Newton start.
 - `elementsRestState(rest: DetectorRest): ElementsState`: every capacitor at its rest voltage with zero current. Cn0x's voltage is −anode (the drive side's DC is 0); Cn10's is tp66 (Rn37 carries no rest current); Cn06's is the line.
 - `interface ElementsResult`:
-  - per node, relative to the rest (decision 3): `tp67`, `tp66`, `tp65`, `line`, `anode1`, `anode2`. The anodes are null in configuration 1; in configuration 2 they are the ideal sources' departures, +a and −a; in configuration 3 they are solved;
-  - `iE`, `iB`, `qn09Active`;
+  - per node, relative to the rest (decision 3): `tp67`, `tp66`, `tp65`, `line`, `anode1`, `anode2`. The anodes are null in configuration 1; in configuration 2 they are the ideal sources' departures, +a and −a; in configuration 3 they are solved. tp67 is null under drive "tp66"; tp65 and the line are null under downstream "none" (as `DetectorRest.volts`, Task 5 review);
+  - `iE`, `iB`, `qn09Active`, each null under downstream "none";
   - `currents` (as `DetectorRest.currents`);
   - `kclResidualsA`, `capacitorResidualsV`;
   - `next: ElementsState`: the state to commit if this trial is accepted.

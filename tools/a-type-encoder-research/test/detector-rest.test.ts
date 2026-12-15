@@ -11,7 +11,7 @@ import { rectifierRest } from "@/detector-amplifier";
 import { CARD_ELEMENTS, elementsCircuit, type ElementsTopology } from "@/detector-elements-circuit";
 import { layoutFor } from "@/detector-elements-system";
 import { exponentialRectifier } from "@/detector-exp";
-import { diodePair } from "@/detector-exp-network";
+import { diodePair, singleDiode } from "@/detector-exp-network";
 import { detectorRest, detectorRestFor, type DetectorRest } from "@/detector-rest";
 import { detectorCircuit, restLevel } from "@/detector-step";
 import { LAWS, TOPOLOGIES, baseline, independentKcl, maxAbs } from "./detector-elements-helpers";
@@ -62,6 +62,16 @@ describe("the detector's own rest", () => {
           expect(rest.maxResidualA).toBeLessThan(1e-12);
           expect(rest.maxResidualA).toBe(maxAbs(rest.kclResidualsA));
           expect(maxAbs(want)).toBeLessThan(1e-12);
+          if (topology.downstream === "elements") {
+            // The reported line currents: the leak is the line over Rn10 + Rn11 ∥ Rn12, and it is
+            // what Rn40 and the integrator diodes carry from tp65.
+            const v = handValues(band, baseline(band));
+            const t = num(rest.volts.tp65, "tp65");
+            const l = num(rest.volts.line, "line");
+            const cur = rest.currents;
+            expect(Math.abs(cur.leak - l / v.leak)).toBeLessThan(1e-18);
+            expect(Math.abs((t - l) / v.r40 + cur.attack - cur.release - cur.leak)).toBeLessThan(1e-15);
+          }
           checked++;
         }
       }
@@ -112,18 +122,34 @@ describe("the detector's own rest", () => {
       const v = handValues(band, baseline(band));
       expect(hand.preV).toBeLessThan(v.r36 * hand.iB);
       expect(Math.abs(rest.currents.pre - diodePair("1N914", "1N914").current(hand.preV))).toBeLessThan(1e-15);
+      // The integrator diodes carry their own laws at d₀ (attack) and −d₀ (release).
+      const attack = diodePair("1N914", "SFD108").current(hand.d0);
+      const release = singleDiode("1N914").current(-hand.d0);
+      expect(attack).toBeGreaterThan(0);
+      expect(release).toBeLessThan(0);
+      expect(Math.abs(rest.currents.attack - attack)).toBeLessThanOrEqual(1e-18 + 1e-9 * Math.abs(attack));
+      expect(Math.abs(rest.currents.release - release)).toBeLessThanOrEqual(1e-18 + 1e-9 * Math.abs(release));
     }
  }, 60_000);
 
-  test("the single-source PWL rest is restLevel's rest", () => {
+  test("the single-source PWL rest is restLevel's rest, and its source carries Rn35's current and Qn09's base current", () => {
     for (const band of BANDS) {
       if (!isBand(band)) throw new Error(`test: band ${band}`);
+      const v = handValues(band, baseline(band));
       const want = rectifierRest(band, 1e-4).restCathodeV + restLevel(detectorCircuit(band, baseline(band)));
-      const rest = restOf(band, "pwl", topo("single-source", "none"));
-      expect(Math.abs(num(rest.volts.tp67, "tp67") - want)).toBeLessThan(1e-12);
-      expect(rest.volts.anode1).toBeNull();
-      expect(rest.volts.anode2).toBeNull();
-      expect(rest.anodeDrops).toBeNull();
+      for (const downstream of ["none", "elements"] as const) {
+        const rest = restOf(band, "pwl", topo("single-source", downstream));
+        const p = num(rest.volts.tp67, "tp67");
+        if (downstream === "none") expect(Math.abs(p - want)).toBeLessThan(1e-12);
+        // KCL at tp67 at rest: Cn10 blocks DC, so the pre-integrator carries only I_B0 (0 under "none").
+        const iB0 = downstream === "none" ? 0 : num(rest.iB0, "iB0");
+        expect(rest.currents.rectifier1).toBeGreaterThan(0);
+        expect(Math.abs(rest.currents.rectifier1 - ((p - v.rail32) / v.r35 + iB0))).toBeLessThan(1e-15);
+        expect(rest.currents.rectifier2).toBe(0);
+        expect(rest.volts.anode1).toBeNull();
+        expect(rest.volts.anode2).toBeNull();
+        expect(rest.anodeDrops).toBeNull();
+      }
     }
   });
 
@@ -167,7 +193,6 @@ describe("the detector's own rest", () => {
     for (const band of BANDS) {
       const r33 = cardValue(`R${band}33`);
       const r34 = cardValue(`R${band}34`);
-      expect(r33).toBe(r34);
       for (const law of LAWS) {
         for (const downstream of ["none", "elements"] as const) {
           const rest = restOf(band, law, topo("two-diodes-bias-path", downstream));
@@ -176,6 +201,8 @@ describe("the detector's own rest", () => {
           expect(rest.currents.rectifier1).toBeGreaterThan(0);
           expect(Math.abs(a1 - (rail - r34 * rest.currents.rectifier1))).toBeLessThan(1e-12);
           expect(Math.abs(a2 - (rail - r33 * rest.currents.rectifier2))).toBeLessThan(1e-12);
+          // The two anodes are equal only for a symmetric pair.
+          expect(r33).toBe(r34);
           expect(Math.abs(a1 - a2)).toBeLessThan(1e-12);
           if (rest.anodeDrops === null) throw new Error("test: no anode drops under the bias path");
           expect(Math.abs(rest.anodeDrops.anode1 - (rail - a1))).toBeLessThan(1e-12);
