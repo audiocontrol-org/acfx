@@ -298,6 +298,7 @@ describe("R3's integrator replay with the rest-only control's eb (decision 4(b))
       expect(Math.abs(control.line.lastWindowChangeVolts - base.line.lastWindowChangeVolts)).toBeLessThan(1e-12);
       expect(Math.abs(control.lineMinVolts - base.lineMinVolts)).toBeLessThan(1e-12);
       expect(Math.abs(control.lineMaxVolts - base.lineMaxVolts)).toBeLessThan(1e-12);
+      expect(control.lineWindowVolts).toEqual(base.lineWindowVolts);
     }
   }, TIMEOUT_MS);
 

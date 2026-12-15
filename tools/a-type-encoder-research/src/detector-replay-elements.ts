@@ -12,6 +12,11 @@
 //     R3 tests the follower's Vbe law and the leak, not the base-current omission;
 //   - under decision 4(b), R3's existing integrator replay with the rest-only control's eb
 //     (replayIntegratorRestOnly): the classic integrator with eb = theveninEb − T_rest.
+//     Under the PWL integrator with the exponential-rectifier law it runs in the PWL frame (rest
+//     restLevel), as replayIntegrator does (detector-replay.ts), while the compressor's control
+//     runs in the exponential frame (rest 0). The two agree while Qn09 conducts, because eb enters
+//     only the cut-off check, and differ by restLevel once it is cut off: qn09CutOffSamples shows
+//     when that matters.
 //
 // Each replay runs as detector-replay.ts's do: 2 s at 64 kHz (REPLAY_SAMPLES at
 // REPLAY_SAMPLE_RATE_HZ), the card's trace repeated periodically (checkInput, periodic), from the
