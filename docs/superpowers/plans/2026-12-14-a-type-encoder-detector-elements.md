@@ -407,7 +407,7 @@ No model change. This task's commit must precede every change to the five files 
     - configuration 1: there are no anodes. The PWL single source is restCathodeV + |a| behind r02.
   - `interface Layout`: the index of each unknown present for the topology and law. Node voltages first; then the exponential junction voltages (rectifier d1 and d2 under an exponential rectifier law; the pre-integrator pair's junction vj under exponential-all; Qn09's vbe under downstream "elements"; attack a1 and a2 and release r under exponential-all).
   - `layoutFor(circuit): Layout`.
-  - `branchLawCurrent(law: BranchLaw, v: number): number`, exported: a branch's current at branch voltage v (PWL max(0, (v − thr)/ohm); a junction's law; a series pair solved for its common current). The residuals use this same function, and Task 7's `counterpart laws equal base laws` evaluates the counterpart through it (Task 3 review, Minor 1).
+  - `branchLawCurrent(law: BranchLaw, v: number): number`, exported: a branch's current at branch voltage v (PWL max(0, (v − thr)/ohm); a junction's law; a series pair solved for its common current). Task 7's `counterpart laws equal base laws` evaluates the counterpart through it (Task 3 review, Minor 1). What is shared, exactly (Task 4 review, I1): `kclResidualsA` evaluates every branch at its node voltages alone, each PWL branch, the rectifier junction and each junction string (P − Q, T − L, L − T) through `branchLawCurrent`, and Qn09 at Q − T, so the solver's on-return KCL check ties Newton's solution to this function. The Newton rows share it only for the rectifier's single junction; inside a region a PWL branch is its on or off line, and a string is its junctions' own currents at their unknown voltages (its series current would nest a root solve).
   - `type Region = number`: a bit per PWL branch present (rectifier d1, d2 or the single source; pre; attack; release), set when on.
   - `residuals(circuit, layout, mode, drive, region, x): { f: number[]; jac: number[][] }`:
     - KCL rows, in amperes:
@@ -419,7 +419,7 @@ No model change. This task's commit must precede every change to the five files 
       - line: integrator current − L/leakOhm − Cn06's current (0 in "rest").
     - Junction rows, in volts: each junction voltage against its branch voltage, with RS where the law has it, as `solveRegion` writes them. Qn09: vbe − (Q − T).
     - Under drive "tp66", Q is not an unknown and the rectifier and pre-integrator rows are absent. Under downstream "none", T, L and Qn09 are absent and I_B is 0.
-  - `kclResidualsA(...)`: `Partial<Record<ElementsNode, number>>` at a solution, and `capacitorResidualsV(...)` for each capacitor in "step" mode (v − base − k·i).
+  - `kclResidualsA(circuit, layout, mode, drive, x)`: `Partial<Record<ElementsNode, number>>`, from the node voltages alone (every branch on its own law, no region), and `capacitorResidualsV(...)` for each capacitor in "step" mode (v − base − k·i).
 - `detector-elements-solve.ts`:
   - `interface Solution { x: Float64Array; region: Region; iterations: number }`;
   - `solveElements(circuit, mode, drive, start: { x: Float64Array; region: Region }, label: string): Solution`:

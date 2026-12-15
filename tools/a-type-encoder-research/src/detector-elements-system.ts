@@ -17,17 +17,24 @@
 // is open. Each PWL branch (the rectifier diodes or the single source, Dn04-Dn05, the attack and
 // release strings) is fixed on or off by a bit of the region.
 //
-// branchLawCurrent is a branch's current at its branch voltage. The rows use it for the
-// rectifier's single junction (no RS, so its junction voltage is its branch voltage), and the KCL
-// residuals (kclResidualsA) use it for every PWL branch, on its own law with no region. Inside a
-// region a PWL branch is its on or off line instead, and a string of junctions is its junctions'
-// own currents at their unknown voltages: its series current (branchLawCurrent solves it by
-// bisection, for diagnostics and the counterpart-law tests) would nest a root solve in Newton.
+// What is shared with branchLawCurrent (a branch's current at its branch voltage), exactly:
+//   - kclResidualsA evaluates every branch at its node voltages alone: each PWL branch, the
+//     rectifier's junction and each junction string (Dn04-Dn05 at tp67 − tp66, the attack at
+//     tp65 − line, the release at line − tp65) through branchLawCurrent, and Qn09 at
+//     tp66 − tp65. The solver's 1e-12 A check on return therefore ties Newton's solution to
+//     branchLawCurrent, the function the counterpart-law tests evaluate.
+//   - The Newton rows (residuals) share it only for the rectifier's single junction, at its
+//     junction unknown (no RS, so at a solution that is its branch voltage). Inside a region a
+//     PWL branch is its on or off line; a string is its junctions' own currents at their
+//     unknown voltages, and Qn09 is at its vbe unknown: a string's series current
+//     (branchLawCurrent solves it by rtsafe in one junction voltage) would nest a root solve in
+//     Newton.
 //
 // Omitted: as detector-elements-circuit.ts states. Nothing here solves; the solver is
 // detector-elements-solve.ts.
 import type { BranchLaw, ElementsCircuit } from "@/detector-elements-circuit";
 import { THERMAL_VOLTAGE, diodeConductance, diodeCurrent, type DiodeModel } from "@/diode";
+import { solveIncreasing, type Point } from "@/junction-newton";
 import { qn09AtVbe } from "@/qn09";
 
 export type ElementsNode = "anode1" | "anode2" | "tp67" | "tp66" | "tp65" | "line";
@@ -147,52 +154,41 @@ export function branchLawCurrent(law: BranchLaw, v: number): number {
   return seriesCurrent(law.models, v);
 }
 
-/** Junction voltage at current i > −(IS + ISR), to 1e-18 V. */
-function junctionVoltageAt(m: DiodeModel, i: number): number {
-  const vt = THERMAL_VOLTAGE;
-  if (m.isr === 0) return m.n * vt * Math.log1p(i / m.is);
-  if (i === 0) return 0;
-  // On the root's side of zero each term alone carries less than the sum, so the single-term
-  // solutions bound the root from outside.
-  const single = [m.n * vt * Math.log1p(i / m.is), m.nr * vt * Math.log1p(i / m.isr)].filter(Number.isFinite);
-  let lo = i > 0 ? 0 : single.length > 0 ? Math.max(...single) : -1;
-  let hi = i > 0 ? Math.min(...single) : 0;
-  for (let n = 0; i < 0 && diodeCurrent(m, lo) > i; n++) {
-    if (n > 60) throw new Error(`${m.type}: junction voltage for ${i} A not bracketed (down to ${lo} V)`);
-    lo *= 2;
-  }
-  while (hi - lo > 1e-18) {
-    const mid = 0.5 * (lo + hi);
-    if (mid === lo || mid === hi) break;
-    if (diodeCurrent(m, mid) < i) lo = mid;
-    else hi = mid;
-  }
-  return 0.5 * (lo + hi);
-}
-
+/**
+ * The common current of junctions in series, each with its RS, at voltage v. At most one junction
+ * may carry a recombination term (ISR); it is the reference (else the first junction). The
+ * string is solved in the reference's junction voltage u, of which the current I_ref(u) is
+ * explicit and every other junction's voltage is closed form (n·V_T·log1p(i/IS)):
+ * F(u) = u + Σ others + RS·I_ref(u) − v rises with u, and lies in [0, v] for v > 0 and [v, 0]
+ * for v < 0. Where I_ref(u) is at or below another junction's −IS the string cannot carry it,
+ * and F is −∞. rtsafe, to 1e-16 V in F.
+ */
 function seriesCurrent(models: readonly DiodeModel[], v: number): number {
-  if (models.length === 0) throw new Error(`branch law: a string with no junctions`);
+  const withIsr = models.filter((m) => m.isr > 0);
+  if (models.length === 0 || withIsr.length > 1) throw new Error(`branch law: a string of ${models.length} junctions, ${withIsr.length} with ISR, is not modelled`);
   if (v === 0) return 0;
-  const floor = Math.min(...models.map((m) => m.is + m.isr));
+  const ref = withIsr[0] ?? models[0];
+  if (ref === undefined) throw new Error(`branch law: a string with no junctions`);
+  const others = models.filter((m) => m !== ref);
+  const floor = Math.min(Infinity, ...others.map((m) => m.is));
   const rs = models.reduce((s, m) => s + m.rs, 0);
-  const voltage = (i: number): number => models.reduce((s, m) => s + junctionVoltageAt(m, i), rs * i);
-  let lo = -floor;
-  let hi = 0;
-  if (v > 0) {
-    lo = 0;
-    hi = 1e-12;
-    for (let n = 0; voltage(hi) < v; n++) {
-      if (n > 200) throw new Error(`branch law: string current at ${v} V not bracketed (up to ${hi} A)`);
-      hi *= 2;
+  const vt = THERMAL_VOLTAGE;
+  const f = (u: number): Point => {
+    const i = diodeCurrent(ref, u);
+    if (!(i > -floor)) return { v: -Infinity, d: Infinity };
+    const g = diodeConductance(ref, u);
+    let sum = u + rs * i - v;
+    let slope = rs;
+    for (const m of others) {
+      sum += m.n * vt * Math.log1p(i / m.is);
+      slope += (m.n * vt) / (m.is + i);
     }
-  }
-  for (let n = 0; ; n++) {
-    if (n > 5000) throw new Error(`branch law: string current at ${v} V did not converge (${lo}..${hi} A)`);
-    const mid = 0.5 * (lo + hi);
-    if (mid === lo || mid === hi || hi - lo <= 4 * Number.EPSILON * Math.max(Math.abs(lo), Math.abs(hi))) return mid;
-    if (voltage(mid) < v) lo = mid;
-    else hi = mid;
-  }
+    const d = 1 + slope * g;
+    return { v: sum, d, scale: d };
+  };
+  const lo = Math.min(0, v);
+  const hi = Math.max(0, v);
+  return diodeCurrent(ref, solveIncreasing(f, lo, hi, 0.5 * (lo + hi), 1e-16, 0, `branch law: string current at ${v} V`));
 }
 
 export interface System {
@@ -275,7 +271,8 @@ function evaluate(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, 
     const vbeI = jn.vbe;
     if (vbeI === null) throw new Error(`detector elements: Qn09's vbe is not an unknown`);
     const vbe = at(x, vbeI);
-    const q = qn09AtVbe(c.qn09, vbe);
+    // Free (no region, the KCL check): Qn09 at its node voltages, not at the vbe unknown.
+    const q = qn09AtVbe(c.qn09, region === null ? Q - T : vbe);
     s.branch(Qi, null, q.iB, [[vbeI, q.gB]]);
     s.branch(null, Ti, q.iE, [[vbeI, q.gE]]);
     s.row(vbeI, vbe - (Q - T), [[vbeI, 1], [Qi, -1], [Ti, 1]]);
@@ -298,14 +295,14 @@ function evaluate(c: ElementsCircuit, layout: Layout, mode: Mode, drive: Drive, 
       const g1 = diodeConductance(m1, a1);
       const g2 = diodeConductance(m2, a2);
       const rsA = m1.rs + m2.rs;
-      s.branch(Ti, Li, i1, [[a1I, g1]]);
+      s.branch(Ti, Li, region === null ? branchLawCurrent(c.attack, T - L) : i1, [[a1I, g1]]);
       s.row(a1I, i1 - diodeCurrent(m2, a2), [[a1I, g1], [a2I, -g2]]);
       s.row(a2I, a1 + a2 + rsA * i1 - (T - L), [[a1I, 1 + rsA * g1], [a2I, 1], [Ti, -1], [Li, 1]]);
       const mr = releaseModel(c.release);
       const r = at(x, rI);
       const ir = diodeCurrent(mr, r);
       const gr = diodeConductance(mr, r);
-      s.branch(Li, Ti, ir, [[rI, gr]]);
+      s.branch(Li, Ti, region === null ? branchLawCurrent(c.release, L - T) : ir, [[rI, gr]]);
       s.row(rI, r + mr.rs * ir - (L - T), [[rI, 1 + mr.rs * gr], [Li, -1], [Ti, 1]]);
     }
     s.branch(Li, null, L / c.leakOhm, [[Li, 1 / c.leakOhm]]);
@@ -360,7 +357,7 @@ function stampFront(
         const ji = an.ji;
         if (ji === null) throw new Error(`detector elements: the rectifier junction is not an unknown`);
         const vd = at(x, ji);
-        s.branch(ai, Pi, branchLawCurrent(c.rectifierDiode, vd), [[ji, diodeConductance(m, vd)]]);
+        s.branch(ai, Pi, branchLawCurrent(c.rectifierDiode, region === null ? va - P : vd), [[ji, diodeConductance(m, vd)]]);
         s.row(ji, vd - (va - P), [[ji, 1], [ai, -1], [Pi, 1]]);
       }
     }
@@ -377,7 +374,7 @@ function stampFront(
     const vj = at(x, ji);
     const i = diodeCurrent(m, vj);
     const g = diodeConductance(m, vj);
-    s.branch(Pi, Qi, i, [[ji, g]]);
+    s.branch(Pi, Qi, region === null ? branchLawCurrent(c.pre, P - Q) : i, [[ji, g]]);
     s.row(ji, 2 * vj + 2 * m.rs * i - (P - Q), [[ji, 2 + 2 * m.rs * g], [Pi, -1], [Qi, 1]]);
   }
   if (mode.kind === "step") {

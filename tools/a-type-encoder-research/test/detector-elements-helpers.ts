@@ -3,14 +3,25 @@
 // the module (node voltages only, through the base model's own diode laws and the Qn09 law
 // written out here).
 import type { DiodeLaw } from "@/compressor-sim";
-import type { BranchLaw, ElementsCircuit, ElementsTopology } from "@/detector-elements-circuit";
+import { elementsCircuit, type BranchLaw, type ElementsCircuit, type ElementsTopology } from "@/detector-elements-circuit";
 import { diodePair, integratorDiodes } from "@/detector-exp-network";
+import { ELEMENTS_MAX_ITERATIONS, solveElements, type Solution } from "@/detector-elements-solve";
 import type { Drive, ElementsNode, Layout, Mode } from "@/detector-elements-system";
 import { THERMAL_VOLTAGE, diodeCurrent } from "@/diode";
 
 export const LAWS: readonly DiodeLaw[] = ["pwl", "exponential-rectifier", "exponential-all"];
 export const H = 1 / 48000;
 export const baseline = (band: number): number => (band <= 2 ? 2.981 : 2.954);
+export const BAND = 2;
+
+export function circuitFor(law: DiodeLaw, topology: ElementsTopology): ElementsCircuit {
+  return elementsCircuit(BAND, law, topology, baseline(BAND));
+}
+
+/** Zero splitter drive, or tp66 held at 3.3 V. */
+export function zeroDrive(c: ElementsCircuit): Drive {
+  return c.topology.drive === "splitter" ? { node: "splitter", a: 0 } : { node: "tp66", volts: 3.3 };
+}
 
 export const TOPOLOGIES: readonly ElementsTopology[] = [
   { rectifier: "single-source", downstream: "none", drive: "splitter" },
@@ -119,15 +130,16 @@ export function advanceCaps(c: ElementsCircuit, layout: Layout, mode: Mode, driv
   };
 }
 
-type Role = "pre" | "attack" | "release";
+type Role = "rectifier" | "pre" | "attack" | "release";
 
 const PRE_PAIR = diodePair("1N914", "1N914");
 const INTEGRATOR_DIODES = integratorDiodes();
 
 /** A branch's current from node voltages alone: PWL written out, junction strings by DiodePair.current. */
-function branchCurrent(law: BranchLaw, role: Role, v: number): number {
+export function branchCurrent(law: BranchLaw, role: Role, v: number): number {
   if (law.kind === "pwl") return Math.max(0, (v - law.thresholdV) / law.onOhm);
   if (law.kind === "junction") return diodeCurrent(law.model, v);
+  if (role === "rectifier") throw new Error("test: the rectifier diode is PWL or one junction, not a string");
   const pair = role === "pre" ? PRE_PAIR : role === "attack" ? INTEGRATOR_DIODES.attack : INTEGRATOR_DIODES.release;
   return pair.current(v);
 }
@@ -157,8 +169,8 @@ export function independentKcl(c: ElementsCircuit, layout: Layout, mode: Mode, d
       const bias = t.rectifier === "two-diodes-bias-path";
       const a1 = bias ? get(x, node.anode1, "anode1") : c.rail38 + a;
       const a2 = bias ? get(x, node.anode2, "anode2") : c.rail38 - a;
-      const i1 = branchCurrent(c.rectifierDiode, "pre", a1 - p);
-      const i2 = branchCurrent(c.rectifierDiode, "pre", a2 - p);
+      const i1 = branchCurrent(c.rectifierDiode, "rectifier", a1 - p);
+      const i2 = branchCurrent(c.rectifierDiode, "rectifier", a2 - p);
       rect = i1 + i2;
       if (bias) {
         const cap09 = mode.kind === "step" && mode.c09 !== null ? (a - a1 - mode.c09.base) / mode.c09.k : 0;
@@ -188,4 +200,65 @@ export function independentKcl(c: ElementsCircuit, layout: Layout, mode: Mode, d
 
 export function maxAbs(r: Partial<Record<string, number>>): number {
   return Math.max(0, ...Object.values(r).map((v) => Math.abs(v ?? NaN)));
+}
+
+/** The zero-drive rest of the circuit, solved from the rail start and region 0. */
+export function restSolve(c: ElementsCircuit, layout: Layout): Solution {
+  const drive = zeroDrive(c);
+  return solveElements(c, { kind: "rest" }, drive, { x: railStart(c, layout, drive), region: 0 }, "test rest", ELEMENTS_MAX_ITERATIONS);
+}
+
+export interface Snapshot {
+  caps: CapState;
+  start: { x: Float64Array; region: number };
+}
+
+/** A 1 kHz sine of the given peak: the splitter's a, or tp66 about 3.3 V. */
+export function sineDrive(c: ElementsCircuit, peak: number): (n: number) => Drive {
+  return (n) => {
+    const s = peak * Math.sin(2 * Math.PI * 1000 * n * H);
+    return c.topology.drive === "splitter" ? { node: "splitter", a: s } : { node: "tp66", volts: 3.3 + s };
+  };
+}
+
+/** A run from rest, keeping every `every`-th committed state; check sees each accepted step. */
+export function runDrive(
+  c: ElementsCircuit, layout: Layout, samples: number, driveAt: (n: number) => Drive, every: number,
+  check?: (mode: Mode, drive: Drive, s: Solution, caps: CapState) => void,
+): Snapshot[] {
+  const r = restSolve(c, layout);
+  let caps = capsAtRest(layout, r.x);
+  let start = { x: r.x, region: r.region };
+  const out: Snapshot[] = [{ caps, start }];
+  for (let n = 1; n <= samples; n++) {
+    const drive = driveAt(n);
+    const mode = stepMode(c, caps, H);
+    const s = solveElements(c, mode, drive, start, `test sample ${n}`, ELEMENTS_MAX_ITERATIONS);
+    check?.(mode, drive, s, caps);
+    caps = advanceCaps(c, layout, mode, drive, s.x);
+    start = { x: s.x, region: s.region };
+    if (n % every === 0) out.push({ caps, start });
+  }
+  return out;
+}
+
+/**
+ * A random point bounded so no exponential overflows: junctions in [-1, 0.8] V, anodes and tp67
+ * in [3, 4] V, tp66 in [2, 4] V, tp65 and the line in [2, 3.5] V, the splitter drive in [-2, 2] V.
+ */
+export function randomCase(c: ElementsCircuit, layout: Layout, u: (lo: number, hi: number) => number, modeKind: "rest" | "step"): { x: Float64Array; drive: Drive; mode: Mode } {
+  const x = new Float64Array(layout.size);
+  const { node, junction } = layout;
+  for (const [i, lo, hi] of [
+    [node.anode1, 3.0, 4.0], [node.anode2, 3.0, 4.0], [node.tp67, 3.0, 4.0], [node.tp66, 2.0, 4.0], [node.tp65, 2.0, 3.5], [node.line, 2.0, 3.5],
+    ...Object.values(junction).map((j) => [j, -1, 0.8] as const),
+  ] as const) {
+    if (i !== null) x[i] = u(lo, hi);
+  }
+  const drive: Drive = c.topology.drive === "splitter" ? { node: "splitter", a: u(-2, 2) } : { node: "tp66", volts: u(2.0, 4.0) };
+  const comp = (cap: number, lo: number, hi: number): { k: number; base: number } => ({ k: H / (2 * cap), base: u(lo, hi) });
+  const mode: Mode = modeKind === "rest" ? { kind: "rest" } : {
+    kind: "step", c09: comp(c.c09, -6, -1), c08: comp(c.c08, -6, -1), c10: comp(c.c10, 2, 4), c06: comp(c.c06, 2, 3.5),
+  };
+  return { x, drive, mode };
 }

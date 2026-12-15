@@ -1,56 +1,14 @@
 // The detector elements' joint Newton system and its region search (the elements plan, Task 4).
-// The Jacobian is checked against central differences of the residuals; converged solutions
-// against KCL written out in the test from node voltages alone (detector-elements-helpers.ts),
-// never against the card.
+// The Jacobian is checked against central differences of the residuals, and the region search by
+// exhaustive search. The converged solutions' residuals are checked in detector-elements-kcl.test.ts.
 import { describe, expect, test } from "bun:test";
 import type { DiodeLaw } from "@/compressor-sim";
 import { diodePair, integratorDiodes, singleDiode } from "@/detector-exp-network";
 import { diodeCurrent, diodeModel } from "@/diode";
-import { CARD_ELEMENTS, RECTIFIER_CONFIGS, elementsCircuit, type ElementsCircuit, type ElementsTopology } from "@/detector-elements-circuit";
-import { ELEMENTS_MAX_ITERATIONS, regionConsistent, solveElements, solveRegion, type Solution } from "@/detector-elements-solve";
-import { branchLawCurrent, capacitorResidualsV, kclResidualsA, layoutFor, residuals, type Drive, type Layout, type Mode } from "@/detector-elements-system";
-import {
-  H, LAWS, TOPOLOGIES, advanceCaps, baseline, capsAtRest, independentKcl, maxAbs, railStart, rng, stepMode, type CapState,
-} from "./detector-elements-helpers";
-
-const BAND = 2;
-
-function circuitFor(law: DiodeLaw, topology: ElementsTopology): ElementsCircuit {
-  return elementsCircuit(BAND, law, topology, baseline(BAND));
-}
-
-function zeroDrive(c: ElementsCircuit): Drive {
-  return c.topology.drive === "splitter" ? { node: "splitter", a: 0 } : { node: "tp66", volts: 3.3 };
-}
-
-/** The zero-drive rest of the circuit, solved from the rail start and region 0. */
-function rest(c: ElementsCircuit, layout: Layout): Solution {
-  const drive = zeroDrive(c);
-  return solveElements(c, { kind: "rest" }, drive, { x: railStart(c, layout, drive), region: 0 }, "test rest", ELEMENTS_MAX_ITERATIONS);
-}
-
-interface Snapshot {
-  caps: CapState;
-  start: { x: Float64Array; region: number };
-}
-
-/** A 1 kHz sine splitter drive of the given peak from rest, keeping every `every`-th committed state. */
-function sineRun(c: ElementsCircuit, layout: Layout, samples: number, peak: number, every: number, check?: (mode: Mode, drive: Drive, s: Solution) => void): Snapshot[] {
-  const r = rest(c, layout);
-  let caps = capsAtRest(layout, r.x);
-  let start = { x: r.x, region: r.region };
-  const out: Snapshot[] = [{ caps, start }];
-  for (let n = 1; n <= samples; n++) {
-    const drive: Drive = { node: "splitter", a: peak * Math.sin(2 * Math.PI * 1000 * n * H) };
-    const mode = stepMode(c, caps, H);
-    const s = solveElements(c, mode, drive, start, `test sine sample ${n}`, ELEMENTS_MAX_ITERATIONS);
-    check?.(mode, drive, s);
-    caps = advanceCaps(c, layout, mode, drive, s.x);
-    start = { x: s.x, region: s.region };
-    if (n % every === 0) out.push({ caps, start });
-  }
-  return out;
-}
+import { CARD_ELEMENTS, RECTIFIER_CONFIGS, type ElementsTopology } from "@/detector-elements-circuit";
+import { ELEMENTS_MAX_ITERATIONS, regionConsistent, solveElements, solveRegion } from "@/detector-elements-solve";
+import { branchLawCurrent, layoutFor, residuals, type Drive } from "@/detector-elements-system";
+import { H, LAWS, TOPOLOGIES, circuitFor, railStart, randomCase, rng, runDrive, sineDrive, stepMode } from "./detector-elements-helpers";
 
 function maxDiff(a: Float64Array, b: Float64Array): number {
   let m = 0;
@@ -86,19 +44,7 @@ describe("the detector elements' joint system", () => {
         const layout = layoutFor(c);
         for (const modeKind of ["rest", "step"] as const) {
           for (let region = 0; region < 2 ** layout.bits; region++) {
-            const x = new Float64Array(layout.size);
-            const { node, junction } = layout;
-            for (const [i, lo, hi] of [
-              [node.anode1, 3.0, 4.0], [node.anode2, 3.0, 4.0], [node.tp67, 3.0, 4.0], [node.tp66, 2.0, 4.0], [node.tp65, 2.0, 3.5], [node.line, 2.0, 3.5],
-              ...Object.values(junction).map((j) => [j, -1, 0.8] as const),
-            ] as const) {
-              if (i !== null) x[i] = u(lo, hi);
-            }
-            const drive: Drive = topology.drive === "splitter" ? { node: "splitter", a: u(-2, 2) } : { node: "tp66", volts: u(2.0, 4.0) };
-            const comp = (cap: number, lo: number, hi: number): { k: number; base: number } => ({ k: H / (2 * cap), base: u(lo, hi) });
-            const mode: Mode = modeKind === "rest" ? { kind: "rest" } : {
-              kind: "step", c09: comp(c.c09, -6, -1), c08: comp(c.c08, -6, -1), c10: comp(c.c10, 2, 4), c06: comp(c.c06, 2, 3.5),
-            };
+            const { x, drive, mode } = randomCase(c, layout, u, modeKind);
             const { jac } = residuals(c, layout, mode, drive, region, x);
             // Central differences at steps 2e-4 and 1e-4 V, Richardson-extrapolated (error of
             // order step^4), so the differences' rounding stays far below the tolerance.
@@ -134,25 +80,6 @@ describe("the detector elements' joint system", () => {
     }
     expect(checked).toBeGreaterThan(1000);
   });
-
-  test("a converged step's KCL residuals are under 1e-12 A at every node and each capacitor's trapezoidal residual is under 1e-12 V", () => {
-    for (const law of LAWS) {
-      const c = circuitFor(law, CARD_ELEMENTS);
-      const layout = layoutFor(c);
-      let steps = 0;
-      sineRun(c, layout, 2000, 1, 2000, (mode, drive, s) => {
-        const ind = independentKcl(c, layout, mode, drive, s.x);
-        expect(Object.keys(ind).sort()).toEqual(["anode1", "anode2", "line", "tp65", "tp66", "tp67"]);
-        expect(maxAbs(ind)).toBeLessThan(1e-12);
-        expect(maxAbs(kclResidualsA(c, layout, mode, drive, s.x))).toBeLessThan(1e-12);
-        const cap = capacitorResidualsV(c, layout, mode, drive, s.x);
-        expect(Object.keys(cap).sort()).toEqual(["c06", "c08", "c09", "c10"]);
-        expect(maxAbs(cap)).toBeLessThan(1e-12);
-        steps++;
-      });
-      expect(steps).toBe(2000);
-    }
-  });
 });
 
 const PWL_CASES: readonly { law: DiodeLaw; topology: ElementsTopology }[] = (["pwl", "exponential-rectifier"] as const).flatMap((law) =>
@@ -166,7 +93,7 @@ describe("the PWL region search", () => {
     for (const { law, topology } of PWL_CASES) {
       const c = circuitFor(law, topology);
       const layout = layoutFor(c);
-      for (const snap of sineRun(c, layout, 240, 1, 40)) {
+      for (const snap of runDrive(c, layout, 240, sineDrive(c, 1), 40)) {
         for (const a of GRID_DRIVES) {
           const drive: Drive = { node: "splitter", a };
           const mode = stepMode(c, snap.caps, H);
@@ -190,7 +117,7 @@ describe("the PWL region search", () => {
     for (const { law, topology } of PWL_CASES) {
       const c = circuitFor(law, topology);
       const layout = layoutFor(c);
-      const snaps = sineRun(c, layout, 120, 1, 60);
+      const snaps = runDrive(c, layout, 120, sineDrive(c, 1), 60);
       for (const snap of snaps) {
         for (const a of [-0.5, 0, 0.05]) {
           const drive: Drive = { node: "splitter", a };
@@ -229,7 +156,7 @@ describe("the PWL region search", () => {
     for (const { law, topology } of PWL_CASES) {
       const c = circuitFor(law, topology);
       const layout = layoutFor(c);
-      for (const snap of sineRun(c, layout, 120, 1, 40)) {
+      for (const snap of runDrive(c, layout, 120, sineDrive(c, 1), 40)) {
         for (const a of GRID_DRIVES) {
           const drive: Drive = { node: "splitter", a };
           const mode = stepMode(c, snap.caps, H);
