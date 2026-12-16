@@ -93,6 +93,8 @@ Open, each a recommendation for the operator to approve or change:
 
 ### Task 0: Toolchain check and baseline
 
+**Outcome (2026-12-16).** g++ 15.2.0; the `test` preset uses Unix Makefiles. Four tests needed a standard header GCC 15 no longer includes transitively (ccf18e7). Baseline: 1023 of 1026 pass in 3.6 s. Three pre-existing Linux failures, outside the encoder, are the known baseline (operator, 2026-12-16: proceed, fix separately): `templated float default reproduces the pre-template golden bit-exactly` (modulated-delay golden, macOS vs Linux libm), `AR2+AR3: overflow and underflow in sequence` (aborts), and `FR-046a/FR-046b: one full arrival-to-reply pass allocates nothing across all five named stages` (Nucleo adapter). Every later task checks that no test beyond these three fails. Reference fingerprint 077f13213db8e0f0 confirmed.
+
 - [ ] **Step 1:** `git pull`; `free -h`; `cmake --version` (expect 4.5.1, ≥ 3.21), `ninja --version`, `g++ --version`.
 - [ ] **Step 2:** `cmake --preset test`; build `acfx_core_tests` (memory rule above); record wall time and the peak from the background `free` loop.
 - [ ] **Step 3:** `ctest --preset test` (detached). Expected: all pass; record the count. Any failure stops the plan and is reported.
