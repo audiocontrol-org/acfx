@@ -1,3 +1,13 @@
+**Frozen as the reference for the C++ lab.** As of 2026-12-16 this tool is the reference for the C++ lab in `core/labs/a-type-encoder/` (design `docs/superpowers/specs/2026-12-16-a-type-encoder-adopt-working-model-design.md` and its Correction; plan `docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md`). It is not extended. The C++ lab is built from it and checked against it. Its reports and tests stay as the research record.
+
+The one addition is `scripts/cpp-reference.ts` and its three modules, `cpp-reference-tables.ts`, `cpp-reference-summing.ts` and `cpp-reference-fixture.ts`. It refuses to run if `src/`, `card-values.json` or `gain-law-fit.json` have local changes, or if the model fingerprint is not the reference's. Its commands:
+
+- `bun scripts/cpp-reference.ts --write headers` writes the lab's three generated headers in `core/labs/a-type-encoder/`: `a-type-encoder-card-parameters.h`, `a-type-encoder-filter-tables.h` and `a-type-encoder-summing-tables.h`.
+- `bun scripts/cpp-reference.ts --write fixture` writes `tests/fixtures/a-type-encoder/adopted-model-reference/adopted-model-reference.json` and its `README.md`. It refuses unless the headers on disk equal their regeneration.
+- `--check headers` and `--check fixture` regenerate in memory and compare byte for byte with the files on disk. They exit 1 on any difference and print the first differing line.
+
+Every output carries five stamps: the model fingerprint, the generator's sha256, the coefficients' sha256, and the sha256 of each vendored data file. The C++ tests check that the headers' stamps and the fixture's agree.
+
 The A-type encoder research tooling: analysis scripts and a validating reader for the vendored reference fixtures (C1-C6) in `tests/fixtures/a-type-encoder/reference/`. This package holds no product code.
 
 Setup and tests:
