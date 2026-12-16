@@ -150,7 +150,7 @@ inline void stampFront(Workspace<DriveNode::splitter>& ws, const DetectorElement
     branch(ws, L::tp67, L::tp66, (p - q) / e.r36, L::tp67, 1.0 / e.r36, L::tp66, -1.0 / e.r36);
     const double vj = x[L::vj];
     const DiodeSample pre = e.pre.evaluateJunction(vj);
-    branch(ws, L::tp67, L::tp66, atNodeVoltages ? seriesCurrent(e.preString, p - q) : pre.current, L::vj,
+    branch(ws, L::tp67, L::tp66, atNodeVoltages ? seriesCurrent(e.preString, p - q, vj) : pre.current, L::vj,
            pre.conductance, kAbsent, 0.0);
     row(ws, L::vj, 2.0 * vj + 2.0 * e.pre.Rs * pre.current - (p - q), L::vj, 2.0 + 2.0 * e.pre.Rs * pre.conductance,
         L::tp67, -1.0, L::tp66, 1.0, kAbsent, 0.0);
@@ -192,14 +192,14 @@ void evaluateInto(Workspace<D>& ws, const DetectorElements& e, const StepMode& m
     const DiodeSample j1 = e.attack1.evaluateJunction(a1);
     const DiodeSample j2 = e.attack2.evaluateJunction(a2);
     const double rsA = e.attackRs;
-    branch(ws, L::tp65, L::line, atNodeVoltages ? seriesCurrent(e.attackString, t - l) : j1.current, L::a1,
+    branch(ws, L::tp65, L::line, atNodeVoltages ? seriesCurrent(e.attackString, t - l, a2) : j1.current, L::a1,
            j1.conductance, kAbsent, 0.0);
     row(ws, L::a1, j1.current - j2.current, L::a1, j1.conductance, L::a2, -j2.conductance, kAbsent, 0.0, kAbsent, 0.0);
     row(ws, L::a2, a1 + a2 + rsA * j1.current - (t - l), L::a1, 1.0 + rsA * j1.conductance, L::a2, 1.0, L::tp65, -1.0,
         L::line, 1.0);
     const double r = x[L::r];
     const DiodeSample jr = e.release.evaluateJunction(r);
-    branch(ws, L::line, L::tp65, atNodeVoltages ? seriesCurrent(e.releaseString, l - t) : jr.current, L::r,
+    branch(ws, L::line, L::tp65, atNodeVoltages ? seriesCurrent(e.releaseString, l - t, r) : jr.current, L::r,
            jr.conductance, kAbsent, 0.0);
     row(ws, L::r, r + e.release.Rs * jr.current - (l - t), L::r, 1.0 + e.release.Rs * jr.conductance, L::line, -1.0,
         L::tp65, 1.0, kAbsent, 0.0);

@@ -4,8 +4,8 @@
 // Models, each expectation derived here: zero drive holds every node at rest; the splitter's
 //   symmetry (Rn33 = Rn34, Cn08 = Cn09 asserted) makes a and −a give the same tp67, tp66, tp65 and
 //   line; every accepted step of a sine drive has every KCL and capacitor residual under its
-//   limit; rejected trials interleaved change nothing, bit for bit; Qn09 driven through cut-off
-//   leaves tp65 and the line continuous; with tp66 held 1 mV above rest (the tp66 drive), the
+//   limit; rejected trials interleaved move the accepted steps by under 1e-12 V (WARM, below);
+//   Qn09 driven through cut-off leaves tp65 and the line continuous; with tp66 held 1 mV above rest (the tp66 drive), the
 //   settled tp65 and line equal an independent DC hand solve of tp65's and the line's KCL
 //   (a-type-encoder-detector-hand.h downstreamWithTp66), and the tp65 rise is 1 mV less
 //   Vbe(I_E) − Vbe(I_E0) with I_E from that KCL; every committed capacitor against the trapezoidal
@@ -28,7 +28,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstring>
 #include <limits>
 #include <vector>
 
@@ -44,10 +43,6 @@ constexpr double kPi = 3.14159265358979323846;
 
 double sine(double amplitude, double frequencyHz, double sampleRateHz, int n) {
     return amplitude * std::sin(2.0 * kPi * frequencyHz * n / sampleRateHz);
-}
-
-bool bitEqual(double a, double b) {
-    return std::memcmp(&a, &b, sizeof a) == 0;
 }
 
 }  // namespace
@@ -125,12 +120,17 @@ TEST_CASE("every accepted step of a sine drive has every residual under its limi
     }
 }
 
-TEST_CASE("rejected trials interleaved change nothing, bit for bit") {
+// WARM (detector-circuit.h): a sample's later trials start from the previous trial, so rejected
+// trials can move where the accepted trial's Newton stops, within its step tolerance. The accepted
+// steps are held to 1e-12 V of the run without them (the reference's own loop tolerance; the
+// largest difference measured over bands 1-4 at 0.1-11.4 V is about 6e-14 V); that trials never
+// touch the committed state is checked bit for bit in a-type-encoder-detector-speedups-test.cpp.
+TEST_CASE("rejected trials interleaved move the accepted steps by under 1e-12 V") {
     lab::DetectorCircuit<DriveNode::splitter> clean;
     lab::DetectorCircuit<DriveNode::splitter> noisy;
     clean.prepare(2, 48000.0, lab::kReferenceSolverTolerances);
     noisy.prepare(2, 48000.0, lab::kReferenceSolverTolerances);
-    bool identical = true;
+    double largest = 0.0;
     for (int n = 0; n < 2400; ++n) {
         const double a = sine(2.0, 1000.0, 48000.0, n);
         const double lineClean = clean.trial(a);
@@ -139,18 +139,19 @@ TEST_CASE("rejected trials interleaved change nothing, bit for bit") {
         noisy.trial(-a);
         const double lineNoisy = noisy.trial(a);
         noisy.accept();
-        identical = identical && bitEqual(lineClean, lineNoisy) && bitEqual(clean.line(), noisy.line());
         const lab::DetectorSample& s = clean.sample();
         const lab::DetectorSample& t = noisy.sample();
-        identical = identical && bitEqual(s.tp67, t.tp67) && bitEqual(s.tp66, t.tp66) && bitEqual(s.tp65, t.tp65) &&
-                    bitEqual(s.line, t.line);
+        largest = std::max({largest, std::fabs(lineClean - lineNoisy), std::fabs(clean.line() - noisy.line()),
+                            std::fabs(s.tp67 - t.tp67), std::fabs(s.tp66 - t.tp66), std::fabs(s.tp65 - t.tp65),
+                            std::fabs(s.line - t.line)});
         for (int i = 0; i < Splitter::size; ++i) {
-            identical = identical && bitEqual(clean.committedSolution()[i], noisy.committedSolution()[i]);
+            largest = std::max(largest, std::fabs(clean.committedSolution()[i] - noisy.committedSolution()[i]));
         }
     }
     CHECK(clean.status().ok());
     CHECK(noisy.status().ok());
-    CHECK(identical);
+    MESSAGE("largest difference with rejected trials interleaved: " << largest << " V");
+    CHECK(largest <= 1e-12);
 }
 
 TEST_CASE("Qn09 through cut-off leaves tp65 and the line continuous") {

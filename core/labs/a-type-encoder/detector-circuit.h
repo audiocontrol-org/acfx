@@ -9,8 +9,10 @@
 //   - prepare: the band's elements, the rest (detector-rest.h), k = h/(2C) per capacitor with
 //     h = 1/sampleRateHz, and the capacitors at rest: Cn09 = −anode 1, Cn08 = −anode 2 (the drive
 //     side's DC is 0), Cn10 = tp66 (Rn37 carries no rest current), Cn06 = the line, every i = 0;
-//   - trial(drive): Newton (detector-newton.h) in "step" mode from the committed solution, each
-//     capacitor its companion from its committed (v, i); commits nothing; returns the line
+//   - trial(drive): Newton (detector-newton.h) in "step" mode, each capacitor its companion from
+//     its committed (v, i); the sample's first trial starts from the committed solution, a later
+//     trial of the same sample from the last converged trial's solution (WARM below); commits
+//     nothing; returns the line
 //     relative to its rest. For the splitter drive, drive is the signed a (anode 1 takes +a
 //     through Cn09, anode 2 −a through Cn08); for the tp66 drive, tp66's departure from its rest
 //     (the solve imposes rest tp66 + drive). A trial whose drive is bit-identical to the last
@@ -27,6 +29,16 @@
 //     (accepted steps before it) and its detail; from then on every trial returns quiet NaN
 //     without solving and accept() commits nothing. A detector used before prepare() reports
 //     notPrepared the same way. No value is fabricated.
+// WARM (the operator's choice after Task 9's gate, plan A): the reference starts every trial from
+//   the committed solution; here a sample's second and later trials start from the previous
+//   trial's converged solution, which cuts the compressor loop's Newton iterations by about a
+//   third. Every trial still converges by the same test (no limited step, every |dx| under the
+//   step tolerance) and is checked by the same residuals at accept, and the committed state moves
+//   only at accept, so a trial never changes what a later sample starts from. What WARM does not
+//   keep is bit-identity of a later trial with the same drive tried first: Newton stops within its
+//   tolerance of the root, and where it stops depends on where it starts, so a sequence a, b, a can
+//   end a few ulps (well under the 1e-14 V step tolerance) from a lone a. A single trial per sample
+//   (the fixture's replays) is unchanged bit for bit.
 // Omits: the classic detectors and the PWL laws (not the adopted model); the reference's
 //   observer; the anodes, currents and residual records of elementsTrialResult (lastCheck() gives
 //   the accepted step's residual check). The tp66 drive has no tp67: its sample's tp67 is quiet NaN.
@@ -92,6 +104,8 @@ public:
         committedX_ = rest_.x;
         trialX_ = rest_.x;
         hasTrial_ = false;
+        warmStart_ = false;
+        lastTrialIterations_ = 0;
         lastDrive_ = 0.0;
         lastLine_ = 0.0;
         committedLine_ = 0.0;
@@ -112,15 +126,19 @@ public:
             return nan;
         }
         if (hasTrial_ && bitIdentical(drive, lastDrive_)) {
+            lastTrialIterations_ = 0;
             return lastLine_;
         }
         hasTrial_ = false;
         trialMode_ = StepMode{false, Companion{k08_, c08_.v, c08_.i}, Companion{k09_, c09_.v, c09_.i},
                               Companion{k10_, c10_.v, c10_.i}, Companion{k06_, c06_.v, c06_.i}};
         trialSolveDrive_ = D == DriveNode::splitter ? drive : rest_.tp66 + drive;
-        trialX_ = committedX_;
+        if (!warmStart_) {
+            trialX_ = committedX_;
+        }
         const NewtonOutcome outcome =
             newtonSolve<D>(workspace_, elements_, trialMode_, trialSolveDrive_, trialX_, tolerances_);
+        lastTrialIterations_ = outcome.iterations;
         if (outcome.result != NewtonResult::converged) {
             status_.failure = outcome.result == NewtonResult::singular    ? SolveFailure::singularPivot
                               : outcome.result == NewtonResult::nonFinite ? SolveFailure::nonFiniteIterate
@@ -131,6 +149,7 @@ public:
             return nan;
         }
         hasTrial_ = true;
+        warmStart_ = true;
         lastDrive_ = drive;
         lastLine_ = trialX_[DetectorLayout<D>::line] - rest_.line;
         return lastLine_;
@@ -173,6 +192,7 @@ public:
         committedLine_ = lastLine_;
         lastCheck_ = check;
         hasTrial_ = false;
+        warmStart_ = false;
         ++acceptedSamples_;
     }
 
@@ -193,6 +213,11 @@ public:
     // The last accepted step's residual check (the rest's before any step).
     const ResidualCheck& lastCheck() const noexcept {
         return lastCheck_;
+    }
+
+    // The Newton iterations of the last trial (0 when it returned a memoised trial unsolved).
+    int lastTrialIterations() const noexcept {
+        return lastTrialIterations_;
     }
 
     // The committed solution (absolute volts, the layout's order).
@@ -232,6 +257,8 @@ private:
     StepMode trialMode_{};
     double trialSolveDrive_ = 0.0;
     bool hasTrial_ = false;
+    bool warmStart_ = false;
+    int lastTrialIterations_ = 0;  // trialX_ holds a converged trial of the sample being solved (WARM)
     double lastDrive_ = 0.0;
     double lastLine_ = 0.0;
     double committedLine_ = 0.0;

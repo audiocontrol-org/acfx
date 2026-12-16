@@ -152,8 +152,12 @@ inline DetectorElements detectorElementsForBand(int band) {
 }
 
 // The string's common current at branch voltage v (detector-elements-branch.ts seriesCurrent, in
-// its operation order); quiet NaN where the reference throws (header).
-inline double seriesCurrent(const JunctionString& s, double v) noexcept {
+// its operation order); quiet NaN where the reference throws (header). start is a first guess for
+// the reference junction's voltage, taken when strictly inside the bracket (between 0 and v); any
+// other value, NaN included, starts from the bracket's midpoint as the reference does. The guess
+// moves only where rtsafe begins (the operator's FAST_CHECK, plan A after Task 9): the checks pass
+// the converged junction voltage, so the iteration starts at its answer.
+inline double seriesCurrent(const JunctionString& s, double v, double start) noexcept {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     if (!std::isfinite(v)) {
         return nan;
@@ -164,7 +168,7 @@ inline double seriesCurrent(const JunctionString& s, double v) noexcept {
     const double vt = generated::kThermalVoltage;
     double lo = v < 0.0 ? v : 0.0;
     double hi = v > 0.0 ? v : 0.0;
-    double u = 0.5 * (lo + hi);
+    double u = start > lo && start < hi ? start : 0.5 * (lo + hi);
     double dxOld = hi - lo;
     double dx = dxOld;
     for (int it = 0; it < 500; ++it) {

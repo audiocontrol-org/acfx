@@ -3,7 +3,9 @@
 // step exists and before the gain stage, compressor and encoder are built.
 //
 // Models: measurements, printed, of
-//   - µs per detector trial and per accept, splitter drive at 48 kHz, bands 1-4 at each band's burst
+//   - µs per detector trial and per accept, splitter drive at 48 kHz, each sample's first trial (from
+//     the committed solution) and a later one (WARM: from the first trial's solution, the drive
+//     moved by 1e-3 relative, the loop's first bracket step) timed apart, bands 1-4 at each band's burst
 //     frequency (decision 1: 40 Hz, 1 kHz, 5 kHz, 15 kHz) and at the six burst levels; and band 3 at
 //     5 kHz, 320 kHz. With no compressor yet, the drive amplitude of a burst level is bounded on both
 //     sides and both are timed: low, amplifierGain·gainCorrection·w_in·x̂ (the output term 0); high,
@@ -23,8 +25,8 @@
 //   64 kHz (1 kHz) and 320 kHz (5 kHz)); band-samples per run from its length (the first stop the
 //   settling rule allows: 0.5 s, doubled to 1, 2, 4 s until it holds 40 cycles; a second line with
 //   every run at least 1 s; C6 6 s) × bands on (stock 4, studio trick 2 (bands 3, 4), one band 1,
-//   all off 0); × trials per band-sample, 3.0 and 5.2 (plausibility-report.txt "Loop solve"), plus
-//   one accept; + the four detectors' prepare() per run; + the band-limited windows; + 10% for the
+//   all off 0); × trials per band-sample, 3.0 and 5.2 (plausibility-report.txt "Loop solve"), the
+//   first at the first trial's cost and the rest at the later trials', plus one accept; + the four detectors' prepare() per run; + the band-limited windows; + 10% for the
 //   gain stage, filters and summing networks, which are not built yet; then longest-first over the
 //   job count with the best measured speed-up among 4, 6 and 8, the makespan divided by that count's
 //   per-thread efficiency, plus every frequency's factorisation once per worker.
@@ -32,7 +34,9 @@
 //   level (−60 dBV for lower levels), at the band's own burst frequency whatever the run's frequency
 //   (out of band the drive is smaller); 64 kHz trials cost as 48 kHz ones; 320 kHz trials, every band,
 //   as band 3's; P10 counts its first pair only (a pair that moves down 10 dB adds two runs).
-// Omits: the encoder's actual cost (Task 12); plan B's whole-run speed-up measurement (its Task 3).
+// Omits: the encoder's actual cost (Task 12); plan B's whole-run speed-up measurement (its Task 3);
+//   the loop's own trials per sample (measured once the band compressor exists, Task 11).
+// The gate is 1500 s (operator, 2026-12-16, after the speed-up investigation; it was 900 s).
 // The cases are skipped by default: -tc="a-type-encoder cost*" --no-skip.
 
 #include <doctest/doctest.h>
@@ -79,26 +83,30 @@ std::array<double, 2> driveAmplitudes(int band, double levelDbv) {
 }
 
 struct TrialCost {
-    double trialUs, acceptUs;
+    double firstUs, laterUs, acceptUs;
 };
 
 TrialCost timeTrials(int band, double rateHz, double frequencyHz, double amplitude, int samples) {
     lab::DetectorCircuit<lab::DriveNode::splitter> det;
     det.prepare(band, rateHz, lab::kReferenceSolverTolerances);
-    double trial = 0.0;
+    double first = 0.0;
+    double later = 0.0;
     double accept = 0.0;
     for (int n = 0; n < samples; ++n) {
         const double a = amplitude * std::sin(2.0 * kPi * frequencyHz * n / rateHz);
         const Clock::time_point t0 = Clock::now();
-        det.trial(a);
+        det.trial(1.001 * a);
         const Clock::time_point t1 = Clock::now();
-        det.accept();
+        det.trial(a);
         const Clock::time_point t2 = Clock::now();
-        trial += seconds(t0, t1);
-        accept += seconds(t1, t2);
+        det.accept();
+        const Clock::time_point t3 = Clock::now();
+        first += seconds(t0, t1);
+        later += seconds(t1, t2);
+        accept += seconds(t2, t3);
     }
     REQUIRE(det.status().ok());
-    return {1e6 * trial / samples, 1e6 * accept / samples};
+    return {1e6 * first / samples, 1e6 * later / samples, 1e6 * accept / samples};
 }
 
 // The dearer of the two drive bounds at each level.
@@ -108,10 +116,10 @@ std::array<TrialCost, 6> trialCosts(int band, double rateHz, double frequencyHz,
         const std::array<double, 2> amp = driveAmplitudes(band, kLevelsDbv[k]);
         const TrialCost lo = timeTrials(band, rateHz, frequencyHz, amp[0], samples);
         const TrialCost hi = timeTrials(band, rateHz, frequencyHz, amp[1], samples);
-        std::printf("  band %d, %6.0f Hz at %3.0f kHz, %5.1f dBV: drive %.3g V %.2f us + %.2f us; drive %.3g V %.2f us + %.2f us\n",
-                    band, frequencyHz, rateHz / 1000.0, kLevelsDbv[k], amp[0], lo.trialUs, lo.acceptUs, amp[1], hi.trialUs,
-                    hi.acceptUs);
-        out[k] = lo.trialUs >= hi.trialUs ? lo : hi;
+        std::printf("  band %d, %6.0f Hz at %3.0f kHz, %5.1f dBV: drive %.3g V %.2f/%.2f us + %.2f us; drive %.3g V %.2f/%.2f us + %.2f us\n",
+                    band, frequencyHz, rateHz / 1000.0, kLevelsDbv[k], amp[0], lo.firstUs, lo.laterUs, lo.acceptUs, amp[1],
+                    hi.firstUs, hi.laterUs, hi.acceptUs);
+        out[k] = lo.firstUs + lo.laterUs >= hi.firstUs + hi.laterUs ? lo : hi;
     }
     return out;
 }
@@ -219,7 +227,7 @@ double runCost(const Run& r, const Measured& m, bool longLine, double trials) {
     for (int b = 0; b < 4; ++b) {
         if (!r.bandsOn[b]) continue;
         const TrialCost& c = r.rateHz == 320000.0 ? m.at320[levelIndex(r.levelDbv)] : m.at48[b][levelIndex(r.levelDbv)];
-        detector += samples * (trials * c.trialUs + c.acceptUs) * 1e-6;
+        detector += samples * (c.firstUs + (trials - 1.0) * c.laterUs + c.acceptUs) * 1e-6;
     }
     double prepare = 0.0;
     for (double p : m.prepareS) prepare += p;
@@ -268,7 +276,7 @@ TEST_SUITE("a-type-encoder cost") {
 
 TEST_CASE("a-type-encoder cost: the detector and the projected scoring run" * doctest::skip()) {
     Measured m{};
-    std::printf("Detector trial and accept (us), the two drive bounds of each burst level:\n");
+    std::printf("Detector first/later trial and accept (us), the two drive bounds of each burst level:\n");
     for (int band = 1; band <= 4; ++band) m.at48[band - 1] = trialCosts(band, 48000.0, kBurstHz[band - 1], 12000);
     m.at320 = trialCosts(3, 320000.0, 5000.0, 80000);
 
@@ -352,8 +360,8 @@ TEST_CASE("a-type-encoder cost: the detector and the projected scoring run" * do
     const double lowWall = (longestFirstMakespan(lowCosts, jobs) + factorisationTotal) / efficiency;
     const double highWall = (longestFirstMakespan(highCosts, jobs) + factorisationTotal) / efficiency;
     std::printf("Serial: low %.1f s, high %.1f s (%zu runs)\n", lowSerial, highSerial, runs.size());
-    std::printf("Projected wall time at %d jobs, longest first: low %.1f s, high %.1f s (gate 900 s): %s\n", jobs, lowWall,
-                highWall, std::max(lowWall, highWall) > 900.0 ? "OVER THE GATE" : "within the gate");
+    std::printf("Projected wall time at %d jobs, longest first: low %.1f s, high %.1f s (gate 1500 s): %s\n", jobs, lowWall,
+                highWall, std::max(lowWall, highWall) > 1500.0 ? "OVER THE GATE" : "within the gate");
     CHECK(std::isfinite(highWall));
 }
 
