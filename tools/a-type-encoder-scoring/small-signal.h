@@ -31,10 +31,12 @@
 
 #include <cmath>
 #include <complex>
+#include <charconv>
 #include <map>
 #include <numbers>
 #include <optional>
 #include <span>
+#include <system_error>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -130,6 +132,16 @@ inline TransferPoint transferOf(const SineFit& numerator, const SineFit& denomin
     return {20.0 * std::log10(std::abs(h)), std::arg(h) * 180.0 / std::numbers::pi};
 }
 
+// A number in its shortest round-trip form (−90, 0.004, 4), for reasons and messages.
+inline std::string shortNumber(double v) {
+    char buffer[32];
+    const std::to_chars_result r = std::to_chars(buffer, buffer + sizeof buffer, v);
+    if (r.ec != std::errc()) {
+        throw std::runtime_error("shortNumber: cannot format the number");
+    }
+    return std::string(buffer, r.ptr);
+}
+
 // One pair the rule compared: the upper level, the lower level and |magnitude difference|, dB.
 struct LevelPair {
     double upperDbv;
@@ -170,13 +182,13 @@ SmallSignalOutcome<Measurement> applySmallSignalLevelRule(MeasureAt&& measureAt)
         for (double level : {upper, lower}) {
             const Measurement& m = run(level);
             if (!m.settled) {
-                out.reason = "small-signal mismatch: the run at " + std::to_string(level) +
-                             " dBV did not settle (relative change " + std::to_string(m.relativeChange) + " at " +
-                             std::to_string(m.stopSeconds) + " s)";
+                out.reason = "small-signal mismatch: the run at " + shortNumber(level) +
+                             " dBV did not settle (relative change " + shortNumber(m.relativeChange) + " at the " +
+                             shortNumber(m.stopSeconds) + " s stop)";
                 return out;
             }
             if (!std::isfinite(m.magnitudeDb)) {
-                throw std::runtime_error("small-signal level rule: the run at " + std::to_string(level) +
+                throw std::runtime_error("small-signal level rule: the run at " + shortNumber(level) +
                                          " dBV has a non-finite magnitude");
             }
         }

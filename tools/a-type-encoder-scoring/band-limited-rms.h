@@ -6,7 +6,7 @@
 // Models: the C3/C4 level measurement as the operator ruled it on 2026-12-16 (plan
 //   docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, "Operator, 2026-12-16";
 //   validation-method.md, C3): in place of the 64-phase Catmull-Rom cycle RMS, which under-reads
-//   a sine at 48 kHz (−0.019 dB at 5 kHz, −0.18 dB at 9 kHz, about −1.3 dB at 15 kHz), the
+//   a sine at 48 kHz (−0.019 dB at 5 kHz, −0.18 dB at 9 kHz, −1.13 dB at 15 kHz), the
 //   window's samples are fitted by least squares with a constant and every harmonic of the known
 //   frequency f strictly below Nyquist, k·f < fs/2, k = 1..K:
 //       x[m] ≈ c + Σ_k (a_k·cos(k·ω·m) + b_k·sin(k·ω·m)),   ω = 2π·f/fs,  m = 0..n−1,

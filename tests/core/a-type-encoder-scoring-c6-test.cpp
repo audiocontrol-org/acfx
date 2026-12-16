@@ -109,6 +109,17 @@ TEST_CASE("the partner rule and the 3-cycle span") {
     CHECK(status.reason == std::string("afterDrive t90 is ") + sc::statusReason(sc::CrossingStatus::none));
 }
 
+TEST_CASE("a span of exactly 3 cycles, and a time exactly 3 cycles after the step, are valid") {
+    // validation-method.md, C6: "the resolved t90 − t10 spans at least 3 cycles", and the partner
+    // rule makes a time invalid only if "seconds × frequencyHz < 3": both inclusive at 3.
+    CHECK(sc::validTime({resolvedAt(0.5), resolvedAt(3.5)}, sc::Threshold::t10, 1.0).valid);
+    CHECK(sc::validTime({resolvedAt(0.5), resolvedAt(3.5)}, sc::Threshold::t90, 1.0).valid);
+    CHECK_FALSE(sc::validTime({resolvedAt(0.5), resolvedAt(std::nextafter(3.5, 0.0))}, sc::Threshold::t10, 1.0).valid);
+    CHECK(sc::validTime({resolvedAt(3.0), notResolved(sc::CrossingStatus::none)}, sc::Threshold::t10, 1.0).valid);
+    CHECK_FALSE(sc::validTime({resolvedAt(std::nextafter(3.0, 0.0)), notResolved(sc::CrossingStatus::none)},
+                              sc::Threshold::t10, 1.0).valid);
+}
+
 TEST_CASE("a sub-cycle cell reports its error in percent and in cycles") {
     const std::string record = "stock 1000 Hz up20/away";
     const std::vector<sc::C6Cell> cells{eligible(record, sc::Threshold::t10, sc::StepDirection::away, 1000.0, 0.74e-3)};

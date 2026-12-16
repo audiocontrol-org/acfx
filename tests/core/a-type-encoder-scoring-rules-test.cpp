@@ -22,9 +22,11 @@
 #include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -60,11 +62,47 @@ void checkKiloHertz(double hz, double printedKhz) {
     CHECK(std::fabs(hz / 1000.0 - printedKhz) <= 0.005);
 }
 
-std::string writeScratchJson(const std::string& name, const std::string& text) {
-    const auto path = std::filesystem::temp_directory_path() / ("acfx-scoring-" + name + ".json");
-    std::ofstream(path) << text;
-    return path.string();
-}
+// A scratch directory of its own, unique to this test run, removed afterwards.
+class ScratchDirectory {
+public:
+    ScratchDirectory() {
+        std::random_device entropy;
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        path_ = std::filesystem::temp_directory_path() /
+                ("acfx-scoring-" + std::to_string(stamp) + "-" + std::to_string(entropy()));
+        std::filesystem::create_directory(path_);
+    }
+    ~ScratchDirectory() {
+        std::error_code ignored;
+        std::filesystem::remove_all(path_, ignored);
+    }
+    ScratchDirectory(const ScratchDirectory&) = delete;
+    ScratchDirectory& operator=(const ScratchDirectory&) = delete;
+
+    std::string write(const std::string& name, const std::string& text) const {
+        const auto file = path_ / (name + ".json");
+        std::ofstream(file) << text;
+        return file.string();
+    }
+
+private:
+    std::filesystem::path path_;
+};
+
+// A 1 kHz sine at 48 kHz (48 samples per cycle) whose amplitude is multiplied by `ratio` at every
+// 20-cycle boundary (each 20 ms): any two adjacent 20-cycle windows ending at a boundary hold pure
+// sines whose RMS differ by exactly that ratio.
+struct StaircaseRun {
+    double ratio;
+    std::vector<double> rendered;
+    std::span<const double> operator()(std::size_t n) {
+        for (std::size_t i = rendered.size(); i < n; ++i) {
+            const double amplitude = std::pow(ratio, static_cast<double>(i / 960));
+            rendered.push_back(amplitude * std::sin(2 * kPi * 1000.0 * static_cast<double>(i) / 48000.0 + 0.4));
+        }
+        return rendered;
+    }
+};
 
 }  // namespace
 
@@ -232,7 +270,84 @@ TEST_CASE("an unsettled small-signal run is a mismatch with its reason") {
     CHECK_FALSE(out.accepted);
     CHECK(out.pairs.size() == 1);
     CHECK(measured == std::vector<double>{-80.0, -90.0, -100.0});
-    CHECK(out.reason.find("-100.000000 dBV did not settle") != std::string::npos);
+    CHECK(out.reason.find("the run at -100 dBV did not settle (relative change 0.004 at the 4 s stop)") != std::string::npos);
+}
+
+TEST_CASE("the settling rule: adjacent windows 0.19% apart settle at the first stop") {
+    StaircaseRun run{1.0019, {}};
+    sc::BandLimitedWindowMeter meter(48000.0, 1000.0);
+    const sc::SettledLevel s = sc::settleOverStops(meter, run);
+    CHECK(s.settled);
+    CHECK(s.stopSeconds == 0.5);
+    // The last window (0.48-0.5 s) has amplitude 1.0019^24, the earlier (0.46-0.48 s) 1.0019^23.
+    CHECK(s.relativeChange == doctest::Approx(0.0019).epsilon(1e-9));
+    CHECK(s.outputRms == doctest::Approx(std::pow(1.0019, 24) / std::sqrt(2.0)).epsilon(1e-10));
+}
+
+TEST_CASE("the settling rule: adjacent windows 0.21% apart never settle and end at the last stop") {
+    StaircaseRun run{1.0021, {}};
+    sc::BandLimitedWindowMeter meter(48000.0, 1000.0);
+    const sc::SettledLevel s = sc::settleOverStops(meter, run);
+    CHECK_FALSE(s.settled);
+    CHECK(s.stopSeconds == 4.0);
+    CHECK(s.relativeChange == doctest::Approx(0.0021).epsilon(1e-9));
+}
+
+TEST_CASE("the settling test is inclusive at 0.2%") {
+    CHECK(sc::settledBy(0.002));
+    CHECK_FALSE(sc::settledBy(std::nextafter(0.002, 1.0)));
+    CHECK(sc::settledBy(0.0));
+}
+
+TEST_CASE("the Catmull-Rom companion figure is the 20 cycles ending at the stop") {
+    // A ramped amplitude makes windows a cycle apart differ.
+    std::vector<double> rendered;
+    auto ramp = [&](std::size_t n) -> std::span<const double> {
+        for (std::size_t i = rendered.size(); i < n; ++i) {
+            const double t = static_cast<double>(i) / 48000.0;
+            rendered.push_back((1.0 + 2.0 * t) * std::sin(2 * kPi * 1000.0 * t));
+        }
+        return rendered;
+    };
+    sc::BandLimitedWindowMeter meter(48000.0, 1000.0);
+    const sc::SettledLevel s = sc::settleOverStops(meter, ramp);
+    REQUIRE_FALSE(s.settled);
+    CHECK(s.catmullRomRms == sc::windowRms(rendered, 48000.0, 1000.0, s.stopSeconds, 20));
+    CHECK(s.catmullRomRms != sc::windowRms(rendered, 48000.0, 1000.0, s.stopSeconds - 1e-3, 20));
+}
+
+TEST_CASE("P9: each band's limit maps to its own band, on both paths") {
+    // Distinct, unordered limits, the input low-pass above two of them.
+    const sc::FilterBandLimits limits{16000.0, {15000.0, 12500.0, 17000.0, 13500.0}};
+    using P = sc::MeasuredPath;
+    const sc::BandsOn b1{true, false, false, false}, b2{false, true, false, false}, b3{false, false, true, false},
+        b4{false, false, false, true}, studio{false, false, true, true}, stock{true, true, true, true},
+        allOff{false, false, false, false};
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, b1, limits) == 15000.0);
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, b2, limits) == 12500.0);
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, b3, limits) == 16000.0);
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, b4, limits) == 13500.0);
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, studio, limits) == 13500.0);
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, stock, limits) == 12500.0);
+    CHECK(sc::bandLimitCutoffHz(P::pin10ToPin4, allOff, limits) == 16000.0);
+    CHECK(sc::bandLimitCutoffHz(P::correctionTaps, b1, limits) == 15000.0);
+    CHECK(sc::bandLimitCutoffHz(P::correctionTaps, b2, limits) == 12500.0);
+    CHECK(sc::bandLimitCutoffHz(P::correctionTaps, b3, limits) == 17000.0);
+    CHECK(sc::bandLimitCutoffHz(P::correctionTaps, b4, limits) == 13500.0);
+    CHECK(sc::bandLimitCutoffHz(P::correctionTaps, studio, limits) == 13500.0);
+    // At the cut-off a cell is judged; just above it, reported.
+    CHECK_FALSE(sc::aboveBandLimit(12500.0, 12500.0));
+    CHECK(sc::aboveBandLimit(std::nextafter(12500.0, 2e4), 12500.0));
+}
+
+TEST_CASE("the small-signal level rule accepts an agreement of exactly 0.01 dB") {
+    // "agrees within 0.01 dB" (validation-method.md, C1) is inclusive.
+    auto exact = [](double level) { return LevelRun{level >= -80.0 ? 0.01 : 0.0, true, 0.0, 0.5}; };
+    const auto out = sc::applySmallSignalLevelRule<LevelRun>(exact);
+    REQUIRE(out.pairs.size() == 1);
+    CHECK(out.pairs[0].differenceDb == 0.01);
+    CHECK(out.accepted);
+    CHECK(*out.levelDbv == -80.0);
 }
 
 TEST_CASE("P9: the 48 kHz cut-offs from the generated band limits equal validation-method.md's table") {
@@ -304,6 +419,8 @@ TEST_CASE("the vendored C1-C6 fixtures read through the JSON reader") {
 }
 
 TEST_CASE("the fixture reader refuses an unknown format, a curve outside C1-C6 and a missing member") {
+    const ScratchDirectory dir;
+    const auto writeScratchJson = [&](const std::string& name, const std::string& text) { return dir.write(name, text); };
     const std::string body = R"("quantity": "q", "provenance": {}, "tolerances": [], "series": [], "notes": [])";
     CHECK_NOTHROW(sc::loadFixture(writeScratchJson("good", R"({"format": "cat22-reference-curve", "curve": "C1", )" + body + "}")));
     CHECK_THROWS_WITH_AS(sc::loadFixture(writeScratchJson("format", R"({"format": "other", "curve": "C1", )" + body + "}")),

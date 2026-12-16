@@ -11,13 +11,15 @@
 //   Two window measurements:
 //   - for scoring (settleOverStops), the band-limited AC RMS of band-limited-rms.h, by the
 //     operator's ruling of 2026-12-16 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-
-//     scoring.md, "Operator, 2026-12-16"; validation-method.md, C3): it decides both windows of
-//     the settling test and gives the level;
+//     scoring.md, "Operator, 2026-12-16"; validation-method.md, C3): it measures both windows of
+//     the settling test (confirmed by the operator, 2026-12-16) and gives the level. Content not
+//     at a harmonic of the test frequency, such as a leftover transient, is left out of the
+//     settling comparison as it is of the level;
 //   - the TypeScript baseline's (cycleRms, windowRms, settledWindows): each whole cycle
 //     [kT, (k+1)T] at 64 phases (j + 0.5)·T/64 by 4-point Catmull-Rom interpolation, the cycle's
 //     own mean removed, a window being the RMS of its per-cycle values; samples before 0 s are
-//     the rest, 0. It under-reads a sine at 48 kHz (5 kHz −0.019 dB, 9 kHz −0.18 dB, 15 kHz about
-//     −1.3 dB) and is kept for the figure printed beside each C3/C4 cell and for C6's own
+//     the rest, 0. It under-reads a sine at 48 kHz (5 kHz −0.019 dB, 9 kHz −0.18 dB, 15 kHz
+//     −1.13 dB) and is kept for the figure printed beside each C3/C4 cell and for C6's own
 //     settling flags (c6-timing.h), whose rule it is.
 //   A point still unsettled at the last stop is returned with settled false, never dropped (the
 //   caller reports it as a mismatch). The test scale (validation-method.md): a level of L dBV
@@ -131,6 +133,9 @@ inline WindowPair settledWindows(std::span<const double> samples, double sampleR
     return {last, std::fabs(last - earlier) / earlier};
 }
 
+// The settling test: the two windows agree within 0.2%, inclusive.
+inline bool settledBy(double relativeChange) { return relativeChange <= kSettleRelative; }
+
 // The last whole-cycle boundary at or before t.
 inline double cycleBoundaryAtOrBefore(double t, double frequencyHz) {
     return std::floor(t * frequencyHz + 1e-9) / frequencyHz;
@@ -189,7 +194,7 @@ SettledLevel settleOverStops(BandLimitedWindowMeter& meter, RenderTo&& renderTo)
         const double last = meter.windowRms(samples, stop, kWindowCycles);
         const double earlier = meter.windowRms(samples, stop - kWindowCycles / frequencyHz, kWindowCycles);
         const double change = std::fabs(last - earlier) / earlier;
-        result = {last, change <= kSettleRelative, change, stop,
+        result = {last, settledBy(change), change, stop,
                   windowRms(samples, sampleRateHz, frequencyHz, stop, kWindowCycles)};
         if (result.settled) {
             return result;
