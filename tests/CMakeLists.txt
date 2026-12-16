@@ -364,6 +364,9 @@ add_executable(acfx_core_tests
   core/wdf-terminations-test.cpp
   core/wdf-rt-safety-test.cpp
   core/wdf-passivity-test.cpp
+  # The netlist solvers refuse a diode with a non-default recombination term or series
+  # resistance (they model the Shockley law only; operator, 2026-12-16).
+  core/diode-shockley-only-test.cpp
 )
 
 # tests/ as an include root so test files write #include "support/...".

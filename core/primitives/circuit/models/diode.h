@@ -66,8 +66,11 @@
 //   existing Diode{anode, cathode, Is, n, Vt} is unchanged. evaluate(), vCrit() and
 //   limitJunctionVoltage() keep their original Shockley-only behaviour (bit-identical,
 //   tests/core/junction-laws-test.cpp against a frozen copy) and ignore Isr, nr and
-//   Rs; the netlist solvers consume only those three, so a netlist diode is always
-//   the Shockley law at its terminals. Omitted from the extended law as from the
+//   Rs. The netlist solvers (NewtonSolver and the component-abstractions,
+//   diode-clippers and opamp-stages lab solvers) model the Shockley law only, so
+//   they REJECT at setup time, with std::invalid_argument naming the component, any
+//   diode whose isShockleyOnly() is false (operator, 2026-12-16): a non-default term
+//   is never silently dropped. Omitted from the extended law as from the
 //   reference: reverse breakdown (BV, IBV), junction capacitance, temperature scaling.
 
 namespace acfx {
@@ -161,6 +164,12 @@ struct Diode {
             return vt * std::log(vNew / vt);
         }
         return vNew;
+    }
+
+    // True when the extended terms are at their defaults (Isr == 0, nr == 1,
+    // Rs == 0): the diode is the plain Shockley law the netlist solvers model.
+    constexpr bool isShockleyOnly() const noexcept {
+        return Isr == 0.0 && nr == 1.0 && Rs == 0.0;
     }
 
     // The junction law at junction voltage vj (series resistance excluded): the
