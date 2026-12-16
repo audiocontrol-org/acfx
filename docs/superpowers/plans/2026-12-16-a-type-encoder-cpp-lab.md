@@ -235,6 +235,8 @@ Before anything else of the lab is built.
 - [ ] **Step 3: The gate.** If either end of the projection exceeds 900 s, stop and report the per-class figures to the operator, who decides before Task 10. Otherwise report them and continue.
 - [ ] **Step 4: Commit and push** the benchmark, with the measurements in the commit body. "Lab: cost benchmark of the detector, and the projected scoring run".
 
+**Operator, 2026-12-16 (after Task 9's gate failed).** Task 9 projected the scoring run at 1063-2657 s against 900 s, and showed the detector as ported (14-76 µs per band-sample: 3-5.2 trials of 4-14 µs plus a 1.7-3 µs accept) is about 3-15× too slow for real time on one core with four bands at 48 kHz. The operator chose to make the detector fast enough for real time now, before Task 10: reuse solver work across a sample's trials, start each solve nearer its answer, cut the loop's trials. Equivalence with the TypeScript reference is then shown within the measured tolerance (Task 13's floor method); bit-identity is expected to be lost. A speed-up investigation measures what each technique buys and its effect on the outputs, and its findings, the real-time target and the plan amendment go to the operator before Task 10 starts.
+
 ### Task 10: The gain stage
 
 **Files:** Create `core/labs/a-type-encoder/gain-stage.h`, `core/labs/a-type-encoder/limiter-tables.h`, `tests/core/a-type-encoder-gain-stage-test.cpp`; `tests/a-type-encoder-tests.cmake`.
