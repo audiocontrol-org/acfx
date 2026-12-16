@@ -1,6 +1,6 @@
 Adopted model (C++ lab, core/labs/a-type-encoder) against C1-C6 (agreement checks, not fit residuals)
 No parameter was fitted or tuned to C1-C6.
-C++ commit b23e9f375d4d97e4ad4ea3f4fe1e902af9e1a398; generated headers: model fingerprint 077f13213db8e0f0, coefficient sha256 b102decc6990238a74fc1461d73629f2af85d6776bea84c268392615e1771fe1.
+C++ commit e05898c8af139c864065e484c0a50a30952a4190; generated headers: model fingerprint 077f13213db8e0f0, coefficient sha256 b102decc6990238a74fc1461d73629f2af85d6776bea84c268392615e1771fe1.
 Rates: C1-C5 at 48000 Hz; C6 at 48000 Hz and at 64 samples per cycle (64000 Hz for 1 kHz, 320000 Hz for 5 kHz).
 Solver: WARM on (warmStartLaterTrials = true); loop tolerance 1e-12 V, at most 100 evaluations; detector Newton step tolerance 1e-14 V, at most 200 iterations (kReferenceSolverTolerances).
 P9 cut-offs at 48000 Hz: C1, C3, C4, C5 12.20 kHz (input low-pass); C2 stock 13.00 kHz; C2 studio trick 13.67 kHz.
@@ -707,7 +707,8 @@ C4: gain at level, pin 4 / pin 10
 C6 at 48000 Hz: eligible 10 away, 8 back; 16 compared, 2 mismatches, 46 excluded
 C6: afterDrive t10/t90 (percent of the fixture time)
   judged 18, passed 6, failed 12, reported only 46
-  worst judged: stock 5000 Hz up20/back afterDrive t10: acfx 0.0183151, fixture 0.0164270, error none % (tolerance ±10); mismatch: afterDrive t10: resolution-limited (t90 - t10 under 3 cycles)
+  worst judged (a mismatch, no value; the missing-result rule): stock 5000 Hz up20/back afterDrive t10: acfx 0.0183151, fixture 0.0164270, error none % (tolerance ±10); mismatch: afterDrive t10: resolution-limited (t90 - t10 under 3 cycles)
+  largest judged error with a value: studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.00777972, fixture 0.00465175, error 67.243 % (tolerance ±10); +15.640 cycles
   every cell:
     stock 1000 Hz up10/away afterDrive t10: acfx 0.0213853, fixture 0.0249546, error -14.303 % (tolerance ±10); -3.569 cycles
     stock 1000 Hz up10/away afterDrive t90: acfx 0.0381716, fixture 0.0430585, error -11.349 % (tolerance ±10); -4.887 cycles
@@ -935,4 +936,4 @@ internal correctness only, with the count over every series beside it)
   C4 gain at level, pin 4 / pin 10: PASS (280/280 judged cells within tolerance; 30 above the band limit reported, not judged) | every cell judged: FAIL (292/310)
   C6 at 48 kHz: FAIL (6/18 judged cells within tolerance)
   C6 at 64 samples per cycle: FAIL (7/18 judged cells within tolerance)
-Jobs 8; limiter tables built in 0.108 s; run time 467 s.
+Jobs 8; limiter tables built in 0.100 s; run time 468 s.
