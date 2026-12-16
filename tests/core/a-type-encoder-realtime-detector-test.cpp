@@ -18,6 +18,14 @@
 //     same-direction step after it doubles the allowance; a reversal under kReversalFloorV (1 mV) is
 //     not one;
 //   - the cap: a loud first sample with the cap set to 2 records iterationCap, 2 iterations, by value;
+//   - (review, 2026-12-16) a NaN drive is reported as nonFiniteIterate on the first iteration (the
+//     rows are checked finite before the solve), with lastMaxStepV NaN, not as a singular pivot;
+//   - (review, 2026-12-16) the step tolerance pinned: at every converged sample of the +9.5 dBV
+//     15 kHz burst per band, the reduced rows re-evaluated at the solution (the drive at its line)
+//     are within the lab's own KCL limits (checkSolution's kclLimitA at the same node voltages:
+//     1e-12 A + 16·ε·Σ|branch currents|). Measured worst ratio about 0.1 at 1e-7 V over the fixture
+//     bursts; a 1e-5 V tolerance gives about 2.6e3 and fails. (The lab's check by the exact laws
+//     reads about 1e2 here: the tables' own error, 5e-7 relative, which the fidelity tests bound.)
 //   - the rest: the reduced system in rest mode, started at the lab's rest, reproduces it within
 //     1e-9 V on every node;
 //   - (added) at a fixed drive per sample (slope 0) the reduced system follows the lab's
@@ -296,6 +304,52 @@ TEST_CASE("the cap records its failure by value") {
     CHECK(out.iterations == 2);
     CHECK(out.pivotRow == -1);
     CHECK(out.lastMaxStepV > options.stepToleranceV);
+}
+
+TEST_CASE("a NaN drive is a non-finite iterate, not a singular pivot") {
+    const int band = 2;
+    const lab::DetectorElements e = lab::detectorElementsForBand(band);
+    const auto rest = restOf(band);
+    lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
+    lab::RealtimeUnknowns x = lab::realtimeUnknownsFromRest(rest);
+    lab::RealtimeSystem s{};
+    lab::StringTableStats stats;
+    const auto nanDrive = [](double) noexcept { return lab::DriveSample{std::nan(""), 0.0}; };
+    const lab::RealtimeNewtonOutcome out =
+        lab::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, nanDrive, x, lab::RealtimeNewtonOptions{});
+    CHECK(out.result == lab::RealtimeNewtonResult::nonFiniteIterate);
+    CHECK(out.iterations == 1);
+    CHECK(out.pivotRow == -1);
+    CHECK(std::isnan(out.lastMaxStepV));
+}
+
+TEST_CASE("the converged rows are within the lab's KCL limits on a loud burst in every band") {
+    using LL = lab::DetectorLayout<lab::DriveNode::splitter>;
+    double worstAll = 0.0;
+    for (int band = 1; band <= 4; ++band) {
+        CAPTURE(band);
+        lab::Workspace<lab::DriveNode::splitter> ws{};
+        double worst = 0.0;
+        const int failed = runLoudBurst(band, [&](const lab::DetectorElements& e, const lab::StepMode& m, const LoopDrive& d,
+                                                  const lab::RealtimeUnknowns& x, const lab::RealtimeNewtonOutcome&) {
+            const double drive = d.at(x.node[L::line]);
+            std::array<double, LL::size> full{};
+            for (int i = 0; i < L::nodes; ++i) full[static_cast<std::size_t>(i)] = x.node[static_cast<std::size_t>(i)];
+            full[LL::d1] = x.junction[L::d1];
+            full[LL::d2] = x.junction[L::d2];
+            full[LL::vbe] = x.junction[L::vbe];
+            const lab::ResidualCheck check = lab::checkSolution<lab::DriveNode::splitter>(ws, e, m, drive, full.data());
+            lab::RealtimeSystem rows{};
+            lab::StringTableStats stats;
+            lab::evaluateRealtimeSystem(rows, e, sharedStringTables(), stats, m, lab::DriveSample{drive, 0.0}, x);
+            for (std::size_t k = 0; k < 6; ++k) worst = std::max(worst, std::fabs(rows.f[k]) / check.kclLimitA[k]);
+        });
+        REQUIRE(failed == 0);
+        MESSAGE("band " << band << ": worst |row| / lab KCL limit " << worst);
+        worstAll = std::max(worstAll, worst);
+        CHECK(worst <= 1.0);
+    }
+    std::printf("converged rows against the lab's KCL limits: worst ratio %.3e\n", worstAll);
 }
 
 TEST_CASE("in rest mode, started at the lab's rest, the reduced system reproduces it within 1e-9 V") {

@@ -21,6 +21,8 @@
 //     the stress set with and without it (RealtimeNewtonOptions::lineTrustRegion, a test switch);
 //   - then each junction's proposal is limited on its own by the lab's limitJunctionStep, with the
 //     lab's constants (the rectifier's for d1 and d2, Qn09's for vbe), as detector-newton.h does;
+//   - before each solve the rows, the Jacobian and the junction residuals are checked finite: a
+//     non-finite entry (a NaN drive, a NaN string law) is nonFiniteIterate, not a singular pivot;
 //   - convergence: no step limited (trust region or junction), and every |Δ| (nodes and junctions,
 //     before limiting) under the step tolerance, 1e-7 V. The cap is 100 iterations. The outcome is
 //     returned by value: converged, iterationCap, singularPivot or nonFiniteIterate. There is no
@@ -131,6 +133,15 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
         out.iterations = it + 1;
         const DriveSample d = mode.rest ? DriveSample{0.0, 0.0} : drive(x.node[L::line]);
         evaluateRealtimeSystem(s, e, tables, stats, mode, d, x);
+        bool rowsFinite = true;
+        for (double v : s.f) rowsFinite = rowsFinite && std::isfinite(v);
+        for (double v : s.jac) rowsFinite = rowsFinite && std::isfinite(v);
+        for (double v : s.junctionResidual) rowsFinite = rowsFinite && std::isfinite(v);
+        if (!rowsFinite) {
+            out.result = RealtimeNewtonResult::nonFiniteIterate;
+            out.lastMaxStepV = std::numeric_limits<double>::quiet_NaN();
+            return out;
+        }
         a = s.jac;
         for (int i = 0; i < L::nodes; ++i) b[static_cast<std::size_t>(i)] = -s.f[static_cast<std::size_t>(i)];
         const int bad = solveFixedOrder6(a, b, dx);
@@ -142,9 +153,14 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
         std::array<double, 3> dd{dx[L::anode1] - dx[L::tp67] - s.junctionResidual[L::d1],
                                  dx[L::anode2] - dx[L::tp67] - s.junctionResidual[L::d2],
                                  dx[L::tp66] - dx[L::tp65] - s.junctionResidual[L::vbe]};
+        // The largest |step|, NaN if any step is NaN (std::fmax would drop it).
         double maxStep = 0.0;
-        for (double v : dx) maxStep = std::fmax(maxStep, std::fabs(v));
-        for (double v : dd) maxStep = std::fmax(maxStep, std::fabs(v));
+        const auto fold = [&maxStep](double v) {
+            const double m = std::fabs(v);
+            if (std::isnan(m) || m > maxStep) maxStep = std::isnan(maxStep) ? maxStep : m;
+        };
+        for (double v : dx) fold(v);
+        for (double v : dd) fold(v);
         out.lastMaxStepV = maxStep;
         const double scale = useTrustRegion ? trust.scaleFor(dx[L::line]) : 1.0;
         bool limited = scale < 1.0;

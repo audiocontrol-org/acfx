@@ -36,8 +36,9 @@
 //   outputs, plan Tasks 4-6); the tp66 drive; the string internals (not kept); every ordering of
 //   floating-point sums the lab keeps for bit-identity with the reference (the engine is held to a
 //   tolerance, not bits).
-// Real-time: no allocation, no locks, no exceptions; out-of-table string evaluations and
-//   non-finite inputs are counted in the caller's StringTableStats.
+// Real-time: no allocation, no locks, no exceptions (the tables are read unchecked: the caller
+//   checks built() at prepare); out-of-table string evaluations, non-finite inputs and non-finite
+//   exact laws are counted in the caller's StringTableStats.
 // Reference: detector-system.h (evaluateInto, stampAnode, stampFront), detector-elements.h,
 //   string-tables.h.
 
@@ -110,9 +111,9 @@ inline void evaluateRealtimeSystem(RealtimeSystem& s, const DetectorElements& e,
     const DiodeSample r2 = e.rectifier.evaluateJunction(d2);
     const BjtSample qn = e.qn09.evaluate(vbe);
     // The strings (string-tables.h), at their terminal voltages.
-    const StringLawSample pre = tables.pre().eval(p - q, stats);
-    const StringLawSample att = tables.attack().eval(t - l, stats);
-    const StringLawSample rel = tables.release().eval(l - t, stats);
+    const StringLawSample pre = tables.preTable().eval(p - q, stats);
+    const StringLawSample att = tables.attackTable().eval(t - l, stats);
+    const StringLawSample rel = tables.releaseTable().eval(l - t, stats);
 
     // Anode 1 (stampAnode with anode1, +drive through Cn09, Rn34).
     s.f[L::anode1] = (e.rail38 - va1) / e.r34 - r1.current + r1.conductance * fd1;

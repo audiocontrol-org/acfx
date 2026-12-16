@@ -26,7 +26,8 @@
 //     tp66, tp65, line), as the lab's DetectorSample.
 //   - Stats per sample: the Newton iterations (a histogram, the last bin counting 100 and over),
 //     the limited iterations (trust region or junction limit), and the string evaluations beyond
-//     the tables (decision 5's exact law) and non-finite ones, from the core.
+//     the tables (decision 5's exact law), the non-finite inputs and the non-finite exact laws, from
+//     the core.
 // Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md), as the lab's
 //   compressor: the first failure is recorded by value (band, sample index, and the Newton's
 //   iterations; the pivot's column for a singular pivot; value = the limiter drive, or the input x
@@ -172,6 +173,7 @@ struct RealtimeLoopStats {
     std::int64_t samples = 0;
     long outOfTableEvaluations = 0;
     long nonFiniteTableEvaluations = 0;
+    long nonFiniteLawEvaluations = 0;
 };
 
 template <class Core = RealtimeDetectorCore, class Gain = RealtimeGainStage>
@@ -208,6 +210,7 @@ public:
         const RealtimeNewtonOutcome out = core_.solve(law_);
         stats_.outOfTableEvaluations = core_.tableStats().outOfRange;
         stats_.nonFiniteTableEvaluations = core_.tableStats().nonFinite;
+        stats_.nonFiniteLawEvaluations = core_.tableStats().nonFiniteLaw;
         double u = 0.0, y = 0.0, drive = 0.0;
         if (out.result == RealtimeNewtonResult::converged) {
             drive = law_.evaluate(core_.solvedLine(), u, y);

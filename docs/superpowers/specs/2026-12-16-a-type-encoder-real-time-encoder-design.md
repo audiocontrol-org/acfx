@@ -81,8 +81,10 @@ input to the plan, not a deliverable.
 - **A reduced Newton system.** The unknowns are the six node voltages, with the loop's line as a joint unknown instead
   of an outer bracket. The junction voltages are kept as state and limited one by one (pnjlim, as in the lab). Each
   iteration is a 6×6 solve in a fixed pivot order, with that order's conditioning checked over the stress set.
-- **A trust region on the line.** The allowed step halves whenever the step reverses. Without it the reduced system
-  cycles (R6 above).
+- **A trust region on the line.** The allowed step halves whenever the step reverses: on a reversal larger than 1 mV
+  the allowed line step becomes ½·|proposed step|, otherwise the allowance doubles (review, 2026-12-16). Without it the
+  investigation's prototypes cycled (R6 above); the implemented engine converges on the fixture bursts without it, so
+  plan Task 6 runs every case with and without it, and keeping it is the operator's call on that data.
 - **Convergence:** a step tolerance of 1e-7 V. The investigation found the fidelity unchanged between 1e-7 and 1e-10,
   at 3.76 against 4.47 iterations. The cap is 100 iterations, against an observed maximum of 25.
   - Hitting the cap is a failure under plan A's decision 7: recorded by value, with quiet NaN on every output.

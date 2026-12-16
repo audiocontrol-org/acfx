@@ -20,7 +20,10 @@
 //   - beyond the range on both sides: exactly seriesCurrent's current and exactStringLaw's sample,
 //     each evaluation counted in the caller's stats;
 //   - a non-finite input: NaN current and slope, counted, no throw;
-//   - reading a table before build() throws std::logic_error.
+//   - (review, 2026-12-16) an out-of-range evaluation whose exact law is not finite (1e200 V) is
+//     counted in nonFiniteLaw;
+//   - reading a table before build() throws std::logic_error; the unchecked accessors the
+//     per-sample path uses are noexcept.
 // The measured maxima and the tables' size are printed.
 // Omits: the engine that reads the tables (Task 3 onwards).
 // Reference: core/labs/a-type-encoder/detector-elements.h seriesCurrent;
@@ -234,12 +237,32 @@ TEST_CASE("a non-finite input gives NaN current and slope, counted, without thro
     }
 }
 
-TEST_CASE("reading a table before build() throws") {
+TEST_CASE("an out-of-range evaluation whose exact law is not finite is counted (review, 2026-12-16)") {
+    // At 1e200 V seriesCurrent does not return a finite current for any string (measured); at
+    // 1e3 V it does.
+    lab::StringTableStats stats;
+    for (const Named& n : strings()) {
+        CAPTURE(n.name);
+        const lab::StringLawSample far = n.table.eval(1e200, stats);
+        CHECK(std::isnan(far.current));
+        const lab::StringLawSample near = n.table.eval(1e3, stats);
+        CHECK(std::isfinite(near.current));
+        CHECK(std::isfinite(near.conductance));
+    }
+    CHECK(stats.outOfRange == 6);
+    CHECK(stats.nonFiniteLaw == 3);
+    CHECK(stats.nonFinite == 0);
+}
+
+TEST_CASE("reading a table before build() throws; the unchecked accessors do not") {
     const lab::StringTables unbuilt;
     CHECK_FALSE(unbuilt.built());
     CHECK_THROWS_AS(unbuilt.pre(), std::logic_error);
     CHECK_THROWS_AS(unbuilt.attack(), std::logic_error);
     CHECK_THROWS_AS(unbuilt.release(), std::logic_error);
+    CHECK(noexcept(unbuilt.preTable()));
+    CHECK(noexcept(unbuilt.attackTable()));
+    CHECK(noexcept(unbuilt.releaseTable()));
 }
 
 }  // TEST_SUITE

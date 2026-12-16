@@ -21,28 +21,33 @@
 //   - The tables: I and G at nodes spaced kStringTableStepVolts apart over the range below, read by
 //     cubic Hermite interpolation (value and slope at both ends of the interval).
 //
-// The range (operator, 2026-12-16; the rail from card-values.json directly, rail_18v, because the
-//   generated card parameters do not carry it and the lab's headers stay unchanged):
-//   - The card runs from one supply, V_S = 18 V (rail_18v) above ground. Every string terminal is
-//     reached from a rail-bounded source through at most one coupling capacitor (Cn08/Cn09 to the
-//     anodes and on through the rectifiers to tp67; Cn10 at tp66; Cn06 holding the line to ground),
-//     so the voltage across a string stays within ±2·V_S = ±36 V. With a 4 V margin every table
-//     spans ±40 V (kStringRangeVolts).
+// The range: a sizing rule, not a bound (operator, 2026-12-16; the rail from card-values.json
+//   directly, rail_18v, because the generated card parameters do not carry it and the lab's
+//   headers stay unchanged):
+//   - The card runs from one supply, V_S = 18 V (rail_18v) above ground. The tables are sized to
+//     ±(2·V_S + 4 V) = ±40 V (kStringRangeVolts): twice the supply span, the swing a rail-bounded
+//     source could put across a string through one coupling capacitor, plus a margin. This sizes
+//     the tables; it does not bound the model. The model's drive is not rail-bounded (the drive
+//     law has no rail), and Cn06 is a hold capacitor that integrates charge, so the voltage
+//     across a string can exceed ±40 V (above-rail inputs, long loud holds).
 //   - Measured extremes beside it (the feasibility investigation, 2026-12-16): pre −0.65 to
 //     1.36 V; attack −0.58 to 23.3 V (the encoder at 48 kHz, 15 kHz, +9.5 dBV); release −23.3 to
 //     0.58 V; the lab's anode-side rectifier voltage reached −35.7 V (not a string).
-//   - The model's drive is not itself bounded by the rails, so a state beyond ±40 V is possible
-//     (above-rail inputs). There the exact law is evaluated (decision 5 of the design): a
-//     documented part of the method, never an extrapolation, and counted.
-//
+//   - Beyond the tables the exact law is evaluated (decision 5 of the design): a documented part
+//     of the method, never an extrapolation, and counted. Its cost is seriesCurrent's solve (up to
+//     500 iterations) plus, for the attack string, the junction-voltage recovery (up to 100), for
+//     up to three strings per evaluation: plan Task 7 carries it into the guaranteed worst sample.
 // Counting: the tables are shared read-only; each caller passes its own StringTableStats, which
-//   counts out-of-range evaluations and non-finite inputs (a NaN or infinite v returns NaN for
-//   both current and slope, counted, without throwing).
+//   counts out-of-range evaluations, non-finite inputs (a NaN or infinite v returns NaN for both
+//   current and slope, counted, without throwing) and out-of-range evaluations whose exact law
+//   gave a non-finite current or slope (a recovery that did not converge), counted.
 // Omits: any per-band difference (there is none); the junction voltages inside a string (the
 //   engine keeps no string internals); temperature.
 // Real-time: build() allocates and may throw. eval() and exactStringLaw() allocate, lock and throw
 //   nothing; eval() outside the range costs a seriesCurrent solve (and, for the attack string, the
-//   junction-voltage recovery). Reading a table before build() throws std::logic_error.
+//   junction-voltage recovery). pre(), attack() and release() throw std::logic_error before
+//   build(); the per-sample path uses the unchecked accessors (preTable() and so on), its
+//   callers having checked built() at prepare.
 // Reference: detector-elements.h (JunctionString, seriesCurrent, detectorElementsForBand);
 //   docs/a-type-encoder/research/data/card-values.json rail_18v.
 
@@ -74,6 +79,7 @@ struct StringLawSample {
 struct StringTableStats {
     long outOfRange = 0;  // evaluations beyond ±kStringRangeVolts, by the exact law
     long nonFinite = 0;   // NaN or infinite inputs
+    long nonFiniteLaw = 0;  // out-of-range evaluations whose exact law was not finite
 };
 
 namespace string_tables_detail {
@@ -175,7 +181,9 @@ public:
         }
         if (v < lo_ || v > hi_) {
             ++stats.outOfRange;
-            return exactStringLaw(law_, v);
+            const StringLawSample exact = exactStringLaw(law_, v);
+            if (!std::isfinite(exact.current) || !std::isfinite(exact.conductance)) ++stats.nonFiniteLaw;
+            return exact;
         }
         const double x = (v - lo_) / step_;
         std::size_t k = static_cast<std::size_t>(x);
@@ -219,6 +227,16 @@ public:
     }
     const StringTable& release() const {
         return checked(release_, "release");
+    }
+    // Unchecked, for the per-sample path: the caller checked built() at prepare.
+    const StringTable& preTable() const noexcept {
+        return pre_;
+    }
+    const StringTable& attackTable() const noexcept {
+        return attack_;
+    }
+    const StringTable& releaseTable() const noexcept {
+        return release_;
     }
     std::size_t bytes() const noexcept {
         return pre_.bytes() + attack_.bytes() + release_.bytes();

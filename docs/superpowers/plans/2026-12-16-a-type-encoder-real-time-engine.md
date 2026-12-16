@@ -183,8 +183,13 @@ directly:
   from. The junction voltages (d1, d2, vbe and the string internals, as R6x keeps them) are state, limited one by one
   by the lab's `limitJunctionStep`.
 - [ ] **The 6×6 solve** in a fixed pivot order, with no allocation.
-- [ ] **The trust region on the line:** the allowed step halves whenever the step reverses. Convergence: no step
-  limited, and every |Δ| < 1e-7 V. The cap is 100 iterations.
+- [ ] **The trust region on the line:** the allowed step halves whenever the step reverses. Precisely (review,
+  2026-12-16): on a reversal larger than 1 mV the allowed line step becomes ½·|proposed step|; otherwise the allowance
+  doubles; a step over the allowance is scaled whole to it. Convergence: no step limited, and every |Δ| < 1e-7 V. The
+  cap is 100 iterations.
+  - (Review, 2026-12-16) The tolerance is pinned by a test: the reduced rows at every converged sample of a loud burst
+    per band are within the lab's own KCL limits (`checkSolution`'s kclLimitA); a 1e-5 V tolerance fails it. Rows,
+    Jacobian and junction residuals are checked finite before each solve: a non-finite entry is nonFiniteIterate.
 - [ ] **Tests:**
   - The Jacobian against central finite differences, at rest, at a forward-biased point (≈0.45–0.5 V junctions) and at
     a loud-transient state, relative ≤ 1e-6.
@@ -266,7 +271,10 @@ Some cases may be skipped by default if long; the default run stays under about 
   - the worst 32-sample block, measured as the maximum over all blocks of the median of 5 repeats, to suppress OS
     jitter, with the raw maximum reported beside it;
   - the guaranteed worst single sample: 4 bands × cap × the measured worst per-iteration cost, plus the rest of the
-    encoder.
+    encoder. The worst per-iteration cost includes the out-of-range string path (review, 2026-12-16): up to three
+    strings per iteration evaluated by the exact law, each a `seriesCurrent` solve of up to 500 iterations plus, for
+    the attack string, the junction-voltage recovery of up to 100; measured at its worst and stated beside the
+    in-table cost.
   - Each as a share of one core: cost ÷ sample period.
 - [ ] **Gate (decisions 1, 4 and 6):**
   - At 44.1 and 48 kHz, the mean and loudest case each ≤ 50%, and the worst 32-sample block ≤ 50% of its budget.
