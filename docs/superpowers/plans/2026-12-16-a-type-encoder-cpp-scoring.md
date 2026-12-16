@@ -61,7 +61,7 @@ Can start once plan A's Task 4 is in.
 **Files:**
 - Create, under `tools/a-type-encoder-scoring/` (each ≤ 500 lines): `cell-checks.h` (`CellCheck`, `CurveCheck`, `CheckSummary`, `summarise`, `wrapDegrees`, `passes`; plausibility-check.ts), `settling.h` (`cycleRms`, `windowRms`, `settledWindows`, `cycleBoundaryAtOrBefore`, the stops; settled-run.ts), `small-signal.h` (the single-bin DFT over the 20 whole cycles ending at the stop, decision 1's level rule), `c6-timing.h` (`perCycleEnvelope`, `classifyCrossing`, `afterDriveTimes`, `validTime`, `compareC6`, the missing-result and exclusion rules; c6-measure.ts, c6-fixture.ts), `fixtures.h` (C1-C6 through the JSON reader, refusing an unknown format or a missing column, as fixtures.ts), `band-limit-rule.h` (P9 per decision 2).
 - Create: `tests/core/a-type-encoder-scoring-rules-test.cpp`, `tests/core/a-type-encoder-scoring-c6-test.cpp`.
-- Modify: `tests/a-type-encoder-tests.cmake` (the two sources, in `acfx_a_type_encoder_tests`; operator, 2026-12-16; `tools/` on the include path if plan A did not add it; `ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR` for the vendored fixtures).
+- Modify: `tests/a-type-encoder-tests.cmake` (the two sources, in `acfx_a_type_encoder_tests`; operator, 2026-12-16; `tools/` on the include path if plan A did not add it; `ACFX_A_TYPE_ENCODER_REFERENCE_DIR` (defined by plan A Task 4) for the vendored C1-C6 fixtures).
 
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder scoring")`), each against an analytic answer:
   - `wrapDegrees`: −180 → 180; 540 → 180; −190 → 170;
