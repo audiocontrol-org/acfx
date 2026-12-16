@@ -46,6 +46,11 @@ Operator, 2026-12-16 (rulings on Task 1's findings, after its first commit ab0cf
 - **An unsettled small-signal run** is a mismatch with its reason stated, as C6 treats an unsettled run; the level rule goes no lower.
 - **The plan's `cycleRms` test** asked for A/√2 within 1e-4 at 5 kHz and 48 kHz, which the Catmull-Rom window cannot meet (it reads −0.22% there). Corrected below: within 1e-4 at 1 kHz, 48 kHz and at 5 kHz, 320 kHz, and at 5 kHz, 48 kHz equal to the Catmull-Rom interpolant's own RMS.
 
+Operator, 2026-12-16 (after the review of 92a103b and Task 3):
+
+- **C1 and C3 headline, agreement-only verdict.** The C1 magnitude and C3 gain summaries keep the current count over every series (comparable with the TypeScript baseline) and add beside it an agreement-only count over the stock and studio-trick cells, leaving out the internal-correctness-only (direct-path) series per validation-method.md. The agreement-only count, under P9, is the verdict.
+- **Provenance.** The runner takes git HEAD and the dirty state (core/, CMakeLists.txt, tools/a-type-encoder-scoring/, the fixtures) and opens its output before the pool starts; the build stamps the same, and the runner refuses to run if they differ. The report's header states WARM (warmStartLaterTrials = true) and the solver tolerances.
+
 ## Global Constraints
 
 As plan A's Global Constraints (place, toolchain PATH `export PATH=/home/linuxbrew/.linuxbrew/bin:$HOME/.bun/bin:$PATH`, the memory rule with its background `free` loop, the commands, the C++ rules, the process rules), and:

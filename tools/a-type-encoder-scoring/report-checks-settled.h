@@ -37,8 +37,7 @@ inline CellCheck settledCell(const std::string& id, const SettledResult& run, do
 inline std::vector<CurveCheck> checkC3(const ScoringInputs& in) {
     const detail::ResultIndex idx(in);
     const Fixture& f = in.fixtures.c3;
-    if (f.tolerances.empty()) throw std::runtime_error("C3 has no tolerance");
-    const double tol = plusMinus(&f.tolerances[0], "C3");
+    const double tol = detail::dbTolerance(f, "C3");
     const double cutoff = bandLimitCutoffHz(MeasuredPath::pin10ToPin4, bandsOnFor("stock"), in.limits48k);
     CurveCheck gain{"C3", "static gain, pin 4 / pin 10", "dB", {}};
     CurveCheck boost{"C3", "boost against the matched all-off run", "dB", {}};
@@ -76,8 +75,7 @@ inline std::vector<CurveCheck> checkC3(const ScoringInputs& in) {
 inline std::vector<CurveCheck> checkC4(const ScoringInputs& in) {
     const detail::ResultIndex idx(in);
     const Fixture& f = in.fixtures.c4;
-    if (f.tolerances.empty()) throw std::runtime_error("C4 has no tolerance");
-    const double tol = plusMinus(&f.tolerances[0], "C4");
+    const double tol = detail::dbTolerance(f, "C4");
     const double cutoff = bandLimitCutoffHz(MeasuredPath::pin10ToPin4, bandsOnFor("stock"), in.limits48k);
     CurveCheck c{"C4", "gain at level, pin 4 / pin 10", "dB", {}};
     for (const FixtureSeries& s : f.series) {

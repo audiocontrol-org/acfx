@@ -19,9 +19,15 @@
 //   decision 4). Each worker owns its encoder and a cache of band-limited meters keyed by
 //   frequency, warmed at its start for every window the settling rule can ask for, and kept across
 //   its runs. Any EncoderStatus failure stops the run with an error naming the run and the failure.
+//   Provenance (operator, 2026-12-16, after Task 3): the build stamps git HEAD and the dirty state
+//   of core/, CMakeLists.txt, this tool and the fixtures (provenance-stamp.cmake); a scoring run
+//   takes them again and opens its output before any worker starts, and refuses to run if they
+//   differ from the stamp. The report's header states WARM and the solver tolerances. For C1's
+//   magnitude and C3's gain the verdict is the agreement-only count (stock and studio trick).
 // Omits: the gate's decision (Task 3, Step 3: the operator's, from the printed projection).
 // Reference: tools/a-type-encoder-research/scripts/plausibility.ts.
 
+#include "a-type-encoder-scoring/provenance-stamp.h"
 #include "a-type-encoder-scoring/report-writer.h"
 #include "a-type-encoder-scoring/run-pool.h"
 #include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
@@ -33,7 +39,9 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <atomic>
 #include <map>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <string>
@@ -87,12 +95,32 @@ std::string shell(const std::string& command) {
     return out;
 }
 
-std::string commitLine() {
+// The commit line of the report header. git HEAD and the dirty state over the build stamp's paths
+// are taken now and must equal the stamp taken when the binary was built: a binary built from
+// another tree than the one it names is refused.
+std::string provenanceLine() {
+    namespace bp = sc::build_provenance;
     const std::string dir = ACFX_SOURCE_DIR;
     const std::string head = shell("git -C '" + dir + "' rev-parse HEAD");
-    const std::string dirty =
-        shell("git -C '" + dir + "' status --porcelain -- core tools/a-type-encoder-scoring tests/fixtures/a-type-encoder");
-    return dirty.empty() ? head : head + " (with uncommitted changes under core/, tools/a-type-encoder-scoring/ or the fixtures)";
+    const std::string dirty = shell("git -C '" + dir + "' status --porcelain -- " + bp::kPaths);
+    if (head != bp::kHead) {
+        throw std::runtime_error("the binary was built at " + std::string(bp::kHead) + " but HEAD is now " + head +
+                                 ": rebuild before scoring");
+    }
+    if (dirty != bp::kPorcelain) {
+        throw std::runtime_error("the working tree under " + std::string(bp::kPaths) +
+                                 " differs from its state when the binary was built: rebuild before scoring");
+    }
+    return dirty.empty() ? head : head + " (with uncommitted changes under " + bp::kPaths + ")";
+}
+
+std::string solverLine() {
+    const auto& t = acfx::labs::a_type_encoder::kReferenceSolverTolerances;
+    return std::string("Solver: WARM ") + (t.warmStartLaterTrials ? "on" : "off") + " (warmStartLaterTrials = " +
+           (t.warmStartLaterTrials ? "true" : "false") + "); loop tolerance " + sc::shortNumber(t.loopToleranceV) +
+           " V, at most " + std::to_string(t.loopMaxEvaluations) + " evaluations; detector Newton step tolerance " +
+           sc::shortNumber(t.newtonStepToleranceV) + " V, at most " + std::to_string(t.newtonMaxIterations) +
+           " iterations (kReferenceSolverTolerances).";
 }
 
 std::string loadAverage() {
@@ -179,9 +207,20 @@ int runScoring(const Args& args) {
     const std::string output = args.required("--output");
     const std::size_t sampleStep = args.has("--sample") ? std::stoul(args.required("--sample")) : 0;
     const Clock::time_point t0 = Clock::now();
+    const std::string provenance = provenanceLine();
+    std::ofstream out(output);
+    if (!out) throw std::runtime_error("cannot write " + output);
     Setup s;
     prepareSetup(s);
     sc::ScoringInputs& in = s.inputs;
+    // One context per worker, built and warmed on its thread in the first phase, reused after.
+    std::vector<std::unique_ptr<sc::WorkerContext>> slots(jobs);
+    std::atomic<std::size_t> nextSlot{0};
+    const auto contextFor = [&] {
+        std::unique_ptr<sc::WorkerContext>& p = slots[nextSlot.fetch_add(1)];
+        if (!p) p = std::make_unique<sc::WorkerContext>(makeContext(s));
+        return p.get();
+    };
     in.sample = sampleStep != 0;
     std::set<std::size_t> chosen;
     for (std::size_t i : sc::everyKth(in.runs.size(), sampleStep == 0 ? 1 : sampleStep)) chosen.insert(i);
@@ -189,9 +228,9 @@ int runScoring(const Args& args) {
     for (std::size_t i : sc::longestFirstOrder(in.runs)) {
         if (chosen.count(i) != 0) order.push_back(i);
     }
-    sc::runPool<sc::RunResult, sc::WorkerContext>(
-        jobs, order, in.results, [&] { return makeContext(s); },
-        [&](sc::WorkerContext& ctx, std::size_t i) { return sc::executeRun(ctx, in.runs[i]); },
+    sc::runPool<sc::RunResult, sc::WorkerContext*>(
+        jobs, order, in.results, contextFor,
+        [&](sc::WorkerContext* ctx, std::size_t i) { return sc::executeRun(*ctx, in.runs[i]); },
         [&](std::size_t i) { return in.runs[i].name(); },
         [&](std::size_t done) {
             if (done % 25 == 0 || done == order.size()) {
@@ -219,10 +258,11 @@ int runScoring(const Args& args) {
     std::vector<std::size_t> extraOrder(extra.size());
     for (std::size_t i = 0; i < extra.size(); ++i) extraOrder[i] = i;
     if (!extra.empty()) {
-        sc::runPool<sc::SmallSignalLevel, sc::WorkerContext>(
-            jobs, extraOrder, extraResults, [&] { return makeContext(s); },
-            [&](sc::WorkerContext& ctx, std::size_t i) {
-                return sc::renderSmallSignalLevel(ctx, {false, false, false, false}, extra[i].first, extra[i].second);
+        nextSlot = 0;
+        sc::runPool<sc::SmallSignalLevel, sc::WorkerContext*>(
+            jobs, extraOrder, extraResults, contextFor,
+            [&](sc::WorkerContext* ctx, std::size_t i) {
+                return sc::renderSmallSignalLevel(*ctx, {false, false, false, false}, extra[i].first, extra[i].second);
             },
             [&](std::size_t i) { return "all-off small-signal render at " + sc::shortNumber(extra[i].first) + " Hz"; });
     }
@@ -230,38 +270,42 @@ int runScoring(const Args& args) {
     // The loop-solve diagnostic.
     std::vector<std::optional<sc::LoopDiagnostic>> loops(kLoopLevels.size());
     std::vector<std::size_t> loopOrder{0, 1, 2, 3, 4, 5};
-    sc::runPool<sc::LoopDiagnostic, sc::WorkerContext>(
-        jobs, loopOrder, loops, [&] { sc::WorkerContext c; c.tables = &s.tables; return c; },
-        [&](sc::WorkerContext& ctx, std::size_t i) { return sc::loopDiagnostic(ctx, kLoopLevels[i]); },
+    nextSlot = 0;
+    sc::runPool<sc::LoopDiagnostic, sc::WorkerContext*>(
+        jobs, loopOrder, loops, contextFor,
+        [&](sc::WorkerContext* ctx, std::size_t i) { return sc::loopDiagnostic(*ctx, kLoopLevels[i]); },
         [&](std::size_t i) { return "loop diagnostic at " + sc::shortNumber(kLoopLevels[i]) + " dBV"; });
 
     sc::ReportWriter w;
-    sc::ReportHeader h{commitLine(), generatedStamp(true), generatedStamp(false),
+    sc::ReportHeader h{provenance, generatedStamp(true), generatedStamp(false),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::pin10ToPin4, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {false, false, true, true}, in.limits48k),
-                       sampleStep};
+                       sampleStep, solverLine()};
     w.header(h);
-    for (const auto& c : sc::checkC1(in)) w.check(c, true);
+    const std::vector<sc::CurveCheck> c1 = sc::checkC1(in);
+    w.check(c1[0], true, true);  // magnitude: the agreement-only count is the verdict
+    w.check(c1[1], true);
     for (const auto& c : sc::checkC2(in)) w.check(c, true);
     for (const auto& c : sc::checkC5(in)) w.check(c, true);
     const std::vector<sc::CurveCheck> c3 = sc::checkC3(in);
-    for (const auto& c : c3) w.check(c, true);
+    w.check(c3[0], true, true);  // gain: the agreement-only count is the verdict
+    w.check(c3[1], true);
     for (const std::string v : {"stock", "studio-trick", "direct-path"}) w.c3ByLevel(c3[0], v);
     for (const auto& c : sc::checkC4(in)) w.check(c, true);
     w.c6(sc::checkC6(in, true));
     w.c6(sc::checkC6(in, false));
     std::vector<sc::LoopDiagnostic> loopRows;
     for (const auto& l : loops) loopRows.push_back(*l);
-    w.loopSolve(loopRows);
+    w.loopSolve(loopRows, acfx::labs::a_type_encoder::kReferenceSolverTolerances.loopToleranceV);
     w.summary();
     char last[160];
     std::snprintf(last, sizeof last, "Jobs %zu; limiter tables built in %.3f s; run time %.0f s.", jobs, s.tablesSeconds,
                   since(t0));
     w.line(last);
-    std::ofstream out(output);
-    if (!out) throw std::runtime_error("cannot write " + output);
     out << w.text();
+    out.close();
+    if (!out) throw std::runtime_error("cannot write " + output);
     std::fprintf(stderr, "wrote %s (%zu extra all-off renders)\n", output.c_str(), extra.size());
     return 0;
 }

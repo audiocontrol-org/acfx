@@ -206,6 +206,15 @@ if(ACFX_BUILD_TESTS OR ACFX_BUILD_DESKTOP)
       "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_SOURCE_DIR}/tests/fixtures/a-type-encoder/reference\""
       "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
     set_target_properties(acfx_a_type_encoder_scoring PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    # Build-time provenance (git HEAD and the dirty state), checked again when the runner starts.
+    set(ACFX_SCORING_PROVENANCE "${CMAKE_BINARY_DIR}/generated/a-type-encoder-scoring/provenance-stamp.h")
+    add_custom_target(acfx_a_type_encoder_scoring_provenance
+      COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}" "-DOUTPUT=${ACFX_SCORING_PROVENANCE}"
+              -P "${CMAKE_SOURCE_DIR}/tools/a-type-encoder-scoring/provenance-stamp.cmake"
+      BYPRODUCTS "${ACFX_SCORING_PROVENANCE}"
+      COMMENT "Stamping the scoring runner's git provenance")
+    add_dependencies(acfx_a_type_encoder_scoring acfx_a_type_encoder_scoring_provenance)
+    target_include_directories(acfx_a_type_encoder_scoring PRIVATE "${CMAKE_BINARY_DIR}/generated")
   endif()
 
   # Opamp-stages lab harness — mirrors acfx_lab_diode_clippers_harness exactly

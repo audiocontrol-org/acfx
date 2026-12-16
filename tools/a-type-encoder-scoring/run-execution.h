@@ -28,6 +28,7 @@
 #include "a-type-encoder-scoring/small-signal.h"
 #include "labs/a-type-encoder/encoder.h"
 
+#include <array>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -44,26 +45,10 @@ namespace acfx::tools::a_type_encoder_scoring {
 
 namespace lab = acfx::labs::a_type_encoder;
 
-inline const char* failureName(lab::SolveFailure f) {
-    switch (f) {
-        case lab::SolveFailure::none: return "none";
-        case lab::SolveFailure::notPrepared: return "not prepared";
-        case lab::SolveFailure::notConverged: return "Newton not converged";
-        case lab::SolveFailure::singularPivot: return "singular pivot";
-        case lab::SolveFailure::nonFiniteIterate: return "non-finite iterate";
-        case lab::SolveFailure::residualOverLimit: return "residual over its limit";
-        case lab::SolveFailure::acceptWithoutTrial: return "accept without a trial";
-        case lab::SolveFailure::limiterDriveBeyondTable: return "limiter drive beyond its table";
-        case lab::SolveFailure::noLoopBracket: return "no loop bracket";
-        case lab::SolveFailure::loopNotConverged: return "loop not converged";
-    }
-    return "unknown failure";
-}
-
 inline void requireOk(const lab::Encoder& encoder) {
     const lab::SolveStatus& s = encoder.status().first;
     if (!s.ok()) {
-        throw std::runtime_error("encoder failure: " + std::string(failureName(s.failure)) + ", band " +
+        throw std::runtime_error("encoder failure: " + std::string(lab::solveFailureName(s.failure)) + ", band " +
                                  std::to_string(s.band) + ", sample " + std::to_string(s.sampleIndex) +
                                  ", Newton iterations " + std::to_string(s.newtonIterations) + ", pivot column " +
                                  std::to_string(s.pivotColumn) + ", value " + shortNumber(s.value));
@@ -220,7 +205,11 @@ inline LoopDiagnostic loopDiagnostic(WorkerContext& ctx, double levelDbv) {
     }
     requireOk(*ctx.encoder);
     LoopDiagnostic d{levelDbv, {}, {}};
+    // Stock: every band is on, so every band's compressor was prepared and its stats are read.
     for (int b = 1; b <= 4; ++b) {
+        if (ctx.encoder->compressor(b).status().failure == lab::SolveFailure::notPrepared) {
+            throw std::logic_error("loop diagnostic: band " + std::to_string(b) + " is off");
+        }
         const lab::LoopStats& s = ctx.encoder->compressor(b).stats();
         d.maxEvaluations[static_cast<std::size_t>(b - 1)] = s.maxEvaluations;
         d.meanEvaluations[static_cast<std::size_t>(b - 1)] =

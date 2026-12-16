@@ -7,12 +7,14 @@
 //   boost's matched all-off run; C4's and C6's rows; P10's jobs from C1's grid in every series);
 //   the longest-first order is a permutation of the list, non-increasing in estimated cost, ties by
 //   index; the pool stores each result at its run's index whatever the job count, and a failing job
-//   stops the pool with its name.
+//   stops the pool with its name; the report prints numbers as JavaScript's toPrecision(6) does, and
+//   C1's and C3's agreement-only verdict counts the stock and studio-trick cells alone.
 // Omits: running the encoder (the runner's determinism check, Task 2 Step 3).
 // Reference: the vendored fixtures.
 
 #include <doctest/doctest.h>
 
+#include "a-type-encoder-scoring/report-writer.h"
 #include "a-type-encoder-scoring/run-list.h"
 #include "a-type-encoder-scoring/run-pool.h"
 
@@ -124,6 +126,41 @@ TEST_CASE("the pool stores each result at its index whatever the job count, and 
             [](std::size_t i) { return "run " + std::to_string(i); });
     };
     CHECK_THROWS_WITH_AS(failing(), "run 9: encoder failure", std::runtime_error);
+}
+
+TEST_CASE("report numbers follow JavaScript toPrecision(6)") {
+    using W = sc::ReportWriter;
+    // Expected strings from ECMA-262 Number.prototype.toPrecision with precision 6.
+    CHECK(W::precision6(14.4743) == "14.4743");
+    CHECK(W::precision6(100.0) == "100.000");
+    CHECK(W::precision6(-0.5) == "-0.500000");
+    CHECK(W::precision6(0.0) == "0.00000");
+    CHECK(W::precision6(0.000119752) == "0.000119752");
+    CHECK(W::precision6(1e-6) == "0.00000100000");
+    CHECK(W::precision6(1.23456789e-7) == "1.23457e-7");
+    CHECK(W::precision6(123456.4) == "123456");
+    CHECK(W::precision6(1234567.0) == "1.23457e+6");
+    CHECK(W::precision6(999999.7) == "1.00000e+6");
+    CHECK(W::precision6(std::nullopt) == "none");
+}
+
+TEST_CASE("the agreement-only verdict counts stock and studio-trick cells alone") {
+    const std::optional<double> tol = 0.5;
+    sc::CurveCheck c{"C3", "static gain, pin 4 / pin 10", "dB",
+                     {{"stock 1000 Hz -30 dBV", 1.0, 1.0, 0.1, tol, false, ""},
+                      {"studio-trick 1000 Hz -30 dBV", 1.0, 1.0, 0.2, tol, false, ""},
+                      {"direct-path 1000 Hz -30 dBV", 1.0, 1.0, 0.9, tol, false, ""},
+                      {"stock 15000 Hz -30 dBV", 1.0, 1.0, 2.0, tol, true, ""}}};
+    const sc::CheckSummary a = sc::summarise(sc::ReportWriter::agreementSeries(c));
+    CHECK(a.bandLimitRule.judged == 2);
+    CHECK(a.bandLimitRule.failed == 0);
+    CHECK(a.aboveBandLimit == 1);
+    sc::ReportWriter w;
+    w.check(c, true, true);
+    w.summary();
+    CHECK(w.text().find("C3 static gain, pin 4 / pin 10: PASS (agreement only, stock and studio trick: 2/2 judged cells "
+                        "within tolerance; 1 above the band limit reported, not judged) | all series (comparable with "
+                        "the TypeScript baseline): FAIL (2/3") != std::string::npos);
 }
 
 }  // TEST_SUITE

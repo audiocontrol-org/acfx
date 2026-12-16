@@ -36,10 +36,13 @@
 #include <complex>
 #include <cstdio>
 #include <map>
+#include <numbers>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace acfx::tools::a_type_encoder_scoring {
@@ -126,6 +129,17 @@ inline const Tolerance* toleranceWithUnit(const Fixture& f, const std::string& u
         if (t.unit == unit) return &t;
     }
     return nullptr;
+}
+
+// A criterion's one tolerance, which must be in dB (C3, C4, C5).
+inline double dbTolerance(const Fixture& f, const std::string& name) {
+    if (f.tolerances.size() != 1) {
+        throw std::runtime_error(name + ": expected one tolerance, found " + std::to_string(f.tolerances.size()));
+    }
+    if (f.tolerances[0].unit != "dB") {
+        throw std::runtime_error(name + ": the tolerance's unit is " + f.tolerances[0].unit + ", not dB");
+    }
+    return plusMinus(&f.tolerances[0], name);
 }
 
 inline const FixtureSeries& seriesOf(const Fixture& f, const std::string& variant) {
@@ -259,8 +273,7 @@ inline std::vector<CurveCheck> checkC2(const ScoringInputs& in) {
 inline std::vector<CurveCheck> checkC5(const ScoringInputs& in) {
     const detail::ResultIndex idx(in);
     const Fixture& f = in.c5;
-    if (f.tolerances.empty()) throw std::runtime_error("C5 has no tolerance");
-    const double tol = plusMinus(&f.tolerances[0], "C5");
+    const double tol = detail::dbTolerance(f, "C5");
     const double cutoff = bandLimitCutoffHz(MeasuredPath::pin10ToPin4, bandsOnFor("stock"), in.limits48k);
     CurveCheck c{"C5", "boost (variant − direct path), small signal", "dB", {}};
     for (const std::string variant : {"stock", "studio-trick"}) {

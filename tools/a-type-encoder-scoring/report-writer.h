@@ -18,7 +18,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,6 +32,7 @@ struct ReportHeader {
     std::string coefficientSha256;
     double cutoffC1 = 0, cutoffC2Stock = 0, cutoffC2Studio = 0;
     std::size_t sampleStep = 0;  // 0: every run; k: every k-th run (not a score)
+    std::string solver;          // the solver tolerances and the WARM switch, as one line
 };
 
 class ReportWriter {
@@ -37,11 +40,27 @@ public:
     void line(const std::string& s = "") { text_ += s + "\n"; }
     const std::string& text() const { return text_; }
 
+    // JavaScript's Number.prototype.toPrecision(6) (ECMA-262 21.1.3.5): fixed notation for decimal
+    // exponents -6 to 5, exponential (e.g. 1.23457e-7, 1.00000e+6) outside them.
     static std::string precision6(std::optional<double> v) {
         if (!v.has_value()) return "none";
+        const double x = *v;
+        if (std::isnan(x)) return "NaN";
+        if (std::isinf(x)) return x > 0 ? "Infinity" : "-Infinity";
+        if (x == 0) return "0.00000";
         char b[64];
-        std::snprintf(b, sizeof b, "%#.6g", *v);
-        return b;
+        std::snprintf(b, sizeof b, "%.5e", std::fabs(x));  // d.ddddde±XX
+        const std::string digits = std::string(1, b[0]) + std::string(b + 2, 5);
+        const int e = std::atoi(b + 8);
+        const std::string sign = x < 0 ? "-" : "";
+        if (e < -6 || e >= 6) {
+            return sign + digits.substr(0, 1) + "." + digits.substr(1) + "e" + (e >= 0 ? "+" : "-") + std::to_string(std::abs(e));
+        }
+        if (e >= 0) {
+            const std::string frac = digits.substr(static_cast<std::size_t>(e) + 1);
+            return sign + digits.substr(0, static_cast<std::size_t>(e) + 1) + (frac.empty() ? "" : "." + frac);
+        }
+        return sign + "0." + std::string(static_cast<std::size_t>(-e - 1), '0') + digits;
     }
 
     static std::string cellLine(const CellCheck& c, const std::string& unit) {
@@ -58,6 +77,7 @@ public:
         line("C++ commit " + h.commit + "; generated headers: model fingerprint " + h.modelFingerprint +
              ", coefficient sha256 " + h.coefficientSha256 + ".");
         line("Rates: C1-C5 at 48000 Hz; C6 at 48000 Hz and at 64 samples per cycle (64000 Hz for 1 kHz, 320000 Hz for 5 kHz).");
+        line(h.solver);
         line("P9 cut-offs at 48000 Hz: C1, C3, C4, C5 " + khz(h.cutoffC1) + " (input low-pass); C2 stock " +
              khz(h.cutoffC2Stock) + "; C2 studio trick " + khz(h.cutoffC2Studio) + ".");
         line("C1, C2 and C5: rendered runs (P10, -80 against -90 dBV within 0.01 dB), amplitude and phase by a sine fit");
@@ -74,10 +94,25 @@ public:
         std::string name;
         CheckSummary summary;
         bool bandLimitApplies;
+        std::optional<CheckSummary> agreementOnly;
     };
 
-    void check(const CurveCheck& c, bool bandLimitApplies) {
+    // The stock and studio-trick cells only: the agreement series, leaving out the direct path
+    // (internal correctness only, validation-method.md; operator, 2026-12-16, after Task 3).
+    static CurveCheck agreementSeries(const CurveCheck& c) {
+        CurveCheck out{c.curve, c.quantity, c.unit, {}};
+        for (const CellCheck& cell : c.cells) {
+            if (cell.id.rfind("stock ", 0) == 0 || cell.id.rfind("studio-trick ", 0) == 0) out.cells.push_back(cell);
+        }
+        return out;
+    }
+
+    // agreementOnly: C1's magnitude and C3's gain, whose verdict is the agreement-only count, the
+    // count over every series kept beside it for comparison with the TypeScript baseline.
+    void check(const CurveCheck& c, bool bandLimitApplies, bool agreementOnly = false) {
         const CheckSummary s = summarise(c);
+        const std::optional<CheckSummary> a =
+            agreementOnly ? std::optional<CheckSummary>(summarise(agreementSeries(c))) : std::nullopt;
         line(c.curve + ": " + c.quantity);
         line("  judged " + std::to_string(s.bandLimitRule.judged) + ", passed " + std::to_string(s.bandLimitRule.passed) +
              ", failed " + std::to_string(s.bandLimitRule.failed) + ", reported only " + std::to_string(s.reportedOnly) +
@@ -85,6 +120,11 @@ public:
                                : ""));
         if (s.bandLimitRule.worst.has_value()) {
             line("  worst judged:" + cellLine(c.cells[*s.bandLimitRule.worst], c.unit).substr(3));
+        }
+        if (a.has_value()) {
+            line("  agreement only (stock and studio trick; the verdict): judged " + std::to_string(a->bandLimitRule.judged) +
+                 ", passed " + std::to_string(a->bandLimitRule.passed) + ", failed " + std::to_string(a->bandLimitRule.failed) +
+                 ", above the 48 kHz band limit (reported, not judged; P9) " + std::to_string(a->aboveBandLimit));
         }
         if (bandLimitApplies && s.aboveBandLimit > 0) {
             line("  with every cell judged (the TypeScript baseline's convention): judged " +
@@ -110,7 +150,7 @@ public:
         if (!above.empty()) line("  cells above the 48 kHz band limit (reported, not judged):");
         for (const CellCheck* cell : above) line(cellLine(*cell, c.unit));
         line();
-        verdicts_.push_back({c.curve + " " + c.quantity, s, bandLimitApplies});
+        verdicts_.push_back({c.curve + " " + c.quantity, s, bandLimitApplies, a});
     }
 
     // Every cell listed (C6).
@@ -125,7 +165,7 @@ public:
         if (!c.cells.empty()) line("  every cell:");
         for (const CellCheck& cell : c.cells) line(cellLine(cell, c.unit));
         line();
-        verdicts_.push_back({summaryName, s, false});
+        verdicts_.push_back({summaryName, s, false, std::nullopt});
     }
 
     // Mean and worst gain error per level for one C3 variant (plausibility-text.ts c3ByLevelLines).
@@ -163,8 +203,9 @@ public:
         line();
     }
 
-    void loopSolve(const std::vector<LoopDiagnostic>& rows) {
-        line("Loop solve (bracketed Illinois secant to 1e-12 V): evaluations per sample, stock at 1 kHz, 1 s");
+    void loopSolve(const std::vector<LoopDiagnostic>& rows, double loopToleranceV) {
+        line("Loop solve (bracketed Illinois secant to " + shortNumber(loopToleranceV) +
+             " V): evaluations per sample, stock at 1 kHz, 1 s");
         for (const LoopDiagnostic& d : rows) {
             std::string s = "  " + shortNumber(d.levelDbv) + " dBV:";
             for (int b = 0; b < 4; ++b) {
@@ -180,12 +221,22 @@ public:
 
     void summary() {
         line("Summary (approved tolerances; under P9 the cells above the band limit are reported, not judged;");
-        line("beside each, every cell with a tolerance judged, the TypeScript baseline's convention)");
+        line("beside each, every cell with a tolerance judged, the TypeScript baseline's convention; for C1's magnitude");
+        line("and C3's gain the verdict is the agreement-only count, stock and studio trick, the direct path being");
+        line("internal correctness only, with the count over every series beside it)");
         for (const Verdict& v : verdicts_) {
             const JudgedCounts& p = v.summary.bandLimitRule;
             const JudgedCounts& e = v.summary.everyCellJudged;
-            std::string s = "  " + v.name + ": " + (p.failed == 0 ? "PASS" : "FAIL") + " (" + std::to_string(p.passed) +
-                            "/" + std::to_string(p.judged) + " judged cells within tolerance";
+            std::string s = "  " + v.name + ": ";
+            if (v.agreementOnly.has_value()) {
+                const JudgedCounts& g = v.agreementOnly->bandLimitRule;
+                s += std::string(g.failed == 0 ? "PASS" : "FAIL") + " (agreement only, stock and studio trick: " +
+                     std::to_string(g.passed) + "/" + std::to_string(g.judged) + " judged cells within tolerance; " +
+                     std::to_string(v.agreementOnly->aboveBandLimit) +
+                     " above the band limit reported, not judged) | all series (comparable with the TypeScript baseline): ";
+            }
+            s += std::string(p.failed == 0 ? "PASS" : "FAIL") + " (" + std::to_string(p.passed) + "/" +
+                 std::to_string(p.judged) + " judged cells within tolerance";
             if (v.bandLimitApplies) {
                 s += "; " + std::to_string(v.summary.aboveBandLimit) + " above the band limit reported, not judged)";
                 s += " | every cell judged: " + std::string(e.failed == 0 ? "PASS" : "FAIL") + " (" +
