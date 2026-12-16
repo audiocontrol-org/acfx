@@ -10,7 +10,8 @@
 //   halfway, and a +9.5 dBV 5 kHz burst for the first half followed by silence, whose release
 //   takes Qn09 through cut-off (Vbe ≤ 0 from the committed solution: in every band compressor, and
 //   in at least one band of each encoder with bands on). The count is
-//   captured before any assertion. Then: 0 allocations, every output finite (an off band's control
+//   captured before any assertion. A fourth stock encoder runs the same input through process() in
+//   64-sample blocks inside the region (equal to processSample(), checked after). Then: 0 allocations, every output finite (an off band's control
 //   voltage is NaN by design and is excluded), every status clear.
 // Omits: the cost per sample and the real-time target (≤ 50% of one core with a worst-case
 //   single-sample check), which belong to the later reformulation (operator note); this test
@@ -19,6 +20,7 @@
 
 #include <doctest/doctest.h>
 
+#include "dsp/span.h"
 #include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/detector-circuit.h"
 #include "labs/a-type-encoder/encoder.h"
@@ -97,6 +99,14 @@ TEST_CASE("the A-type encoder lab allocates nothing in its audio path, and every
         for (std::vector<double>& v : r.out) v.assign(kSamples, 0.0);
         r.releaseVbeMin.fill(HUGE_VAL);
     }
+    // A fourth stock encoder runs the same input through process() in 48-sample blocks.
+    lab::Encoder byBlock;
+    byBlock.prepare(kRateHz, {true, true, true, true}, tables, lab::kReferenceSolverTolerances);
+    std::array<std::vector<double>, 3> blockOut;  // tp33, pin 8, pin 4
+    for (std::vector<double>& v : blockOut) v.assign(kSamples, 0.0);
+    constexpr std::size_t kBlock = 48;
+    static_assert(kSamples % kBlock == 0, "whole blocks");
+    bool blocksAccepted = true;
     std::array<CompressorRun, 4> compressors{};
     for (std::size_t b = 0; b < 4; ++b) {
         compressors[b].compressor.prepare(static_cast<int>(b) + 1, kRateHz, tables, lab::kReferenceSolverTolerances);
@@ -136,9 +146,23 @@ TEST_CASE("the A-type encoder lab allocates nothing in its audio path, and every
             }
         }
     }
+    for (std::size_t start = 0; start < kSamples; start += kBlock) {
+        blocksAccepted = byBlock.process(acfx::span<const double>(x.data() + start, kBlock),
+                                         acfx::span<double>(blockOut[0].data() + start, kBlock),
+                                         acfx::span<double>(blockOut[1].data() + start, kBlock),
+                                         acfx::span<double>(blockOut[2].data() + start, kBlock)) &&
+                         blocksAccepted;
+    }
     const std::size_t allocations = AllocationSentinel::allocations();
 
     CHECK(allocations == 0);
+    CHECK(blocksAccepted);
+    CHECK(byBlock.status().ok());
+    for (std::size_t c = 0; c < 3; ++c) {
+        std::size_t differing = 0;
+        for (std::size_t n = 0; n < kSamples; ++n) differing += blockOut[c][n] == encoders[0].out[c][n] ? 0 : 1;
+        CHECK(differing == 0);  // process() equals processSample(), so it is finite too
+    }
     for (const EncoderRun& r : encoders) {
         const std::string name = r.name;
         CAPTURE(name);
@@ -174,6 +198,21 @@ TEST_CASE("the A-type encoder lab allocates nothing in its audio path, and every
         MESSAGE("compressor band " << b + 1 << ": least Qn09 Vbe in the burst's release " << c.releaseVbeMin << " V");
         CHECK(c.releaseVbeMin <= 0.0);  // Qn09 cut off during the release
     }
+}
+
+TEST_CASE("the allocation sentinel counts an over-aligned allocation") {
+    struct alignas(64) Wide {
+        double v[8];
+    };
+    // Kept through a volatile pointer, so the compiler cannot elide the new/delete pair.
+    static Wide* volatile kept = nullptr;
+    AllocationSentinel::reset();
+    kept = new Wide{};
+    const std::size_t allocations = AllocationSentinel::allocations();
+    delete kept;
+    const std::size_t deallocations = AllocationSentinel::deallocations();
+    CHECK(allocations == 1);
+    CHECK(deallocations == 1);
 }
 
 }  // TEST_SUITE

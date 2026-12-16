@@ -52,3 +52,30 @@ void operator delete[](void* p) noexcept {
 }
 void operator delete(void* p, std::size_t) noexcept { ::operator delete(p); }
 void operator delete[](void* p, std::size_t) noexcept { ::operator delete[](p); }
+
+// The aligned family (C++17, std::align_val_t): a type over-aligned beyond
+// __STDCPP_DEFAULT_NEW_ALIGNMENT__ allocates through these, so they count too.
+// std::aligned_alloc needs a size that is a multiple of the alignment.
+namespace {
+void* alignedAllocate(std::size_t size, std::align_val_t alignment) {
+    ++g_allocations;
+    const std::size_t a = static_cast<std::size_t>(alignment);
+    const std::size_t rounded = ((size != 0 ? size : 1) + a - 1) / a * a;
+    if (void* p = std::aligned_alloc(a, rounded))
+        return p;
+    throw std::bad_alloc();
+}
+void alignedRelease(void* p) noexcept {
+    if (p) {
+        ++g_deallocations;
+        std::free(p);
+    }
+}
+} // namespace
+
+void* operator new(std::size_t size, std::align_val_t alignment) { return alignedAllocate(size, alignment); }
+void* operator new[](std::size_t size, std::align_val_t alignment) { return alignedAllocate(size, alignment); }
+void operator delete(void* p, std::align_val_t) noexcept { alignedRelease(p); }
+void operator delete[](void* p, std::align_val_t) noexcept { alignedRelease(p); }
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept { alignedRelease(p); }
+void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { alignedRelease(p); }
