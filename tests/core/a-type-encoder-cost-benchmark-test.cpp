@@ -37,6 +37,11 @@
 // Omits: the encoder's actual cost (Task 12); plan B's whole-run speed-up measurement (its Task 3);
 //   the loop's own trials per sample (measured once the band compressor exists, Task 11).
 // The gate is 1500 s (operator, 2026-12-16, after the speed-up investigation; it was 900 s).
+// A second case measures the band compressor itself (Task 11), on decision 1's bursts (each band at
+//   its burst frequency and the six levels, 30 ms on then 30 ms off, 48 kHz): the loop's
+//   evaluations per sample (each one detector trial; the re-evaluation at the root is returned
+//   without solving), µs per band-sample with its worst single
+//   sample, and the whole four-band encoder's detector-and-loop share of one core at 48 kHz.
 // The cases are skipped by default: -tc="a-type-encoder cost*" --no-skip.
 
 #include <doctest/doctest.h>
@@ -44,6 +49,7 @@
 #include "a-type-encoder-scoring/band-limited-rms.h"
 #include "a-type-encoder-scoring/fixtures.h"
 #include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/detector-circuit.h"
 
 #include <algorithm>
@@ -363,6 +369,54 @@ TEST_CASE("a-type-encoder cost: the detector and the projected scoring run" * do
     std::printf("Projected wall time at %d jobs, longest first: low %.1f s, high %.1f s (gate 1500 s): %s\n", jobs, lowWall,
                 highWall, std::max(lowWall, highWall) > 1500.0 ? "OVER THE GATE" : "within the gate");
     CHECK(std::isfinite(highWall));
+}
+
+TEST_CASE("a-type-encoder cost: the band compressor's loop on the bursts" * doctest::skip()) {
+    lab::LimiterTables tables;
+    tables.build();
+    std::printf("Band compressor on decision 1's bursts (30 ms on, 30 ms off, 48 kHz):\n");
+    double meanUsSum = 0.0;
+    double worstSampleUs = 0.0;
+    double evaluationsSum = 0.0;
+    int cases = 0;
+    std::array<double, 4> bandUs{};
+    for (int band = 1; band <= 4; ++band) {
+        for (double level : kLevelsDbv) {
+            lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
+            comp.prepare(band, 48000.0, tables, lab::kReferenceSolverTolerances);
+            const double peak = std::sqrt(2.0) * std::pow(10.0, level / 20.0);
+            constexpr int kRepeats = 4;
+            constexpr int kSamples = 2880;
+            double total = 0.0;
+            double worst = 0.0;
+            for (int n = 0; n < kRepeats * kSamples; ++n) {
+                const int k = n % kSamples;
+                const double x = k < 1440 ? peak * std::sin(2.0 * kPi * kBurstHz[band - 1] * k / 48000.0) : 0.0;
+                const Clock::time_point t0 = Clock::now();
+                comp.step(x);
+                const double us = 1e6 * seconds(t0, Clock::now());
+                total += us;
+                worst = std::max(worst, us);
+            }
+            REQUIRE(comp.status().ok());
+            const lab::LoopStats& st = comp.stats();
+            const double evaluations = static_cast<double>(st.totalEvaluations) / static_cast<double>(st.samples);
+            const double meanUs = total / (kRepeats * kSamples);
+            std::printf("  band %d, %5.1f dBV: %.2f evaluations per sample (max %d), %.2f us per band-sample, worst sample %.1f us\n",
+                        band, level, evaluations, st.maxEvaluations, meanUs, worst);
+            meanUsSum += meanUs;
+            bandUs[static_cast<std::size_t>(band - 1)] += meanUs / kLevelsDbv.size();
+            worstSampleUs = std::max(worstSampleUs, worst);
+            evaluationsSum += evaluations;
+            ++cases;
+        }
+    }
+    const double encoderUs = bandUs[0] + bandUs[1] + bandUs[2] + bandUs[3];
+    std::printf("Mean over the %d cases: %.2f evaluations per sample, %.2f us per band-sample; worst single sample %.1f us\n",
+                cases, evaluationsSum / cases, meanUsSum / cases, worstSampleUs);
+    std::printf("Four bands (each band's mean over its levels): %.1f us per sample = %.0f%% of one core at 48 kHz (budget 20.83 us; target 50%%)\n",
+                encoderUs, 100.0 * encoderUs * 48000.0 * 1e-6);
+    CHECK(std::isfinite(encoderUs));
 }
 
 }  // TEST_SUITE

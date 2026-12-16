@@ -268,6 +268,15 @@ Before anything else of the lab is built.
 - [ ] **Step 2:** Implement; run; portability.
 - [ ] **Step 3: Commit and push.** "Lab: the band compressor and its loop solve".
 
+**Outcome (2026-12-16).** `band-compressor.h` takes a second template parameter, the gain stage (default `GainStage`), as a test seam: the closed-form test closes the loop over a linear gain stage. The compressor's failure kinds extend `SolveFailure` (`limiterDriveBeyondTable`, `noLoopBracket`, `loopNotConverged`), and `SolveStatus` gains `value` (the offending drive or input). The loop's measured trials per sample on decision 1's bursts (benchmark case "a-type-encoder cost: the band compressor's loop on the bursts"):
+- 3.66 evaluations per sample on average: 3.00 at −60/−45 dBV, 3.3-3.9 from −30 to 0 dBV, 5.0-5.7 at +9.5 dBV, at most 18;
+- the re-evaluation at the root returns the memoised trial;
+- cost: 9.64 µs per band-sample on average, so the four bands take about 38.5 µs per sample, 185% of one core at 48 kHz.
+
+A scratch comparison with the fixture's 24 bursts:
+- the outputs are within 8.9e-14 V on every node and on y (bit-identical at −60 and −45 dBV);
+- with WARM disabled the compressor is bit-identical to the reference on all 24 bursts, so WARM is the whole difference.
+
 ### Task 12: The summing networks and the encoder
 
 **Files:** Create `core/labs/a-type-encoder/summing-networks.h`, `core/labs/a-type-encoder/encoder.h`, `tests/core/a-type-encoder-encoder-test.cpp`; `tests/a-type-encoder-tests.cmake`.

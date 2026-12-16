@@ -63,8 +63,21 @@ struct DetectorSample {
     double tp67, tp66, tp65, line;
 };
 
-// notPrepared: a detector used before prepare() refuses every trial.
-enum class SolveFailure { none, notPrepared, notConverged, singularPivot, nonFiniteIterate, residualOverLimit, acceptWithoutTrial };
+// notPrepared: a detector used before prepare() refuses every trial. The last three are the band
+// compressor's (band-compressor.h): a limiter drive beyond its table, no loop bracket within
+// 1e3 V, the loop not converged within its evaluations.
+enum class SolveFailure {
+    none,
+    notPrepared,
+    notConverged,
+    singularPivot,
+    nonFiniteIterate,
+    residualOverLimit,
+    acceptWithoutTrial,
+    limiterDriveBeyondTable,
+    noLoopBracket,
+    loopNotConverged
+};
 
 // The first failure, by value (header).
 struct SolveStatus {
@@ -74,6 +87,7 @@ struct SolveStatus {
     int newtonIterations;  // the failing Newton's iterations (not-converged, singular, non-finite)
     int pivotColumn;       // the singular pivot's column, −1 otherwise
     ResidualCheck residuals;  // the failing check (residual over limit)
+    double value = 0.0;       // the compressor's: the limiter drive, or the input x of a loop failure
     bool ok() const noexcept {
         return failure == SolveFailure::none;
     }
