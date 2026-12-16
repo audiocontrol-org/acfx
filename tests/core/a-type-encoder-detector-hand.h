@@ -88,7 +88,7 @@ inline AttackJunctions attackJunctions(double v) {
     const gen::DiodeParameters& d1 = gen::kDiode1N914;
     const gen::DiodeParameters& d2 = gen::kDiodeSfd108;
     const auto a2For = [&](double current) {
-        return bisectIncreasing([&](double a2) { return junctionCurrent(d2, a2) - current; }, -2.0, 2.0);
+        return bisectIncreasing([&](double a2) { return junctionCurrent(d2, a2) - current; }, -2.0, 60.0);
     };
     const auto f = [&](double a1) {
         const double current = junctionCurrent(d1, a1);
@@ -108,6 +108,84 @@ inline double releaseJunction(double v) {
 
 inline double releaseCurrent(double v) {
     return junctionCurrent(gen::kDiode1N914, releaseJunction(v));
+}
+
+// The detector's rest by nested scalar bisection, every capacitor open (plan Task 7). Laws as
+// above; the element values are the raw card values, the derived ones formed here:
+// Eb = rail_9v1·Rn38/(Rn38 + Rn39), rb = Rn38 ∥ Rn39, leak = Rn10 + Rn11 ∥ Rn12. Given tp65 = T:
+//   the line L from the line's KCL, (T − L)/Rn40 + I_attack(T − L) − I_release(L − T) = L/leak;
+//   Qn09's I_E from tp65's KCL, I_E = (T − Eb)/rb + L/leak, and Vbe from I_E (so tp66 = T + Vbe);
+//   tp67 − tp66 from tp66's KCL, (tp67 − tp66)/Rn36 + I_pair(tp67 − tp66) = I_B;
+//   each rectifier current I_k = Is·expm1((3.8 − Rn33·I_k − tp67)/(n·V_T)) (Rn33 = Rn34 asserted);
+// and T itself from tp67's KCL, 2·I_k = (tp67 − 3.2)/Rn35 + I_B.
+struct HandRest {
+    double anode, tp67, tp66, tp65, line;
+};
+
+struct HandDownstream {
+    double tp65, line, vbe, iE;
+};
+
+// The line at tp65 = T from the line's KCL (raw card values of `p`).
+inline double lineAt(const gen::BandParameters& p, double t) {
+    const double leak = p.r10 + p.r11 * p.r12 / (p.r11 + p.r12);
+    const auto f = [&](double l) {
+        return -((t - l) / p.r40 + attackJunctions(t - l).current - releaseCurrent(l - t) - l / leak);
+    };
+    return bisectIncreasing(f, 0.0, t);
+}
+
+// Vbe at emitter current iE >= 0.
+inline double vbeForEmitterCurrent(double iE) {
+    return bisectIncreasing([&](double vbe) { return qn09Currents(vbe).iE - iE; }, -0.1, 1.2);
+}
+
+// tp65's KCL at tp65 = T with tp66 = q imposed: Qn09's I_E(q − T) less (T − Eb)/rb and the line's current.
+inline HandDownstream downstreamAt(const gen::BandParameters& p, double t, double q) {
+    const double l = lineAt(p, t);
+    return HandDownstream{t, l, q - t, qn09Currents(q - t).iE};
+}
+
+// tp65 and the line with tp66 held at q (absolute), every capacitor open (plan Task 8's leak divider).
+inline HandDownstream downstreamWithTp66(const gen::BandParameters& p, double q) {
+    const double eb = p.rail91 * p.r38 / (p.r38 + p.r39);
+    const double rb = p.r38 * p.r39 / (p.r38 + p.r39);
+    const double leak = p.r10 + p.r11 * p.r12 / (p.r11 + p.r12);
+    const auto f = [&](double t) {
+        const double l = lineAt(p, t);
+        return (t - eb) / rb + l / leak - qn09Currents(q - t).iE;
+    };
+    const double t = bisectIncreasing(f, eb, q);
+    return downstreamAt(p, t, q);
+}
+
+inline HandRest solveRestByHand(const gen::BandParameters& p) {
+    if (p.r33 != p.r34) {
+        throw std::runtime_error("detector hand rest: needs Rn33 = Rn34");
+    }
+    const gen::DiodeParameters& d = gen::kDiode1N914;
+    const double vt = thermalVoltage();
+    const double eb = p.rail91 * p.r38 / (p.r38 + p.r39);
+    const double rb = p.r38 * p.r39 / (p.r38 + p.r39);
+    const double leak = p.r10 + p.r11 * p.r12 / (p.r11 + p.r12);
+    struct Front {
+        double tp67, tp66, line, anode, residual;
+    };
+    const auto front = [&](double t) {
+        const double l = lineAt(p, t);
+        const double iE = (t - eb) / rb + l / leak;
+        const double vbe = vbeForEmitterCurrent(iE);
+        const double q = t + vbe;
+        const double iB = qn09Currents(vbe).iB;
+        const double v = bisectIncreasing([&](double u) { return u / p.r36 + pairCurrent(u) - iB; }, -1.0, 1.0);
+        const double pp = q + v;
+        const double i = bisectIncreasing(
+            [&](double c) { return c - d.is * std::expm1((p.rail38 - p.r33 * c - pp) / (d.n * vt)); }, -1e-3, 1e-3);
+        return Front{pp, q, l, p.rail38 - p.r33 * i, 2.0 * i - (pp - p.rail32) / p.r35 - iB};
+    };
+    const double t = bisectIncreasing([&](double u) { return -front(u).residual; }, eb + 0.05, 3.6);
+    const Front f = front(t);
+    return HandRest{f.anode, f.tp67, f.tp66, t, f.line};
 }
 
 }  // namespace acfx::test_support::detector_hand
