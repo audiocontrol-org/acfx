@@ -17,6 +17,12 @@ Sources and provenance:
 
 No fixture (C1-C6) was used to derive or tune anything here.
 
+## The working model
+
+On 2026-12-16 the operator adopted the working model (P8 in [`README.md`](README.md); design [`2026-12-16-a-type-encoder-adopt-working-model-design.md`](../../superpowers/specs/2026-12-16-a-type-encoder-adopt-working-model-design.md), §2). It keeps this section's blocks: the filters ([`filters.md`](filters.md)), the correction sum, the addition stage, the output sum, the limiter, and the gain law in the form approved under P1 ([`gain-law.md`](gain-law.md)). It replaces the block model's detector with a circuit model, **gain-corrected-exponential-all-with-elements** ([`detector.md`](detector.md), "The working model"). Its known limits (design §2) are omissions in that detector: Qn09's collector side (the Early effect, unsized), Cn06's return through Qn06's emitter, and the stand-in device models (BC169, and the SFD108 for Dn07).
+
+The C++ lab builds this model (`core/labs/a-type-encoder/`, with its README). Its C1-C6 scores are in [`data/adopted-model-scores.txt`](data/adopted-model-scores.txt), summarised in [`plausibility.md`](plausibility.md), "The adopted model's scores (C++ lab)".
+
 ## The diagram
 
 The card has two branches from the filter driver output (tp33). They recombine only at the Output 2 amplifier's summing node. The correction branch reaches that node through pin 8 and pin 7, which the host's record/playback switch S1 joins in record mode. S1 is off the card.

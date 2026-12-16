@@ -15,6 +15,25 @@ Sources and provenance:
 
 No fixture (C1-C6) was used to derive or tune anything here. C6 later tests this block as part of the composed model (see "What C6 tests").
 
+## The working model
+
+On 2026-12-16 the operator adopted a circuit-model detector as the working model (P8 in [`README.md`](README.md); design [`2026-12-16-a-type-encoder-adopt-working-model-design.md`](../../superpowers/specs/2026-12-16-a-type-encoder-adopt-working-model-design.md), §2, and §5, question 3). It is the variant **gain-corrected-exponential-all-with-elements** (`src/detector-variants.ts`): this section's detector with
+
+- Qn07's finite-gain correction (A2): detector amplifier gain −0.97 dB, Estimated ([`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt); "Corrections not in the record (Estimated)", below);
+- every detector diode exponential: the rectifier, the pre-integrator pair and the integrator diodes;
+- the elements: the control-line leak (Rn10, Rn11∥Rn12); Qn09 as a transistor with its base current (the BC169 stand-in); the anode-bias path (Rn33/Rn34 through Cn08/Cn09), with the rectifier in configuration 3;
+- the detector's own rest, solved per band and mapped onto `baselineControlV` as before (A3).
+
+The block-model detector this section derives stays as the derivation and as the TypeScript baseline ([`plausibility.md`](plausibility.md)). The filters, summing and gain law are unchanged ([`block-model.md`](block-model.md), "The working model").
+
+**Known limits** (design §2). These remain omissions, not defects to fix in this step:
+
+- Qn09's collector side. The Early effect is unsized, because card-values has no collector node.
+- Cn06's return through Qn06's emitter.
+- The stand-in device models: BC169, and the SFD108 for Dn07.
+
+The C++ lab builds this model (`core/labs/a-type-encoder/`, with its README). Its C1-C6 scores are in [`data/adopted-model-scores.txt`](data/adopted-model-scores.txt), summarised in [`plausibility.md`](plausibility.md), "The adopted model's scores (C++ lab)".
+
 ## Circuit
 
 The four compressors share one drawing; band n uses designators n00-n40 (`compressors.ts`). Band 1 is described below, and the per-band differences follow in a table.

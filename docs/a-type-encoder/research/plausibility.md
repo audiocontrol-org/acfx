@@ -17,6 +17,86 @@ Sources:
 - Every figure here is from [`data/plausibility-report.txt`](data/plausibility-report.txt), which lists every failing cell, every C6 cell, and the per-level error tables. The exception is the detector sensitivities, which are from [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) (`scripts/detector-sensitivity.ts`, variants in `src/detector-variants.ts`), the control-voltage comparison, which is from [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt) (`scripts/control-voltage-comparison.ts`), and the detector-stages comparison, which is from [`data/detector-stages-comparison.txt`](data/detector-stages-comparison.txt) (`scripts/detector-stages-comparison.ts`).
 - Fixtures: `tests/fixtures/a-type-encoder/reference/C1.json`-`C6.json`. Quantities and tolerances are as [`validation-method.md`](validation-method.md) defines them.
 
+## The adopted model's scores (C++ lab)
+
+Since 2026-12-16 the working model is the adopted model: this document's block model with the circuit-model detector **gain-corrected-exponential-all-with-elements** ([`detector.md`](detector.md), "The working model"; design [`2026-12-16-a-type-encoder-adopt-working-model-design.md`](../../superpowers/specs/2026-12-16-a-type-encoder-adopt-working-model-design.md)). The C++ lab (`core/labs/a-type-encoder/`) scores it against C1-C6 with `tools/a-type-encoder-scoring/`, under the plan [`2026-12-16-a-type-encoder-cpp-scoring.md`](../../superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md). Every figure in this section is from [`data/adopted-model-scores.txt`](data/adopted-model-scores.txt) (C++ commit e05898c, 8 jobs, run time 468 s), unless it names another report. The rest of this document, from "How each curve is computed" on, is the TypeScript block model's scoring. It stays as the historical baseline.
+
+**What was scored.** Every C1-C6 fixture cell, from runs of the C++ encoder: C1, C2 and C5 by rendered runs at 48 kHz; C3 and C4 by settled runs at 48 kHz; C6 at 48 kHz and at 64 samples per cycle. No parameter was fitted or tuned to C1-C6.
+
+**Where the scoring departs from the TypeScript baseline** (the plan's list; the third is the operator's ruling of 2026-12-16):
+
+- C1, C2 and C5 come from rendered runs under P10: −80 dBV, accepted when the −90 dBV run agrees within 0.01 dB, with amplitude and phase from a sine fit over the 20 whole cycles ending at the stop. The baseline used `smallSignal`, in the analog domain, where no band limit arises.
+- P9 applies: cells above the 48 kHz band limit are reported, not judged, for C1-C5. The cut-offs are 12.20 kHz for C1, C3, C4 and C5, 13.00 kHz for C2 stock and 13.67 kHz for C2 studio trick. The baseline judged them. The report gives both counts.
+- The C3 and C4 level is a band-limited measurement. The baseline used the 64-phase Catmull-Rom window. The report prints the Catmull-Rom figure for the same 20 cycles beside each cell.
+
+For C1's magnitude and C3's gain, the verdict is the agreement-only count, over the stock and studio-trick cells (the direct path is internal correctness only, per validation-method.md). The count over every series is given beside it (operator, 2026-12-16).
+
+**Summary, as the report gives it.** A blank cell means no P9 count applies.
+
+| Criterion | Verdict | Judged cells within tolerance (P9) | Above the band limit, reported | Every cell judged (the baseline's convention) |
+|---|---|---|---|---|
+| C1 magnitude | **Pass** | agreement only 56/56; all series 84/84 | 6; 9 | 87/93 |
+| C2 relDeg | **Fail** | 39/47 | 4 | 39/51 |
+| C2 argNOverDDeg | **Fail** | 39/47 | 4 | 39/51 |
+| C5 | **Pass** | 56/56 | 6 | 58/62 |
+| C3 gain | **Pass** | agreement only 994/994; all series 1491/1491 | 142; 213 | 1557/1704 |
+| C3 boost | **Pass** | 994/994 | 142 | 1041/1136 |
+| C4 | **Pass** | 280/280 | 30 | 292/310 |
+| C6, 48 kHz | **Fail** | 6/18 | | |
+| C6, 64 samples per cycle | **Fail** | 7/18 | | |
+
+No run was unsettled. With every cell judged, every failing C1, C3, C4 and C5 cell is above the band limit.
+
+**Against the baseline, cell by cell where the formats allow.**
+
+- **C2.** The baseline ([`data/plausibility-report.txt`](data/plausibility-report.txt), block model, `smallSignal`) failed 6 cells on each quantity, all studio trick, 251.8-796.2 Hz.
+  - Shared: studio trick at 251.8, 317.0, 399.1, 502.4 and 632.5 Hz fails in both.
+    - The relDeg error falls steadily, from −4.989 deg at 251.8 Hz to −2.401 deg at 632.5 Hz (−4.989, −4.361, −3.622, −2.956, −2.401).
+    - The baseline's errors in the same cells are −5.036, −4.420, −3.697, −3.050 and −2.522 deg.
+    - argNOverDDeg mirrors relDeg: from +4.987 to +2.403 deg here, against +5.034 to +2.524 deg in the baseline.
+    - This failure is open question A16 ([`open-questions.md`](open-questions.md)).
+  - Gone: studio trick at 796.2 Hz (baseline −2.107 deg on relDeg, +2.110 deg on argNOverDDeg) is within ±2 deg here.
+  - New: three cells below the C2 cut-offs, which the baseline passed in the analog domain:
+    - stock at 12619.1 Hz: relDeg +5.464 deg against ±3; argNOverDDeg −5.389;
+    - studio trick at 10023.7 Hz: +3.503 deg against ±2; −3.457;
+    - studio trick at 12619.1 Hz: +7.711 deg against ±2; −7.639.
+  - Above the band limit (reported, not judged): stock and studio trick at 15886.6 and 20000.0 Hz. The largest is +45.947 deg, studio trick, 20000.0 Hz.
+  - Hypothesis, not tested here: the three new cells come from the 48 kHz realisation, which a rendered run contains and `smallSignal` does not. [`filters.md`](filters.md) records that the realisation at 44.1/48 kHz meets the filter share only up to band limits of 11.6-17.9 kHz.
+- **C3.** The earlier record of the adopted model is a TypeScript sensitivity run, stock gain only, with the Catmull-Rom window ([`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt); [`open-questions.md`](open-questions.md), A1). It gives 73 of 568 stock cells failing, 2 of 497 within the band limit. Its mean error is −0.319 / −0.481 / −0.472 / −0.393 dB at −45/−40/−35/−30 dBV, and its worst cell is stock 15000 Hz −38 dBV, −2.868 dB.
+  - Here, no stock cell within the band limit fails.
+  - The stock mean error over all frequencies is −0.152 / −0.314 / −0.305 / −0.226 dB at the same levels: 0.167 dB above the sensitivity run's at each of the four levels.
+  - The same worst cell reads −1.739 dB. The Catmull-Rom figure printed beside it is −2.868 dB, the sensitivity run's value.
+  - Of the 71 stock cells above the band limit, 71 fail by the Catmull-Rom figure and 39 by the band-limited level (the report lists each).
+  - Within the band limit, the worst judged cell is stock 9000 Hz −39 dBV: −0.323 dB, with a Catmull-Rom figure of −0.507 dB.
+  - Reading, not a finding: a uniform shift with level is what the change of measurement alone would give, because the Catmull-Rom under-read of a sine depends on its frequency, not its level.
+- **C4.** No earlier score of the adopted model exists; the block model is the only baseline. Within the band limit, the block model failed 80 of 280 cells; here none fail. The worst judged cell is stock −40 dBV 10023.7 Hz: −0.328 dB, with a Catmull-Rom figure of −0.602 dB. That is the cell where the block model's worst within the band limit (−2.88 dB) lies.
+- **C5 and C1.** The baseline passed both, 62 of 62 and 93 of 93, in the analog domain. Here both pass under P9. With every cell judged, C5 has 58 of 62 and C1 87 of 93, all the failures above the band limit.
+- **C6 at 48 kHz.** In all 16 compared cells, the errors equal the TypeScript sensitivity run's for the same variant to the printed three decimals ([`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt), the per-cell table, "with the elements" column).
+  - The two stock 5000 Hz up20/back cells, which print no value there, are this report's two mismatches: resolution-limited, t90 − t10 under 3 cycles.
+  - So 6 of 18 within ±10% is shared with that run. The block-model baseline had 2 of 18.
+- **C6 at 64 samples per cycle.** 7 of 18 here; the block-model baseline had 2 of 18. No adopted-model figure at this rate existed before.
+
+**The C6 5 kHz errors.** These are the report's figures at 48 kHz and at 64 samples per cycle. "Cycles" is the error in cycles of the test frequency.
+
+| Cell | 48 kHz | 64 samples per cycle |
+|---|---|---|
+| stock up10/away t10 | −18.406% (−36.799 cycles) | −18.924% |
+| stock up10/back t10 | +13.604% | −14.252% |
+| stock up10/back t90 | −8.874% (passes) | −12.806% (fails) |
+| stock up20/away t10 | −43.384% (−1.196 cycles) | −43.384% |
+| stock up20/away t90 | +28.157% (+5.167 cycles) | +26.720% |
+| stock up20/back t10, t90 | mismatches (resolution-limited) | +0.362%, −2.325% (pass) |
+| studio trick up10/away t10 | −21.238% (−48.243 cycles) | −21.642% |
+| studio trick up20/away t10 | −43.285% (−1.830 cycles) | −42.328% |
+| studio trick up20/away t90 | +67.243% (+15.640 cycles) | +65.727% (+15.287 cycles) |
+
+The up20/away t10 errors near −43% are each under 2 cycles. The up10/away t10 errors are tens of cycles early, and the up20/away t90 errors are 5 to 16 cycles late. At 1 kHz the cells outside ±10% at 48 kHz are:
+
+- stock up10/away t10 −14.303% and t90 −11.349%;
+- stock up20/away t90 +18.032%.
+
+Hypothesis, not tested here: the control path sets these times, and the known limits of design §2 are omissions in it (Qn09's collector side, Cn06's return through Qn06's emitter, the stand-in device models). Whether they account for these errors has not been tested.
+
 ## How each curve is computed
 
 - **C1, C2 and C5: small signal.** `smallSignal` linearises the model at zero-signal bias in the analog domain, so no band limit arises.
