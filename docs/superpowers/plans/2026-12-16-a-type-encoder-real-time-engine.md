@@ -105,6 +105,25 @@ starting point, not a specification. Task 0 copies them somewhere durable, becau
     (bilinear and matched realisations keep DC).
 - [ ] Commit: "Lab: generated tables at 44.1, 96 and 192 kHz".
 
+**Amendment (operator, 2026-12-16).** The DC-gain expectation above was the controller's error. The band filters
+are optimiser-fitted realisations that do not keep DC: band 2's DC gain is 1.0059 at 48 kHz and 1.0174 at 192 kHz.
+Generating the six rates in one header also broke the generator's 500-line check. The operator decided:
+1. **Filter check, replacing the DC test.**
+   - At each new rate, compare each filter (the input low-pass and bands 1–4) with its analog response from 10 Hz to
+     that rate's fit upper limit, as the optimiser and filters.md define it. Report magnitude in dB and phase in
+     degrees.
+   - The bound is the worst error the existing 48, 64 and 320 kHz tables achieve over their own fit bands, computed
+     and printed per filter.
+   - Each new rate must be within that bound. Print every figure. If a new rate exceeds it, stop and report.
+   - DC is ignored, as at 48 kHz.
+2. **Split.** One generated filter header and one summing header per rate, named by rate (for example
+   `a-type-encoder-filter-tables-48000.h`), plus a small index header that keeps `kFilterTables`, `kSummingTables` and
+   the lab's lookup. The generator's 500-line check stays.
+3. **Re-stamp.**
+   - Regenerate the fixture's stamps and its README, and confirm the diff is stamps only (stated in the commit body).
+   - `adopted-model-scores.txt` keeps citing its old hash, as history.
+   - Show the 48, 64 and 320 kHz coefficients unchanged, by per-rate hash or diff.
+
 ### Task 2: The string tables
 
 **Files:**
