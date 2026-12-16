@@ -40,6 +40,8 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-equivalence-detector-test.cpp
   core/a-type-encoder-equivalence-compressor-test.cpp
   core/a-type-encoder-equivalence-encoder-test.cpp
+  # Task 14 amendment (operator, 2026-12-16): with WARM off, bit for bit with the fixture.
+  core/a-type-encoder-bit-identity-test.cpp
   # Task 15: the lab's audio path allocates nothing and stays finite.
   core/a-type-encoder-no-allocation-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6

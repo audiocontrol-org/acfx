@@ -345,6 +345,16 @@ Decision 2. The fixture's outputs are not read in this task (its inputs are).
 - [ ] **Step 2: Run.** Expected: PASS. A failure is diagnosed (trace, sample, first divergence) and reported; the tolerance is not changed.
 - [ ] **Step 3: Commit and push**, worst differences in the body. "Test: the C++ lab against the TypeScript reference fixture".
 
+**Amendment, operator 2026-12-16 (after the Tasks 12-17 review): a committed WARM-off bit-identity test.**
+- A test-only seam turns WARM off: `SolverTolerances::warmStartLaterTrials`, default true, read once per trial. The default path is unchanged.
+- With WARM off, the rests, replays, bursts and step must equal the fixture bit for bit (`tests/core/a-type-encoder-bit-identity-test.cpp`).
+- The test documents that a platform whose libm differs in the last ulp (macOS) may need it marked Linux-only. It is not marked now.
+- The runs behind both this test and the tolerance tests are in `tests/support/a-type-encoder-reference-runs.h`. They REQUIRE the fixture's shape first, so a short or empty fixture cannot pass vacuously:
+  - 16 replays, each with a 2560-sample window and 1000 strided samples;
+  - each burst's band and level exactly once, 2880 samples per trace;
+  - non-empty channels.
+- From the same review, the approved tolerances are now stored as the floors at full precision (%.17g) and applied as 10 × the floor. The earlier 3-significant-digit table was looser than approved for 99 of 215 channels, by up to 0.35%.
+
 ### Task 15: The allocation and real-time test
 
 **Files:** Create `tests/core/a-type-encoder-no-allocation-test.cpp`; `tests/a-type-encoder-tests.cmake`.

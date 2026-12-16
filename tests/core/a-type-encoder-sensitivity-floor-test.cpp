@@ -116,7 +116,9 @@ double controlCap(int band, const std::vector<double>& controlVolts, const lab::
     return slope > 0.0 ? 0.005 / slope : kNoCap;
 }
 
-// Prints each channel: floor, 10 × floor, cap, proposal, whether the cap binds. Returns the trace's floor.
+// Prints each channel: floor, 10 × floor, cap, proposal, whether the cap binds, and the floor at full
+// precision (%.17g: the approved tolerance is 10 × it, support/a-type-encoder-reference.h). Returns
+// the trace's floor.
 double printTrace(const std::string& name, const std::vector<const char*>& channels, const std::vector<ChannelFloor>& f,
                   const std::vector<double>& caps, double& overall) {
     double traceFloor = 0.0;
@@ -124,9 +126,9 @@ double printTrace(const std::string& name, const std::vector<const char*>& chann
         const double tenX = 10.0 * f[c].floor;
         const double proposal = std::min(tenX, caps[c]);
         const bool binds = caps[c] < tenX;
-        std::printf("  %-26s %-12s floor %9.3g  10x %9.3g  cap %9.3g  proposal %9.3g  %s  (%s, sample %ld)\n", name.c_str(),
-                    channels[c], f[c].floor, tenX, caps[c], proposal, binds ? "CAP BINDS" : "cap free ", f[c].perturbation,
-                    f[c].sample);
+        std::printf("  %-26s %-12s floor %9.3g  10x %9.3g  cap %9.3g  proposal %9.3g  %s  (%s, sample %ld)  floor exactly %.17g\n",
+                    name.c_str(), channels[c], f[c].floor, tenX, caps[c], proposal, binds ? "CAP BINDS" : "cap free ",
+                    f[c].perturbation, f[c].sample, f[c].floor);
         traceFloor = std::max(traceFloor, f[c].floor);
     }
     overall = std::max(overall, traceFloor);
