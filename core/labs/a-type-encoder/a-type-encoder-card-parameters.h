@@ -4,11 +4,21 @@
 // frozen TypeScript reference (design docs/superpowers/specs/2026-12-16-a-type-encoder-adopt-
 // working-model-design.md and its Correction). Regenerate, never edit; --check verifies it.
 // Lab data only: no behaviour. The reference module each value comes from is named beside it.
+//
+// Models: the values the lab reads: the detector's components under CARD_ELEMENTS with every diode
+//   exponential, the diode and Qn09 law parameters, the fitted gain laws, the attenuator, limiter
+//   and mixing resistors, the derived scalars as the reference computes them, and the output sum.
+// Omits: the PWL diode tangents and the classic detector's values (not the adopted model); the
+//   splitter's collector gain; Qn09's unmodelled Gummel-Poon parameters (qn09.ts lists them); the
+//   limiter table itself, which the lab builds; every behaviour.
+// Reference modules: card-values.ts, diode.ts, qn09.ts, detector-elements-circuit.ts, detector.ts,
+//   detector-variants.ts, gain-law-file.ts, gain-law.ts, gain-element.ts, limiter.ts, summation.ts,
+//   summing-network.ts.
 #pragma once
 
 namespace acfx::labs::a_type_encoder::generated::card_parameters_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "5997b459620a8df9ce7e161bf29c19f06b1563ae1585a40116dc7aa838b71a44";
+inline constexpr char kGeneratorSha256[] = "461a3c01f526b91ad2c6c202be1dd5e6a6d019646f95ca485252db21d70f530f";
 inline constexpr char kCoefficientSha256[] = "b102decc6990238a74fc1461d73629f2af85d6776bea84c268392615e1771fe1";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";

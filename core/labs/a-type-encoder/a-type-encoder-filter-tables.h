@@ -4,11 +4,18 @@
 // frozen TypeScript reference (design docs/superpowers/specs/2026-12-16-a-type-encoder-adopt-
 // working-model-design.md and its Correction). Regenerate, never edit; --check verifies it.
 // Lab data only: no behaviour. The reference module each value comes from is named beside it.
+//
+// Models: the chosen digital realisation of the input low-pass and the four band filters, and the
+//   make-up sections, at 48, 64 and 320 kHz, and the 48 kHz band limits.
+// Omits: the analog transfer functions and the realisation search (only the chosen designs, from
+//   the git-ignored design cache); every other rate; the filters' state, which the lab keeps.
+// Reference modules: realisation.ts (discretise, bandLimitHz), band-filters.ts, block-sim.ts
+//   (bandFilter, iir), gain-element.ts (makeupTransfer), bilinear.ts, compressor-sim.ts.
 #pragma once
 
 namespace acfx::labs::a_type_encoder::generated::filter_tables_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "5997b459620a8df9ce7e161bf29c19f06b1563ae1585a40116dc7aa838b71a44";
+inline constexpr char kGeneratorSha256[] = "461a3c01f526b91ad2c6c202be1dd5e6a6d019646f95ca485252db21d70f530f";
 inline constexpr char kCoefficientSha256[] = "b102decc6990238a74fc1461d73629f2af85d6776bea84c268392615e1771fe1";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";

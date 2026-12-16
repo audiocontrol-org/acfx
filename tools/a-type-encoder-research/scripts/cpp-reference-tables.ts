@@ -9,8 +9,9 @@
 // that 17-digit text, integers (orders, counts, indices) as decimal text.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { abs as cabs, response, type TransferFunction } from "@/analog";
-import { band1, band2, band3, band4, inputLowPass } from "@/band-filters";
+import { abs as cabs, response } from "@/analog";
+import { inputLowPass } from "@/band-filters";
+import { bandFilter } from "@/block-sim";
 import { bilinear } from "@/bilinear";
 import { cardValue } from "@/card-values";
 import { CARD_ELEMENTS, elementsCircuit, type BranchLaw, type ElementsCircuit } from "@/detector-elements-circuit";
@@ -268,14 +269,6 @@ export function cardParametersBody(log: NumberLog): string {
 // ---------------------------------------------------------------------------------------------
 // a-type-encoder-filter-tables.h
 
-const BAND_TRANSFERS: readonly (() => TransferFunction)[] = [band1, band2, band3, band4];
-
-function transferOf(band: Band): TransferFunction {
-  const f = BAND_TRANSFERS[band - 1];
-  if (f === undefined) throw new Error(`generator: no band filter ${band}`);
-  return f();
-}
-
 /** The make-up section as compressor-sim.ts forms it: the bilinear of M(s)/|M(1 kHz)|. */
 function makeupFilter(band: Band, sampleRateHz: number): DigitalFilter {
   const m = makeupTransfer(band);
@@ -294,7 +287,7 @@ function rateFilters(sampleRateHz: number): RateFilters {
   return {
     sampleRateHz,
     inputLowPass: discretise(inputLowPass(), sampleRateHz),
-    bandFilter: BANDS.map((b) => discretise(transferOf(b), sampleRateHz)),
+    bandFilter: BANDS.map((b) => discretise(bandFilter(b), sampleRateHz)),
     makeup: BANDS.map((b) => makeupFilter(b, sampleRateHz)),
   };
 }
@@ -364,7 +357,7 @@ export function filterTablesBody(log: NumberLog): string {
     "    double band[4];",
     "};",
     `inline constexpr BandLimits kBandLimit48kHz{${log.real(bandLimitHz(inputLowPass(), 48000, 0.1, 1), "band limit input low-pass")}, ` +
-      `{${BANDS.map((b) => log.real(bandLimitHz(transferOf(b), 48000, 0.1, 1), `band limit band ${b}`)).join(", ")}}};`,
+      `{${BANDS.map((b) => log.real(bandLimitHz(bandFilter(b), 48000, 0.1, 1), `band limit band ${b}`)).join(", ")}}};`,
   );
   return out.join("\n");
 }

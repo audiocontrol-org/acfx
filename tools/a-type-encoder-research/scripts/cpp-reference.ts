@@ -15,8 +15,8 @@
 // varying path, so they are byte-reproducible.
 //
 // Each output carries five stamps: kModelFingerprint (run-cache.ts modelFingerprint(), over src/,
-// card-values.json and gain-law-fit.json), kGeneratorSha256 (sha256 over the bytes of every
-// scripts/cpp-reference*.ts, in name order), kCoefficientSha256 (sha256 over every number the
+// card-values.json and gain-law-fit.json), kGeneratorSha256 (sha256 over the bytes of the four
+// generator scripts, GENERATOR_SCRIPTS, in name order), kCoefficientSha256 (sha256 over every number the
 // headers print, as printed, joined by "\n", in output order: the card parameters, the filter
 // tables, the summing tables; the fingerprint does not cover the filter coefficients, which come
 // from the git-ignored design cache, so this hash is what proves two outputs equal),
@@ -55,10 +55,17 @@ export interface Stamps {
 
 const sha256 = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
-/** sha256 over the bytes of every scripts/cpp-reference*.ts, in name order. */
+/** The generator scripts, in name order: the generator hash's input. */
+const GENERATOR_SCRIPTS: readonly string[] = ["cpp-reference-fixture.ts", "cpp-reference-summing.ts", "cpp-reference-tables.ts", "cpp-reference.ts"];
+
+/** sha256 over the bytes of the generator scripts, in GENERATOR_SCRIPTS order; refuses an unlisted cpp-reference*.ts. */
 function generatorSha256(): string {
+  const found = readdirSync(SCRIPTS_DIR).filter((n) => /^cpp-reference.*\.ts$/.test(n)).sort();
+  if (found.join(",") !== GENERATOR_SCRIPTS.join(",")) {
+    throw new Error(`cpp-reference: scripts/ holds ${found.join(", ")}, not the listed generator scripts ${GENERATOR_SCRIPTS.join(", ")}`);
+  }
   const h = createHash("sha256");
-  for (const f of readdirSync(SCRIPTS_DIR).filter((n) => /^cpp-reference.*\.ts$/.test(n)).sort()) h.update(readFileSync(resolve(SCRIPTS_DIR, f)));
+  for (const f of GENERATOR_SCRIPTS) h.update(readFileSync(resolve(SCRIPTS_DIR, f)));
   return h.digest("hex");
 }
 
@@ -77,7 +84,25 @@ interface HeaderSpec {
   file: string;
   stampsNamespace: string;
   summary: string;
+  models: string;
+  omits: string;
+  reference: string;
   body: string;
+}
+
+/** Text as // comment lines of at most about 100 characters. */
+function wrapComment(text: string): string[] {
+  const lines: string[] = [];
+  let line = "//";
+  for (const word of text.split(" ")) {
+    if (line.length + word.length + 1 > 100 && line !== "//") {
+      lines.push(line);
+      line = "//  ";
+    }
+    line += ` ${word}`;
+  }
+  lines.push(line);
+  return lines;
 }
 
 function headerText(h: HeaderSpec, s: Stamps): string {
@@ -88,6 +113,10 @@ function headerText(h: HeaderSpec, s: Stamps): string {
     "// frozen TypeScript reference (design docs/superpowers/specs/2026-12-16-a-type-encoder-adopt-",
     "// working-model-design.md and its Correction). Regenerate, never edit; --check verifies it.",
     "// Lab data only: no behaviour. The reference module each value comes from is named beside it.",
+    "//",
+    ...wrapComment(`Models: ${h.models}`),
+    ...wrapComment(`Omits: ${h.omits}`),
+    ...wrapComment(`Reference modules: ${h.reference}`),
     "#pragma once",
     "",
     `namespace acfx::labs::a_type_encoder::generated::${h.stampsNamespace} {`,
@@ -115,18 +144,27 @@ export function generateHeaders(): { files: Map<string, string>; stamps: Stamps 
       file: "a-type-encoder-card-parameters.h",
       stampsNamespace: "card_parameters_stamps",
       summary: "the card's component values, junction laws and gain laws, per band.",
+      models: "the values the lab reads: the detector's components under CARD_ELEMENTS with every diode exponential, the diode and Qn09 law parameters, the fitted gain laws, the attenuator, limiter and mixing resistors, the derived scalars as the reference computes them, and the output sum.",
+      omits: "the PWL diode tangents and the classic detector's values (not the adopted model); the splitter's collector gain; Qn09's unmodelled Gummel-Poon parameters (qn09.ts lists them); the limiter table itself, which the lab builds; every behaviour.",
+      reference: "card-values.ts, diode.ts, qn09.ts, detector-elements-circuit.ts, detector.ts, detector-variants.ts, gain-law-file.ts, gain-law.ts, gain-element.ts, limiter.ts, summation.ts, summing-network.ts.",
       body: cardParametersBody(log),
     },
     {
       file: "a-type-encoder-filter-tables.h",
       stampsNamespace: "filter_tables_stamps",
       summary: "the input low-pass, band filters and make-up sections, per rate.",
+      models: "the chosen digital realisation of the input low-pass and the four band filters, and the make-up sections, at 48, 64 and 320 kHz, and the 48 kHz band limits.",
+      omits: "the analog transfer functions and the realisation search (only the chosen designs, from the git-ignored design cache); every other rate; the filters' state, which the lab keeps.",
+      reference: "realisation.ts (discretise, bandLimitHz), band-filters.ts, block-sim.ts (bandFilter, iir), gain-element.ts (makeupTransfer), bilinear.ts, compressor-sim.ts.",
       body: filterTablesBody(log),
     },
     {
       file: "a-type-encoder-summing-tables.h",
       stampsNamespace: "summing_tables_stamps",
       summary: "the summing networks' trapezoidal step operators, per rate.",
+      models: "the addition network and the seven line-network configurations as transientStepper's discrete operators (inverse nodal matrix, input matrix, capacitor companions) at 48, 64 and 320 kHz.",
+      omits: "the netlists themselves and the small-signal (acSolve) analysis; any other band configuration; the capacitor history, which the lab keeps.",
+      reference: "mna.ts (transientStepper), summing-network.ts (lineNetlist, additionNetlist), c3-measure.ts (BANDS_ON).",
       body: summingTablesBody(log),
     },
   ];

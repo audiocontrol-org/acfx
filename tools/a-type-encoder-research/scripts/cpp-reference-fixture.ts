@@ -54,8 +54,16 @@ const fail = (what: string): never => {
   throw new Error(`fixture: ${what}`);
 };
 
-/** A JSON value whose numbers are written as 17-significant-digit text. */
-type Json = number | string | boolean | null | readonly Json[] | Float64Array | { readonly [key: string]: Json };
+/** An integer (a band, count, sample index, rate or frequency), written as a JSON integer. */
+class JsonInt {
+  constructor(readonly value: number) {
+    if (!Number.isSafeInteger(value)) fail(`${value} is not an integer`);
+  }
+}
+const int = (n: number): JsonInt => new JsonInt(n);
+
+/** A JSON value whose numbers are written as 17-significant-digit text (JsonInt as an integer). */
+type Json = number | JsonInt | string | boolean | null | readonly Json[] | Float64Array | { readonly [key: string]: Json };
 
 function numberText(x: number, where: string): string {
   if (!Number.isFinite(x)) fail(`${where} is not finite (${x})`);
@@ -70,6 +78,7 @@ const isNumberArray = (v: Json): v is Float64Array | readonly number[] =>
 /** Serialises with two-space indent; a number array is written eight numbers to a line. */
 export function jsonText(v: Json, where: string = "(root)", indent: string = ""): string {
   if (typeof v === "number") return numberText(v, where);
+  if (v instanceof JsonInt) return String(v.value);
   if (typeof v === "string" || typeof v === "boolean" || v === null) return JSON.stringify(v);
   const inner = `${indent}  `;
   if (isNumberArray(v)) {
@@ -99,6 +108,16 @@ export function adoptedOptions(): CompressorOptions {
     fail(`${ADOPTED_VARIANT_ID}'s options ${JSON.stringify(o)} are not { detectorGainScale: GAIN_CORRECTION, diodeLaw: "exponential-all", detectorElements: "card" }`);
   }
   return o;
+}
+
+/** The options object read by id, written field by field in its own order. */
+function optionsJson(o: CompressorOptions): Json {
+  const out: Record<string, Json> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (typeof v !== "number" && typeof v !== "string") return fail(`option ${k} is neither a number nor a string`);
+    out[k] = v;
+  }
+  return out;
 }
 
 /** The burst levels and frequencies are points of C3's own grid. */
@@ -137,7 +156,7 @@ function restEntry(band: Band): Json {
   const where = `band ${band} rest`;
   const drops = r.anodeDrops ?? fail(`${where}: no anode drops`);
   return {
-    band,
+    band: int(band),
     volts: {
       anode1: known(r.volts.anode1, `${where} anode1`), anode2: known(r.volts.anode2, `${where} anode2`), tp67: known(r.volts.tp67, `${where} tp67`),
       tp66: r.volts.tp66, tp65: known(r.volts.tp65, `${where} tp65`), line: known(r.volts.line, `${where} line`),
@@ -170,7 +189,7 @@ function burstEntry(band: Band, levelDbv: number, options: CompressorOptions): J
     out.tp65[i] = s.tp65;
     out.line[i] = s.line;
   }
-  return { band, frequencyHz: hz, levelDbv, peakVolts: Math.SQRT2 * 10 ** (levelDbv / 20), x, ...out };
+  return { band: int(band), frequencyHz: int(hz), levelDbv, peakVolts: Math.SQRT2 * 10 ** (levelDbv / 20), x, ...out };
 }
 
 function replayEntry(band: Band, inputDbv: number | null, traces: ReturnType<typeof loadDetectorStagesTraces>): Json {
@@ -195,7 +214,7 @@ function replayEntry(band: Band, inputDbv: number | null, traces: ReturnType<typ
       if (n % REPLAY_STRIDE === REPLAY_STRIDE - 1) every[node][(n - (REPLAY_STRIDE - 1)) / REPLAY_STRIDE] = v[node];
     }
   }
-  return { band, inputDbv, windowStart, drive: a, window, strided: every };
+  return { band: int(band), inputDbv, windowStart: int(windowStart), drive: a, window, strided: every };
 }
 
 function stepEntry(options: CompressorOptions): Json {
@@ -219,8 +238,8 @@ function stepEntry(options: CompressorOptions): Json {
     });
   }
   return {
-    sampleRateHz: STEP_RATE_HZ, bandsOn: [...BANDS_ON.stock], frequencyHz: STEP_FREQUENCY_HZ, fromDbv: STEP_FROM_DBV, toDbv: STEP_TO_DBV,
-    stepAtSample: STEP_AT_SAMPLE, samples: STEP_SAMPLES, pin10, ...out, controlVolts: control,
+    sampleRateHz: int(STEP_RATE_HZ), bandsOn: [...BANDS_ON.stock], frequencyHz: int(STEP_FREQUENCY_HZ), fromDbv: STEP_FROM_DBV, toDbv: STEP_TO_DBV,
+    stepAtSample: int(STEP_AT_SAMPLE), samples: int(STEP_SAMPLES), pin10, ...out, controlVolts: control,
   };
 }
 
@@ -249,12 +268,12 @@ export function fixtureJson(stamps: FixtureStamps, progress: (what: string) => v
     format: FIXTURE_FORMAT,
     stamps: { ...stamps },
     variant: ADOPTED_VARIANT_ID,
-    options: { detectorGainScale: GAIN_CORRECTION, diodeLaw: "exponential-all", detectorElements: "card" },
+    options: optionsJson(options),
     rests,
-    bursts: { sampleRateHz: BURST_RATE_HZ, onSamples: BURST_ON_SAMPLES, offSamples: BURST_OFF_SAMPLES, traces: bursts },
+    bursts: { sampleRateHz: int(BURST_RATE_HZ), onSamples: int(BURST_ON_SAMPLES), offSamples: int(BURST_OFF_SAMPLES), traces: bursts },
     replays: {
-      sampleRateHz: REPLAY_SAMPLE_RATE_HZ, samples: REPLAY_SAMPLES, strideSamples: REPLAY_STRIDE,
-      stridedFirstSample: REPLAY_STRIDE - 1, traces: replays,
+      sampleRateHz: int(REPLAY_SAMPLE_RATE_HZ), samples: int(REPLAY_SAMPLES), strideSamples: int(REPLAY_STRIDE),
+      stridedFirstSample: int(REPLAY_STRIDE - 1), traces: replays,
     },
     step,
   };
@@ -294,16 +313,22 @@ export function fixtureReadme(stamps: FixtureStamps): string {
     "- `bursts`: each band's compressor alone at 48 kHz (`createCompressor`), from rest, on its stimulus node: a sine",
     "  on the test scale (peak √2·10^(L/20) V, `testSineVolts`) for 30 ms (1440 samples), then 30 ms (1440 samples)",
     "  of zero. Every sample of the input `x`, the output `y`, `controlVolts` and the four detector nodes",
-    "  (tp67, tp66, tp65, line, from `lastSample`).",
+    "  (tp67, tp66, tp65, line, from `lastSample`). `controlVolts` is absolute: baselineControlV + line.",
     `  Levels (dBV): ${levels}. Frequencies: ${freqs}.`,
     "- `replays`: the detector alone, open loop at 64 kHz from its own rest (`elementsRestState`, `elementsStep`),",
     "  driven by the card's signed splitter drive a (`replayDrive`) of each detector-stages trace (four bands × zero",
     "  signal, −45, −40 and −30 dBV), repeated (`periodic`) for 2 s (128000 samples). `drive` is a (1280 samples, one",
     "  period); `window` is every sample of tp67, tp66, tp65 and the line over the last two periods (from",
     "  `windowStart`, sample 125440, to 127999); `strided` is every 128th sample over the run (samples 127, 255, ..., 127999).",
+    "  The drive rule: step n, counted from 0, takes drive[n mod 1280] as a, at h = 1/64000 s.",
+    "  The four zero-signal replays have the line exactly 0.0 at every recorded sample: their drive is about 1e-8 V,",
+    "  below the resolution of a node near 3 V in the relative frame.",
     "- `step`: the whole encoder, stock, at 48 kHz (`createBlockModel`, one sample per `process`), 1 kHz on pin 10",
     "  at −50 dBV, stepping to −30 dBV at 0.25 s (sample 12000), 0.75 s (36000 samples) in all. Every sample of",
-    "  the input `pin10`, tp33, pin 8, pin 4 and the four control voltages.",
+    "  the input `pin10`, tp33, pin 8, pin 4 and the four control voltages. The taps are absolute signal volts",
+    "  (0 at rest, as the block model gives them); the control voltages are absolute (baselineControlV + line).",
+    "",
+    "Counts, sample indices, bands, rates and frequencies are JSON integers; every other number is a double.",
     "",
     "## The narrowing (decision 1, as the operator approved it)",
     "",
