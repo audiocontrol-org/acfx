@@ -15,7 +15,7 @@
 //   - silence keeps every tap within 1e-12 V of 0 and each control voltage within 1 µV of its
 //     baseline (stock);
 //   - process() equals processSample() bit for bit;
-//   - prepare refuses 44.1 kHz and a bandsOn with no generated line configuration, naming each.
+//   - prepare refuses 32 kHz (no generated tables) and a bandsOn with no generated line configuration, naming each.
 // Omits: the equivalence with the reference fixture's step (Task 14).
 // Reference: tools/a-type-encoder-research/src/block-sim.ts createBlockModel, mna.ts
 //   transientStepper, summing-network.ts.
@@ -60,8 +60,8 @@ TEST_SUITE("a-type-encoder encoder") {
 TEST_CASE("all bands off: pin 4 is the output gain times the input low-pass, tp61 and pin 8 stay 0") {
     lab::Encoder enc;
     enc.prepare(48000.0, {false, false, false, false}, sharedTables(), lab::kReferenceSolverTolerances);
-    const gen::DigitalFilterTable& lp = gen::kFilterTables[0].inputLowPass;
-    REQUIRE(gen::kFilterTables[0].sampleRateHz == 48000.0);
+    const gen::DigitalFilterTable& lp = gen::kFilterTables48000Hz.inputLowPass;
+    REQUIRE(gen::kFilterTables48000Hz.sampleRateHz == 48000.0);
     std::vector<double> z(static_cast<std::size_t>(lp.order) + 1, 0.0);
     double largest = 0.0;
     for (int n = 0; n < 4800; ++n) {
@@ -85,7 +85,7 @@ TEST_CASE("all bands off: pin 4 is the output gain times the input low-pass, tp6
 TEST_CASE("one band alone: the line's DC gain is G_mix/(G_mix + G_L), hand-solved") {
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
-        const gen::RateSummingTables& rate = gen::kSummingTables[0];
+        const gen::RateSummingTables& rate = gen::kSummingTables48000Hz;
         REQUIRE(rate.sampleRateHz == 48000.0);
         const gen::SummingTable& table = rate.line[2 + band];  // band1Alone .. band4Alone
         for (int b = 0; b < 4; ++b) {
@@ -158,13 +158,13 @@ TEST_CASE("process equals processSample bit for bit") {
     for (int band = 1; band <= 4; ++band) CHECK(bitEqual(bySample.controlVolts(band), byBlock.controlVolts(band)));
 }
 
-TEST_CASE("prepare refuses 44.1 kHz and a band set with no generated line configuration, naming each") {
+TEST_CASE("prepare refuses 32 kHz and a band set with no generated line configuration, naming each") {
     lab::Encoder enc;
     try {
-        enc.prepare(44100.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
-        FAIL("44.1 kHz did not throw");
+        enc.prepare(32000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+        FAIL("32 kHz did not throw");
     } catch (const std::invalid_argument& e) {
-        CHECK(std::string(e.what()).find("44100") != std::string::npos);
+        CHECK(std::string(e.what()).find("32000") != std::string::npos);
     }
     try {
         enc.prepare(48000.0, {true, true, false, false}, sharedTables(), lab::kReferenceSolverTolerances);
@@ -243,7 +243,7 @@ TEST_CASE("a prepare that throws leaves the encoder not prepared: every tap and 
         enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
         CHECK(std::isfinite(enc.processSample(0.01).pin4));
         CHECK(std::isfinite(enc.controlVolts(1)));
-        CHECK_THROWS_AS(enc.prepare(44100.0, stock, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
+        CHECK_THROWS_AS(enc.prepare(32000.0, stock, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
         allNaN(enc);
     }
     SUBCASE("a band set with no line configuration") {

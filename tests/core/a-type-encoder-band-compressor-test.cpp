@@ -262,7 +262,7 @@ TEST_CASE("a prepare that throws leaves the compressor not prepared: every step 
     lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
     comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
     CHECK(std::isfinite(comp.step(0.01)));
-    CHECK_THROWS_AS(comp.prepare(kBand, 44100.0, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
+    CHECK_THROWS_AS(comp.prepare(kBand, 32000.0, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
     CHECK(comp.status().failure == lab::SolveFailure::notPrepared);
     CHECK(std::isnan(comp.step(0.01)));
     CHECK(std::isnan(comp.controlVolts()));

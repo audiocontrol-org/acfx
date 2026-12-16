@@ -88,7 +88,7 @@ public:
         }
         if (filters == nullptr || summing == nullptr) {
             throw std::invalid_argument("a-type encoder: no generated tables at " + std::to_string(sampleRateHz) +
-                                        " Hz (generated: 48000, 64000, 320000 Hz)");
+                                        " Hz (generated: 44100, 48000, 64000, 96000, 192000, 320000 Hz)");
         }
         int configuration = -1;
         for (int c = 0; c < generated::kLineConfigurationCount; ++c) {

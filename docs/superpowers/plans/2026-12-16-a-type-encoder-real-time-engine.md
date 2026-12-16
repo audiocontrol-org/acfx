@@ -124,6 +124,16 @@ Generating the six rates in one header also broke the generator's 500-line check
    - `adopted-model-scores.txt` keeps citing its old hash, as history.
    - Show the 48, 64 and 320 kHz coefficients unchanged, by per-rate hash or diff.
 
+**Amendment (operator, 2026-12-16, after the filter check ran).** Band 1 at 44.1 kHz exceeds the magnitude bound:
+0.1484 dB and 0.872° over its fit band (fit top 17 kHz), against 0.0541 dB and 1.153°. The operator accepted it as a
+known limit of the 44.1 kHz realisation, the tool's best design at that rate.
+- It is recorded in the lab README's known limits.
+- The generator's check pins the exception's exact figures and refuses if they change beyond rounding (±1e-4 dB,
+  ±1e-3°).
+- Every other filter at every new rate keeps the bound.
+- The types headers (one per kind, holding the structs and the sizes over every rate) are approved alongside the
+  per-rate and index headers.
+
 ### Task 2: The string tables
 
 **Files:**

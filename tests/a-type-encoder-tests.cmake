@@ -44,6 +44,9 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-bit-identity-test.cpp
   # Task 15: the lab's audio path allocates nothing and stays finite.
   core/a-type-encoder-no-allocation-test.cpp
+  # Real-time engine plan (docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md),
+  # Task 1: the lab at every generated rate (44.1, 48, 64, 96, 192, 320 kHz).
+  core/a-type-encoder-rates-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.

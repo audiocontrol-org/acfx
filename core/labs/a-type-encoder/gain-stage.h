@@ -53,7 +53,7 @@ public:
         }
         if (rate == nullptr) {
             throw std::invalid_argument("a-type encoder gain stage: no generated make-up tables at " +
-                                        std::to_string(sampleRateHz) + " Hz (generated: 48000, 64000, 320000 Hz)");
+                                        std::to_string(sampleRateHz) + " Hz (generated: 44100, 48000, 64000, 96000, 192000, 320000 Hz)");
         }
         if (!tables.built()) {
             throw std::invalid_argument("a-type encoder gain stage: band " + std::to_string(band) +

@@ -251,10 +251,10 @@ TEST_CASE("the make-up section: a trial changes nothing; accepted outputs follow
 TEST_CASE("prepare refuses a rate with no generated tables, naming it, and tables not built") {
     lab::GainStage g;
     try {
-        g.prepare(1, 44100.0, sharedTables());
-        FAIL("prepare at 44100 Hz did not throw");
+        g.prepare(1, 32000.0, sharedTables());
+        FAIL("prepare at 32000 Hz did not throw");
     } catch (const std::invalid_argument& e) {
-        CHECK(std::string(e.what()).find("44100") != std::string::npos);
+        CHECK(std::string(e.what()).find("32000") != std::string::npos);
     }
     const lab::LimiterTables unbuilt;
     CHECK_THROWS_AS(g.prepare(1, 48000.0, unbuilt), std::invalid_argument);

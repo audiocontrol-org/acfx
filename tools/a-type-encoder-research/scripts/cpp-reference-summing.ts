@@ -236,26 +236,52 @@ function tableInit(log: NumberLog, op: Operator, sizes: Sizes, what: string, ind
   return lines.join("\n");
 }
 
-export function summingTablesBody(log: NumberLog): string {
-  const perRate = GENERATED_RATES_HZ.map((fs) => {
-    const addition = additionNetlist();
-    const additionOp = viaText(buildOperator(addition, fs));
-    checkAgainstStepper(addition, fs, additionOp, `${fs} Hz addition network`);
-    const lines = LINE_CONFIGURATIONS.map((cfg) => {
-      const net = lineNetlist(cfg.bandsOn);
-      const op = viaText(buildOperator(net, fs));
-      checkAgainstStepper(net, fs, op, `${fs} Hz line network ${cfg.id}`);
-      return { id: cfg.id, op };
-    });
-    return { fs, additionOp, lines };
+interface RateOperators {
+  fs: number;
+  additionOp: Operator;
+  lines: { id: string; op: Operator }[];
+}
+
+const operatorsByRate: Map<number, RateOperators> = new Map();
+
+/** One rate's operators, built and checked against transientStepper once. */
+function operatorsAt(fs: number): RateOperators {
+  const hit = operatorsByRate.get(fs);
+  if (hit !== undefined) return hit;
+  const addition = additionNetlist();
+  const additionOp = viaText(buildOperator(addition, fs));
+  checkAgainstStepper(addition, fs, additionOp, `${fs} Hz addition network`);
+  const lines = LINE_CONFIGURATIONS.map((cfg) => {
+    const net = lineNetlist(cfg.bandsOn);
+    const op = viaText(buildOperator(net, fs));
+    checkAgainstStepper(net, fs, op, `${fs} Hz line network ${cfg.id}`);
+    return { id: cfg.id, op };
   });
-  const all = perRate.flatMap((r) => [r.additionOp, ...r.lines.map((l) => l.op)]);
-  const sizes: Sizes = {
+  const r = { fs, additionOp, lines };
+  operatorsByRate.set(fs, r);
+  return r;
+}
+
+/** The table sizes: the largest network over every rate. */
+function tableSizes(): Sizes {
+  const all = GENERATED_RATES_HZ.map(operatorsAt).flatMap((r) => [r.additionOp, ...r.lines.map((l) => l.op)]);
+  return {
     nodes: Math.max(...all.map((o) => o.unknowns.length)),
     inputs: Math.max(...all.map((o) => o.inputs)),
     capacitors: Math.max(...all.map((o) => o.capacitors.length)),
   };
-  const out: string[] = [
+}
+
+/** The per-rate summing header's file name, named by rate. */
+export const summingRateFile = (sampleRateHz: number): string => `a-type-encoder-summing-tables-${sampleRateHz}.h`;
+
+/** The per-rate summing table's C++ name. */
+const summingRateName = (sampleRateHz: number): string => `kSummingTables${sampleRateHz}Hz`;
+
+/** a-type-encoder-summing-table-types.h: the operator types, sizes and line configurations. */
+export function summingTableTypesBody(log: NumberLog): string {
+  const sizes = tableSizes();
+  return [
     "// One linear network's trapezoidal step operator (mna.ts transientStepper). Per sample, with",
     "// inputs u (the network's input voltages, in its input order):",
     "//   rhs[r] = 0; then rhs[r] -= inputMatrix[r][j]·u[j] for j = 0..inputs−1;",
@@ -265,6 +291,7 @@ export function summingTablesBody(log: NumberLog): string {
     "//   for each capacitor in order: vc = v(a) − v(b), a terminal's voltage being v[unknown] if",
     "//     ≥ 0, else u[input] if ≥ 0, else 0 (ground); iPrev = geq·vc − (geq·vPrev + iPrev); vPrev = vc.",
     "// Every capacitor starts at vPrev = iPrev = 0 (rest). Entries past a table's own sizes are zero.",
+    "// The sizes are the largest network over every generated rate.",
     `inline constexpr int kMaxSummingNodes = ${log.int(sizes.nodes, "kMaxSummingNodes")};`,
     `inline constexpr int kMaxSummingInputs = ${log.int(sizes.inputs, "kMaxSummingInputs")};`,
     `inline constexpr int kMaxSummingCapacitors = ${log.int(sizes.capacitors, "kMaxSummingCapacitors")};`,
@@ -295,17 +322,29 @@ export function summingTablesBody(log: NumberLog): string {
     "    SummingTable addition;",
     "    SummingTable line[kLineConfigurationCount];",
     "};",
-    "",
-    `inline constexpr int kSummingRateCount = ${log.int(perRate.length, "kSummingRateCount")};`,
-    "inline constexpr RateSummingTables kSummingTables[kSummingRateCount] = {",
-  ];
-  for (const r of perRate) {
-    out.push("    {", `        ${log.real(r.fs, `summing rate ${r.fs}`)},  // sample rate, Hz`);
-    out.push(tableInit(log, r.additionOp, sizes, `${r.fs} Hz addition network`, "        "));
-    out.push("        {");
-    for (const l of r.lines) out.push(tableInit(log, l.op, sizes, `${r.fs} Hz line network ${l.id}`, "            "));
-    out.push("        },", "    },");
-  }
-  out.push("};");
+  ].join("\n");
+}
+
+/** a-type-encoder-summing-tables-<rate>.h: one rate's addition and line networks. */
+export function summingRateBody(log: NumberLog, fs: number): string {
+  const sizes = tableSizes();
+  const r = operatorsAt(fs);
+  const out: string[] = [`inline constexpr RateSummingTables ${summingRateName(fs)} = {`];
+  out.push(`        ${log.real(r.fs, `summing rate ${r.fs}`)},  // sample rate, Hz`);
+  out.push(tableInit(log, r.additionOp, sizes, `${r.fs} Hz addition network`, "        "));
+  out.push("        {");
+  for (const l of r.lines) out.push(tableInit(log, l.op, sizes, `${r.fs} Hz line network ${l.id}`, "            "));
+  out.push("        },", "};");
   return out.join("\n");
+}
+
+/** a-type-encoder-summing-tables.h: the index over the per-rate headers. */
+export function summingIndexBody(log: NumberLog): string {
+  return [
+    "// The generated rates' summing tables, ascending (one header per rate, included above).",
+    `inline constexpr int kSummingRateCount = ${log.int(GENERATED_RATES_HZ.length, "kSummingRateCount")};`,
+    "inline constexpr RateSummingTables kSummingTables[kSummingRateCount] = {",
+    ...GENERATED_RATES_HZ.map((r) => `    ${summingRateName(r)},`),
+    "};",
+  ].join("\n");
 }

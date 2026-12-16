@@ -5,8 +5,15 @@
 // the one addition to this frozen reference. From the tool's own modules and the vendored data it
 // writes core/labs/a-type-encoder/:
 //   - a-type-encoder-card-parameters.h (cpp-reference-tables.ts);
-//   - a-type-encoder-filter-tables.h (cpp-reference-tables.ts);
-//   - a-type-encoder-summing-tables.h (cpp-reference-summing.ts);
+//   - the filter tables (cpp-reference-tables.ts): a-type-encoder-filter-table-types.h, one
+//     a-type-encoder-filter-tables-<rate>.h per generated rate, and the index
+//     a-type-encoder-filter-tables.h (kFilterTables, the rate list, the 48 kHz band limits);
+//   - the summing tables (cpp-reference-summing.ts), split the same way: a-type-encoder-summing-
+//     table-types.h, a-type-encoder-summing-tables-<rate>.h, and the index a-type-encoder-summing-
+//     tables.h (kSummingTables). One header per rate keeps each under 500 lines (real-time engine
+//     plan, Task 1 amendment, operator 2026-12-16).
+// Before writing or checking headers it runs the filters' fit check (checkFilterFits), printing
+// every figure, and refuses on a miss.
 // and, as a separate target (Task 3), tests/fixtures/a-type-encoder/adopted-model-reference/:
 //   - adopted-model-reference.json and its README.md (cpp-reference-fixture.ts), stamped as the
 //     headers; it refuses unless the headers on disk equal their regeneration.
@@ -32,8 +39,17 @@ import { dirname, relative, resolve } from "node:path";
 import { CARD_VALUES_PATH } from "@/card-values";
 import { GAIN_LAW_FIT_PATH } from "@/gain-law-file";
 import { modelFingerprint } from "@/run-cache";
-import { cardParametersBody, filterTablesBody, NumberLog } from "./cpp-reference-tables";
-import { summingTablesBody } from "./cpp-reference-summing";
+import {
+  cardParametersBody,
+  checkFilterFits,
+  filterIndexBody,
+  filterRateBody,
+  filterRateFile,
+  filterTableTypesBody,
+  GENERATED_RATES_HZ,
+  NumberLog,
+} from "./cpp-reference-tables";
+import { summingIndexBody, summingRateBody, summingRateFile, summingTableTypesBody } from "./cpp-reference-summing";
 import { fixtureJson, fixtureReadme } from "./cpp-reference-fixture";
 
 /** The reference's fingerprint (design 2026-12-16; the committed reports print it). */
@@ -82,6 +98,8 @@ function checkReference(): void {
 
 interface HeaderSpec {
   file: string;
+  /** Other generated headers this one includes (file names in the lab directory). */
+  includes: readonly string[];
   stampsNamespace: string;
   summary: string;
   models: string;
@@ -119,6 +137,7 @@ function headerText(h: HeaderSpec, s: Stamps): string {
     ...wrapComment(`Reference modules: ${h.reference}`),
     "#pragma once",
     "",
+    ...(h.includes.length === 0 ? [] : [...h.includes.map((f) => `#include "labs/a-type-encoder/${f}"`), ""]),
     `namespace acfx::labs::a_type_encoder::generated::${h.stampsNamespace} {`,
     `inline constexpr char kModelFingerprint[] = "${s.modelFingerprint}";`,
     `inline constexpr char kGeneratorSha256[] = "${s.generatorSha256}";`,
@@ -136,12 +155,19 @@ function headerText(h: HeaderSpec, s: Stamps): string {
   ].join("\n");
 }
 
-/** The three headers, in memory, and the stamps they carry. */
+/** The generated headers, in memory, and the stamps they carry. */
 export function generateHeaders(): { files: Map<string, string>; stamps: Stamps } {
+  checkFilterFits((line) => console.log(line));
   const log = new NumberLog();
+  const ratesText = GENERATED_RATES_HZ.map((r) => `${r / 1000}`).join(", ");
+  const FILTER_TYPES = "a-type-encoder-filter-table-types.h";
+  const SUMMING_TYPES = "a-type-encoder-summing-table-types.h";
+  const filterReference = "realisation.ts (discretise, bandLimitHz), band-filters.ts, block-sim.ts (bandFilter, iir), gain-element.ts (makeupTransfer), bilinear.ts, compressor-sim.ts.";
+  const summingReference = "mna.ts (transientStepper), summing-network.ts (lineNetlist, additionNetlist), c3-measure.ts (BANDS_ON).";
   const specs: HeaderSpec[] = [
     {
       file: "a-type-encoder-card-parameters.h",
+      includes: [],
       stampsNamespace: "card_parameters_stamps",
       summary: "the card's component values, junction laws and gain laws, per band.",
       models: "the values the lab reads: the detector's components under CARD_ELEMENTS with every diode exponential, the diode and Qn09 law parameters, the fitted gain laws, the attenuator, limiter and mixing resistors, the derived scalars as the reference computes them, and the output sum.",
@@ -150,22 +176,64 @@ export function generateHeaders(): { files: Map<string, string>; stamps: Stamps 
       body: cardParametersBody(log),
     },
     {
+      file: FILTER_TYPES,
+      includes: [],
+      stampsNamespace: "filter_table_types_stamps",
+      summary: "the filter table types and the largest filter order over every rate.",
+      models: "the layout of a digital filter (B(z)/A(z), direct form II transposed) and of one rate's filters: the input low-pass, the four band filters and the four make-up sections.",
+      omits: "the coefficients (one header per rate) and the index (a-type-encoder-filter-tables.h).",
+      reference: filterReference,
+      body: filterTableTypesBody(log),
+    },
+    ...GENERATED_RATES_HZ.map((fs) => ({
+      file: filterRateFile(fs),
+      includes: [FILTER_TYPES],
+      stampsNamespace: `filter_tables_${fs}_stamps`,
+      summary: `the input low-pass, band filters and make-up sections at ${fs} Hz.`,
+      models: `the chosen digital realisation of the input low-pass and the four band filters, and the make-up sections, at ${fs} Hz.`,
+      omits: "the analog transfer functions and the realisation search (only the chosen designs, from the git-ignored design cache); every other rate (its own header); the filters' state, which the lab keeps.",
+      reference: filterReference,
+      body: filterRateBody(log, fs),
+    })),
+    {
       file: "a-type-encoder-filter-tables.h",
+      includes: [FILTER_TYPES, ...GENERATED_RATES_HZ.map(filterRateFile)],
       stampsNamespace: "filter_tables_stamps",
-      summary: "the input low-pass, band filters and make-up sections, per rate.",
-      models: "the chosen digital realisation of the input low-pass and the four band filters, and the make-up sections, at 48, 64 and 320 kHz, and the 48 kHz band limits.",
-      omits: "the analog transfer functions and the realisation search (only the chosen designs, from the git-ignored design cache); every other rate; the filters' state, which the lab keeps.",
-      reference: "realisation.ts (discretise, bandLimitHz), band-filters.ts, block-sim.ts (bandFilter, iir), gain-element.ts (makeupTransfer), bilinear.ts, compressor-sim.ts.",
-      body: filterTablesBody(log),
+      summary: "the index of the per-rate filter tables, and the 48 kHz band limits.",
+      models: `the generated rates (${ratesText} kHz), kFilterTables over the per-rate headers, and the 48 kHz band limits.`,
+      omits: "every other rate; the coefficients themselves (the per-rate headers).",
+      reference: filterReference,
+      body: filterIndexBody(log),
     },
     {
+      file: SUMMING_TYPES,
+      includes: [],
+      stampsNamespace: "summing_table_types_stamps",
+      summary: "the summing-network operator types, sizes and line configurations.",
+      models: "the layout of a linear network's trapezoidal step operator (transientStepper's discrete operators), the largest sizes over every rate, and the seven line-network configurations.",
+      omits: "the operators (one header per rate) and the index (a-type-encoder-summing-tables.h); the netlists themselves and the small-signal (acSolve) analysis.",
+      reference: summingReference,
+      body: summingTableTypesBody(log),
+    },
+    ...GENERATED_RATES_HZ.map((fs) => ({
+      file: summingRateFile(fs),
+      includes: [SUMMING_TYPES],
+      stampsNamespace: `summing_tables_${fs}_stamps`,
+      summary: `the summing networks' trapezoidal step operators at ${fs} Hz.`,
+      models: `the addition network and the seven line-network configurations as transientStepper's discrete operators (inverse nodal matrix, input matrix, capacitor companions) at ${fs} Hz.`,
+      omits: "every other rate (its own header); any other band configuration; the capacitor history, which the lab keeps.",
+      reference: summingReference,
+      body: summingRateBody(log, fs),
+    })),
+    {
       file: "a-type-encoder-summing-tables.h",
+      includes: [SUMMING_TYPES, ...GENERATED_RATES_HZ.map(summingRateFile)],
       stampsNamespace: "summing_tables_stamps",
-      summary: "the summing networks' trapezoidal step operators, per rate.",
-      models: "the addition network and the seven line-network configurations as transientStepper's discrete operators (inverse nodal matrix, input matrix, capacitor companions) at 48, 64 and 320 kHz.",
-      omits: "the netlists themselves and the small-signal (acSolve) analysis; any other band configuration; the capacitor history, which the lab keeps.",
-      reference: "mna.ts (transientStepper), summing-network.ts (lineNetlist, additionNetlist), c3-measure.ts (BANDS_ON).",
-      body: summingTablesBody(log),
+      summary: "the index of the per-rate summing tables.",
+      models: `kSummingTables over the per-rate headers, at ${ratesText} kHz.`,
+      omits: "every other rate; the operators themselves (the per-rate headers).",
+      reference: summingReference,
+      body: summingIndexBody(log),
     },
   ];
   const stamps: Stamps = {

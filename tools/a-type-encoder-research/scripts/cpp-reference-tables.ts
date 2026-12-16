@@ -24,12 +24,17 @@ import type { GainLaw } from "@/gain-law";
 import { lawFor, loadGainLaws } from "@/gain-law-file";
 import { limiterNetwork } from "@/limiter";
 import { qn09Model } from "@/qn09";
-import { bandLimitHz, discretise } from "@/realisation";
+import { bandLimitHz, discretise, filterError, realise } from "@/realisation";
+import { DEFAULT_DESIGN } from "@/sos-design";
 import { outputSum } from "@/summing-network";
 import { mixingResistor } from "@/summation";
 
-/** The rates generated (plan decision 6): 48 kHz for everything, 64 and 320 kHz for plan B's C6. */
-export const GENERATED_RATES_HZ: readonly number[] = [48000, 64000, 320000];
+/**
+ * The rates generated: 48 kHz for everything and 64 and 320 kHz for plan B's C6 (plan A decision 6);
+ * 44.1, 96 and 192 kHz for the real-time engine (docs/superpowers/plans/2026-12-16-a-type-encoder-
+ * real-time-engine.md, Task 1).
+ */
+export const GENERATED_RATES_HZ: readonly number[] = [44100, 48000, 64000, 96000, 192000, 320000];
 
 /** Every number the generated outputs print, in output order: the coefficient hash's input. */
 export class NumberLog {
@@ -306,14 +311,32 @@ function filterInit(log: NumberLog, f: DigitalFilter, rate: number, what: string
   ].join("\n");
 }
 
-export function filterTablesBody(log: NumberLog): string {
-  const rates = GENERATED_RATES_HZ.map(rateFilters);
+const ratesFilters: Map<number, RateFilters> = new Map();
+
+/** The filters at a generated rate, computed once. */
+function filtersAt(sampleRateHz: number): RateFilters {
+  const hit = ratesFilters.get(sampleRateHz);
+  if (hit !== undefined) return hit;
+  const r = rateFilters(sampleRateHz);
+  ratesFilters.set(sampleRateHz, r);
+  return r;
+}
+
+/** The per-rate filter header's file name, named by rate. */
+export const filterRateFile = (sampleRateHz: number): string => `a-type-encoder-filter-tables-${sampleRateHz}.h`;
+
+/** The per-rate filter table's C++ name. */
+const filterRateName = (sampleRateHz: number): string => `kFilterTables${sampleRateHz}Hz`;
+
+/** a-type-encoder-filter-table-types.h: the table types and the largest order over every rate. */
+export function filterTableTypesBody(log: NumberLog): string {
+  const rates = GENERATED_RATES_HZ.map(filtersAt);
   const maxOrder = Math.max(...rates.flatMap((r) => [r.inputLowPass, ...r.bandFilter, ...r.makeup].map(orderOf)));
-  const out: string[] = [
+  return [
     "// B(z)/A(z) in ascending powers of z^-1, a[0] = 1, run as direct form II transposed with",
     "// max(len b, len a) − 1 = order states (block-sim.ts iir; compressor-sim.ts's make-up section).",
     "// Entries past a filter's own b or a are zero (aggregate initialisation), as block-sim.ts reads",
-    "// a missing coefficient as 0.",
+    "// a missing coefficient as 0. kMaxFilterOrder is the largest order over every generated rate.",
     `inline constexpr int kMaxFilterOrder = ${log.int(maxOrder, "kMaxFilterOrder")};`,
     "",
     "struct DigitalFilterTable {",
@@ -332,23 +355,33 @@ export function filterTablesBody(log: NumberLog): string {
     "    DigitalFilterTable bandFilter[4];",
     "    DigitalFilterTable makeup[4];",
     "};",
-    "",
-    `inline constexpr int kGeneratedRateCount = ${log.int(rates.length, "kGeneratedRateCount")};`,
+  ].join("\n");
+}
+
+/** a-type-encoder-filter-tables-<rate>.h: one rate's filters. */
+export function filterRateBody(log: NumberLog, sampleRateHz: number): string {
+  const r = filtersAt(sampleRateHz);
+  const fs = r.sampleRateHz;
+  const out: string[] = [`inline constexpr RateFilterTables ${filterRateName(fs)} = {`];
+  out.push(`        ${log.real(fs, `rate ${fs}`)},  // sample rate, Hz`);
+  out.push(filterInit(log, r.inputLowPass, fs, `${fs} Hz input low-pass`));
+  out.push("        {");
+  r.bandFilter.forEach((f, i) => out.push(filterInit(log, f, fs, `${fs} Hz band ${i + 1} filter`).replace(/^/gm, "    ")));
+  out.push("        },", "        {");
+  r.makeup.forEach((f, i) => out.push(filterInit(log, f, fs, `${fs} Hz band ${i + 1} make-up`).replace(/^/gm, "    ")));
+  out.push("        },", "};");
+  return out.join("\n");
+}
+
+/** a-type-encoder-filter-tables.h: the index over the per-rate headers, and the 48 kHz band limits. */
+export function filterIndexBody(log: NumberLog): string {
+  return [
+    "// The generated rates, ascending, and their filter tables (one header per rate, included above).",
+    `inline constexpr int kGeneratedRateCount = ${log.int(GENERATED_RATES_HZ.length, "kGeneratedRateCount")};`,
     `inline constexpr double kGeneratedRatesHz[kGeneratedRateCount] = {${GENERATED_RATES_HZ.map((r, i) => log.real(r, `rate ${i}`)).join(", ")}};`,
     "",
     "inline constexpr RateFilterTables kFilterTables[kGeneratedRateCount] = {",
-  ];
-  for (const r of rates) {
-    const fs = r.sampleRateHz;
-    out.push("    {", `        ${log.real(fs, `rate ${fs}`)},  // sample rate, Hz`);
-    out.push(filterInit(log, r.inputLowPass, fs, `${fs} Hz input low-pass`));
-    out.push("        {");
-    r.bandFilter.forEach((f, i) => out.push(filterInit(log, f, fs, `${fs} Hz band ${i + 1} filter`).replace(/^/gm, "    ")));
-    out.push("        },", "        {");
-    r.makeup.forEach((f, i) => out.push(filterInit(log, f, fs, `${fs} Hz band ${i + 1} make-up`).replace(/^/gm, "    ")));
-    out.push("        },", "    },");
-  }
-  out.push(
+    ...GENERATED_RATES_HZ.map((r) => `    ${filterRateName(r)},`),
     "};",
     "",
     "// Band limits at 48 kHz for plan B's P9: realisation.ts bandLimitHz(tf, 48000, 0.1 dB, 1 deg), Hz.",
@@ -358,6 +391,74 @@ export function filterTablesBody(log: NumberLog): string {
     "};",
     `inline constexpr BandLimits kBandLimit48kHz{${log.real(bandLimitHz(inputLowPass(), 48000, 0.1, 1), "band limit input low-pass")}, ` +
       `{${BANDS.map((b) => log.real(bandLimitHz(bandFilter(b), 48000, 0.1, 1), `band limit band ${b}`)).join(", ")}}};`,
-  );
-  return out.join("\n");
+  ].join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The filters' fit check (real-time engine plan, Task 1 amendment, operator decisions 2026-12-16)
+
+/** The filters the check covers: the input low-pass and the four band filters. */
+const FIT_CHECKED: readonly { name: string; tf: () => ReturnType<typeof inputLowPass> }[] = [
+  { name: "input low-pass", tf: inputLowPass },
+  ...BANDS.map((b) => ({ name: `band ${b}`, tf: () => bandFilter(b) })),
+];
+
+/** The rates whose tables set the bound (they existed before the real-time engine). */
+const FIT_BOUND_RATES_HZ: readonly number[] = [48000, 64000, 320000];
+
+/**
+ * The accepted exception (operator, 2026-12-16): band 1 at 44.1 kHz, the tool's best design at that
+ * rate (fit top 17 kHz), exceeds the magnitude bound. Its figures are pinned: the check refuses if
+ * they move by more than PIN_DB or PIN_DEG.
+ */
+const FIT_EXCEPTIONS: readonly { name: string; sampleRateHz: number; magDb: number; phaseDeg: number }[] = [
+  { name: "band 1", sampleRateHz: 44100, magDb: 0.14836, phaseDeg: 0.872412 },
+];
+const PIN_DB = 1e-4;
+const PIN_DEG = 1e-3;
+
+/** 1000 log-spaced and 1000 linearly spaced points from lo to hi, sorted. */
+function fitGrid(lo: number, hi: number): number[] {
+  const g: number[] = [];
+  for (let i = 0; i < 1000; i++) g.push(lo * Math.pow(hi / lo, i / 999), lo + ((hi - lo) * i) / 999);
+  return g.sort((a, b) => a - b);
+}
+
+/** A filter's worst error against its analog response over its own fit band, 10 Hz to the chosen fit top. */
+function fitError(tf: ReturnType<typeof inputLowPass>, sampleRateHz: number): { fitTopHz: number; magDb: number; phaseDeg: number } {
+  const chosen = realise(tf, sampleRateHz);
+  const e = filterError(tf, chosen.filter, sampleRateHz, fitGrid(DEFAULT_DESIGN.fitLoHz, chosen.fitTopHz));
+  return { fitTopHz: chosen.fitTopHz, magDb: e.maxMagDb, phaseDeg: e.maxPhaseDeg };
+}
+
+/**
+ * Every new rate's filters within the bound the 48, 64 and 320 kHz tables achieve over their own fit
+ * bands (magnitude and phase each, per filter), except the pinned exception; prints every figure.
+ * Throws on a miss. DC is not checked (as at 48 kHz).
+ */
+export function checkFilterFits(print: (line: string) => void): void {
+  const misses: string[] = [];
+  for (const f of FIT_CHECKED) {
+    const tf = f.tf();
+    const bound = { magDb: 0, phaseDeg: 0 };
+    for (const r of FIT_BOUND_RATES_HZ) {
+      const e = fitError(tf, r);
+      bound.magDb = Math.max(bound.magDb, e.magDb);
+      bound.phaseDeg = Math.max(bound.phaseDeg, e.phaseDeg);
+      print(`fit check: ${f.name} at ${r} Hz (bound rate): 10-${e.fitTopHz} Hz, ${e.magDb.toFixed(6)} dB, ${e.phaseDeg.toFixed(6)} deg`);
+    }
+    print(`fit check: ${f.name} bound: ${bound.magDb.toFixed(6)} dB, ${bound.phaseDeg.toFixed(6)} deg`);
+    for (const r of GENERATED_RATES_HZ.filter((x) => !FIT_BOUND_RATES_HZ.includes(x))) {
+      const e = fitError(tf, r);
+      const exception = FIT_EXCEPTIONS.find((x) => x.name === f.name && x.sampleRateHz === r);
+      const ok = exception === undefined
+        ? e.magDb <= bound.magDb && e.phaseDeg <= bound.phaseDeg
+        : Math.abs(e.magDb - exception.magDb) <= PIN_DB && Math.abs(e.phaseDeg - exception.phaseDeg) <= PIN_DEG;
+      const verdict = exception === undefined ? (ok ? "within the bound" : "EXCEEDS the bound")
+        : ok ? `the accepted exception, as pinned (${exception.magDb} dB, ${exception.phaseDeg} deg)` : "the accepted exception MOVED from its pinned figures";
+      print(`fit check: ${f.name} at ${r} Hz: 10-${e.fitTopHz} Hz, ${e.magDb.toFixed(6)} dB, ${e.phaseDeg.toFixed(6)} deg: ${verdict}`);
+      if (!ok) misses.push(`${f.name} at ${r} Hz: ${verdict}`);
+    }
+  }
+  if (misses.length > 0) throw new Error(`generator: the filter fit check failed: ${misses.join("; ")}`);
 }

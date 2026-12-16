@@ -57,8 +57,8 @@ Read them in this order.
 | Header | What it is |
 |---|---|
 | `a-type-encoder-card-parameters.h` | GENERATED (`tools/a-type-encoder-research/scripts/cpp-reference.ts --write headers`). Holds the card's component values, junction laws and gain laws per band, and stamps naming the reference fingerprint and the source hashes. |
-| `a-type-encoder-filter-tables.h` | GENERATED. The input low-pass, band filters and make-up sections, per rate (48, 64 and 320 kHz). |
-| `a-type-encoder-summing-tables.h` | GENERATED. The trapezoidal step operators of the line and addition networks, per rate and per line configuration (stock, studio trick, all off, each band alone). |
+| `a-type-encoder-filter-tables.h` | GENERATED. The index of the filter tables: the rate list (44.1, 48, 64, 96, 192 and 320 kHz), `kFilterTables` and the 48 kHz band limits. The types are in `a-type-encoder-filter-table-types.h`; each rate's input low-pass, band filters and make-up sections are in `a-type-encoder-filter-tables-<rate>.h`. |
+| `a-type-encoder-summing-tables.h` | GENERATED. The index of the summing tables, `kSummingTables`. The types and line configurations are in `a-type-encoder-summing-table-types.h`; each rate's trapezoidal step operators for the line and addition networks, per line configuration (stock, studio trick, all off, each band alone), are in `a-type-encoder-summing-tables-<rate>.h`. |
 | `dense-solve.h` | An in-place N-unknown dense solve with scaled partial pivoting. |
 | `detector-elements.h` | One band's detector circuit and the layout of its unknowns for each drive node. It also holds the series junction-string current (rtsafe from a start). |
 | `detector-system.h` | The detector's rows and Jacobian for one sample, and the residual check of a solution. |
@@ -159,5 +159,16 @@ cmake --build --preset test --target acfx_a_type_encoder_tests -j 4
 - No real-time reformulation; that is a later step, described above.
 - None of the eleven other model variants; they stay in TypeScript as sensitivities.
 - No fitting: no parameter is tuned to C1–C6 or to the card's control voltage.
-- No rates beyond the generated 48, 64 and 320 kHz. `prepare()` refuses any other rate and
-  names it.
+- No rates beyond the generated 44.1, 48, 64, 96, 192 and 320 kHz. `prepare()` refuses any other
+  rate and names it.
+
+## Known limits
+
+- **Band 1's filter at 44.1 kHz.** It errs by up to 0.1484 dB in magnitude and 0.872° in phase
+  against its analog response over its fit band (10 Hz to 17 kHz). That exceeds the worst error the
+  48, 64 and 320 kHz tables reach over their own fit bands (0.0541 dB, 1.153°). It is the tool's
+  best design at that rate, and the operator accepted it on 2026-12-16 as a known limit of the
+  44.1 kHz realisation.
+  - The generator's fit check (`checkFilterFits` in `scripts/cpp-reference-tables.ts`) pins its
+    figures and refuses if they move by more than 1e-4 dB or 1e-3°.
+  - Every other filter at 44.1, 96 and 192 kHz is within that bound.
