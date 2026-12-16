@@ -8,8 +8,10 @@
 //   leaves tp65 and the line continuous; with tp66 held 1 mV above rest (the tp66 drive), the
 //   settled tp65 and line equal an independent DC hand solve of tp65's and the line's KCL
 //   (a-type-encoder-detector-hand.h downstreamWithTp66), and the tp65 rise is 1 mV less
-//   Vbe(I_E) − Vbe(I_E0) with I_E from that KCL; decision 7's sticky status.
-// Deviation from the plan's leak-divider wording, for the operator: with every integrator diode
+//   Vbe(I_E) − Vbe(I_E0) with I_E from that KCL; every committed capacitor against the trapezoidal
+//   rule, its current from the committed node voltages by the laws written out; decision 7's
+//   sticky status, including a residual over its limit at accept.
+// The leak divider as amended in the plan (operator, 2026-12-16: approved): with every integrator diode
 //   exponential, the attack and release strings always conduct (at rest the attack carries about
 //   0.7% of Rn40's current), so the plan's "line rise = tp65 rise × leakOhm/(leakOhm + Rn40)" does
 //   not hold to 1e-12 V; the test compares against the DC hand solve with the diode laws included
@@ -24,6 +26,7 @@
 #include "labs/a-type-encoder/detector-circuit.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -228,6 +231,84 @@ TEST_CASE("the leak divider: tp66 held 1 mV above rest settles to the DC hand so
                         << " V, the integrator diodes' conduction; attack current " << attackA << " A against Rn40's "
                         << r40A << " A)");
     }
+}
+
+TEST_CASE("every committed capacitor obeys the trapezoidal rule, its current from the node voltages") {
+    // After each accept, each capacitor's voltage and current from the committed node voltages and
+    // the laws written out here: Cn06 from the line's KCL (Rn40, the attack string, the release,
+    // the leak); Cn10 from tp66's KCL, i = (tp67 − tp66)/Rn36 + I_pair − I_B, v = tp66 − Rn37·i;
+    // Cn09 and Cn08 from the anode KCLs, i = I_rect(anode − tp67) − (3.8 − anode)/Rn34 (Rn33),
+    // v = ±a − anode. Then v(n+1) − v(n) = k·(i(n+1) + i(n)) with k = h/(2C) from the raw card
+    // capacitances.
+    const int band = 2;
+    const gen::BandParameters& p = gen::kBandParameters[band - 1];
+    const gen::DiodeParameters& d = gen::kDiode1N914;
+    const double rate = 48000.0;
+    const double h = 1.0 / rate;
+    const double leak = p.r10 + p.r11 * p.r12 / (p.r11 + p.r12);
+    const std::array<double, 4> k{h / (2.0 * p.c09), h / (2.0 * p.c08), h / (2.0 * p.c10), h / (2.0 * p.c06)};
+    struct State {
+        std::array<double, 4> v, i;  // Cn09, Cn08, Cn10, Cn06
+    };
+    const auto stateOf = [&](const std::array<double, Splitter::size>& x, double a) {
+        const double va1 = x[Splitter::anode1], va2 = x[Splitter::anode2], pp = x[Splitter::tp67];
+        const double q = x[Splitter::tp66], t = x[Splitter::tp65], l = x[Splitter::line];
+        State st{};
+        st.i[0] = hand::junctionCurrent(d, va1 - pp) - (p.rail38 - va1) / p.r34;
+        st.v[0] = a - va1;
+        st.i[1] = hand::junctionCurrent(d, va2 - pp) - (p.rail38 - va2) / p.r33;
+        st.v[1] = -a - va2;
+        st.i[2] = (pp - q) / p.r36 + hand::pairCurrent(pp - q) - hand::qn09Currents(q - t).iB;
+        st.v[2] = q - p.r37 * st.i[2];
+        st.i[3] = (t - l) / p.r40 + hand::attackJunctions(t - l).current - hand::releaseCurrent(l - t) - l / leak;
+        st.v[3] = l;
+        return st;
+    };
+    lab::DetectorCircuit<DriveNode::splitter> det;
+    det.prepare(band, rate, lab::kReferenceSolverTolerances);
+    State before = stateOf(det.committedSolution(), 0.0);
+    double worstRatio = 0.0;
+    for (int n = 0; n < 960; ++n) {
+        const double a = sine(2.0, 1000.0, rate, n);
+        det.trial(a);
+        det.accept();
+        REQUIRE(det.status().ok());
+        const State after = stateOf(det.committedSolution(), a);
+        for (int c = 0; c < 4; ++c) {
+            const double lhs = after.v[c] - before.v[c];
+            const double rhs = k[c] * (after.i[c] + before.i[c]);
+            const double limit = 1e-13 + 64.0 * std::numeric_limits<double>::epsilon() *
+                                             (std::fabs(after.v[c]) + std::fabs(before.v[c])) +
+                                 1e-9 * k[c] * (std::fabs(after.i[c]) + std::fabs(before.i[c]));
+            worstRatio = std::max(worstRatio, std::fabs(lhs - rhs) / limit);
+            if (!(std::fabs(lhs - rhs) <= limit)) {
+                FAIL("sample " << n << ", capacitor " << c << ": dv " << lhs << " V, k(i + i') " << rhs << " V");
+            }
+        }
+        before = after;
+    }
+    MESSAGE("largest trapezoidal-identity difference: " << worstRatio << " of its limit");
+}
+
+TEST_CASE("decision 7: a residual over its limit at accept is recorded and stops the detector") {
+    // A Newton step tolerance of 1e-4 V accepts an iterate far from the solution: the first steps of
+    // a 2 V, 1 kHz drive then leave KCL residuals far above 1e-12 A.
+    lab::SolverTolerances loose = lab::kReferenceSolverTolerances;
+    loose.newtonStepToleranceV = 1e-4;
+    lab::DetectorCircuit<DriveNode::splitter> det;
+    det.prepare(2, 48000.0, loose);
+    int n = 0;
+    for (; n < 480 && det.status().ok(); ++n) {
+        det.trial(sine(2.0, 1000.0, 48000.0, n));
+        det.accept();
+    }
+    CHECK(det.status().failure == lab::SolveFailure::residualOverLimit);
+    CHECK(det.status().sampleIndex == 1);
+    CHECK_FALSE(det.status().residuals.within());
+    const double committed = det.line();
+    CHECK(std::isnan(det.trial(0.0)));
+    det.accept();
+    CHECK(det.line() == committed);
 }
 
 TEST_CASE("decision 7: a failure is recorded once, by value, and every later trial is NaN") {

@@ -211,6 +211,7 @@ Open, each a recommendation for the operator to approve or change:
   - rejected trials interleaved change nothing: bit-identical to the run without them;
   - a falling drive takes Qn09 through cut-off with tp65 and the line continuous (no jump over twice the largest neighbouring step);
   - **the leak divider** (tp66 drive, as the reference's `{ node: "tp66" }`): tp66 held at rest + 1 mV, no integrator diode conducting (asserted); after 30 time constants the line's rise is the tp65 rise × leakOhm/(leakOhm + Rn40) within 1e-12 V, and the tp65 rise is 1 mV less Vbe(I_E) − Vbe(I_E0), I_E from the hand-solved KCL at tp65.
+  - **Amendment, the leak divider. Operator, 2026-12-16: approved.** The expectation above cannot hold with exponential integrator diodes, which always conduct: at rest the attack string carries about 0.73% of Rn40's current, and the divider formula is off by about 2.1e-7 V per 1 mV. It is replaced by an independent DC hand solve of tp65's and the line's KCL with the diode laws (bisection in the test), tp65 and the line within 1e-12 V, plus the tp65 relation above (1 mV less Vbe(I_E) − Vbe(I_E0), within 1e-12 V); the divider formula's difference is printed. The test steps at 1 kHz, because at 48 kHz the line stalls about 2.2e-12 V short of DC once its per-step change falls below half an ulp.
 - [ ] **Step 2:** Implement; run; portability.
 - [ ] **Step 3: Commit and push.** "Lab: the detector's trapezoidal trial and accept".
 
@@ -248,6 +249,8 @@ Before anything else of the lab is built.
 **Files:** Create `core/labs/a-type-encoder/band-compressor.h`, `tests/core/a-type-encoder-band-compressor-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces** (compressor-sim.ts): `template <class Detector> class BandCompressor { public: void prepare(int band, double sampleRateHz, const LimiterTables&, const SolverTolerances&); double step(double x) noexcept; double controlVolts() const noexcept; const DetectorSample& lastSample() const noexcept; const LoopStats& stats() const noexcept; const SolveStatus& status() const noexcept; };` — φ(c) = detector.trial(gain·(w_in·x + w_out·clip(g0·(b0·u + z1)))) with u = attenuatorFactor(baseline + c)·x and gain = amplifierGain·gainCorrection; the reference's bracket and Illinois iteration; re-evaluation at the root; accept; the make-up state advanced.
+
+**Note from the Tasks 6-8 review:** after a failure the detector's `line()` and `sample()` keep the last accepted values (only `trial()` returns NaN), so decision 7's quiet NaN on every output is enforced at the compressor and encoder level: once a status is set, `step()`/`processSample()` write NaN to every output, `controlVolts()` and `lastSample()` included, rather than forwarding the detector's last good values.
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder band compressor")`): with a test-only linear detector (line' = α·line + β·|drive|) and a flat gain stage, c equals the fixed point solved in closed form within 1e-12 V and `stats` counts the evaluations; a fixed point 0.5 V from the start is bracketed; a test detector returning c + 1 records "no bracket" and outputs NaN, then stops solving (decision 7); the real detector at x = 0 for 0.2 s keeps `controlVolts()` within 1 µV of baselineControlV.
 - [ ] **Step 2:** Implement; run; portability.
 - [ ] **Step 3: Commit and push.** "Lab: the band compressor and its loop solve".
@@ -276,6 +279,7 @@ Decision 2. The fixture's outputs are not read in this task (its inputs are).
 
 **Files:** Create `tests/support/a-type-encoder-reference.h` (fixture loading; the tolerance check reporting the worst sample, its index and both values), `tests/core/a-type-encoder-equivalence-detector-test.cpp` (rests, replays), `-compressor-test.cpp` (bursts), `-encoder-test.cpp` (step); `tests/a-type-encoder-tests.cmake`.
 
+**Note from the Tasks 6-8 review:** after a failure the detector's `line()` and `sample()` keep the last accepted values (only `trial()` returns NaN), so decision 7's quiet NaN on every output is enforced at the compressor and encoder level: once a status is set, `step()`/`processSample()` write NaN to every output, `controlVolts()` and `lastSample()` included, rather than forwarding the detector's last good values.
 - [ ] **Step 1: Tests** (`TEST_SUITE("a-type-encoder equivalence")`): each asserts the fixture's stamps equal the headers', drives the C++ lab with the fixture's inputs, and applies the approved tolerances to every recorded sample; each prints the worst difference per trace, pass or fail.
 - [ ] **Step 2: Run.** Expected: PASS. A failure is diagnosed (trace, sample, first divergence) and reported; the tolerance is not changed.
 - [ ] **Step 3: Commit and push**, worst differences in the body. "Test: the C++ lab against the TypeScript reference fixture".
@@ -284,6 +288,7 @@ Decision 2. The fixture's outputs are not read in this task (its inputs are).
 
 **Files:** Create `tests/core/a-type-encoder-no-allocation-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
+**Note from the Tasks 6-8 review:** after a failure the detector's `line()` and `sample()` keep the last accepted values (only `trial()` returns NaN), so decision 7's quiet NaN on every output is enforced at the compressor and encoder level: once a status is set, `step()`/`processSample()` write NaN to every output, `controlVolts()` and `lastSample()` included, rather than forwarding the detector's last good values.
 - [ ] **Step 1:** As compressor-no-allocation-test.cpp: build `LimiterTables`, prepare encoders (stock, studio trick, all off) and a band compressor per band outside the measured region; `AllocationSentinel::reset()`; run 0.25 s each of silence, −60 and +9.5 dBV 1 kHz sines, a −50 → −30 dBV step, and a 5 kHz burst whose release takes Qn09 through cut-off; capture `allocations()` before any assertion; assert 0, every output finite, every status clear.
 - [ ] **Step 2:** Run; portability.
 - [ ] **Step 3: Commit and push.** "Test: the A-type encoder lab allocates nothing in its audio path".

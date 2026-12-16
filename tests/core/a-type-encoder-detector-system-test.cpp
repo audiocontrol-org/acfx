@@ -165,6 +165,26 @@ TEST_CASE("solveDenseInPlace recovers a known 13-unknown solution, pivoting wher
     }
 }
 
+TEST_CASE("solveDenseInPlace pivots on the scaled magnitude") {
+    // Rows [2, 1e20 | 1e20] and [1, 1 | 2] in the identity's first two rows. Scaled, row 0's
+    // column-0 entry is 2/1e20 and row 1's is 1/1, so row 1 pivots and x0 = x1 = 1 (to rounding:
+    // the exact x0 = 1e20/(1e20 - 2)). Pivoting on the unscaled 2 > 1 would leave
+    // x1 = (2 - 1e20/2)/(1 - 1e20/2) = 1 and x0 = (1e20 - 1e20·x1)/2 = 0.
+    lab::DenseScratch<kN> s{};
+    for (int i = 0; i < kN; ++i) s.a[i * kN + i] = 1.0;
+    s.a[0] = 2.0;
+    s.a[1] = 1e20;
+    s.b[0] = 1e20;
+    s.a[kN + 0] = 1.0;
+    s.a[kN + 1] = 1.0;
+    s.b[1] = 2.0;
+    for (int i = 2; i < kN; ++i) s.b[i] = static_cast<double>(i);
+    REQUIRE(lab::solveDenseInPlace(s) == -1);
+    CHECK(s.x[0] == 1.0);
+    CHECK(s.x[1] == 1.0);
+    for (int i = 2; i < kN; ++i) CHECK(s.x[i] == static_cast<double>(i));
+}
+
 TEST_CASE("solveDenseInPlace returns the column of a zero or NaN pivot") {
     // The identity with row 12 a copy of row 11: column 11 pivots on row 11, elimination leaves row
     // 12 exactly zero, so column 12's pivot is 0.
@@ -198,6 +218,25 @@ TEST_CASE("the Jacobian equals central differences of the rows, both drives, res
                                       x[Splitter::a1],   x[Splitter::a2],   x[Splitter::r]};
         checkJacobianAgainstCentralDifferences<DriveNode::tp66>(e, restMode(), 3.5712, y.data());
         checkJacobianAgainstCentralDifferences<DriveNode::tp66>(e, stepModeNearRest(e, 64000.0), 3.5712, y.data());
+    }
+}
+
+TEST_CASE("the Jacobian equals central differences where the series-resistance terms show") {
+    // vj, a1 and r forward-biased near 0.45-0.5 V: a 1N914's g there is about 1e-3 S, so rs·g is
+    // about 1e-3 and each rs·g term moves its Jacobian entry by far more than the 1e-6 tolerance.
+    for (int band = 1; band <= 4; ++band) {
+        CAPTURE(band);
+        const lab::DetectorElements e = lab::detectorElementsForBand(band);
+        std::array<double, kN> x = pointNearRest(400u + static_cast<unsigned>(band));
+        x[Splitter::vj] = 0.48;
+        x[Splitter::a1] = 0.47;
+        x[Splitter::r] = 0.46;
+        CHECK(e.pre.Rs * e.pre.evaluateJunction(x[Splitter::vj]).conductance > 5e-4);
+        checkJacobianAgainstCentralDifferences<DriveNode::splitter>(e, restMode(), 0.0, x.data());
+        checkJacobianAgainstCentralDifferences<DriveNode::splitter>(e, stepModeNearRest(e, 48000.0), 0.013, x.data());
+        const std::array<double, 6> y{x[Splitter::tp65], x[Splitter::line], x[Splitter::vbe],
+                                      x[Splitter::a1],   x[Splitter::a2],   x[Splitter::r]};
+        checkJacobianAgainstCentralDifferences<DriveNode::tp66>(e, stepModeNearRest(e, 48000.0), 3.5712, y.data());
     }
 }
 
