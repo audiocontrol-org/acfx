@@ -163,4 +163,17 @@ TEST_CASE("the agreement-only verdict counts stock and studio-trick cells alone"
                         "the TypeScript baseline): FAIL (2/3") != std::string::npos);
 }
 
+TEST_CASE("a mismatch as the worst judged cell is labelled, with the largest error with a value after it") {
+    const std::optional<double> tol = 10.0;
+    sc::CurveCheck c{"C6", "afterDrive t10/t90 (percent of the fixture time)", "%",
+                     {{"a t10", 1.0, 1.0, 4.0, tol, false, ""},
+                      {"b t10", 1.0, 1.0, std::nullopt, tol, false, "mismatch: resolution-limited"},
+                      {"c t10", 1.0, 1.0, -30.0, tol, false, ""}}};
+    sc::ReportWriter w;
+    w.checkListingAll(c, "C6 at 48 kHz");
+    CHECK(w.text().find("  worst judged (a mismatch, no value; the missing-result rule): b t10:") != std::string::npos);
+    CHECK(w.text().find("  largest judged error with a value: c t10: acfx 1.00000, fixture 1.00000, error -30.000 %") !=
+          std::string::npos);
+}
+
 }  // TEST_SUITE

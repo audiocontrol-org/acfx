@@ -90,6 +90,23 @@ public:
         line();
     }
 
+    // The worst judged cell. A missing value counts as the worst (the missing-result rule); then
+    // the line says so, and the largest error among the judged cells with a value follows it.
+    void worstLines(const CurveCheck& c, const CheckSummary& s) {
+        const CellCheck& w = c.cells[*s.bandLimitRule.worst];
+        if (w.error.has_value()) {
+            line("  worst judged:" + cellLine(w, c.unit).substr(3));
+            return;
+        }
+        line("  worst judged (a mismatch, no value; the missing-result rule):" + cellLine(w, c.unit).substr(3));
+        const CellCheck* largest = nullptr;
+        for (const CellCheck& cell : c.cells) {
+            if (!cell.tolerance.has_value() || cell.aboveBandLimit || !cell.error.has_value()) continue;
+            if (largest == nullptr || std::fabs(*cell.error) > std::fabs(*largest->error)) largest = &cell;
+        }
+        if (largest != nullptr) line("  largest judged error with a value:" + cellLine(*largest, c.unit).substr(3));
+    }
+
     struct Verdict {
         std::string name;
         CheckSummary summary;
@@ -119,7 +136,7 @@ public:
              (bandLimitApplies ? ", above the 48 kHz band limit (reported, not judged; P9) " + std::to_string(s.aboveBandLimit)
                                : ""));
         if (s.bandLimitRule.worst.has_value()) {
-            line("  worst judged:" + cellLine(c.cells[*s.bandLimitRule.worst], c.unit).substr(3));
+            worstLines(c, s);
         }
         if (a.has_value()) {
             line("  agreement only (stock and studio trick; the verdict): judged " + std::to_string(a->bandLimitRule.judged) +
@@ -160,7 +177,7 @@ public:
         line("  judged " + std::to_string(s.bandLimitRule.judged) + ", passed " + std::to_string(s.bandLimitRule.passed) +
              ", failed " + std::to_string(s.bandLimitRule.failed) + ", reported only " + std::to_string(s.reportedOnly));
         if (s.bandLimitRule.worst.has_value()) {
-            line("  worst judged:" + cellLine(c.cells[*s.bandLimitRule.worst], c.unit).substr(3));
+            worstLines(c, s);
         }
         if (!c.cells.empty()) line("  every cell:");
         for (const CellCheck& cell : c.cells) line(cellLine(cell, c.unit));
