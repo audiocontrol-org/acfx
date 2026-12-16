@@ -163,7 +163,7 @@ Both are now decided ([`README.md`](README.md), P8 and P9). Under P8, option (c)
 
 ## Control voltage against the card
 
-The card's control voltage, from audio-circuits at `dc68c49d10bc104565968b3238c6208c885b3afe` in answer to request (b), is vendored at `tests/fixtures/a-type-encoder/control-voltage/` ([`control-voltage.json`](../../../tests/fixtures/a-type-encoder/control-voltage/control-voltage.json); provenance in [`VENDORED.md`](../../../tests/fixtures/a-type-encoder/control-voltage/VENDORED.md)) as a diagnostic fixture: not fitting data, not an acceptance curve. The model's control voltage is set beside it under each of the six detector variants, at stock, 1 kHz, −45, −40 and −30 dBV, in [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt) (model fingerprint 02009fe0a2ec58c4). Every figure here is from that report.
+The card's control voltage, from audio-circuits at `dc68c49d10bc104565968b3238c6208c885b3afe` in answer to request (b), is vendored at `tests/fixtures/a-type-encoder/control-voltage/` ([`control-voltage.json`](../../../tests/fixtures/a-type-encoder/control-voltage/control-voltage.json); provenance in [`VENDORED.md`](../../../tests/fixtures/a-type-encoder/control-voltage/VENDORED.md)) as a diagnostic fixture: not fitting data, not an acceptance curve. The model's control voltage is set beside it under each of the six detector variants, at stock, 1 kHz, −45, −40 and −30 dBV, in [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt) (model fingerprint 077f13213db8e0f0; the report also carries the six variants with the detector elements, "Detector elements against the card", below). Every figure here is from that report.
 
 - **The rules.** Decision 3 of the operator-approved plan, quoted in the report. They are **screening thresholds**: they sort outcomes for reading, and none is a measured uncertainty of these nodes. The 1 mV figure is the circuit's own settling scale, the 0.5 dB figure is C3's tolerance on total encoder gain, and the 10% figure is C6's tolerance on timing. Cells within ±50% of a threshold are marked "near the boundary" in the report.
 - **The loop is closed**, so a reading supports or weakens a hypothesis; it does not find a cause.
@@ -199,7 +199,7 @@ These are readings of the outcomes under the approved rules, not a cause found. 
 
 ## Detector stages against the card
 
-The card's detector stages, from audio-circuits at `d751e113212453b7effe0f859d7a99626db6462b` in answer to the detector-stages request ([`detector-stages-request.md`](detector-stages-request.md)), are vendored at `tests/fixtures/a-type-encoder/detector-stages/` ([`detector-stages.json`](../../../tests/fixtures/a-type-encoder/detector-stages/detector-stages.json) and its traces; provenance in [`VENDORED.md`](../../../tests/fixtures/a-type-encoder/detector-stages/VENDORED.md)) as a diagnostic fixture: not fitting data, not an acceptance curve. The model's detector stages are set beside the card's in [`data/detector-stages-comparison.txt`](data/detector-stages-comparison.txt) (model fingerprint 02009fe0a2ec58c4), at 1 kHz, −45, −40 and −30 dBV, per band, two ways:
+The card's detector stages, from audio-circuits at `d751e113212453b7effe0f859d7a99626db6462b` in answer to the detector-stages request ([`detector-stages-request.md`](detector-stages-request.md)), are vendored at `tests/fixtures/a-type-encoder/detector-stages/` ([`detector-stages.json`](../../../tests/fixtures/a-type-encoder/detector-stages/detector-stages.json) and its traces; provenance in [`VENDORED.md`](../../../tests/fixtures/a-type-encoder/detector-stages/VENDORED.md)) as a diagnostic fixture: not fitting data, not an acceptance curve. The model's detector stages are set beside the card's in [`data/detector-stages-comparison.txt`](data/detector-stages-comparison.txt) (model fingerprint 077f13213db8e0f0; the report also carries the detector elements, "Detector elements against the card", below), at 1 kHz, −45, −40 and −30 dBV, per band, two ways:
 
 - **(R) Open-loop replay.** Each model stage is driven by the card's own input to that stage, from the traces, repeated for 2 s at 64 kHz, and read over the last 100 cycles. R1 is the amplifier gain, R2 the rectifier and pre-integrator (one stage in the model), R3 the follower and integrator.
 - **(C) Closed loop.** The running model at 48 kHz for 2 s from rest, over the last 100 ms, under each of the six detector variants. The loop is closed, so every stage sees the compressor output the whole loop sets.
@@ -258,9 +258,147 @@ The fixture's ampGainEmitterDb (45.4584 to 45.5243 dB) is taken against Cn07's +
 | gain-corrected-exponential-all | +0.0000 / +0.1893 / +0.1753 | as gain-corrected-exponential-rectifier | −0.3074 / −0.3997 / −0.3304 |
 
 - No row reads "departs below the card".
-- The (C) control-line means equal the control-voltage comparison's model means to the printed digits (72 of 72).
+- The (C) control-line means equal the control-voltage comparison's model means to the printed digits (144 of 144, for all twelve variants).
 
 These are readings of the outcomes under the approved rules, not a cause found. No variant is adopted, and nothing is fitted or tuned from them. What follows for A1 and A2 is the operator's call ([`open-questions.md`](open-questions.md), A1-A3, "Since compared (detector stages)").
+
+## Detector elements against the card
+
+The detector-stages comparison sized four elements the model left out. The plan [`2026-12-14-a-type-encoder-detector-elements.md`](../../superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md) (design [`2026-12-14-a-type-encoder-detector-omissions-design.md`](../../superpowers/specs/2026-12-14-a-type-encoder-detector-omissions-design.md)) adds them to the research model as six new detector variants, one per existing variant, each with its base's diode laws:
+
+- the control-line leak (Rn10 + Rn11 ∥ Rn12 to ground);
+- Qn09's Vbe rising with current, on the BC169 stand-in's law (`BC169.IS`, `BC169.NF`);
+- Qn09's base current, with the stand-in's recombination term (`BC169.ISE`, `BC169.NE`; decision 2(b));
+- the two-anode rectifier with its bias path (Rn33/Rn34 through Cn08/Cn09).
+
+Each variant solves its own zero-signal rest per band and diode law, maps it onto the gain law's baselineControlV, and applies the elements to departures from that rest. The variants are sensitivities: not scored, not adopted, and nothing is fitted or tuned from them. The block model and the six existing variants are unchanged: in the regenerated reports, only the fingerprint, run-time and reworded lines differ for them.
+
+The three comparisons were rerun under all twelve variants, at model fingerprint 077f13213db8e0f0:
+
+- [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt) (C3 stock gain and C6 at 48 kHz);
+- [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt);
+- [`data/detector-stages-comparison.txt`](data/detector-stages-comparison.txt).
+
+Every figure here is from those reports.
+
+- **The rules.** They are those of the two sections above, unchanged: decision 3 of the control-voltage plan, and decisions 3 and 4 of the detector-stages plan. The elements plan's operator-approved decisions 4(b), 8-11 and 17 (2026-12-14) are quoted in the detector-stages report and set where a row now reads:
+  - R2 runs under three rectifier configurations and two forms (decision 8);
+  - R3 under the elements reads by the 0.25 dB stage rule (decision 10);
+  - under the six new variants, (C)'s three transfer ratios read as the rectifier efficiency does (decision 9);
+  - duplicate R2 rows are printed but counted once (decision 17);
+  - the rest diagnostic (decision 11), the tested anode-bias increment, the loading effect and the rest-only controls (decision 4(b)) are unscored and give no reading.
+
+  These are screening thresholds, as above.
+- **Readings** support or weaken a hypothesis, or state a departure below the card. None finds a cause.
+
+**The rest (decision 11; a diagnostic, no reading).** In band 2 the solved absolute rest of the line is 2.767413 V under the PWL law, 2.976306 V under exponential-rectifier and 2.976806 V under exponential-all. The card's zero-signal control mean is 2.980979 V. Qn09's solved rest current is 19.0339 µA (pwl) and 25.0499 µA (exponential-rectifier), beside the 22.6316 µA the base variants imply. The cut-off margin is 644.4980 and 857.0253 mV, beside the base's 809.9126 mV. d₀ (tp65 − line) is 48.1508 and 51.7854 mV, beside the card's tp65 − line of 51.3588 mV. Each anode's drop is 1.3294 and 2.7668 mV, beside the parent's card-side estimate of 2.7234 mV. The rest is mapped onto baselineControlV, so it enters no reading.
+
+**C3 sensitivity and C6** (rules unchanged; not scored). Each base beside its counterpart with the elements:
+
+| Base variant | Stock C3 failing within the band limit, of 497: base / with the elements | Stock mean error at −40 dBV (dB): base / with the elements | C6 at 48 kHz, judged cells within ±10%, of 18: base / with the elements |
+|---|---|---|---|
+| block-model | 161 / 149 | −2.291 / −1.973 | 2 / 2 |
+| gain-corrected | 138 / 111 | −1.752 / −1.418 | 1 / 1 |
+| exponential-rectifier | 119 / 80 | −1.366 / −1.101 | 1 / 3 |
+| gain-corrected-exponential-rectifier | 30 / 2 | −0.742 / −0.479 | 3 / 5 |
+| exponential-all | 119 / 81 | −1.367 / −1.104 | 6 / 4 |
+| gain-corrected-exponential-all | 30 / 2 | −0.742 / −0.481 | 7 / 6 |
+
+- With the elements, the stock mean error moves toward zero at every level under every base: by +0.112 to +0.334 dB.
+- It stays negative. The fewest failures are 73 of 568 stock cells (gain-corrected-exponential-rectifier-with-elements and gain-corrected-exponential-all-with-elements), with 2 of 497 within the band limit. C6 fails under every variant.
+
+**Control voltage** (decision 3; (i) and (iii) do not depend on the variant).
+
+- (iv) agrees in every cell under all twelve variants: model minus card is +0.0680 to +0.1638 dB.
+- (ii) every cell is eligible. Every difference is positive: in every cell of every variant the model's rise is larger than the card's.
+
+| Base variant | (ii) agrees, of 12 eligible: base / with the elements | Band 2 gain effect with the elements, −45 / −40 / −30 dBV (dB) |
+|---|---|---|
+| block-model | 0 / 1 | +2.3565 / +2.3192 / +1.9296 |
+| gain-corrected | 2 / 3 | +1.5608 / +1.5525 / +1.1960 |
+| exponential-rectifier | 8 / 8 | +0.9570 / +1.0910 / +1.0201 |
+| gain-corrected-exponential-rectifier | 9 / 12 | +0.1282 / +0.2913 / +0.2573 |
+| exponential-all | 8 / 8 | +0.9606 / +1.0948 / +1.0250 |
+| gain-corrected-exponential-all | 9 / 12 | +0.1318 / +0.2950 / +0.2620 |
+
+- Under gain-corrected-exponential-rectifier-with-elements, band 3 now agrees: the ratio is 1.0785, 1.0643 and 1.0485 at −45, −40 and −30 dBV, the first two near the boundary. Under gain-corrected-exponential-all-with-elements it is 1.0788, 1.0646 and 1.0489.
+- Readings:
+  - Under those two counterparts, every cell outside the three (iii) cells reads "no reading applies". No cell reads "supports the detector, under this variant, as a cause of A1".
+  - Under exponential-rectifier-with-elements and exponential-all-with-elements, the readings are their bases'.
+  - Under block-model-with-elements, −40 dBV band 2 reads "no reading applies"; the rest are as block-model.
+  - Under gain-corrected-with-elements, band 2 reads "no reading applies" at all three levels; the rest are as gain-corrected.
+- No cell reads "weakens" or "unresolved".
+
+**(R2) The rectifier stage under the configurations** (decision 8). The configurations are:
+
+- single source: |a| behind r_02, the parent's;
+- two diodes: two diodes on ideal anodes at 3.8 V ± a;
+- two diodes with the bias path.
+
+Each runs isolated (Qn09 absent) and loaded (Qn09 with its base current, the integrator and the leak). Under the exponential laws, configurations 1 and 2 are one circuit. Gain effects in band 2, tp67 at −40 / −30 dBV:
+
+| Law | Single source, loaded | Two diodes, isolated / loaded | Two diodes with the bias path, isolated / loaded | Readings |
+|---|---|---|---|---|
+| pwl | +4.6065 / +2.5976 | +4.8701 / +2.7623; +4.6004 / +2.5942 | +4.7592 / +2.6776; +4.4815 / +2.5031 | "supports the rectifier stage as modelled, under this law, as a source of the excess" in every configuration and form, at every level |
+| exponential-rectifier | +0.1515 / +0.1146 | the single-source rows (one circuit) | +0.1558 / +0.1164; −0.0012 / +0.0138 | "weakens the rectifier stage as modelled, under this law, as a source of the excess" in every row outside the configuration-1 isolated (parent) rows and their configuration-2 duplicates |
+| exponential-rectifier-and-pre | +0.1527 / +0.1155 | the single-source rows (one circuit) | +0.1568 / +0.1171; +0.0000 / +0.0146 | as exponential-rectifier |
+
+- The counts are of distinct circuits (decision 17): configuration-1 isolated rows are "already counted in the parent R2 table", and the exponential configuration-2 rows are "same circuit as configuration 1, not counted again". Under pwl each counted table agrees in 0 of 6 discriminating rows; under each exponential law, in 4 of 4.
+- No row reads "departs below the card".
+- **The tested anode-bias increment** (unscored; configuration 3's tp67 rise less configuration 2's) in band 2 at −40 dBV:
+  - pwl: −3.1479 mV isolated (−0.1798 dB) and −3.2856 mV loaded (−0.1877 dB);
+  - exponential-rectifier: −2.5604 mV isolated (−0.1460 dB) and −2.7171 mV loaded (−0.1550 dB).
+
+  The parent's card-side estimate, as the tp67 rise change it predicts, is −2.9874 mV (−0.1706 dB). Each is near the boundary.
+- **The loading effect** (unscored; loaded less isolated) at tp67 in band 2 at −40 dBV is −7.5657 mV (−0.4376 dB) for pwl single source, and −2.6366 mV (−0.1504 dB, near the boundary) for exponential-rectifier single source.
+
+**(R3) The follower and integrator under the elements** (decision 10). The card's pre-integrator trace drives Qn09, the integrator and the leak. The report states that R3 tests the follower's Vbe law and the leak, not the base-current omission, which is read only through R2-loaded and (C). In band 2 the pre-integrator trace's seam excludes −45 and −30 dBV, so −40 dBV is the one discriminating cell. There, every row reads "weakens the follower and integrator as modelled with the elements, under this law, as a source of the excess":
+
+- pwl: tp65 −0.1422 dB and the line −0.1571 dB, each near the boundary;
+- exponential-rectifier: +0.0067 and −0.0081 dB;
+- exponential-all: +0.0067 and +0.0060 dB.
+
+Qn09 is cut off in 0 of 128000 samples. Descriptive only, at −40 dBV: the model's tp65/tp66 is 0.971517 (pwl) and 0.977039 (exponential-rectifier) against the card's 0.976791; its line/tp65 is 0.982898 (pwl and exponential-rectifier) and 0.983427 (exponential-all) against the card's 0.983453.
+
+**(C) Closed loop under the counterparts** (decision 9). Each base is followed by its rest-only control (decision 4(b)), whose eb is placed by the solved rest.
+
+- The base-to-rest-only step is +0.0000 mV in every band 2 line rise. The report states that this step is exactly zero while Qn09 never cuts off, because eb enters only the cut-off check: that is by construction, not a finding. So in (C) each base-to-counterpart difference is the elements' step. In the line rise at band 2, −40 dBV, it is −9.9685 mV (block-model), −9.3512 (gain-corrected), −6.3639 (exponential-rectifier), −5.9185 (gain-corrected-exponential-rectifier), −6.3003 (exponential-all) and −5.8604 mV (gain-corrected-exponential-all).
+- At −40 and −30 dBV, every ratio row (tp66/tp67, tp65/tp66, line/tp65) under every counterpart reads "weakens <ratio>, under this variant, as a source of the excess". The largest in size is tp65/tp66 under the two PWL counterparts at −40 dBV (−0.1256 and −0.1312 dB, near the boundary). At −45 dBV they are not discriminating.
+
+| Variant with the elements | Rectifier efficiency gain effect, band 2, −45 / −40 / −30 dBV (dB) | Reading | Line rise gain effect, base → with the elements, −45 / −40 / −30 dBV (dB; reported, not read) |
+|---|---|---|---|
+| block-model-with-elements | +5.3539 / +4.4155 / +2.4870 | "supports rectifier efficiency, under this variant, as a source of the excess" at every level | +2.8430 / +2.7774 / +2.3354 → +2.3565 / +2.3192 / +1.9296 |
+| gain-corrected-with-elements | +5.3338 / +4.3974 / +2.4720 | "supports ..." at every level | +2.0531 / +2.0160 / +1.6057 → +1.5608 / +1.5525 / +1.1960 |
+| exponential-rectifier-with-elements | +0.0000 / +0.1632 / +0.1357 | not discriminating at −45 dBV; "weakens rectifier efficiency, under this variant, as a source of the excess" at −40 and −30 dBV (near the boundary), where its base reads "supports ..." | +1.3003 / +1.4232 / +1.3363 → +0.9570 / +1.0910 / +1.0201 |
+| gain-corrected-exponential-rectifier-with-elements | +0.0000 / +0.0452 / +0.0460 | not discriminating at −45 dBV; "weakens ..." at −40 and −30 dBV | +0.4738 / +0.6255 / +0.5747 → +0.1282 / +0.2913 / +0.2573 |
+| exponential-all-with-elements | +0.0000 / +0.1627 / +0.1355 | as exponential-rectifier-with-elements; its base reads "supports ..." | +1.3007 / +1.4236 / +1.3369 → +0.9606 / +1.0948 / +1.0250 |
+| gain-corrected-exponential-all-with-elements | +0.0000 / +0.0447 / +0.0458 | as gain-corrected-exponential-rectifier-with-elements | +0.4742 / +0.6259 / +0.5752 → +0.1318 / +0.2950 / +0.2620 |
+
+- No (C) row reads "departs below the card".
+- The (C) control-line means equal the control-voltage comparison's model means to the printed digits, for all twelve variants (144 of 144).
+
+**Numerical uncertainty** (decision 13; unscored). The elements detector's discretisation error at 48 kHz, at 1 kHz in bands 2 and 3, is at most 4.74e-4 V under pwl and at most 2.24e-6 V under exponential-rectifier and exponential-all (the line, or its 10-cycle window mean). The classic detector's is at most 2.65e-4 V and 7.56e-6 V. At 5 kHz, 48 kHz has no sample-synchronous window, so no 48 kHz figure is given there.
+
+**The omissions that remain** are listed in the report, unscored:
+
+- the splitter's source resistance (design §9);
+- Cn07, and Cn06's return through Qn06's emitter;
+- the rectifier diodes' series resistance;
+- the BC169 stand-in parameters decision 2 leaves out. Of these, VAF (the Early effect) is named with its order of size (about +5.7 % at V_bc = −8 V), unsized here.
+
+**Band 2's excess under the elements, as the reports give it.**
+
+- In (C), the line rise's gain effect in band 2 falls under every counterpart. Under the two gain-corrected exponential counterparts it is +0.1282 to +0.2950 dB, against +0.4738 to +0.6259 dB for their bases; it is positive in every cell.
+- That line-rise row is reported, not read. Beside the 0.25 dB stage screen, the report marks it as agreeing at −45 dBV (near the boundary), and as not agreeing at −40 and −30 dBV (near the boundary), under both of those counterparts.
+- By stage, the readings are:
+  - the rectifier efficiency weakens under every exponential counterpart at −40 and −30 dBV, and still supports under the PWL ones;
+  - every (C) ratio weakens;
+  - R3 under the elements weakens under every law;
+  - R2 supports under the PWL law in every configuration and form, and weakens under the exponential laws in every newly counted row.
+
+  Under the two gain-corrected exponential counterparts, tp67's rise (reported, not read) has a gain effect of +0.1388 and +0.1246 dB at −45 dBV, +0.3041 and +0.2934 dB at −40 dBV, and +0.2677 and +0.2599 dB at −30 dBV.
+
+These are readings of the outcomes under the approved rules, not a cause found. No variant is adopted, and nothing is fitted or tuned from them. What follows for A1-A3, and whether any variant is taken further, is the operator's call ([`open-questions.md`](open-questions.md), A1-A3, "Since compared (detector elements)").
 
 ## Carry items checked here
 

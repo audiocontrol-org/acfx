@@ -41,6 +41,30 @@ Detector, rectifier and integrator (Task 4; write-up `docs/a-type-encoder/resear
 
 `scripts/detector-report.ts` writes `docs/a-type-encoder/research/data/detector-report.txt` (about 20 s).
 
+Detector elements (plan `docs/superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md`; write-up `docs/a-type-encoder/research/plausibility.md`, "Detector elements against the card"). The detector's omitted elements, as sensitivities only (not scored, not adopted, not used to tune):
+
+- the control-line leak;
+- Qn09 on the BC169 stand-in's law with its base current;
+- the two-anode rectifier with its bias path.
+
+They are selected by the compressor option `detectorElements: "card"`, in the six variants with the elements of `@/detector-variants` (one per existing variant, each with its base's diode laws). `REST_ONLY_CONTROLS` there are the rest-only controls (decision 4(b)): diagnostics, not variants. The parameters `BC169.IS`, `BC169.NF`, `BC169.ISE` and `BC169.NE` are vendored beside `BC169.BF`. The modules:
+
+- `@/qn09`: Qn09's forward-active law (IS, NF, BF and the ISE/NE recombination term), cut off at Vbe ≤ 0; the stand-in parameters it omits are listed in its header.
+- `@/detector-elements-circuit`: the elements circuit in absolute volts per band, diode law and topology (`RECTIFIER_CONFIGS`: single source, two diodes, two diodes with the bias path; `CARD_ELEMENTS`). Its diode laws are the base variant's.
+- `@/detector-elements-system`, `@/detector-elements-stamp`, `@/detector-elements-junctions`, `@/detector-elements-branch`, `@/detector-elements-currents`: the circuit as one Newton system per sample (preallocated workspace, junction models, each branch's current at a solution).
+- `@/detector-elements-solve`: the joint solve (junction steps limited as ngspice's DEVpnjlim, PWL branches by region search, residual checks).
+- `@/detector-rest`: the detector's own zero-signal rest per band, diode law and topology, solved with every capacitor open (`detectorRestFor`).
+- `@/detector-elements-step`: one trapezoidal sample of the elements circuit.
+- `@/detector-model`: the detector as the compressor reaches it: `classicDetector` (the block model's and the exponential sensitivities, unchanged), `elementsDetector`, and the rest-only control. A trial never changes the committed state.
+- `@/detector-replay-elements`: open-loop replays from the card's traces: R2 under each rectifier configuration and form (`replayRectifierConfig`), R3 under the elements (`replayElementsFromTp66`), and the rest-only integrator replay (`replayIntegratorRestOnly`).
+- `@/detector-stages-elements`: the detector-stages comparison's rows for the elements (decisions 4(b), 8-11 and 17). `@/detector-stages-elements-sections` runs the replays for the report, and `@/detector-stages-elements-report` formats them.
+- `@/detector-discretisation`: the elements detector's discretisation error at 48 kHz, beside the classic detector's, printed in the detector-stages report as a numerical uncertainty (unscored).
+- `@/detector-sensitivity-text` and `@/control-voltage-report`: text for the sensitivity report's base/counterpart pairs and the control-voltage report's "(ii) Rise" section.
+
+Frozen copies of the detector steps, the compressor and the elements solve, taken before each change, are in `test/frozen/`. The tests compare the current code with them side by side, for bit-identity.
+
+`scripts/bench-detector-elements.ts` (the plan's decision 13, the run-time gate) times a 2 s `controlVoltsAt` run under every variant and rest-only control, at 1 and 5 kHz and −40 and −20 dBV, one at a time, and then the replays on one cell. It projects the twelve-variant regeneration from the committed reports' run times. Run it alone, with nothing else running: `bun scripts/bench-detector-elements.ts`.
+
 `bun test` takes several minutes on an empty design cache (the 44.1/48 kHz selection runs many designs) and seconds once the cache holds them. The tests that need the designs set their own long timeouts (`test/filter-features.test.ts`, and the `beforeAll` warm-up in `test/block-sim.test.ts`), so a cold run passes; it is just slow.
 
 Scripts: `src/fixtures.ts` exports `loadFixture`, `column` and `FIXTURE_DIR`. Import it as `@/fixtures`.

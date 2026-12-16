@@ -190,6 +190,7 @@ These rest on an Estimated Vbe of 0.6-0.7 V and the BC169 stand-in's BF of 400. 
   - the diode thresholds.
 
   All are Estimated. What this document settles is the control path's dynamics and its scale (weights and gain). The offset between detector level and control voltage is not settled here. The composed model has to state it, and C3-C6 test it.
+- **Now available as variants.** The control-line leak, Qn09 (its Vbe rising with current, and its base current with the BC169 stand-in's recombination term) and the anode-bias path (Rn33/Rn34 through Cn08/Cn09, with the two-anode rectifier) are in the research model as sensitivities. They are not scored, not adopted and not used to tune. Each is in the six detector variants with the elements, one per existing variant (`detectorElements: "card"`, `src/detector-variants.ts`). The plan is [`2026-12-14-a-type-encoder-detector-elements.md`](../../superpowers/plans/2026-12-14-a-type-encoder-detector-elements.md). The block model and the six existing variants still omit them. Their results are in [`data/detector-sensitivity-report.txt`](data/detector-sensitivity-report.txt), [`data/control-voltage-comparison.txt`](data/control-voltage-comparison.txt) and [`data/detector-stages-comparison.txt`](data/detector-stages-comparison.txt). They are recorded in [`plausibility.md`](plausibility.md), "Detector elements against the card", and [`open-questions.md`](open-questions.md), A1-A3, "Since compared (detector elements)". The splitter source resistance and Cn07 stay omitted.
 
 ## Loop resolution
 
