@@ -1,6 +1,9 @@
 # A-type encoder: adopting the working model and building it in C++ — design
 
-Status: **draft for operator approval** (2026-12-16).
+Status: **approved by the operator, 2026-12-16, with the recommendations**:
+- §5 question 1: the scope in §3 is approved.
+- §5 question 2: Milestone 1 closes now with the gaps stated as known exceptions (option (b)), and the C++ lab starts Milestone 2.
+- §5 question 3: P8 is recorded as "the circuit-model detector adopted (the detector half of the hybrid); the FET stage stays the block gain law".
 
 ## 1. Intent
 
