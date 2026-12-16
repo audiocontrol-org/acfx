@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include <cmath>
+#include <iterator>
 #include "primitives/circuit/components.h"
 
 // US1: per-component physics tests for the circuit primitive vocabulary
