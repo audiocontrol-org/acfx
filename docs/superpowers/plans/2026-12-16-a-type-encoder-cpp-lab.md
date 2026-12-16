@@ -237,6 +237,11 @@ Before anything else of the lab is built.
 
 **Operator, 2026-12-16 (after Task 9's gate failed).** Task 9 projected the scoring run at 1063-2657 s against 900 s, and showed the detector as ported (14-76 µs per band-sample: 3-5.2 trials of 4-14 µs plus a 1.7-3 µs accept) is about 3-15× too slow for real time on one core with four bands at 48 kHz. The operator chose to make the detector fast enough for real time now, before Task 10: reuse solver work across a sample's trials, start each solve nearer its answer, cut the loop's trials. Equivalence with the TypeScript reference is then shown within the measured tolerance (Task 13's floor method); bit-identity is expected to be lost. A speed-up investigation measures what each technique buys and its effect on the outputs, and its findings, the real-time target and the plan amendment go to the operator before Task 10 starts.
 
+**Operator, 2026-12-16 (after the speed-up investigation).** The investigation (scratch, nothing committed) found tuning buys about 1.65-1.86×: warm-starting later trials from the previous trial (WARM) and starting `seriesCurrent`'s rtsafe from the converged junction voltage (FAST_CHECK), both bit-identical to the fixture; a rate-based stop (RATE_STOP) adds a little within 1.43e-13 V. Chord/Jacobian reuse, extrapolated starts, quadratic stops and a Schur elimination fail on loud band 3/4 cases. Real time needs a 5-10× reformulation. The operator chose:
+- apply the bit-identical speed-ups (WARM, FAST_CHECK) now, before Task 10, as their own task with the fixture comparison kept bit-identical; RATE_STOP is not applied;
+- finish plan A and score under plan B, with the scoring run allowed up to about 25 minutes (900 s gate raised to 1500 s for this one run);
+- the real-time target for the plugin's encoder is **the whole four-band encoder at ≤ 50% of one core at 48 kHz, including every loop trial, with a worst-case single-sample check**; it is met by a reformulation designed as its own step after plan B, with this lab as its exact reference.
+
 ### Task 10: The gain stage
 
 **Files:** Create `core/labs/a-type-encoder/gain-stage.h`, `core/labs/a-type-encoder/limiter-tables.h`, `tests/core/a-type-encoder-gain-stage-test.cpp`; `tests/a-type-encoder-tests.cmake`.

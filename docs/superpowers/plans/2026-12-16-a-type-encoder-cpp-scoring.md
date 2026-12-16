@@ -14,6 +14,9 @@ This is plan B of two. Plan A, `docs/superpowers/plans/2026-12-16-a-type-encoder
 
 **Spec:** Design §3.3, §3.4 (the write-up and hand-off), §4, §6, with its Correction (b02c2eb). `docs/a-type-encoder/research/validation-method.md` and the decision table in `docs/a-type-encoder/research/README.md` (P9, P10, P11). The TypeScript scorer (`scripts/plausibility.ts`, `src/plausibility-*.ts`, `src/settled-run.ts`, `src/c3-measure.ts`, `src/c6-*.ts`) is read as a reference for the rules, not as their authority where it departs from an approved rule.
 
+
+**Operator, 2026-12-16 (plan A, after Task 9).** The scoring run's gate is raised from 900 s to 1500 s (about 25 minutes) for this run; the detector is tuned only by bit-identical speed-ups, and the real-time reformulation follows plan B.
+
 ## Where the TypeScript scorer departs from the approved rules
 
 - It scores C1, C2 and C5 on the analog `smallSignal`; P10 approved a rendered run at −80 dBV checked against −90 dBV within 0.01 dB. README.md's P10 row says the rule "has not yet been exercised on a rendered run".
