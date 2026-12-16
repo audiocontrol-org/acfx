@@ -8,7 +8,7 @@
 
 namespace acfx::labs::a_type_encoder::generated::filter_tables_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "675fad2573125ec821af8733789fa05471ec94b4d440829b2f8a7ac0594d4622";
+inline constexpr char kGeneratorSha256[] = "5997b459620a8df9ce7e161bf29c19f06b1563ae1585a40116dc7aa838b71a44";
 inline constexpr char kCoefficientSha256[] = "b102decc6990238a74fc1461d73629f2af85d6776bea84c268392615e1771fe1";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";
