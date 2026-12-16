@@ -13,8 +13,21 @@
 //   tp65, line (the recorded window and the strided samples); the step tp33, pin 8, pin 4 and the
 //   four control voltages (every sample); rests the six node voltages, d0, iE0, iB0, Vbe0 (the
 //   rest has no loop and no input, so only the Newton perturbation applies).
-// Omits: the tolerance proposal (decision 2's 10 × floor, caps): the controller and the operator
-//   set the tolerance from this table; any comparison with the fixture's outputs (Task 14).
+// The proposal (decision 2, Task 13 step 2), per trace and channel: 10 × floor, capped at 1% of the
+//   tightest criterion tolerance the channel feeds:
+//   - y, tp33, pin 8, pin 4: 0.005 dB as a relative amplitude, (1 − 10^(−0.005/20))·peak, and
+//     0.02 deg of relative phase, sin(0.02 deg)·peak, the tighter of the two (the phase);
+//     peak = the channel's largest |value| in the nominal run;
+//   - control voltages: 0.005 dB through the attenuator's slope, 0.005/max|d(20·log10 H)/dVc|
+//     over the nominal run's operating points (none where the slope is 0 throughout: both FETs
+//     pinched off);
+//   - the detector nodes tp67, tp66, tp65, line and the rest's node voltages feed no criterion
+//     directly: no cap;
+//   - the rest's iE0 and iB0: the rest's node tolerance (its largest node proposal) × gE, × gB at
+//     rest; d0 and Vbe0: 2 × the larger of their two nodes' proposals.
+//   Where a rest's floor is 0 its proposal is 0 (exact); a candidate minimum is printed beside it,
+//   10 × the floor of the same band's zero-signal replay (its largest channel).
+// Omits: the final tolerance (the operator's); any comparison with the fixture's outputs (Task 14).
 // The case is skipped by default: -tc="a-type-encoder sensitivity floor*" --no-skip.
 
 #include <doctest/doctest.h>
@@ -80,17 +93,44 @@ void fold(const Series& nominal, const Series& rerun, const char* perturbation, 
     }
 }
 
-void printTrace(const std::string& name, const std::vector<const char*>& channels, const std::vector<ChannelFloor>& f,
-                double& overall) {
-    std::size_t worst = 0;
-    for (std::size_t c = 1; c < f.size(); ++c) {
-        if (!(f[c].floor <= f[worst].floor)) worst = c;
+constexpr double kNoCap = std::numeric_limits<double>::infinity();
+
+double amplitudeCap(const std::vector<double>& v) {
+    double peak = 0.0;
+    for (double x : v) peak = std::max(peak, std::fabs(x));
+    const double amplitude = (1.0 - std::pow(10.0, -0.005 / 20.0)) * peak;
+    const double phase = std::sin(0.02 * 3.14159265358979323846 / 180.0) * peak;
+    return std::min(amplitude, phase);
+}
+
+double controlCap(int band, const std::vector<double>& controlVolts, const lab::LimiterTables& tables) {
+    lab::GainStage g;
+    g.prepare(band, 48000.0, tables);
+    double slope = 0.0;
+    for (double vc : controlVolts) {
+        const double d = 1e-6;
+        const double up = 20.0 * std::log10(g.attenuatorFactor(vc + d));
+        const double down = 20.0 * std::log10(g.attenuatorFactor(vc - d));
+        slope = std::max(slope, std::fabs(up - down) / (2.0 * d));
     }
-    std::printf("  %-28s floor %9.3g V (%s, %s, sample %ld) |", name.c_str(), f[worst].floor, channels[worst],
-                f[worst].perturbation, f[worst].sample);
-    for (std::size_t c = 0; c < f.size(); ++c) std::printf(" %s %.2g", channels[c], f[c].floor);
-    std::printf("\n");
-    overall = std::max(overall, f[worst].floor);
+    return slope > 0.0 ? 0.005 / slope : kNoCap;
+}
+
+// Prints each channel: floor, 10 × floor, cap, proposal, whether the cap binds. Returns the trace's floor.
+double printTrace(const std::string& name, const std::vector<const char*>& channels, const std::vector<ChannelFloor>& f,
+                  const std::vector<double>& caps, double& overall) {
+    double traceFloor = 0.0;
+    for (std::size_t c = 0; c < f.size(); ++c) {
+        const double tenX = 10.0 * f[c].floor;
+        const double proposal = std::min(tenX, caps[c]);
+        const bool binds = caps[c] < tenX;
+        std::printf("  %-26s %-12s floor %9.3g  10x %9.3g  cap %9.3g  proposal %9.3g  %s  (%s, sample %ld)\n", name.c_str(),
+                    channels[c], f[c].floor, tenX, caps[c], proposal, binds ? "CAP BINDS" : "cap free ", f[c].perturbation,
+                    f[c].sample);
+        traceFloor = std::max(traceFloor, f[c].floor);
+    }
+    overall = std::max(overall, traceFloor);
+    return traceFloor;
 }
 
 Series runBurst(int band, const std::vector<double>& x, const lab::LimiterTables& tables, const Perturbation* p) {
@@ -160,16 +200,6 @@ TEST_CASE("a-type-encoder sensitivity floor: every trace of the fixture, from it
     tables.build();
     double overall = 0.0;
 
-    std::printf("Rests (Newton step tolerance 5e-15 V; floor in V, A for iE0 and iB0):\n");
-    const std::vector<const char*> restChannels{"anode1", "anode2", "tp67", "tp66", "tp65", "line", "d0", "iE0", "iB0", "vbe0"};
-    for (int band = 1; band <= 4; ++band) {
-        const Series nominal = restSeries(band, lab::kReferenceSolverTolerances);
-        std::vector<ChannelFloor> f(restChannels.size());
-        fold(nominal, restSeries(band, kPerturbations[1].tolerances), kPerturbations[1].name, {0}, f);
-        double ignored = 0.0;
-        printTrace("rest band " + std::to_string(band), restChannels, f, ignored);
-    }
-
     std::printf("Bursts (48 kHz, every sample):\n");
     const js::Document& bursts = js::member(doc, "bursts", "fixture");
     const js::Document& burstTraces = js::asArray(js::member(bursts, "traces", "bursts"), "bursts.traces");
@@ -184,9 +214,11 @@ TEST_CASE("a-type-encoder sensitivity floor: every trace of the fixture, from it
         const Series nominal = runBurst(band, x, tables, nullptr);
         std::vector<ChannelFloor> f(burstChannels.size());
         for (const Perturbation& p : kPerturbations) fold(nominal, runBurst(band, x, tables, &p), p.name, index, f);
+        const std::vector<double> caps{amplitudeCap(nominal[0]), controlCap(band, nominal[1], tables), kNoCap, kNoCap, kNoCap,
+                                       kNoCap};
         char name[64];
         std::snprintf(name, sizeof name, "burst band %d %+.1f dBV", band, level);
-        printTrace(name, burstChannels, f, overall);
+        printTrace(name, burstChannels, f, caps, overall);
     }
 
     std::printf("Replays (64 kHz, the recorded window and strided samples):\n");
@@ -196,6 +228,7 @@ TEST_CASE("a-type-encoder sensitivity floor: every trace of the fixture, from it
     const long firstStrided = static_cast<long>(js::integerMember(replays, "stridedFirstSample", "replays"));
     const js::Document& replayTraces = js::asArray(js::member(replays, "traces", "replays"), "replays.traces");
     const std::vector<const char*> replayChannels{"tp67", "tp66", "tp65", "line"};
+    std::array<double, 4> zeroSignalFloor{};
     for (std::size_t t = 0; t < replayTraces.size(); ++t) {
         const std::string ctx = "replays.traces[" + std::to_string(t) + "]";
         const int band = static_cast<int>(js::integerMember(replayTraces[t], "band", ctx));
@@ -210,7 +243,9 @@ TEST_CASE("a-type-encoder sensitivity floor: every trace of the fixture, from it
             fold(nominal, runReplay(band, drive, samples, windowStart, stride, firstStrided, &p, again), p.name, recorded, f);
         }
         const std::string levelName = level.is_null() ? "zero signal" : (std::to_string(static_cast<int>(js::asDouble(level, ctx))) + " dBV");
-        printTrace("replay band " + std::to_string(band) + " " + levelName, replayChannels, f, overall);
+        const double traceFloor = printTrace("replay band " + std::to_string(band) + " " + levelName, replayChannels, f,
+                                             std::vector<double>(4, kNoCap), overall);
+        if (level.is_null()) zeroSignalFloor[static_cast<std::size_t>(band - 1)] = traceFloor;
     }
 
     std::printf("Step (stock, 48 kHz, every sample):\n");
@@ -222,7 +257,36 @@ TEST_CASE("a-type-encoder sensitivity floor: every trace of the fixture, from it
     const Series nominal = runStep(pin10, tables, nullptr);
     std::vector<ChannelFloor> f(stepChannels.size());
     for (const Perturbation& p : kPerturbations) fold(nominal, runStep(pin10, tables, &p), p.name, index, f);
-    printTrace("step", stepChannels, f, overall);
+    std::vector<double> stepCaps{amplitudeCap(nominal[0]), amplitudeCap(nominal[1]), amplitudeCap(nominal[2])};
+    for (int band = 1; band <= 4; ++band) stepCaps.push_back(controlCap(band, nominal[static_cast<std::size_t>(2 + band)], tables));
+    printTrace("step", stepChannels, f, stepCaps, overall);
+
+    std::printf("Rests (Newton step tolerance 5e-15 V; volts, amps for iE0 and iB0):\n");
+    const std::vector<const char*> restChannels{"anode1", "anode2", "tp67", "tp66", "tp65", "line", "d0", "iE0", "iB0", "vbe0"};
+    for (int band = 1; band <= 4; ++band) {
+        const Series restNominal = restSeries(band, lab::kReferenceSolverTolerances);
+        std::vector<ChannelFloor> rf(restChannels.size());
+        fold(restNominal, restSeries(band, kPerturbations[1].tolerances), kPerturbations[1].name, {0}, rf);
+        // Node proposals (no cap); then the derived quantities from them, as decision 2 states.
+        double nodeProposal = 0.0;
+        for (std::size_t c = 0; c < 6; ++c) nodeProposal = std::max(nodeProposal, 10.0 * rf[c].floor);
+        const lab::DetectorElements e = lab::detectorElementsForBand(band);
+        const auto q = e.qn09.evaluate(restNominal[9][0]);
+        const double candidate = 10.0 * zeroSignalFloor[static_cast<std::size_t>(band - 1)];
+        const auto derived = [&](double node, std::size_t c) {
+            const double pair = c == 6   ? std::max(10.0 * rf[4].floor, 10.0 * rf[5].floor)
+                                : c == 9 ? std::max(10.0 * rf[3].floor, 10.0 * rf[4].floor)
+                                         : node;
+            return c == 7 ? node * q.gE : c == 8 ? node * q.gB : (c == 6 || c == 9) ? 2.0 * pair : 10.0 * rf[c].floor;
+        };
+        for (std::size_t c = 0; c < restChannels.size(); ++c) {
+            const double proposal = derived(nodeProposal, c);
+            const double minimum = c == 7 ? candidate * q.gE : c == 8 ? candidate * q.gB : (c == 6 || c == 9) ? 2.0 * candidate : candidate;
+            std::printf("  rest band %d %-8s floor %9.3g  proposal %9.3g%s  candidate minimum %9.3g (10 x the zero-signal replay floor %.3g)\n",
+                        band, restChannels[c], rf[c].floor, proposal, proposal == 0.0 ? " (exact)" : "        ", minimum,
+                        zeroSignalFloor[static_cast<std::size_t>(band - 1)]);
+        }
+    }
 
     std::printf("Largest voltage floor over the bursts, replays and step: %.3g V\n", overall);
     CHECK(std::isfinite(overall));
