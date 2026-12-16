@@ -8,7 +8,7 @@ This is plan B of two. Plan A, `docs/superpowers/plans/2026-12-16-a-type-encoder
 
 **Goal:** Score the adopted model's C++ lab against C1-C6 under the approved rules (validation-method.md, P9, P10, P11) in one parallel run within the design's 15-minute budget, measured before it runs; write the scores up; hand off.
 
-**Architecture:** The rules are header-only C++ in `tools/a-type-encoder-scoring/`, unit-tested in `acfx_core_tests` on hand-built inputs with analytic answers. A host-only executable, `acfx_a_type_encoder_scoring`, built under the `test` preset and not registered with ctest (a 15-minute run would break the everyday test loop), holds the run list, a fixed `std::thread` pool scheduling the longest runs first, and the report writer. Each worker owns its encoder, prepared per run from rest against limiter tables built once per process (plan A, decision 4). Results are stored by index so the report does not depend on scheduling.
+**Architecture:** The rules are header-only C++ in `tools/a-type-encoder-scoring/`, unit-tested in `acfx_a_type_encoder_tests` (plan A's lab test executable, `-ffp-contract=off`; operator, 2026-12-16) on hand-built inputs with analytic answers. A host-only executable, `acfx_a_type_encoder_scoring`, built under the `test` preset and not registered with ctest (a 15-minute run would break the everyday test loop), holds the run list, a fixed `std::thread` pool scheduling the longest runs first, and the report writer. Each worker owns its encoder, prepared per run from rest against limiter tables built once per process (plan A, decision 4). Results are stored by index so the report does not depend on scheduling.
 
 **Tech Stack:** C++20, CMake 4.5.1 and Ninja from Homebrew, nlohmann/json (host-only, from plan A's Task 4), doctest.
 
@@ -61,7 +61,7 @@ Can start once plan A's Task 4 is in.
 **Files:**
 - Create, under `tools/a-type-encoder-scoring/` (each ≤ 500 lines): `cell-checks.h` (`CellCheck`, `CurveCheck`, `CheckSummary`, `summarise`, `wrapDegrees`, `passes`; plausibility-check.ts), `settling.h` (`cycleRms`, `windowRms`, `settledWindows`, `cycleBoundaryAtOrBefore`, the stops; settled-run.ts), `small-signal.h` (the single-bin DFT over the 20 whole cycles ending at the stop, decision 1's level rule), `c6-timing.h` (`perCycleEnvelope`, `classifyCrossing`, `afterDriveTimes`, `validTime`, `compareC6`, the missing-result and exclusion rules; c6-measure.ts, c6-fixture.ts), `fixtures.h` (C1-C6 through the JSON reader, refusing an unknown format or a missing column, as fixtures.ts), `band-limit-rule.h` (P9 per decision 2).
 - Create: `tests/core/a-type-encoder-scoring-rules-test.cpp`, `tests/core/a-type-encoder-scoring-c6-test.cpp`.
-- Modify: `tests/CMakeLists.txt` (the two sources; `tools/` on the include path if plan A did not add it; `ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR` for the vendored fixtures).
+- Modify: `tests/a-type-encoder-tests.cmake` (the two sources, in `acfx_a_type_encoder_tests`; operator, 2026-12-16; `tools/` on the include path if plan A did not add it; `ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR` for the vendored fixtures).
 
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder scoring")`), each against an analytic answer:
   - `wrapDegrees`: −180 → 180; 540 → 180; −190 → 170;
@@ -72,7 +72,7 @@ Can start once plan A's Task 4 is in.
   - P9: a 15.9 kHz C2 stock cell is above 13.00 kHz and reported, not judged; a C1 cell at 12.6 kHz likewise against 12.20 kHz (the cut-offs from plan A's generated limits, asserted equal to validation-method.md's table to 0.01 kHz);
   - C6 (validation-method.md's own cases): an exponential envelope (τ 5 ms) after a step gives t10 and t90 within one cycle of τ·ln(1/0.9) and τ·ln 10; `instantaneous`, `multiple` and `none` on hand-built envelopes; the partner rule's reason text; a sub-cycle cell (acfx 0.80 ms against the fixture's 0.74 ms: +8.11% and +0.06 cycles, computed in the test as (0.80 − 0.74)/0.74 and (0.80 − 0.74) ms × 1 kHz); an unsettled run with resolved crossings is a mismatch; a null fixture cell is excluded with its reason; a missing run throws;
   - the vendored C6 reads 18 eligible cells (10 away, 8 back) of 64, with ±10%.
-- [ ] **Step 2:** Implement; build (memory rule); run `-ts="a-type-encoder scoring"`; portability.
+- [ ] **Step 2:** Implement; build (memory rule); run `./build/test/tests/acfx_a_type_encoder_tests -ts="a-type-encoder scoring"`; portability.
 - [ ] **Step 3: Commit and push.** "Tools: the C1-C6 scoring rules in C++".
 
 ### Task 2: The run list and the runner
@@ -81,7 +81,7 @@ Needs plan A complete.
 
 **Files:**
 - Create: `tools/a-type-encoder-scoring/run-list.h` (every run the six criteria need: P10's rendered pairs, C3, C4, C6 at each rate in decision 4; each with its class, configuration, frequency, level or step, rate and estimated length in samples), `tools/a-type-encoder-scoring/run-pool.h` (a fixed pool of `std::thread`; the runs sorted by estimated cost, longest first, ties by list index; an atomic next index into that order; results stored by list index), `tools/a-type-encoder-scoring/report-writer.h`, `tools/a-type-encoder-scoring/scoring-runner.cpp`, `tests/core/a-type-encoder-scoring-runner-test.cpp`.
-- Modify: `CMakeLists.txt` (target `acfx_a_type_encoder_scoring` inside `if(ACFX_BUILD_TESTS)`, beside the lab harnesses, linking acfx_core and nlohmann_json, `tools/` on its include path, `-ffp-contract=off`; not added to ctest; the binary at `build/test/acfx_a_type_encoder_scoring`); `tests/CMakeLists.txt` (the runner test).
+- Modify: `CMakeLists.txt` (target `acfx_a_type_encoder_scoring` inside `if(ACFX_BUILD_TESTS)`, beside the lab harnesses, linking acfx_core and nlohmann_json, `tools/` on its include path, `-ffp-contract=off`; not added to ctest; the binary at `build/test/acfx_a_type_encoder_scoring`); `tests/a-type-encoder-tests.cmake` (the runner test, in `acfx_a_type_encoder_tests`; operator, 2026-12-16).
 
 **Interfaces:** `acfx_a_type_encoder_scoring --jobs N --output <path>`; `--benchmark` (decision 5; prints the per-class table and the projection); `--sample K` (every K-th run only, for the determinism check). Each worker builds nothing shared: it reads the process's one `LimiterTables` (built before the pool starts, its build time printed) and owns its `Encoder`, prepared per run from rest (the `prepare()` time is counted in each run's time), keeping only the taps its criterion reads.
 - [ ] **Step 1: Failing test** (`TEST_SUITE("a-type-encoder scoring runner")`): the run list holds exactly the runs the fixtures need (counts per criterion computed in the test from the fixture files: C3 stock, studio trick and all off, each 8 frequencies × 71 levels; every C3 boost has its matched all-off run; C4's and C6's from their fixtures; P10's pairs from C1's grid); the longest-first order is a permutation of the list, non-increasing in estimated cost.

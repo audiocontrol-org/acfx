@@ -52,6 +52,7 @@ Open, each a recommendation for the operator to approve or change:
    - The final figure is the operator's: Task 13 stops and presents the measured floor, the proposed figures and their caps. If Task 14 then fails, the cause is diagnosed and reported; the tolerance is not widened and nothing is adjusted to fit the fixture.
    - **Recommended: this method.**
 3. **Floating-point contraction.** Recommended: `-ffp-contract=off` on every target that compiles the lab (`acfx_core_tests`, the lab harness, plan B's scoring tool), set in CMake, so no compiler fuses multiply-adds that the reference rounds separately. The alternative is the compiler default (GCC on x86-64 without `-march` does not emit FMA, but nothing pins that).
+   - Operator, 2026-12-16 (after Tasks 4-5): the flag is not set on `acfx_core_tests`, so the rest of the suite keeps the compiler's default. The lab's tests build into their own executable, `acfx_a_type_encoder_tests` (`tests/a-type-encoder-tests.cmake`, included from `tests/CMakeLists.txt`, registered with ctest per test case), with `-ffp-contract=off` on the whole target, nlohmann/json linked, `tools/` on its include path and the three `ACFX_A_TYPE_ENCODER_*_DIR` definitions. Every later lab test goes there; the lab harness and plan B's scoring tool keep the flag as before.
 4. **The limiter table.** The table is 16001 points per band, each point a bisection of a diode with RS (limiter.ts), about 0.1 s per band to build; plan B prepares an encoder per run, about 2700 runs. Options: (a) build each band's table once per process, immutable, shared read-only by every encoder (`LimiterTables`, prepared once and passed to `prepare()`); (b) build it in every `prepare()`; (c) generate it into a data file read by the host (the lab would then need file input, which the core must not do). **Recommended: (a).**
 5. **The summing networks' generated form.** (a) The reference's own trapezoidal step operator per network, configuration and rate: the inverted nodal matrix, the input matrix and each capacitor's geq and terminal map, so the C++ performs the reference's arithmetic; (b) bilinear transfer functions per input. **Recommended: (a).** Configurations: stock, studio trick, all off and each band alone (seven line networks); the addition network is the same for all.
 6. **Rates generated.** 48 kHz for everything; 64 and 320 kHz for plan B's C6 at 64 samples per cycle (plan B, decision 4). **Recommended: generate all three now**; the cost is a few table entries.
@@ -63,8 +64,8 @@ Open, each a recommendation for the operator to approve or change:
 - **Toolchain.** Prepend to PATH in every shell: `export PATH=/home/linuxbrew/.linuxbrew/bin:$HOME/.bun/bin:$PATH`.
 - **Memory.** Before every build, `free -h`. Build with `-j 4` when "available" is at least 6 GiB, otherwise `-j 2`. While a build runs, watch memory from a background loop (`while sleep 30; do free -h | sed -n 2p; done > <scratchpad>/free.log &`, stopped afterwards by its PID). Never build while the generator, the full ctest run or a benchmark runs; never two of those at once. Long runs go detached (`nohup ... > <scratchpad>/<name>.log 2>&1 &`) and are watched with bounded waits.
 - **Commands.**
-  - Configure once: `cmake --preset test`. Build: `cmake --build --preset test --target acfx_core_tests -j 4` (or `-j 2`).
-  - Focused tests: `./build/test/tests/acfx_core_tests -ts="a-type-encoder*"` (each new file declares `TEST_SUITE("a-type-encoder <area>")`; the primitive laws use `TEST_SUITE("junction laws")`).
+  - Configure once: `cmake --preset test`. Build: `cmake --build --preset test --target acfx_a_type_encoder_tests -j 4` (or `-j 2`); the full suite also needs `--target acfx_core_tests` (operator, 2026-12-16: the lab's tests are their own executable, decision 3).
+  - Focused tests: `./build/test/tests/acfx_a_type_encoder_tests -ts="a-type-encoder*"`, or the whole lab executable with no filter (each new file declares `TEST_SUITE("a-type-encoder <area>")`; the primitive laws use `TEST_SUITE("junction laws")`, run with `-ts="junction laws"`). A new lab test source is added to `tests/a-type-encoder-tests.cmake`, not to `acfx_core_tests`' list.
   - Full suite: `ctest --preset test` (detached). Portability: `scripts/check-portability.sh`.
   - TypeScript: `tools/a-type-encoder-research/node_modules/.bin/tsc --noEmit -p tools/a-type-encoder-research`.
 - **C++.**
@@ -94,7 +95,7 @@ Open, each a recommendation for the operator to approve or change:
 
 ### Task 0: Toolchain check and baseline
 
-**Outcome (2026-12-16).** g++ 15.2.0; the `test` preset uses Unix Makefiles. Four tests needed a standard header GCC 15 no longer includes transitively (ccf18e7). Baseline: 1023 of 1026 pass in 3.6 s. Three pre-existing Linux failures, outside the encoder, are the known baseline (operator, 2026-12-16: proceed, fix separately): `templated float default reproduces the pre-template golden bit-exactly` (modulated-delay golden, macOS vs Linux libm), `AR2+AR3: overflow and underflow in sequence` (aborts), and `FR-046a/FR-046b: one full arrival-to-reply pass allocates nothing across all five named stages` (Nucleo adapter). Every later task checks that no test beyond these three fails. Reference fingerprint 077f13213db8e0f0 confirmed.
+**Outcome (2026-12-16).** g++ 15.2.0; the `test` preset uses Unix Makefiles. Four tests needed a standard header GCC 15 no longer includes transitively (ccf18e7). Baseline: 1023 of 1026 pass in 3.6 s. Three pre-existing Linux failures, outside the encoder, are the known baseline (operator, 2026-12-16: proceed, fix separately): `templated float default reproduces the pre-template golden bit-exactly` (modulated-delay golden; corrected 2026-12-16 after the Tasks 4-5 review: the golden matches exactly with FMA contraction on, `-O2 -mfma -ffp-contract=fast`, so this failure is the macOS build's fused multiply-adds, not libm), `AR2+AR3: overflow and underflow in sequence` (aborts), and `FR-046a/FR-046b: one full arrival-to-reply pass allocates nothing across all five named stages` (Nucleo adapter). Every later task checks that no test beyond these three fails. Reference fingerprint 077f13213db8e0f0 confirmed.
 
 - [ ] **Step 1:** `git pull`; `free -h`; `cmake --version` (expect 4.5.1, ≥ 3.21), `ninja --version`, `g++ --version`.
 - [ ] **Step 2:** `cmake --preset test`; build `acfx_core_tests` (memory rule above); record wall time and the peak from the background `free` loop.
@@ -142,7 +143,7 @@ Open, each a recommendation for the operator to approve or change:
 ### Task 4: JSON for host code; build flags; the generated data checked
 
 **Files:**
-- Modify: `cmake/dependencies.cmake` (under `if(ACFX_BUILD_TESTS)`: `CPMAddPackage(NAME nlohmann_json GITHUB_REPOSITORY nlohmann/json GIT_TAG v3.11.3)`); `tests/CMakeLists.txt` (add the new test sources as each task creates them; link `nlohmann_json::nlohmann_json`; `target_compile_options(acfx_core_tests PRIVATE -ffp-contract=off)` under decision 3; compile definitions `ACFX_A_TYPE_ENCODER_FIXTURE_DIR`, `ACFX_A_TYPE_ENCODER_REFERENCE_DIR`, `ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR`, absolute, as `ACFX_MODULATED_DELAY_GOLDEN`; `tools/` on the include path for plan B).
+- Modify: `cmake/dependencies.cmake` (under `if(ACFX_BUILD_TESTS)`: `CPMAddPackage(NAME nlohmann_json GITHUB_REPOSITORY nlohmann/json GIT_TAG v3.11.3)`); `tests/CMakeLists.txt` (add the new test sources as each task creates them; link `nlohmann_json::nlohmann_json`; `target_compile_options(acfx_core_tests PRIVATE -ffp-contract=off)` under decision 3; compile definitions `ACFX_A_TYPE_ENCODER_FIXTURE_DIR`, `ACFX_A_TYPE_ENCODER_REFERENCE_DIR`, `ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR`, absolute, as `ACFX_MODULATED_DELAY_GOLDEN`; `tools/` on the include path for plan B). As built after the operator's ruling of 2026-12-16 (decision 3): the link, the flag, the definitions and `tools/` are on `acfx_a_type_encoder_tests` in `tests/a-type-encoder-tests.cmake`, and `acfx_core_tests` is as it was before Task 4.
 - Create: `tests/support/a-type-encoder-json.h`, `tests/core/a-type-encoder-parameters-test.cpp`.
 
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder parameters")`):
@@ -157,7 +158,7 @@ Open, each a recommendation for the operator to approve or change:
 
 **Files:**
 - Create: `tests/core/frozen/diode-frozen-<sha>.h` (verbatim copy, namespace `acfx::frozen_<sha>`, header "not core code"), `core/primitives/circuit/models/junction-limit.h`, `core/primitives/circuit/models/forward-active-bjt.h`, `tests/core/junction-laws-test.cpp`.
-- Modify: `core/primitives/circuit/models/diode.h`; `core/primitives/README.md` (the circuit table); `tests/CMakeLists.txt`.
+- Modify: `core/primitives/circuit/models/diode.h`; `core/primitives/README.md` (the circuit table); `tests/CMakeLists.txt` (as built: `tests/a-type-encoder-tests.cmake`, decision 3).
 
 **Interfaces:**
 - `junction-limit.h`: `struct JunctionLimit { double nvt, vcrit; };` `double limitJunctionStep(double vNew, double vOld, const JunctionLimit&) noexcept;` (the reference's `limitJunction`).
@@ -175,7 +176,7 @@ Open, each a recommendation for the operator to approve or change:
 ### Task 6: The detector system and its dense solve
 
 **Files:**
-- Create: `core/labs/a-type-encoder/dense-solve.h`, `core/labs/a-type-encoder/detector-system.h` (split into `detector-rows.h` if needed); `tests/core/a-type-encoder-detector-system-test.cpp`; `tests/CMakeLists.txt`.
+- Create: `core/labs/a-type-encoder/dense-solve.h`, `core/labs/a-type-encoder/detector-system.h` (split into `detector-rows.h` if needed); `tests/core/a-type-encoder-detector-system-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces:**
 - `dense-solve.h`: `template <int N> struct DenseScratch { std::array<double, N * N> a; std::array<double, N> b, x, scale; std::array<int, N> perm; };` `template <int N> int solveDenseInPlace(DenseScratch<N>&) noexcept;` — Gaussian elimination with scaled partial pivoting in the reference's operation order (solveDenseInPlace, detector-elements-solve.ts); returns −1, or the column whose pivot is zero or non-finite.
@@ -190,7 +191,7 @@ Open, each a recommendation for the operator to approve or change:
 
 ### Task 7: The rest solve
 
-**Files:** Create `core/labs/a-type-encoder/detector-newton.h`, `core/labs/a-type-encoder/detector-rest.h`, `tests/core/a-type-encoder-detector-hand.h` (doctest-free hand solves), `tests/core/a-type-encoder-detector-rest-test.cpp`; `tests/CMakeLists.txt`.
+**Files:** Create `core/labs/a-type-encoder/detector-newton.h`, `core/labs/a-type-encoder/detector-rest.h`, `tests/core/a-type-encoder-detector-hand.h` (doctest-free hand solves), `tests/core/a-type-encoder-detector-rest-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces:** `NewtonOutcome newtonSolve(Workspace&, const DetectorElements&, const StepMode&, double drive, std::array<double, 13>& x, const SolverTolerances&) noexcept` (limiting per junction with `limitJunctionStep` and each junction's limit; converged when no step limited and every |Δx| < tolerance; outcome: converged, not converged, singular with column, non-finite). `struct DetectorRest { double anode1, anode2, tp67, tp66, tp65, line, d0, iE0, iB0, vbe0, maxKclResidualA; std::array<double, 13> x; };` `DetectorRest solveDetectorRest(const DetectorElements&, const SolverTolerances&);` — from the reference's fixed start; throws (it runs in `prepare()`) naming band and residuals on failure. A tp66-driven rest takes the splitter rest's tp66, as `detectorRestFor`.
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder detector rest")`): per band, the rest equals an independent hand solve in `a-type-encoder-detector-hand.h` (nested scalar bisection with every law written out: the rectifier currents I_k = Is·expm1((3.8 − Rn33·I_k − P)/(n·V_T)), the pair's series law with RS, Qn09's law, the integrator strings, the leak), within 1e-9 V on every node; every KCL residual under its limit; d₀ = tp65 − line and Vbe0 = tp66 − tp65 exactly; the converged Newton's last step is unlimited and under 1e-14 V.
@@ -199,7 +200,7 @@ Open, each a recommendation for the operator to approve or change:
 
 ### Task 8: The detector step: trial and accept
 
-**Files:** Create `core/labs/a-type-encoder/detector-circuit.h`, `tests/core/a-type-encoder-detector-step-test.cpp`; `tests/CMakeLists.txt`.
+**Files:** Create `core/labs/a-type-encoder/detector-circuit.h`, `tests/core/a-type-encoder-detector-step-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces:** `template <DriveNode D> class DetectorCircuit { public: void prepare(int band, double sampleRateHz, const SolverTolerances&); const DetectorRest& rest() const noexcept; double trial(double drive) noexcept; void accept() noexcept; double line() const noexcept; const DetectorSample& sample() const noexcept; const SolveStatus& status() const noexcept; };` — for the splitter drive, `drive` is the signed a (anode 1 takes +a through Cn09, anode 2 −a through Cn08); for the tp66 drive, tp66's departure from rest. Capacitor history at rest as `elementsRestState` (Cn09 = −anode 1, Cn08 = −anode 2, Cn10 = tp66, Cn06 = line, i = 0). Each trial starts Newton from the committed solution and commits nothing; a trial whose drive is bit-identical to the last one's from the same state returns it; `accept()` checks the residuals (KCL and capacitor identities) and commits, or records the failure (decision 7).
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder detector step")`), each derived in the test:
@@ -216,7 +217,7 @@ Open, each a recommendation for the operator to approve or change:
 
 Before anything else of the lab is built.
 
-**Files:** Create `tests/core/a-type-encoder-cost-benchmark-test.cpp` (cases marked `* doctest::skip()`, run with `-tc="<name>" --no-skip`); `tests/CMakeLists.txt`.
+**Files:** Create `tests/core/a-type-encoder-cost-benchmark-test.cpp` (cases marked `* doctest::skip()`, run with `-tc="<name>" --no-skip`); `tests/a-type-encoder-tests.cmake`.
 
 - [ ] **Step 1: Measure, with nothing else running:**
   - µs per detector trial, splitter drive at 48 kHz, on sines whose amplitudes give the burst levels of decision 1, bands 1-4, and at 320 kHz for band 3 at 5 kHz;
@@ -234,7 +235,7 @@ Before anything else of the lab is built.
 
 ### Task 10: The gain stage
 
-**Files:** Create `core/labs/a-type-encoder/gain-stage.h`, `core/labs/a-type-encoder/limiter-tables.h`, `tests/core/a-type-encoder-gain-stage-test.cpp`; `tests/CMakeLists.txt`.
+**Files:** Create `core/labs/a-type-encoder/gain-stage.h`, `core/labs/a-type-encoder/limiter-tables.h`, `tests/core/a-type-encoder-gain-stage-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces** (gain-law.ts, gain-element.ts, limiter.ts, limiter-table.ts): `class LimiterTables { public: void build(); const LimiterTable& band(int) const; };` (decision 4(a): built once, read-only; node voltages 0..0.8 V in 16000 steps, drive = v + Rth·(I(v) − I(−v)), each terminal current by 200 bisections of vj + RS·I(vj) = v on [0, v]). `class GainStage { public: void prepare(int band, double sampleRateHz, const LimiterTables&); double attenuatorFactor(double controlV) const noexcept; double clip(double vth) noexcept; double g0() const noexcept; double makeupTrial(double u) const noexcept; void makeupAccept(double u) noexcept; };` — the attenuator against its baseline value; Rds = Rs + r0/(1 − Vgs/Vp), open at or below pinch-off; `clip` by binary search and linear interpolation, odd, a drive beyond the table recorded as a failure (decision 7); g0 = 10^(baselineGainDb1k/20)/smallSignalGain with smallSignalGain = h/drive[1].
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder gain stage")`): the factor is exactly 1 at baselineControlV; with Qn02 pinched off it equals the divider with that leg open (computed in the test); smallSignalGain equals 1/(1 + 2·Rth/(n·V_T/Is + RS)) within 1e-6 relative (the pair's conductance at 0 through RS, derived in the test; the finite first step's error is about 2e-7); `clip(−x) = −clip(x)`; a table node's drive clips to its node voltage exactly; a drive beyond the top records the failure and returns NaN; a rate without tables throws, naming it.
@@ -243,7 +244,7 @@ Before anything else of the lab is built.
 
 ### Task 11: The band compressor
 
-**Files:** Create `core/labs/a-type-encoder/band-compressor.h`, `tests/core/a-type-encoder-band-compressor-test.cpp`; `tests/CMakeLists.txt`.
+**Files:** Create `core/labs/a-type-encoder/band-compressor.h`, `tests/core/a-type-encoder-band-compressor-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces** (compressor-sim.ts): `template <class Detector> class BandCompressor { public: void prepare(int band, double sampleRateHz, const LimiterTables&, const SolverTolerances&); double step(double x) noexcept; double controlVolts() const noexcept; const DetectorSample& lastSample() const noexcept; const LoopStats& stats() const noexcept; const SolveStatus& status() const noexcept; };` — φ(c) = detector.trial(gain·(w_in·x + w_out·clip(g0·(b0·u + z1)))) with u = attenuatorFactor(baseline + c)·x and gain = amplifierGain·gainCorrection; the reference's bracket and Illinois iteration; re-evaluation at the root; accept; the make-up state advanced.
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder band compressor")`): with a test-only linear detector (line' = α·line + β·|drive|) and a flat gain stage, c equals the fixed point solved in closed form within 1e-12 V and `stats` counts the evaluations; a fixed point 0.5 V from the start is bracketed; a test detector returning c + 1 records "no bracket" and outputs NaN, then stops solving (decision 7); the real detector at x = 0 for 0.2 s keeps `controlVolts()` within 1 µV of baselineControlV.
@@ -252,7 +253,7 @@ Before anything else of the lab is built.
 
 ### Task 12: The summing networks and the encoder
 
-**Files:** Create `core/labs/a-type-encoder/summing-networks.h`, `core/labs/a-type-encoder/encoder.h`, `tests/core/a-type-encoder-encoder-test.cpp`; `tests/CMakeLists.txt`.
+**Files:** Create `core/labs/a-type-encoder/summing-networks.h`, `core/labs/a-type-encoder/encoder.h`, `tests/core/a-type-encoder-encoder-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 **Interfaces:** `class SummingStepper { public: void prepare(const SummingTable&); void step(const double* inputs) noexcept; double voltage(int node) const noexcept; };` — rhs = −inputMatrix·inputs + Σ capacitor history, v = inverse·rhs, each capacitor's v and i = geq·v − (geq·vPrev + iPrev) updated, in mna.ts's order. `struct EncoderTaps { double tp33, pin8, pin4; };` `class Encoder { public: void prepare(double sampleRateHz, const std::array<bool, 4>& bandsOn, const LimiterTables&, const SolverTolerances&); EncoderTaps processSample(double pin10) noexcept; void process(span<const double>, span<double> tp33, span<double> pin8, span<double> pin4) noexcept; double controlVolts(int band) const noexcept; const EncoderStatus& status() const noexcept; };` — block-sim.ts's order: input low-pass, each on band's filter and compressor (off bands not computed, their output 0), the line operator, the addition operator, pin 4 = gain·(v33 + recordScale·tp61). A bandsOn without a generated line configuration throws, naming it.
 - [ ] **Step 1: Failing tests** (`TEST_SUITE("a-type-encoder encoder")`): all off: pin 4 = gain × the input low-pass output computed in the test from the table's difference equation, within 1e-15 relative, tp61 = 0; one band's line gain at DC equals G_mix/(ΣG_mix,on + G_L), hand-solved, after 10 time constants within 1e-12; silence keeps every output within 1e-12 V of 0 and each control voltage within 1 µV of baseline; `process` equals `processSample` bit for bit; 44.1 kHz throws.
@@ -263,7 +264,7 @@ Before anything else of the lab is built.
 
 Decision 2. The fixture's outputs are not read in this task (its inputs are).
 
-**Files:** Create `tests/core/a-type-encoder-sensitivity-floor-test.cpp` (cases marked skip, run by name); `tests/CMakeLists.txt`.
+**Files:** Create `tests/core/a-type-encoder-sensitivity-floor-test.cpp` (cases marked skip, run by name); `tests/a-type-encoder-tests.cmake`.
 
 - [ ] **Step 1:** For every trace of decision 1, run the C++ lab with the fixture's inputs at nominal tolerances, then with loop tolerance 0.5e-12 V, with Newton step tolerance 5e-15 V, and with the input at +1 ulp and at −1 ulp per sample (`std::nextafter`). Record per trace the largest |difference| from nominal (the floor), and the sample where it occurs.
 - [ ] **Step 2:** Compute the proposal per decision 2 (10 × floor, capped; currents × conductance; d₀ and Vbe0 at 2 × node). Print a table: trace, floor, proposed tolerance, cap, whether the cap binds.
@@ -272,7 +273,7 @@ Decision 2. The fixture's outputs are not read in this task (its inputs are).
 
 ### Task 14: Equivalence against the reference fixture
 
-**Files:** Create `tests/support/a-type-encoder-reference.h` (fixture loading; the tolerance check reporting the worst sample, its index and both values), `tests/core/a-type-encoder-equivalence-detector-test.cpp` (rests, replays), `-compressor-test.cpp` (bursts), `-encoder-test.cpp` (step); `tests/CMakeLists.txt`.
+**Files:** Create `tests/support/a-type-encoder-reference.h` (fixture loading; the tolerance check reporting the worst sample, its index and both values), `tests/core/a-type-encoder-equivalence-detector-test.cpp` (rests, replays), `-compressor-test.cpp` (bursts), `-encoder-test.cpp` (step); `tests/a-type-encoder-tests.cmake`.
 
 - [ ] **Step 1: Tests** (`TEST_SUITE("a-type-encoder equivalence")`): each asserts the fixture's stamps equal the headers', drives the C++ lab with the fixture's inputs, and applies the approved tolerances to every recorded sample; each prints the worst difference per trace, pass or fail.
 - [ ] **Step 2: Run.** Expected: PASS. A failure is diagnosed (trace, sample, first divergence) and reported; the tolerance is not changed.
@@ -280,7 +281,7 @@ Decision 2. The fixture's outputs are not read in this task (its inputs are).
 
 ### Task 15: The allocation and real-time test
 
-**Files:** Create `tests/core/a-type-encoder-no-allocation-test.cpp`; `tests/CMakeLists.txt`.
+**Files:** Create `tests/core/a-type-encoder-no-allocation-test.cpp`; `tests/a-type-encoder-tests.cmake`.
 
 - [ ] **Step 1:** As compressor-no-allocation-test.cpp: build `LimiterTables`, prepare encoders (stock, studio trick, all off) and a band compressor per band outside the measured region; `AllocationSentinel::reset()`; run 0.25 s each of silence, −60 and +9.5 dBV 1 kHz sines, a −50 → −30 dBV step, and a 5 kHz burst whose release takes Qn09 through cut-off; capture `allocations()` before any assertion; assert 0, every output finite, every status clear.
 - [ ] **Step 2:** Run; portability.
