@@ -107,6 +107,18 @@ input to the plan, not a deliverable.
 - **The engine has a defined input range.** It runs up to the pin-10 level at which the limiter drive reaches the end
   of the limiter table: |Vth| = 264.75 V, the drive at the table's 0.8 V node, the same in every band.
 - **Beyond it is a recorded failure.** It is decision 7's `limiterDriveBeyondTable`, recorded by value, as in the lab.
+- **Amended (operator, 2026-12-16, after Task 6's first run): the failure is judged on the converged drive.** Task 6
+  found that the table's end was reached only at intermediate Newton iterates. Each sample's first iterate starts
+  at the previous line, where the attenuator is still open, while the converged drives stayed near 1 V. So:
+  - beyond the table's end, intermediate iterates use a defined extension of the limiter law, which only steers the
+    solver. It is the table's last segment continued linearly, v(s) = sign(s)·(v_T + g_T·(|s| − T)), with T the
+    table's top drive, v_T its node voltage and g_T the last segment's slope. That makes it continuous in value and
+    slope at the table's end, and strictly increasing;
+  - a decision-7 failure is recorded only if the converged drive is beyond the table. Converged results within the
+    table are unchanged;
+  - the engine's input range then follows the circuit, and is restated from measured converged drives (below, once
+    measured). The lab keeps its own behaviour: its loop's trials still fail beyond the table.
+  - The sine derivation that follows is kept as the record of the first definition.
 - **Mapping digital full scale safely inside the range** belongs to the core effect's design (decision 7, scope).
 - **The derivation.**
   - The limiter's input is s = g0·M(A·x_band), with x_band = H_band(H_lp(pin10)).

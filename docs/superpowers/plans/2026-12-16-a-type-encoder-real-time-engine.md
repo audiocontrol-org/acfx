@@ -285,6 +285,25 @@ Some cases may be skipped by default if long; the default run stays under about 
        for robustness and the edge cases.
     - Every case runs with the trust region on and off, reporting failures, the iteration histograms and the worst
       block's cost for each.
+  - **Amendment after the first full run (operator, 2026-12-16).** The first run (branch
+    `realtime-fidelity-in-progress`) found two things:
+    - the engine (trust region on) does not converge on −30 dBV tones at 20.48 kHz, bands 3 and 4, at 44.1 and 48 kHz.
+      The guard as implemented (allowed = ½·|proposed step| on a reversal) damps a period-4 cycle without contracting;
+    - the limiter table's end is reached only at intermediate iterates.
+    The decisions:
+    1. **The range edge:** the limiter extension for intermediate iterates, with failure judged on the converged drive
+       (design §5a, amended). The input range is restated from measured converged drives.
+    2. **Robustness, investigated first** (scratch only, nothing committed to `core/`). Each candidate below includes
+       the extension. They are measured on the failing cases and on the full Task 6 set at all four rates (subsampled
+       where that suffices, and said so):
+       - (a) the guard corrected to the plan's wording (allowed = ½·allowed on a reversal);
+       - (b) a backtracking line search on a residual merit function;
+       - (c) a proper trust region (Levenberg–Marquardt or dogleg on the 6×6);
+       - (d) step-splitting on failure: re-solving a failing sample in k sub-steps, counted;
+       - (e) a better start, such as a predictor of the line.
+       For each the report gives failures, mean and max iterations, worst-32-block iterations, fidelity against the
+       lab (ε, control ratio) and cost per iteration. Then a table and a recommendation, and a stop for the
+       operator's choice. Task 6 resumes after it.
 - [ ] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
 
 ### Task 7: The real-time benchmark and gate
