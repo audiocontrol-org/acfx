@@ -8,6 +8,7 @@
 # Pins verified by an in-session fetch+build (the `test` preset path):
 #   - DaisySP   599511b740f8f3a9b8db72a0642aa45b8a23c3a3   (core SVF primitive)
 #   - doctest   v2.5.2                                      (host-side test runner)
+#   - nlohmann_json v3.11.3                                 (host-side JSON reader, tests/tools only)
 #
 # Pins verified by an in-session fetch that resolved the pinned ref (the `nucleo`
 # preset configured against the Arm GNU Toolchain). Firmware build verification
@@ -65,6 +66,14 @@ if(ACFX_BUILD_TESTS)
     NAME doctest
     GITHUB_REPOSITORY doctest/doctest
     GIT_TAG v2.5.2
+  )
+  # nlohmann/json: the JSON reader for host-side test and tool code only (the A-type encoder
+  # lab's generated-data checks, its reference fixture, and the C1-C6 scoring runner). Never
+  # linked by acfx_core: the portable core does no file or JSON input.
+  CPMAddPackage(
+    NAME nlohmann_json
+    GITHUB_REPOSITORY nlohmann/json
+    GIT_TAG v3.11.3
   )
 endif()
 
