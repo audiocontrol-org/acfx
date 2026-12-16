@@ -371,6 +371,10 @@ add_executable(acfx_core_tests
   # Task 4: the generated parameter, filter and summing headers checked against the vendored
   # card values and gain-law fit, and their stamps against the reference fixture's.
   core/a-type-encoder-parameters-test.cpp
+  # Task 5: the junction laws in core/primitives/circuit/models (diode recombination term and
+  # limiting constants, forward and reverse junction limiting, the forward-active BJT law), and
+  # Diode's existing behaviour side by side with a frozen copy (core/frozen/).
+  core/junction-laws-test.cpp
 )
 
 # tests/ as an include root so test files write #include "support/...".
