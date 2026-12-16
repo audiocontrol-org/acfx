@@ -174,4 +174,32 @@ TEST_CASE("prepare refuses 44.1 kHz and a band set with no generated line config
     }
 }
 
+TEST_CASE("a prepare that throws leaves the encoder not prepared: every tap and control voltage is NaN") {
+    const std::array<bool, 4> stock{true, true, true, true};
+    const auto allNaN = [](lab::Encoder& enc) {
+        const lab::EncoderTaps t = enc.processSample(0.01);
+        CHECK(std::isnan(t.tp33));
+        CHECK(std::isnan(t.pin8));
+        CHECK(std::isnan(t.pin4));
+        for (int band = 1; band <= 4; ++band) CHECK(std::isnan(enc.controlVolts(band)));
+        CHECK(enc.status().first.failure == lab::SolveFailure::notPrepared);
+    };
+    SUBCASE("a rate with no tables") {
+        lab::Encoder enc;
+        enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
+        CHECK(std::isfinite(enc.processSample(0.01).pin4));
+        CHECK(std::isfinite(enc.controlVolts(1)));
+        CHECK_THROWS_AS(enc.prepare(44100.0, stock, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
+        allNaN(enc);
+    }
+    SUBCASE("a band set with no line configuration") {
+        lab::Encoder enc;
+        enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
+        CHECK(std::isfinite(enc.processSample(0.01).pin4));
+        CHECK_THROWS_AS(enc.prepare(48000.0, {true, true, false, false}, sharedTables(), lab::kReferenceSolverTolerances),
+                        std::invalid_argument);
+        allNaN(enc);
+    }
+}
+
 }  // TEST_SUITE
