@@ -22,6 +22,8 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-detector-rest-test.cpp
   # Task 8: the detector's trapezoidal trial and accept, both drives, and its sticky status.
   core/a-type-encoder-detector-step-test.cpp
+  # Task 9: the cost gate (skipped by default; -tc="a-type-encoder cost*" --no-skip).
+  core/a-type-encoder-cost-benchmark-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
