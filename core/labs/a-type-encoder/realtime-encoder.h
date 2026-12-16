@@ -1,0 +1,173 @@
+#pragma once
+
+// realtime-encoder.h: the real-time engine's whole encoder: the lab encoder's structure with the
+// real-time band compressors in place of the lab's (plan
+// docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 5; design
+// docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md).
+//
+// Models (encoder.h, in its order per sample): v33 = the input low-pass of pin 10; for each band
+//   that is on, y = compressor.step(bandFilter.step(v33)), an off band's y 0 and its filter and
+//   compressor not computed; the line network stepped with y1..y4; the addition network stepped
+//   with the line voltage; tp33 = v33, pin 8 = the addition network's pin8 node, pin 4 =
+//   outputSumGain·(v33 + outputSumRecordScale·tp61). The filters (GeneratedFilter, encoder.h), the
+//   summing networks (SummingStepper, summing-networks.h), the taps and the status are the lab's own
+//   types, reused; the compressors are RealtimeBandCompressor (realtime-band-compressor.h).
+//   prepare() looks the rate up in the generated filter and summing tables (44.1, 48, 64, 96, 192
+//   and 320 kHz) and the band set in the generated line configurations, as the lab's does.
+// Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md): the first band
+//   failure is kept by value in status(); from that sample on nothing is solved and every tap,
+//   and every controlVolts(), is quiet NaN.
+// Omits: the lab's solver tolerances (the engine's are RealtimeNewtonOptions); the small-signal
+//   analysis. controlVolts() of a band that is off is quiet NaN, as the lab's.
+// Real-time: prepare() throws (a rate with no generated tables or a band set with no generated
+//   line configuration, each named; the bands' own refusals), leaving the encoder notPrepared;
+//   processSample(), process() and the accessors allocate, lock and throw nothing, except
+//   compressor(band), which is not for the audio path and throws for a band outside 1-4.
+//   process() takes a block of any length and requires equal span lengths, as the lab's.
+// Reference: encoder.h.
+
+#include "dsp/span.h"
+#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "labs/a-type-encoder/encoder.h"
+#include "labs/a-type-encoder/realtime-band-compressor.h"
+#include "labs/a-type-encoder/summing-networks.h"
+
+#include <array>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <string>
+
+namespace acfx::labs::a_type_encoder {
+
+class RealtimeEncoder {
+public:
+    using Compressor = RealtimeBandCompressor<>;
+
+    void prepare(double sampleRateHz, const std::array<bool, 4>& bandsOn, const LimiterTables& limiterTables,
+                 const StringTables& stringTables, const RealtimeNewtonOptions& options = RealtimeNewtonOptions{}) {
+        status_ = EncoderStatus{};  // notPrepared until this prepare completes (a throw leaves it so)
+        const generated::RateFilterTables* filters = nullptr;
+        for (const generated::RateFilterTables& r : generated::kFilterTables) {
+            if (r.sampleRateHz == sampleRateHz) filters = &r;
+        }
+        const generated::RateSummingTables* summing = nullptr;
+        for (const generated::RateSummingTables& r : generated::kSummingTables) {
+            if (r.sampleRateHz == sampleRateHz) summing = &r;
+        }
+        if (filters == nullptr || summing == nullptr) {
+            throw std::invalid_argument("a-type encoder (real-time): no generated tables at " + std::to_string(sampleRateHz) +
+                                        " Hz (generated: 44100, 48000, 64000, 96000, 192000, 320000 Hz)");
+        }
+        int configuration = -1;
+        for (int c = 0; c < generated::kLineConfigurationCount; ++c) {
+            bool same = true;
+            for (int b = 0; b < 4; ++b) {
+                same = same && generated::kLineConfigurationBandsOn[c][b] == bandsOn[static_cast<std::size_t>(b)];
+            }
+            if (same) configuration = c;
+        }
+        if (configuration < 0) {
+            std::string named;
+            for (int b = 0; b < 4; ++b) named += bandsOn[static_cast<std::size_t>(b)] ? "1" : "0";
+            throw std::invalid_argument("a-type encoder (real-time): bands on " + named +
+                                        " (bands 1-4) has no generated line configuration (stock, studio trick, all off, "
+                                        "or one band alone)");
+        }
+        bandsOn_ = bandsOn;
+        lowPass_.prepare(filters->inputLowPass);
+        for (int b = 0; b < 4; ++b) {
+            if (!bandsOn[static_cast<std::size_t>(b)]) {
+                compressors_[static_cast<std::size_t>(b)] = Compressor{};  // never prepared: notPrepared
+                continue;
+            }
+            bandFilters_[static_cast<std::size_t>(b)].prepare(filters->bandFilter[b]);
+            compressors_[static_cast<std::size_t>(b)].prepare(b + 1, sampleRateHz, limiterTables, stringTables, options);
+        }
+        const generated::SummingTable& line = summing->line[configuration];
+        line_.prepare(line);
+        addition_.prepare(summing->addition);
+        lineIndex_ = line.line;
+        pin8Index_ = summing->addition.pin8;
+        tp61Index_ = summing->addition.tp61;
+        status_ = EncoderStatus{SolveStatus{SolveFailure::none, 0, 0, 0, -1, ResidualCheck{}, 0.0}};
+    }
+
+    EncoderTaps processSample(double pin10) noexcept {
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        if (!status_.ok()) return EncoderTaps{nan, nan, nan};
+        const double v33 = lowPass_.step(pin10);
+        std::array<double, 4> ys{};
+        for (std::size_t b = 0; b < 4; ++b) {
+            if (!bandsOn_[b]) continue;
+            ys[b] = compressors_[b].step(bandFilters_[b].step(v33));
+            if (!compressors_[b].status().ok()) {
+                status_.first = compressors_[b].status();
+                return EncoderTaps{nan, nan, nan};
+            }
+        }
+        line_.step(ys.data());
+        const double lineIn = line_.voltage(lineIndex_);
+        addition_.step(&lineIn);
+        const double tp61 = addition_.voltage(tp61Index_);
+        return EncoderTaps{v33, addition_.voltage(pin8Index_),
+                           generated::kOutputSumGain * (v33 + generated::kOutputSumRecordScale * tp61)};
+    }
+
+    // processSample() over a block of any length. Precondition, checked once per block before the
+    // loop: pin10 and the three tap spans have the same length. If they do not, nothing is
+    // processed (the state is untouched), every element of every tap span is quiet NaN, and the
+    // call returns false; otherwise it returns true. No block is truncated.
+    [[nodiscard]] bool process(span<const double> pin10, span<double> tp33, span<double> pin8, span<double> pin4) noexcept {
+        const std::size_t n = pin10.size();
+        if (tp33.size() != n || pin8.size() != n || pin4.size() != n) {
+            const double nan = std::numeric_limits<double>::quiet_NaN();
+            for (double& v : tp33) v = nan;
+            for (double& v : pin8) v = nan;
+            for (double& v : pin4) v = nan;
+            return false;
+        }
+        for (std::size_t i = 0; i < n; ++i) {
+            const EncoderTaps t = processSample(pin10[i]);
+            tp33[i] = t.tp33;
+            pin8[i] = t.pin8;
+            pin4[i] = t.pin4;
+        }
+        return true;
+    }
+
+    // A band's control voltage (band 1-4); quiet NaN for a band that is off or after a failure.
+    double controlVolts(int band) const noexcept {
+        const std::size_t b = static_cast<std::size_t>(band - 1);
+        if (band < 1 || band > 4 || !bandsOn_[b] || !status_.ok()) return std::numeric_limits<double>::quiet_NaN();
+        return compressors_[b].controlVolts();
+    }
+
+    const EncoderStatus& status() const noexcept { return status_; }
+
+    // A band's compressor (band 1-4; throws std::out_of_range otherwise), for its stats. An off
+    // band's compressor is reset at prepare() and never prepared. Not for the audio path.
+    const Compressor& compressor(int band) const {
+        if (band < 1 || band > 4) {
+            throw std::out_of_range("a-type encoder (real-time): no compressor for band " + std::to_string(band) +
+                                    " (bands 1-4)");
+        }
+        return compressors_[static_cast<std::size_t>(band - 1)];
+    }
+
+private:
+    std::array<bool, 4> bandsOn_{};
+    GeneratedFilter lowPass_{};
+    std::array<GeneratedFilter, 4> bandFilters_{};
+    std::array<Compressor, 4> compressors_{};
+    SummingStepper line_{};
+    SummingStepper addition_{};
+    int lineIndex_ = 0;
+    int pin8Index_ = 0;
+    int tp61Index_ = 0;
+    EncoderStatus status_{};
+};
+
+}  // namespace acfx::labs::a_type_encoder
