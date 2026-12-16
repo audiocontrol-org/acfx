@@ -4,11 +4,11 @@
 //
 // Models: wrapDegrees; summarise under P9 and under the every-cell convention, with a missing
 //   value as the worst; cycleRms on sines and a constant; the stops and the settling rule on a
-//   rendered envelope; the P10 level rule on hand-built magnitudes; P9's cut-offs from the lab's
-//   generated band limits against validation-method.md's table, and which C1 and C2 grid points
-//   lie above them; the vendored C1-C6 fixtures through the JSON reader, and the reader's
+//   rendered envelope; the P10 level rule on hand-built magnitudes, an unsettled run a
+//   mismatch; P9's cut-offs from the lab's generated band limits against validation-method.md's
+//   table, and which C1 and C2 grid points lie above them; the vendored C1-C6 fixtures through the JSON reader, and the reader's
 //   refusals.
-// Omits: the single-bin DFT (not implemented, pending an operator ruling; small-signal.h);
+// Omits: the band-limited level and the sine fit (a-type-encoder-scoring-measurement-test.cpp);
 //   anything that needs the encoder (plan B, Tasks 2-4).
 // Reference: validation-method.md; docs/a-type-encoder/research/README.md rows P9 and P10.
 
@@ -163,27 +163,36 @@ TEST_CASE("a signal whose envelope settles at 1.5 s is reported settled at 2 s")
         }
         return rendered;
     };
-    const sc::SettledLevel s = sc::settleOverStops(fs, f, renderTo);
+    sc::BandLimitedWindowMeter meter(fs, f);
+    const sc::SettledLevel s = sc::settleOverStops(meter, renderTo);
     CHECK(s.settled);
     CHECK(s.stopSeconds == 2.0);
     CHECK(s.relativeChange < 1e-9);
-    CHECK(s.outputRms == doctest::Approx(2.0 / std::sqrt(2.0)).epsilon(1e-4));
+    // The band-limited level is exact for the steady sine; the baseline's Catmull-Rom figure reads
+    // it to its own 3.7e-6 relative at 48 samples per cycle.
+    CHECK(s.outputRms == doctest::Approx(2.0 / std::sqrt(2.0)).epsilon(1e-10));
+    CHECK(s.catmullRomRms == doctest::Approx(2.0 / std::sqrt(2.0)).epsilon(1e-4));
     CHECK(asked == std::vector<std::size_t>{24004, 48004, 96004});
-    // A level whose pin 10 RMS is root 2 V: gain 0 dB, to the window's own 3.7e-6 relative.
-    CHECK(std::fabs(sc::gainDbOnTestScale(s.outputRms, 20.0 * std::log10(std::sqrt(2.0)))) < 1e-4);
+    // A level whose pin 10 RMS is root 2 V: gain 0 dB.
+    CHECK(std::fabs(sc::gainDbOnTestScale(s.outputRms, 20.0 * std::log10(std::sqrt(2.0)))) < 1e-9);
 }
 
+namespace {
+struct LevelRun {
+    double magnitudeDb;
+    bool settled;
+    double relativeChange;
+    double stopSeconds;
+};
+}  // namespace
+
 TEST_CASE("the small-signal level rule moves a pair that differs by 0.02 dB down 10 dB") {
-    struct M {
-        double magnitudeDb;
-        bool settled;
-    };
     std::vector<double> measured;
     auto measure = [&](double level) {
         measured.push_back(level);
-        return M{level >= -80.0 ? 1.02 : 1.0, true};
+        return LevelRun{level >= -80.0 ? 1.02 : 1.0, true, 0.0, 0.5};
     };
-    const auto out = sc::applySmallSignalLevelRule<M>(measure);
+    const auto out = sc::applySmallSignalLevelRule<LevelRun>(measure);
     CHECK(out.accepted);
     CHECK(*out.levelDbv == -90.0);
     REQUIRE(out.pairs.size() == 2);
@@ -191,23 +200,19 @@ TEST_CASE("the small-signal level rule moves a pair that differs by 0.02 dB down
     CHECK(out.pairs[1].lowerDbv == -100.0);
     CHECK(measured == std::vector<double>{-80.0, -90.0, -100.0});
 
-    auto agreeing = [](double) { return M{0.5, true}; };
-    const auto first = sc::applySmallSignalLevelRule<M>(agreeing);
+    auto agreeing = [](double) { return LevelRun{0.5, true, 0.0, 0.5}; };
+    const auto first = sc::applySmallSignalLevelRule<LevelRun>(agreeing);
     CHECK(*first.levelDbv == -80.0);
     CHECK(first.pairs.size() == 1);
 }
 
 TEST_CASE("a frequency never within 0.01 dB by -140 dBV is a small-signal mismatch") {
-    struct M {
-        double magnitudeDb;
-        bool settled;
-    };
     std::vector<double> measured;
     auto drifting = [&](double level) {
         measured.push_back(level);
-        return M{0.002 * level, true};  // every pair 10 dB apart differs by 0.02 dB
+        return LevelRun{0.002 * level, true, 0.0, 0.5};  // every pair 10 dB apart differs by 0.02 dB
     };
-    const auto out = sc::applySmallSignalLevelRule<M>(drifting);
+    const auto out = sc::applySmallSignalLevelRule<LevelRun>(drifting);
     CHECK_FALSE(out.accepted);
     CHECK_FALSE(out.levelDbv.has_value());
     REQUIRE(out.pairs.size() == 6);
@@ -215,9 +220,19 @@ TEST_CASE("a frequency never within 0.01 dB by -140 dBV is a small-signal mismat
     CHECK(out.pairs.back().lowerDbv == -140.0);
     CHECK(measured.size() == 7);
     CHECK(out.reason.find("by −140 dBV") != std::string::npos);
+}
 
-    auto unsettled = [](double) { return M{0.0, false}; };
-    CHECK_THROWS_AS(sc::applySmallSignalLevelRule<M>(unsettled), std::runtime_error);
+TEST_CASE("an unsettled small-signal run is a mismatch with its reason") {
+    std::vector<double> measured;
+    auto unsettledBelow = [&](double level) {
+        measured.push_back(level);
+        return LevelRun{level >= -80.0 ? 1.02 : 1.0, level > -95.0, 0.004, 4.0};
+    };
+    const auto out = sc::applySmallSignalLevelRule<LevelRun>(unsettledBelow);
+    CHECK_FALSE(out.accepted);
+    CHECK(out.pairs.size() == 1);
+    CHECK(measured == std::vector<double>{-80.0, -90.0, -100.0});
+    CHECK(out.reason.find("-100.000000 dBV did not settle") != std::string::npos);
 }
 
 TEST_CASE("P9: the 48 kHz cut-offs from the generated band limits equal validation-method.md's table") {

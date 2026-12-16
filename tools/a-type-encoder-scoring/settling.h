@@ -7,19 +7,26 @@
 //   validation-method.md, C3 and C4): 20-cycle windows; a point is settled when the AC RMS of
 //   the window ending at the stop and of the window 20 cycles earlier agree within 0.2%; the
 //   stop is 0.5 s, doubled to 1, 2 and 4 s until settled, trying only the stops that hold at
-//   least 40 cycles. Each stop is moved down to the last whole-cycle boundary at or before it,
-//   so every window is whole cycles [kT, (k+1)T]. A cycle's AC RMS is taken as C6's envelope
-//   takes it (c6-timing.h): 64 phases (j + 0.5)·T/64 by 4-point Catmull-Rom interpolation, the
-//   cycle's own mean removed; a window's AC RMS is the RMS of its 20 per-cycle values. A run
-//   starts from rest, so a sample before 0 s is exactly 0; a sample past the rendered end is an
-//   error. A point still unsettled at the last stop is returned with settled false, never
-//   dropped (the caller reports it as a mismatch).
-//   The test scale (validation-method.md): a level of L dBV is a sine whose pin 10 RMS is
-//   10^(L/20) V, so gain is 20·log10(output AC RMS / 10^(L/20)).
-// Omits: the encoder and the stimulus (the caller renders through a callback); C6's own windows
-//   at the step and the stop, which use settledWindows directly.
+//   least 40 cycles. Each stop is moved down to the last whole-cycle boundary at or before it.
+//   Two window measurements:
+//   - for scoring (settleOverStops), the band-limited AC RMS of band-limited-rms.h, by the
+//     operator's ruling of 2026-12-16 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-
+//     scoring.md, "Operator, 2026-12-16"; validation-method.md, C3): it decides both windows of
+//     the settling test and gives the level;
+//   - the TypeScript baseline's (cycleRms, windowRms, settledWindows): each whole cycle
+//     [kT, (k+1)T] at 64 phases (j + 0.5)·T/64 by 4-point Catmull-Rom interpolation, the cycle's
+//     own mean removed, a window being the RMS of its per-cycle values; samples before 0 s are
+//     the rest, 0. It under-reads a sine at 48 kHz (5 kHz −0.019 dB, 9 kHz −0.18 dB, 15 kHz about
+//     −1.3 dB) and is kept for the figure printed beside each C3/C4 cell and for C6's own
+//     settling flags (c6-timing.h), whose rule it is.
+//   A point still unsettled at the last stop is returned with settled false, never dropped (the
+//   caller reports it as a mismatch). The test scale (validation-method.md): a level of L dBV
+//   is a sine whose pin 10 RMS is 10^(L/20) V, so gain is 20·log10(output AC RMS / 10^(L/20)).
+// Omits: the encoder and the stimulus (the caller renders through a callback).
 // Reference: tools/a-type-encoder-research/src/settled-run.ts (cycleRms, windowRms,
 //   settledWindows, cycleBoundaryAtOrBefore, STOPS_SECONDS, SETTLE_RELATIVE, settledRun).
+
+#include "a-type-encoder-scoring/band-limited-rms.h"
 
 #include <cmath>
 #include <cstddef>
@@ -151,21 +158,26 @@ inline std::size_t samplesNeededFor(double stopSeconds, double sampleRateHz) {
 }
 
 struct SettledLevel {
-    // AC RMS of the 20 cycles ending at the stop.
+    // Band-limited AC RMS of the 20 cycles ending at the stop (the scored level).
     double outputRms;
     bool settled;
+    // |later − earlier| / earlier of the two band-limited windows.
     double relativeChange;
     // The stop used: the last tried, moved to a cycle boundary.
     double stopSeconds;
+    // The TypeScript baseline's Catmull-Rom AC RMS of the same 20 cycles, for comparison only.
+    double catmullRomRms;
 };
 
-// The settling rule over the stops. renderTo(n) renders the run (continuing it, never
-// restarting) until at least n samples exist and returns every sample rendered so far, sample 0
-// at 0 s.
+// The settling rule over the stops, measured by the band-limited meter (its rate and frequency
+// are the run's). renderTo(n) renders the run (continuing it, never restarting) until at least n
+// samples exist and returns every sample rendered so far, sample 0 at 0 s.
 template <class RenderTo>
-SettledLevel settleOverStops(double sampleRateHz, double frequencyHz, RenderTo&& renderTo) {
+SettledLevel settleOverStops(BandLimitedWindowMeter& meter, RenderTo&& renderTo) {
+    const double sampleRateHz = meter.sampleRateHz();
+    const double frequencyHz = meter.frequencyHz();
     detail::requirePositive(sampleRateHz, "settleOverStops: sampleRateHz");
-    SettledLevel result{0, false, 0, 0};
+    SettledLevel result{0, false, 0, 0, 0};
     for (double nominal : stopsFor(frequencyHz)) {
         const double stop = cycleBoundaryAtOrBefore(nominal, frequencyHz);
         const std::size_t need = samplesNeededFor(stop, sampleRateHz);
@@ -174,8 +186,11 @@ SettledLevel settleOverStops(double sampleRateHz, double frequencyHz, RenderTo&&
             throw std::logic_error("settleOverStops: the render returned " + std::to_string(samples.size()) +
                                    " samples; " + std::to_string(need) + " were asked for");
         }
-        const WindowPair w = settledWindows(samples, sampleRateHz, frequencyHz, stop);
-        result = {w.rms, w.relativeChange <= kSettleRelative, w.relativeChange, stop};
+        const double last = meter.windowRms(samples, stop, kWindowCycles);
+        const double earlier = meter.windowRms(samples, stop - kWindowCycles / frequencyHz, kWindowCycles);
+        const double change = std::fabs(last - earlier) / earlier;
+        result = {last, change <= kSettleRelative, change, stop,
+                  windowRms(samples, sampleRateHz, frequencyHz, stop, kWindowCycles)};
         if (result.settled) {
             return result;
         }
