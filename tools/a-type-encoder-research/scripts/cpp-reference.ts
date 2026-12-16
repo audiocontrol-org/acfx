@@ -1,4 +1,4 @@
-// Usage: bun scripts/cpp-reference.ts --write headers | --check headers
+// Usage: bun scripts/cpp-reference.ts --write headers | --check headers | --write fixture | --check fixture
 //
 // The generator for the C++ A-type encoder lab (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 2; design 2026-12-16 §3.4),
@@ -6,7 +6,10 @@
 // writes core/labs/a-type-encoder/:
 //   - a-type-encoder-card-parameters.h (cpp-reference-tables.ts);
 //   - a-type-encoder-filter-tables.h (cpp-reference-tables.ts);
-//   - a-type-encoder-summing-tables.h (cpp-reference-summing.ts).
+//   - a-type-encoder-summing-tables.h (cpp-reference-summing.ts);
+// and, as a separate target (Task 3), tests/fixtures/a-type-encoder/adopted-model-reference/:
+//   - adopted-model-reference.json and its README.md (cpp-reference-fixture.ts), stamped as the
+//     headers; it refuses unless the headers on disk equal their regeneration.
 // "--check" regenerates in memory and compares byte for byte with the files on disk; it exits 1 on
 // any difference, printing the first differing line. The outputs hold no commit hash, date or
 // varying path, so they are byte-reproducible.
@@ -31,6 +34,7 @@ import { GAIN_LAW_FIT_PATH } from "@/gain-law-file";
 import { modelFingerprint } from "@/run-cache";
 import { cardParametersBody, filterTablesBody, NumberLog } from "./cpp-reference-tables";
 import { summingTablesBody } from "./cpp-reference-summing";
+import { fixtureJson, fixtureReadme } from "./cpp-reference-fixture";
 
 /** The reference's fingerprint (design 2026-12-16; the committed reports print it). */
 const REFERENCE_FINGERPRINT = "077f13213db8e0f0";
@@ -39,6 +43,7 @@ const TOOL_DIR = resolve(import.meta.dir, "..");
 const SCRIPTS_DIR = resolve(import.meta.dir);
 export const REPO_ROOT = resolve(TOOL_DIR, "../..");
 const LAB_DIR = resolve(REPO_ROOT, "core/labs/a-type-encoder");
+const FIXTURE_OUT_DIR = resolve(REPO_ROOT, "tests/fixtures/a-type-encoder/adopted-model-reference");
 
 export interface Stamps {
   modelFingerprint: string;
@@ -179,15 +184,42 @@ function check(files: ReadonlyMap<string, string>): boolean {
   return same;
 }
 
+/** True when every file on disk equals its regenerated text, silently. */
+function sameOnDisk(files: ReadonlyMap<string, string>): boolean {
+  for (const [path, text] of files) if (!existsSync(path) || readFileSync(path, "utf8") !== text) return false;
+  return true;
+}
+
+/** The fixture and its README, in memory, stamped as the headers (which must be current on disk). */
+function generateFixture(): Map<string, string> {
+  const headers = generateHeaders();
+  if (!sameOnDisk(headers.files)) throw new Error("cpp-reference: the headers on disk differ from their regeneration; run --write headers first");
+  const started = performance.now();
+  const json = fixtureJson(headers.stamps, (what) => console.log(`fixture: ${what} (${((performance.now() - started) / 1000).toFixed(1)} s)`));
+  console.log(`fixture: generated in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  return new Map([
+    [resolve(FIXTURE_OUT_DIR, "adopted-model-reference.json"), json],
+    [resolve(FIXTURE_OUT_DIR, "README.md"), fixtureReadme(headers.stamps)],
+  ]);
+}
+
+const USAGE = "usage: bun scripts/cpp-reference.ts --write headers | --check headers | --write fixture | --check fixture";
+
 function main(argv: readonly string[]): number {
   const [mode, target, ...rest] = argv;
-  if ((mode !== "--write" && mode !== "--check") || target !== "headers" || rest.length > 0) {
-    console.error("usage: bun scripts/cpp-reference.ts --write headers | --check headers");
+  if ((mode !== "--write" && mode !== "--check") || (target !== "headers" && target !== "fixture") || rest.length > 0) {
+    console.error(USAGE);
     return 2;
   }
   checkReference();
-  const { files, stamps } = generateHeaders();
-  console.log(`stamps: ${JSON.stringify(stamps)}`);
+  let files: Map<string, string>;
+  if (target === "headers") {
+    const generated = generateHeaders();
+    console.log(`stamps: ${JSON.stringify(generated.stamps)}`);
+    files = generated.files;
+  } else {
+    files = generateFixture();
+  }
   if (mode === "--write") {
     write(files);
     return 0;
