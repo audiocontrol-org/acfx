@@ -36,6 +36,10 @@ add_executable(acfx_a_type_encoder_tests
   # Task 13: the lab's sensitivity floor per fixture trace (skipped by default;
   # -tc="a-type-encoder sensitivity floor*" --no-skip).
   core/a-type-encoder-sensitivity-floor-test.cpp
+  # Task 14: the lab against the TypeScript reference fixture, within the approved tolerances.
+  core/a-type-encoder-equivalence-detector-test.cpp
+  core/a-type-encoder-equivalence-compressor-test.cpp
+  core/a-type-encoder-equivalence-encoder-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
