@@ -1,6 +1,6 @@
 # A-type encoder: the real-time encoder engine — design record
 
-**Status:** draft for the operator's approval.
+**Status:** approved by the operator, 2026-12-16.
 
 ## 1. Context
 

@@ -1,0 +1,278 @@
+# A-Type Encoder Real-Time Engine Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+Status: **draft for the operator's approval.**
+
+**Goal:** Build a real-time encoder engine (R6x) in `core/labs/a-type-encoder/`, beside the exact lab, which stays
+unchanged as its reference. The engine must:
+- reproduce the lab within design decision 2's bound on every run of a comparison set at 44.1, 48, 96 and 192 kHz;
+- leave every C1–C6 verdict unchanged;
+- meet decision 1's cost targets and decision 6's block budget;
+- allocate nothing.
+
+**Architecture:**
+- **Strings as tables.** Each diode string is a one-port law, tabulated once per process with cubic Hermite
+  interpolation. The range comes from the supply rails; beyond it the lab's exact `seriesCurrent` is evaluated and
+  counted.
+- **One reduced Newton solve per band-sample.** The unknowns are the six node voltages, with the loop's line joined in
+  as an unknown. Junction voltages are kept as state and limited per junction (pnjlim). Each iteration is a 6×6 solve
+  in a fixed pivot order. A trust region on the line halves its step on each reversal. The tolerance is 1e-7 V and the
+  cap is 100 iterations; reaching the cap is a decision-7 failure.
+- **Everything else is shared with the lab:** the filters, the summing networks, the gain stage and the limiter
+  tables.
+- **New rates** come from plan A's generator: 44.1, 96 and 192 kHz tables, used by both the lab and the engine.
+
+**Tech Stack:** as plan A. C++20 test and tool targets; the lab headers compile as C++17; CMake, doctest and the
+allocation sentinel; the TypeScript generator on Bun.
+
+**Spec:** `docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md`, approved 2026-12-16. This
+plan implements all of it. Prototype input: the feasibility investigation's scratch files,
+`/tmp/claude-1000/s/999805154660/scratchpad/realtime/` (`r6x.h`, `enc.cpp`, `bench.h`, `ranges.cpp`). They are a
+starting point, not a specification. Task 0 copies them somewhere durable, because the scratch area may be cleared.
+
+## Global Constraints
+
+- The CLAUDE.md commandments apply.
+  - **No AI attribution in commits.** Commit and push per task. Pull and rebase before committing. Add files by
+    explicit path. No hooks.
+  - Never touch the untracked `.design-cache.before-producer-key.json` or `warm.out`.
+- **The exact lab is unchanged.**
+  - The lab's existing headers do not change. The one exception is Task 1, which adds rates through its generated
+    headers and `prepare()`'s rate lookup.
+  - The lab's bit-identity, equivalence, floor and allocation tests stay green throughout.
+- **Real time.** No allocation, locks or throws on the per-sample path. Tables are built outside it.
+- **No fallbacks or silent extrapolation.**
+  - The out-of-range exact evaluation is a documented, tested, counted part of the method (decision 5).
+  - There is no second solver method. Reaching the cap is a failure under decision 7: recorded by value, quiet NaN on
+    every output, nothing more solved.
+- **Independent expectations** in every unit test. No acceptance criterion is authored by the implementer of the thing
+  it tests; the figures in this plan come from the design.
+- **Runs.** Target about 15 minutes or less. Benchmark first. Check `free -h`, the load and `pgrep -a cc1plus` before
+  heavy work. Stop and report if a run would take long.
+- Files ≤ 500 lines, each with a header comment (models, omits, reference), descriptive names.
+- **Toolchain:** cmake and ninja from `/home/linuxbrew/.linuxbrew/bin`, Bun from `~/.bun/bin`; build with `-j4`.
+- **Known baseline failures:** the templated float golden, AR2+AR3 and FR-046a/b. Only these three may fail.
+
+## Review Focus
+
+1. **Same equations as the lab.**
+   - The engine's rows are the lab's rows, reduced by substitution, not re-derived.
+   - Its Jacobian matches finite differences.
+   - Its fixed pivot order is conditioned over the stress set.
+2. **Tables.**
+   - The range derivation from the rails.
+   - Interpolation error ≤ 1% of the fidelity bound, measured.
+   - The out-of-range path is exact and counted.
+3. **Fidelity and scores.**
+   - Decision 2's bound applied to every sample of every run.
+   - Verdict equality with the lab's scored report, cell by cell.
+4. **Robustness.** Every stress run is ok, and the iteration histogram is reported.
+5. **Real time.** Measured, not projected, at all four rates; the worst 32-sample block; the guaranteed worst sample.
+6. **Decision 7 and allocation.**
+
+---
+
+### Task 0: Baseline and durable prototypes
+
+- [ ] Build both lab test executables and run `ctest --preset test -j 4`. Record the counts; only the three known
+  failures may fail.
+- [ ] Copy the scratch prototypes listed in the Spec line into `tools/a-type-encoder-research/prototypes/real-time/`.
+  - Add a README saying they are an investigation's prototypes (2026-12-16), not built and not maintained, and the
+    input to this plan.
+  - Commit: "Research: the real-time feasibility prototypes, kept as input to the engine plan". If they no longer
+    exist, say so and continue from the design.
+
+### Task 1: Tables at 44.1, 96 and 192 kHz
+
+**Files:**
+- `tools/a-type-encoder-research/scripts/cpp-reference-*.ts`
+- `core/labs/a-type-encoder/a-type-encoder-{filter,summing}-tables.h`, regenerated
+- `prepare()`'s rate lookup in the lab, and a test
+
+- [ ] **Benchmark first.** The filter coefficients come from the tool's optimiser and its git-ignored cache (plan A Architecture), so a new rate may need optimiser runs. Time one new rate's generation (or estimate it from the optimiser's per-rate cost) before generating all three; if the three would take more than about 15 minutes, stop and report the estimate and the options to the operator.
+- [ ] Extend the generator's rate list to 44100, 48000, 64000, 96000, 192000 and 320000 Hz, with the same stamps.
+  - `--check` passes.
+  - `modelFingerprint()` is unchanged (077f13213db8e0f0).
+  - The coefficients at 48, 64 and 320 kHz are bit-identical to before. A test compares the old hash per rate, or the
+    commit shows the diff confined to the new rates.
+- [ ] **Test:**
+  - The lab prepares at every rate, with every band set the lab supports.
+  - The 44.1 kHz refusal tests change to accepting it; the refusal test moves to an unsupported rate such as 32 kHz.
+  - At each new rate the lab runs a −30 dBV 1 kHz sine for 0.5 s through the stock encoder, with every output finite
+    and status ok.
+  - Each new rate's input low-pass and band filters have a DC gain equal to the 48 kHz one within 1e-9 relative
+    (bilinear and matched realisations keep DC).
+- [ ] Commit: "Lab: generated tables at 44.1, 96 and 192 kHz".
+
+### Task 2: The string tables
+
+**Files:**
+- `core/labs/a-type-encoder/string-tables.h`
+- `tests/core/a-type-encoder-string-tables-test.cpp`
+
+- [ ] **Range.** Derive each string's terminal-voltage range from the supply rails in `card-values.json`, via the
+  generated card parameters. Write the derivation in the header comment: the extreme voltages each string's terminals
+  can reach, with a margin.
+  - The test asserts the range covers the investigation's measured extremes, including the attack string's 23.3 V, and
+    the rails' bound.
+- [ ] **Tables.** For each of the pre-, attack and release strings, build current and derivative at a uniform spacing,
+  using the lab's exact `seriesCurrent`, with cubic Hermite interpolation.
+  - Choose the spacing so that the measured interpolation error is ≤ 1% of the decision-2 bound's effect. Use relative
+    current error ≤ 1e-6 everywhere in range unless a tighter figure is needed; report the measured error.
+  - Report the size.
+  - Build once per process (`StringTables`, like `LimiterTables`) and share it read-only.
+- [ ] **Out of range.** Beyond the range, evaluate the exact `seriesCurrent` and increment a counter that the caller
+  can read.
+- [ ] **Tests:**
+  - Table against `seriesCurrent` at every node and at midpoints, on a dense random sample, with the maximum relative
+    error reported and asserted ≤ the chosen bound.
+  - The derivative against a finite difference of `seriesCurrent`.
+  - Out-of-range inputs on both sides give `seriesCurrent` exactly and increment the counter.
+  - NaN input is recorded as a failure: NaN out and counted, with no throw.
+- [ ] Commit: "Lab: the detector strings as tables, exact beyond the rails".
+
+### Task 3: The reduced system (R6x)
+
+**Files:**
+- `core/labs/a-type-encoder/realtime-detector-system.h`
+- `realtime-detector-newton.h`
+- tests
+
+- [ ] **Rows.** The lab's detector rows, reduced by substituting each string's tabulated law for its junction rows,
+  with the line as a joint unknown carrying the loop's consistency equation. A comment cites each lab row it comes
+  from. The junction voltages (d1, d2, vbe and the string internals, as R6x keeps them) are state, limited one by one
+  by the lab's `limitJunctionStep`.
+- [ ] **The 6×6 solve** in a fixed pivot order, with no allocation.
+- [ ] **The trust region on the line:** the allowed step halves whenever the step reverses. Convergence: no step
+  limited, and every |Δ| < 1e-7 V. The cap is 100 iterations.
+- [ ] **Tests:**
+  - The Jacobian against central finite differences, at rest, at a forward-biased point (≈0.45–0.5 V junctions) and at
+    a loud-transient state, relative ≤ 1e-6.
+  - The fixed pivot order's growth factor and condition estimate over every state of the stress set (Task 6),
+    reported. Here, over the states of a +9.5 dBV 15 kHz burst per band, with the condition bounded and no pivot below
+    1e-12 of its row scale.
+  - The trust region halves on a constructed reversal.
+  - The cap: a constructed non-converging case (cap set to 2) records the failure by value.
+  - The rest: the reduced system started at the lab's rest reproduces it within 1e-9 V.
+- [ ] Commit: "Lab: the reduced real-time detector system".
+
+### Task 4: The real-time band compressor
+
+**Files:**
+- `core/labs/a-type-encoder/realtime-band-compressor.h`
+- tests
+
+- [ ] **`step(x)`:** one joint solve per sample (the loop's line inside the Newton system), using the lab's
+  `GainStage` and `LimiterTables`. Decision 7 at the compressor level, as the lab's compressor does it. Stats: the
+  iteration count per sample (histogram), the number of limited iterations, and the number of out-of-table
+  evaluations.
+- [ ] **Tests:**
+  - Silence holds the control line at its baseline.
+  - The closed-form linear-detector fixed point through a test seam, as the lab's compressor test does.
+  - Re-prepare and decision 7, as the lab's tests do.
+  - Per band, against the lab's compressor on the 24 fixture bursts: max|Δy| ≤ 8.7e-4 × peak(y_lab), with ε reported.
+    The investigation measured about 1e-10.
+- [ ] Commit: "Lab: the real-time band compressor (one joint solve per sample)".
+
+### Task 5: The real-time encoder
+
+**Files:**
+- `core/labs/a-type-encoder/realtime-encoder.h`
+- tests
+
+- [ ] The lab's encoder structure, with the real-time compressors in place of the lab's. The filters and summing
+  networks are the lab's own code, reused, not copied.
+  - `processSample` and block `process` of any length; mismatched spans are refused as the lab refuses them.
+  - `prepare()` at 44.1, 48, 64, 96, 192 and 320 kHz.
+- [ ] **Tests:**
+  - Block `process` equals `processSample`, bit for bit.
+  - Every band set and rate prepares.
+  - Decision 7 at the encoder level.
+  - Against the lab on the fixture step: decision 2's bound.
+- [ ] Commit: "Lab: the real-time encoder".
+
+### Task 6: The comparison and stress sets; fidelity
+
+**Files:**
+- `tests/support/a-type-encoder-comparison-set.h`
+- `tests/core/a-type-encoder-realtime-fidelity-test.cpp`
+
+Some cases may be skipped by default if long; the default run stays under about 2 minutes.
+
+- [ ] **The comparison set (design §6.1), at 44.1, 48, 96 and 192 kHz:**
+  - the fixture bursts and step, at 48 kHz;
+  - whole-encoder tone bursts at 100 Hz, 1, 5 and 15 kHz and 20 Hz–20 kHz octave points, at −50, −30, −10, 0 and
+    +9.5 dBV, for stock, studio trick, each band alone and all off;
+  - **the stress set:**
+    - +9.5 dBV and above-rail drives (+15 and +20 dBV) at 20 Hz–20 kHz, per band and whole-encoder;
+    - level steps both ways (−50 ↔ +9.5 dBV);
+    - silence ↔ maximum toggles at several intervals.
+- [ ] **Fidelity test.** For every run, compare the engine with the lab at the same rate:
+  - max|Δ| ≤ 8.7e-4 × peak(lab) on pin 4, pin 8, tp33 and each band's y;
+  - control voltages: max|Δ| ≤ the voltage whose gain effect through the attenuator's slope at the run's operating
+    point is 0.01 dB (the computation as plan A Task 13's control cap, but 0.01 dB);
+  - per run, print ε, the worst control-voltage ratio, the iteration histogram and the out-of-table count.
+- [ ] **Robustness.** Every run of either side is ok. If any engine run fails, or any lab run fails, stop. A lab
+  failure on above-rail drives is a finding about the reference: report it, and do not change the lab.
+- [ ] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
+
+### Task 7: The real-time benchmark and gate
+
+**Files:** `tests/core/a-type-encoder-realtime-benchmark-test.cpp`, skipped by default.
+
+- [ ] At 44.1, 48, 96 and 192 kHz, for the whole four-band stock encoder, report:
+  - the mean cost per sample over the comparison set's tone bursts;
+  - the loudest case (the +9.5 dBV 15 kHz and above-rail bursts);
+  - the worst 32-sample block, measured as the maximum over all blocks of the median of 5 repeats, to suppress OS
+    jitter, with the raw maximum reported beside it;
+  - the guaranteed worst single sample: 4 bands × cap × the measured worst per-iteration cost, plus the rest of the
+    encoder.
+  - Each as a share of one core: cost ÷ sample period.
+- [ ] **Gate (decisions 1, 4 and 6):**
+  - At 44.1 and 48 kHz, the mean and loudest case each ≤ 50%, and the worst 32-sample block ≤ 50% of its budget.
+  - At 96 and 192 kHz, < 100%, and the worst block ≤ 100% of its budget.
+  - If 192 kHz misses, stop and report with the AVX2 estimate (decision 4). If anything else misses, stop and report.
+  - Ask the operator whether an Apple Silicon measurement can be run, and supply a one-command recipe in the report.
+- [ ] Commit the benchmark: "Test: the real-time engine's cost at four rates", with the figures in the body.
+
+### Task 8: Allocation and real-time safety
+
+- [ ] Extend plan A's allocation test with the real-time encoder:
+  - every rate;
+  - the stress set's above-rail drives, so the out-of-range path runs;
+  - a forced cap failure.
+  - Zero allocations; outputs finite except after the forced failure, where every output is NaN.
+- [ ] Commit: "Test: the real-time engine allocates nothing".
+
+### Task 9: Scoring the engine
+
+**Files:** plan B's runner (`tools/a-type-encoder-scoring/`): an engine mode only; the rules are unchanged.
+
+- [ ] Add `--engine realtime|lab`, defaulting to the lab.
+  - The report header names the engine.
+  - A test checks that the lab mode's report is unchanged (determinism sample).
+- [ ] Benchmark first: with the engine, the run should be several times faster than 468 s. Then the scored run, at
+  8 jobs on a clean committed tree.
+- [ ] **Compare with `adopted-model-scores.txt`, cell by cell:**
+  - every C1–C6 cell's verdict and mismatch status must be equal;
+  - report the largest numeric difference per criterion.
+  - If any verdict differs, stop and report the cell, both values and the tolerance.
+- [ ] Commit the report as `docs/a-type-encoder/research/data/realtime-engine-scores.txt` with the comparison in the
+  body: "Research: the real-time engine's C1-C6 scores, verdicts equal to the lab's".
+
+### Task 10: README and hand-off
+
+- [ ] **The lab README** gains a "Real-time engine" section: the formulation, the tables and their range, measured
+  fidelity, measured cost at the four rates, the scores' equality, and the known limits (C2/C6 as the lab; the
+  heuristic robustness and the guard set).
+- [ ] **The design record** gains the outcome.
+- [ ] **Hand-off to the operator:**
+  - the cost table;
+  - fidelity, as ε and the control-voltage ratio;
+  - robustness;
+  - the scores' equality;
+  - any stops;
+  - the next step, the core effect design.
+
+  Commit: "Docs: the real-time engine's outcome".
