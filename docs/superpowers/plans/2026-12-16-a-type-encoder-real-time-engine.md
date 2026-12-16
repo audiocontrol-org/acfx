@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **draft for the operator's approval.**
+Status: **approved by the operator, 2026-12-16.**
 
 **Goal:** Build a real-time encoder engine (R6x) in `core/labs/a-type-encoder/`, beside the exact lab, which stays
 unchanged as its reference. The engine must:
