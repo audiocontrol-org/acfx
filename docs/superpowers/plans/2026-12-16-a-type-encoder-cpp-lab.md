@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **draft for operator approval**, rewritten after the review of 4e5446a and the operator's correction of 2026-12-16 (design b02c2eb, "Correction"). Nothing starts until the operator has approved it and settled the open decisions below; the approval is recorded at the head of "Operator decisions" before Task 1.
+Status: **approved by the operator, 2026-12-16, with every recommendation** (the equivalence inputs as the recommended sample: 6 of C3's 71 levels and 1 of its 8 frequencies per band, about 12 MB; the tolerance method as recommended, the figure itself set by the operator after the floor is measured; every other open decision as recommended; P9 and P10 confirmed as written).
 
 This is plan A of two. Plan B, `docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md`, holds the C1-C6 scoring rules, the parallel runner, the scored run, the write-up and the final hand-off. Plan B's rules task can run in parallel with this plan once Task 4 here (the JSON reader) is in.
 

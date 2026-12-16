@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **draft for operator approval**, split from the first draft (4e5446a) by the operator's correction of 2026-12-16 (design b02c2eb, "Correction"). Nothing starts until the operator has approved it and settled the open decisions below.
+Status: **approved by the operator, 2026-12-16, with every recommendation** (the equivalence inputs as the recommended sample: 6 of C3's 71 levels and 1 of its 8 frequencies per band, about 12 MB; the tolerance method as recommended, the figure itself set by the operator after the floor is measured; every other open decision as recommended; P9 and P10 confirmed as written).
 
 This is plan B of two. Plan A, `docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md`, builds the C++ lab and shows it equivalent to the TypeScript reference. **Task 1 here (the scoring rules) can run in parallel with plan A** once plan A's Task 4 (the JSON reader in `tests/CMakeLists.txt`) is in; it needs nothing of the lab. Tasks 2-6 need plan A complete, its equivalence test passing.
 
