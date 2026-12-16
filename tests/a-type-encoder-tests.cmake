@@ -18,6 +18,11 @@ add_executable(acfx_a_type_encoder_tests
   core/junction-laws-test.cpp
   # Task 6: the lab's dense solve and the detector's 13-unknown system (rows, Jacobian, KCL forms).
   core/a-type-encoder-detector-system-test.cpp
+  # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
+  # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
+  # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
+  core/a-type-encoder-scoring-rules-test.cpp
+  core/a-type-encoder-scoring-c6-test.cpp
 )
 
 # tests/ as an include root ("support/...", "core/frozen/...").
