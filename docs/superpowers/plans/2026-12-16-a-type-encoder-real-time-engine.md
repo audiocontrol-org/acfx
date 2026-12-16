@@ -274,7 +274,17 @@ Some cases may be skipped by default if long; the default run stays under about 
       voltages. With 1e-13 V the 4.5 and 9.5 dBV 20 kHz cases converge, and WARM off does not help. The +12.5 dBV
       residualOverLimit remains at 1e-13 and 1e-12 V.
     - The engine runs all of these, failing only at the table's edge (design §5a).
-    - Task 6 waits for the operator to choose how the lab is used there.
+    - Open question A22 (`docs/a-type-encoder/research/open-questions.md`).
+  - **The reference for Task 6 (operator, 2026-12-16):**
+    1. Compare the engine with the lab at its reference settings wherever the lab runs. Record every lab failure by
+       value as a reference finding: the case, rate, sample and failure kind.
+    2. Where the lab fails, compare with the lab at `newtonStepToleranceV` = 1e-13 V. This is a settings choice, with
+       no code change. First show that the 1e-13 lab matches the reference-setting lab within decision 2's bound, on
+       every case where both run, and report ε.
+    3. Where the 1e-13 lab fails as well (for example the +12.5 dBV residualOverLimit cases), test the engine alone
+       for robustness and the edge cases.
+    - Every case runs with the trust region on and off, reporting failures, the iteration histograms and the worst
+      block's cost for each.
 - [ ] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
 
 ### Task 7: The real-time benchmark and gate

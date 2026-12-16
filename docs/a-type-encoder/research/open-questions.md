@@ -266,3 +266,28 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
 - **Blocks.** Citing a closed U37 in the plugin calibration and the Milestone 4 report.
 - **Would close it.** The audio-circuits commit that closes U37, cited here.
 - **Source.** Task 7.
+
+## The exact lab as a reference (real-time engine plan)
+
+### A22. The lab's detector Newton fails on loud high-frequency inputs, inside the stress set
+
+- **Question.** At its reference settings the exact C++ lab fails on some loud inputs (plan
+  `docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md`, Task 6, "Reference finding"). Should its
+  settings or its residual check change, given that the lab is the engine's exact reference and stays unchanged?
+  - **The runs:** the stock encoder at 48 kHz, sines from silence for 0.2 s, 0.5 dB steps; first failure by frequency:
+    - 20 Hz: +16.0 dBV, notConverged (band 1);
+    - 100 Hz and 1 kHz: +14.5 dBV, notConverged (band 2);
+    - 5 kHz: none up to +16 dBV;
+    - 10 kHz: +16.0 dBV, notConverged (band 3);
+    - 15 kHz: +12.5 dBV, residualOverLimit (band 4);
+    - 20 kHz: +4.5 dBV, notConverged (band 4, its detector Newton at the 200-iteration cap). This is inside the
+      card's characterised range, which reaches +9.5 dBV (C3).
+  - **Cause up to +9.5 dBV:** the 1e-14 V Newton step tolerance stalls on rounding at large node voltages.
+    - At 1e-13 V the +4.5 and +9.5 dBV 20 kHz cases converge.
+    - Turning WARM off does not help.
+  - **Beyond:** residualOverLimit from +12.5 dBV (band 4, 15 and 20 kHz) persists at 1e-13 and 1e-12 V.
+- **Blocks.** The lab as a reference on loud high-frequency material. The real-time engine's Task 6 works around it by
+  the operator's decision there (the 1e-13 V lab where the reference-setting lab fails; the engine alone beyond).
+- **Would close it.** An operator decision on the lab's Newton tolerance and its residual-check limits at large
+  voltages, with the lab's bit-identity and equivalence tests re-run under it.
+- **Source.** Real-time engine plan, Task 6 (2026-12-16).
