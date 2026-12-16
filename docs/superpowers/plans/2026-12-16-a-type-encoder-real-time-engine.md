@@ -161,6 +161,16 @@ known limit of the 44.1 kHz realisation, the tool's best design at that rate.
   - NaN input is recorded as a failure: NaN out and counted, with no throw.
 - [ ] Commit: "Lab: the detector strings as tables, exact beyond the rails".
 
+**Amendment (operator, 2026-12-16).** The generated card parameters do not carry the card's supply rail (`rail_18v`,
+18 V), and the Global Constraints keep the lab's existing headers unchanged. So the rail comes from `card-values.json`
+directly:
+- `string-tables.h` declares the supply span, citing `rail_18v`.
+- A test reads `card-values.json` and asserts that the span equals `rail_18v` and that it is the highest rail.
+- The range is ±(2·V_S + 4 V) = ±40 V for all three strings. The derivation and the measured extremes are in the
+  header comment.
+- Beyond the range the exact law is evaluated, counted in each caller's own stats (never in the shared tables).
+- The current bound is 1e-6 relative, with an absolute floor below the 1N914's saturation current: 1e-6 × 4.352e-9 A.
+
 ### Task 3: The reduced system (R6x)
 
 **Files:**
