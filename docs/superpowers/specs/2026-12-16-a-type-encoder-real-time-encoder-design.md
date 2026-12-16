@@ -29,7 +29,7 @@ reformulation. This design is that reformulation. The lab stays unchanged as its
    it. An AVX2 path is added only if 192 kHz still misses.
 5. **Table range:** each diode-string table is sized from the circuit's supply rails. Beyond the range the exact law is
    evaluated by a small solve: a documented and tested part of the method, never a silent extrapolation. The encoder
-   never fails because an input is loud.
+   never fails because an input is loud, within the stated input range (amended by the operator, 2026-12-16; §5a).
 6. **Worst case:** the worst block of 32 samples must fit within 50% of its time budget at 44.1 and 48 kHz, and within
    100% at 96 and 192 kHz. The guaranteed worst single sample is reported. The iteration cap fails with a stated
    reason, under decision 7 of plan A, and never runs on.
@@ -101,6 +101,43 @@ input to the plan, not a deliverable.
 - **Lab reference at the new rates.** The lab itself gains the new rates through the same headers, so that the lab
   (the reference) can run at 44.1, 96 and 192 kHz. Equivalence at those rates is lab against engine; the TypeScript
   fixture exists only at 48 kHz.
+
+## 5a. The input range (operator, 2026-12-16)
+
+- **The engine has a defined input range.** It runs up to the pin-10 level at which the limiter drive reaches the end
+  of the limiter table: |Vth| = 264.75 V, the drive at the table's 0.8 V node, the same in every band.
+- **Beyond it is a recorded failure.** It is decision 7's `limiterDriveBeyondTable`, recorded by value, as in the lab.
+- **Mapping digital full scale safely inside the range** belongs to the core effect's design (decision 7, scope).
+- **The derivation.**
+  - The limiter's input is s = g0·M(A·x_band), with x_band = H_band(H_lp(pin10)).
+  - The attenuator factor A is at most 1. It is exactly 1 at and below the baseline control voltage, checked over
+    −5 to +10 V about it.
+  - So the largest drive for a sustained sine is at the uncompressed onset, A = 1. The level is then
+    top/(g0·max_f |H_lp·H_band·M|) as a peak, with the maximum taken from 10 Hz to 0.49·fs.
+  - The whole encoder's range is the smallest over its bands. Each band's chain is independent of the others.
+- **The derived edges** in dBV RMS, with the frequency of the largest gain. The headroom is measured above +9.5 dBV,
+  the top of the card's characterised range (C3):
+
+| Rate | Band 1 | Band 2 | Band 3 | Band 4 | Whole encoder | Headroom |
+|---|---|---|---|---|---|---|
+| 44.1 kHz | +26.8 (30 Hz) | +24.8 (102 Hz) | +21.8 (16.9 kHz) | +16.2 (16.9 kHz) | +16.2 | 6.7 dB |
+| 48 kHz | +26.8 (30 Hz) | +24.8 (102 Hz) | +22.6 (20.4 kHz) | +16.8 (19.8 kHz) | +16.8 | 7.3 dB |
+| 96 kHz | +26.8 (30 Hz) | +24.8 (102 Hz) | +24.4 (27.0 kHz) | +23.2 (26.1 kHz) | +23.2 | 13.7 dB |
+| 192 kHz | +26.8 (30 Hz) | +24.8 (102 Hz) | +25.0 (26.8 kHz) | +24.8 (27.3 kHz) | +24.8 | 15.3 dB |
+
+- **Measured against it (the engine, 48 kHz, sines from silence for 0.2 s, 0.5 dB steps).**
+  - Band 4 at 19.75 kHz: the first failure is at +17.0 dBV, at sample 12. Band 4 alone and stock agree.
+  - Band 3 at 20.35 kHz: the first failure is at +22.0 dBV, at sample 6. That is below the derived +22.6 because the
+    filter's onset overshoots. It is still above the whole encoder's edge.
+  - Bands 1 and 2 at their peak frequencies: no failure up to +50 dBV. The detector compresses before the low-frequency
+    filters reach their steady state.
+- **Not covered by the sine derivation.**
+  - An arbitrary waveform of the same peak can reach the table sooner. The worst case is set by the chain's impulse
+    response, not its frequency response.
+  - With A held at 1, the bound is peak ≤ top/(g0·‖m∗h‖₁): 6.67 V peak for the whole encoder at 48 kHz. That is
+    above the +9.5 dBV sine's 4.21 V.
+  - With A varying, the loose product bound ‖m‖₁·‖h‖₁ gives 2.09 V.
+  - Plan Task 6's stress set probes this at the edge.
 
 ## 6. Verification
 

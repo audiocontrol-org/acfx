@@ -248,6 +248,11 @@ Some cases may be skipped by default if long; the default run stays under about 
   - the fixture bursts and step, at 48 kHz;
   - whole-encoder tone bursts at 100 Hz, 1, 5 and 15 kHz and 20 Hz–20 kHz octave points, at −50, −30, −10, 0 and
     +9.5 dBV, for stock, studio trick, each band alone and all off;
+  - **the input range's edge (operator, 2026-12-16; design §5a):** per band alone and for the whole encoder, at each
+    rate, a sine at the frequency of the band's largest gain, from silence, just inside the derived edge (edge −
+    0.5 dB), expected ok. Then one case just beyond the whole encoder's edge, expecting `limiterDriveBeyondTable`
+    recorded by value: band 4 at its edge frequency, edge + 0.5 dB. These are engine cases: the lab is compared
+    where it runs (see the reference finding below);
   - **the stress set:**
     - +9.5 dBV and above-rail drives (+15 and +20 dBV) at 20 Hz–20 kHz, per band and whole-encoder;
     - level steps both ways (−50 ↔ +9.5 dBV);
@@ -259,6 +264,17 @@ Some cases may be skipped by default if long; the default run stays under about 
   - per run, print ε, the worst control-voltage ratio, the iteration histogram and the out-of-table count.
 - [ ] **Robustness.** Every run of either side is ok. If any engine run fails, or any lab run fails, stop. A lab
   failure on above-rail drives is a finding about the reference: report it, and do not change the lab.
+  - **Reference finding (2026-12-16, before Task 6; awaiting the operator).** The lab fails inside the stress set,
+    and at 20 kHz inside the card's characterised range. Stock encoder, 48 kHz, sines from silence for 0.2 s, 0.5 dB
+    steps, first failure:
+    - band 4 at 20 kHz from +4.5 dBV: notConverged, its detector Newton at the 200-iteration cap;
+    - band 4 at 15 kHz at +12.5 dBV: residualOverLimit;
+    - bands 1–3 at 20 Hz–1 kHz and 10–20 kHz from +10 to +16 dBV: notConverged.
+    - The non-convergence up to +9.5 dBV is a rounding stall of the lab's 1e-14 V step tolerance at large node
+      voltages. With 1e-13 V the 4.5 and 9.5 dBV 20 kHz cases converge, and WARM off does not help. The +12.5 dBV
+      residualOverLimit remains at 1e-13 and 1e-12 V.
+    - The engine runs all of these, failing only at the table's edge (design §5a).
+    - Task 6 waits for the operator to choose how the lab is used there.
 - [ ] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
 
 ### Task 7: The real-time benchmark and gate
