@@ -17,8 +17,12 @@ option(ACFX_BUILD_TEENSY  "Build the Teensy adapter"                         OFF
 option(ACFX_BUILD_NUCLEO  "Build the NUCLEO-F446RE adapter"                  OFF)
 
 # Keep CPM's source cache inside the repo (gitignored) for reproducible fetches.
-if(NOT DEFINED CPM_SOURCE_CACHE)
-  set(CPM_SOURCE_CACHE "${CMAKE_SOURCE_DIR}/external/.cpm-cache")
+# Set as a cache entry, and also when the cache holds a false value: CPM itself caches
+# CPM_SOURCE_CACHE as OFF when it finds a plain variable, so a DEFINED test skipped this
+# default on every reconfigure and CPM's directory guard then left CPMAddPackage undefined.
+# An explicit -DCPM_SOURCE_CACHE=<path> is kept.
+if(NOT CPM_SOURCE_CACHE)
+  set(CPM_SOURCE_CACHE "${CMAKE_SOURCE_DIR}/external/.cpm-cache" CACHE PATH "CPM source cache" FORCE)
 endif()
 
 # ---------------------------------------------------------------------------
