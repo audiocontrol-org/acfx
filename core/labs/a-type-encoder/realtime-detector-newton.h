@@ -1,0 +1,197 @@
+#pragma once
+
+// realtime-detector-newton.h: the real-time engine's Newton solve of the reduced detector system
+// (plan docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 3; design
+// docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md §4).
+//
+// Models: one joint solve per sample of the reduced system (realtime-detector-system.h), the loop's
+//   line inside it:
+//   - each iteration evaluates the drive law at the current line, then the rows and Jacobian, and
+//     solves J·Δ = −f by Gaussian elimination in the fixed natural order (no pivot search;
+//     solveFixedOrder6). The order's conditioning over loud bursts is a test (Task 3's
+//     conditioning test reports the growth factor, the condition estimate and the smallest pivot);
+//   - the junction steps follow by substitution: Δd1 = Δanode1 − Δp − f_d1, Δd2 = Δanode2 − Δp −
+//     f_d2, Δvbe = Δq − Δt − f_vbe;
+//   - the trust region on the line (LineTrustRegion): when the proposed line step reverses the last
+//     taken one (and exceeds kReversalFloorV, below which a sign change is ordinary convergence),
+//     the allowed line step becomes half the proposed step; otherwise the allowance doubles. A
+//     step over the allowance is scaled whole (nodes and junction steps) to it, and counts as
+//     limited. Without it the reduced system cycles on loud transients (the investigation's R6);
+//   - then each junction's proposal is limited on its own by the lab's limitJunctionStep, with the
+//     lab's constants (the rectifier's for d1 and d2, Qn09's for vbe), as detector-newton.h does;
+//   - convergence: no step limited (trust region or junction), and every |Δ| (nodes and junctions,
+//     before limiting) under the step tolerance, 1e-7 V. The cap is 100 iterations. The outcome is
+//     returned by value: converged, iterationCap, singularPivot or nonFiniteIterate. There is no
+//     second method: a failure is reported, never retried another way (decision 7 at the caller);
+//   - commitRealtimeStep: the next sample's companions from a converged solution, as the lab's
+//     DetectorCircuit::accept commits them (Cn09 to D − anode 1, Cn08 to −D − anode 2, Cn06 to the
+//     line, each i = (v − base)/k; Cn10's current (q − base)/(Rn37 + k) and its voltage base + k·i).
+// Omits: the lab's residual check at accept; WARM and the trial memo (one solve per sample); the
+//   compressor's loop law itself (the caller's DriveLaw); every rounding order the lab keeps for
+//   bit-identity.
+// Real-time: no allocation, no locks, no exceptions.
+// Reference: detector-newton.h (newtonSolve), detector-circuit.h (prepare, accept),
+//   primitives/circuit/models/junction-limit.h.
+
+#include "labs/a-type-encoder/realtime-detector-system.h"
+#include "primitives/circuit/models/junction-limit.h"
+
+#include <array>
+#include <cmath>
+#include <limits>
+
+namespace acfx::labs::a_type_encoder {
+
+struct RealtimeNewtonOptions {
+    double stepToleranceV = 1e-7;
+    int maxIterations = 100;
+};
+
+enum class RealtimeNewtonResult { converged, iterationCap, singularPivot, nonFiniteIterate };
+
+// One solve's outcome, by value: the result; the iterations taken (the failing one included); how
+// many were limited (trust region or junction); the zero pivot's row on a singular pivot (−1
+// otherwise); and the last iteration's largest |Δ| before limiting.
+struct RealtimeNewtonOutcome {
+    RealtimeNewtonResult result;
+    int iterations;
+    int limitedIterations;
+    int pivotRow;
+    double lastMaxStepV;
+};
+
+// Below this a reversal of the line step is ordinary Newton convergence, not a cycle.
+inline constexpr double kReversalFloorV = 1e-3;
+
+// The trust region on the line (header): one per solve, fed each proposed line step in turn.
+class LineTrustRegion {
+public:
+    // The factor (≤ 1) the whole step is scaled by, for a proposed line step dl.
+    double scaleFor(double dl) noexcept {
+        if (dl * lastTaken_ < 0.0 && std::fabs(dl) > kReversalFloorV) {
+            allowed_ = 0.5 * std::fabs(dl);
+        } else {
+            allowed_ *= 2.0;
+        }
+        const double scale = std::fabs(dl) > allowed_ ? allowed_ / std::fabs(dl) : 1.0;
+        lastTaken_ = scale * dl;
+        return scale;
+    }
+    double allowed() const noexcept {
+        return allowed_;
+    }
+
+private:
+    double allowed_ = std::numeric_limits<double>::infinity();
+    double lastTaken_ = 0.0;
+};
+
+// Gaussian elimination of a (row-major 6×6, overwritten) with b, in the natural order, x = a⁻¹·b.
+// Returns the row of a zero or non-finite pivot, or −1.
+inline int solveFixedOrder6(std::array<double, 36>& a, std::array<double, 6>& b, std::array<double, 6>& x) noexcept {
+    constexpr int n = 6;
+    for (int c = 0; c < n; ++c) {
+        const double pivot = a[static_cast<std::size_t>(c * n + c)];
+        if (!(pivot != 0.0) || !std::isfinite(pivot)) return c;
+        const double inv = 1.0 / pivot;
+        for (int r = c + 1; r < n; ++r) {
+            const double m = a[static_cast<std::size_t>(r * n + c)] * inv;
+            for (int k = c; k < n; ++k) a[static_cast<std::size_t>(r * n + k)] -= m * a[static_cast<std::size_t>(c * n + k)];
+            b[static_cast<std::size_t>(r)] -= m * b[static_cast<std::size_t>(c)];
+        }
+    }
+    for (int r = n - 1; r >= 0; --r) {
+        double s = b[static_cast<std::size_t>(r)];
+        for (int k = r + 1; k < n; ++k) s -= a[static_cast<std::size_t>(r * n + k)] * x[static_cast<std::size_t>(k)];
+        x[static_cast<std::size_t>(r)] = s / a[static_cast<std::size_t>(r * n + r)];
+    }
+    return -1;
+}
+
+// Newton from x (overwritten with the last iterate) under this mode; drive(line) gives the drive
+// and its slope at an absolute line voltage (header).
+template <class DriveLaw>
+RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorElements& e, const StringTables& tables,
+                                          StringTableStats& stats, const StepMode& mode, DriveLaw& drive,
+                                          RealtimeUnknowns& x, const RealtimeNewtonOptions& options) noexcept {
+    using L = RealtimeLayout;
+    RealtimeNewtonOutcome out{RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0};
+    LineTrustRegion trust;
+    const std::array<JunctionLimit, 3> limits{e.rectifierLimit, e.rectifierLimit, e.vbeLimit};
+    std::array<double, 36> a{};
+    std::array<double, 6> b{};
+    std::array<double, 6> dx{};
+    for (int it = 0; it < options.maxIterations; ++it) {
+        out.iterations = it + 1;
+        const DriveSample d = mode.rest ? DriveSample{0.0, 0.0} : drive(x.node[L::line]);
+        evaluateRealtimeSystem(s, e, tables, stats, mode, d, x);
+        a = s.jac;
+        for (int i = 0; i < L::nodes; ++i) b[static_cast<std::size_t>(i)] = -s.f[static_cast<std::size_t>(i)];
+        const int bad = solveFixedOrder6(a, b, dx);
+        if (bad >= 0) {
+            out.result = RealtimeNewtonResult::singularPivot;
+            out.pivotRow = bad;
+            return out;
+        }
+        std::array<double, 3> dd{dx[L::anode1] - dx[L::tp67] - s.junctionResidual[L::d1],
+                                 dx[L::anode2] - dx[L::tp67] - s.junctionResidual[L::d2],
+                                 dx[L::tp66] - dx[L::tp65] - s.junctionResidual[L::vbe]};
+        double maxStep = 0.0;
+        for (double v : dx) maxStep = std::fmax(maxStep, std::fabs(v));
+        for (double v : dd) maxStep = std::fmax(maxStep, std::fabs(v));
+        out.lastMaxStepV = maxStep;
+        const double scale = trust.scaleFor(dx[L::line]);
+        bool limited = scale < 1.0;
+        for (int i = 0; i < L::nodes; ++i) x.node[static_cast<std::size_t>(i)] += scale * dx[static_cast<std::size_t>(i)];
+        for (int j = 0; j < L::junctions; ++j) {
+            const double old = x.junction[static_cast<std::size_t>(j)];
+            const double want = old + scale * dd[static_cast<std::size_t>(j)];
+            const double got = limitJunctionStep(want, old, limits[static_cast<std::size_t>(j)]);
+            if (got != want) limited = true;
+            x.junction[static_cast<std::size_t>(j)] = got;
+        }
+        if (limited) ++out.limitedIterations;
+        bool finite = true;
+        for (double v : x.node) finite = finite && std::isfinite(v);
+        for (double v : x.junction) finite = finite && std::isfinite(v);
+        if (!finite || !std::isfinite(maxStep)) {
+            out.result = RealtimeNewtonResult::nonFiniteIterate;
+            return out;
+        }
+        if (!limited && maxStep < options.stepToleranceV) {
+            out.result = RealtimeNewtonResult::converged;
+            return out;
+        }
+    }
+    out.result = RealtimeNewtonResult::iterationCap;
+    return out;
+}
+
+// The next sample's step mode from a converged solution x at drive D (header).
+inline StepMode commitRealtimeStep(const StepMode& mode, const DetectorElements& e, const RealtimeUnknowns& x,
+                                   double drive) noexcept {
+    using L = RealtimeLayout;
+    const auto advanced = [](const Companion& c, double v) {
+        return Companion{c.k, v, (v - companionBase(c)) / c.k};
+    };
+    StepMode next = mode;
+    next.rest = false;
+    next.c09 = advanced(mode.c09, drive - x.node[L::anode1]);
+    next.c08 = advanced(mode.c08, -drive - x.node[L::anode2]);
+    const double base10 = companionBase(mode.c10);
+    const double i10 = (x.node[L::tp66] - base10) / (e.r37 + mode.c10.k);
+    next.c10 = Companion{mode.c10.k, base10 + mode.c10.k * i10, i10};
+    next.c06 = advanced(mode.c06, x.node[L::line]);
+    return next;
+}
+
+// The step mode at the band's rest for a sample rate, as DetectorCircuit::prepare sets it: k =
+// h/(2C) per capacitor; Cn09 = −anode 1, Cn08 = −anode 2, Cn10 = tp66, Cn06 = the line, each i = 0.
+inline StepMode realtimeRestStepMode(const DetectorElements& e, const DetectorRest<DriveNode::splitter>& rest,
+                                     double sampleRateHz) noexcept {
+    const double h = 1.0 / sampleRateHz;
+    return StepMode{false, Companion{h / (2.0 * e.c08), -rest.anode2, 0.0}, Companion{h / (2.0 * e.c09), -rest.anode1, 0.0},
+                    Companion{h / (2.0 * e.c10), rest.tp66, 0.0}, Companion{h / (2.0 * e.c06), rest.line, 0.0}};
+}
+
+}  // namespace acfx::labs::a_type_encoder

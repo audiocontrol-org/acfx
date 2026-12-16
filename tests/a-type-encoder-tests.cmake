@@ -49,6 +49,8 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-rates-test.cpp
   # Task 2: the detector strings as tables, exact beyond the rails.
   core/a-type-encoder-string-tables-test.cpp
+  # Task 3: the reduced real-time detector system and its Newton solve.
+  core/a-type-encoder-realtime-detector-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
