@@ -1,0 +1,285 @@
+#pragma once
+
+// realtime-band-compressor.h: one band compressor of the real-time engine, the loop's line solved
+// jointly with the reduced detector, one Newton solve per sample (plan
+// docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 4; design
+// docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md §4).
+//
+// Models:
+//   - The loop law, the lab compressor's φ (band-compressor.h phi) as a law of the absolute line
+//     l: c = l − l_rest; u = attenuatorFactor(baseline + c)·x; y = clip(g0·makeupTrial(u));
+//     D(l) = driveGain·(w_in·x + w_out·y), driveGain = amplifierGain·gainCorrection. Its slope
+//     D'(l) = driveGain·w_out·clip'(s)·g0·b0·x·A'(baseline + c) (s the clipper's input, b0 the
+//     make-up section's direct gain), from the gain stage's slopes (RealtimeGainStage). The slope
+//     only steers Newton: the solution is the root of the rows with the exact D.
+//   - RealtimeGainStage: the lab's GainStage itself (composed, not copied) with the slopes the
+//     joint solve needs: A' by a central difference (1e-7 V) of attenuatorFactor (a pure
+//     function); clip' the slope of the limiter table's segment at |s| (the clipper is the
+//     segment's linear interpolation, so this is its exact derivative inside a segment), 0 beyond
+//     the table (where clip itself records the failure); b0 = makeupTrial(1) − makeupTrial(0).
+//   - RealtimeDetectorCore: the reduced detector (realtime-detector-newton.h) from the band's
+//     lab rest, at the sample rate's companions; solve() runs Newton from the last committed
+//     solution; commit() advances the companions with the drive at the solved line.
+//   - step(x): the joint solve; on success the companions committed with D at the solution, the
+//     make-up state advanced with u there (makeupAccept), y returned. controlVolts() =
+//     baselineControlV + (l − l_rest); lastSample() the nodes relative to the lab's rest (tp67,
+//     tp66, tp65, line), as the lab's DetectorSample.
+//   - Stats per sample: the Newton iterations (a histogram, the last bin counting 100 and over),
+//     the limited iterations (trust region or junction limit), and the string evaluations beyond
+//     the tables (decision 5's exact law) and non-finite ones, from the core.
+// Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md), as the lab's
+//   compressor: the first failure is recorded by value (band, sample index, and the Newton's
+//   iterations; the pivot's column for a singular pivot; value = the limiter drive, or the input x
+//   for a solve failure). A limiter drive beyond the table at any iterate is that failure (the lab
+//   records it at any trial); otherwise iterationCap is notConverged, singularPivot and
+//   nonFiniteIterate their own. From then on step() solves nothing and returns quiet NaN, and
+//   controlVolts() and lastSample() are quiet NaN.
+// The Core and Gain parameters are test seams (defaults RealtimeDetectorCore, RealtimeGainStage):
+//   the tests close the joint solve over a linear detector and gain stage whose fixed point has a
+//   closed form, as the lab's compressor test does.
+// Omits: the lab's bracket and Illinois loop (replaced by the joint solve), WARM and the residual
+//   check; the sample's mix and drive fields.
+// Real-time: prepare() throws (a band outside 1-4, a rate the gain stage refuses, tables not
+//   built, options out of range), leaving the compressor notPrepared until a prepare completes;
+//   step() and the accessors allocate, lock and throw nothing. The tables are read by reference
+//   and must outlive the compressor.
+// Reference: band-compressor.h, gain-stage.h, realtime-detector-newton.h.
+
+#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "labs/a-type-encoder/detector-circuit.h"
+#include "labs/a-type-encoder/gain-stage.h"
+#include "labs/a-type-encoder/realtime-detector-newton.h"
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <string>
+
+namespace acfx::labs::a_type_encoder {
+
+// The lab's GainStage with the slopes of its laws (header).
+class RealtimeGainStage {
+public:
+    void prepare(int band, double sampleRateHz, const LimiterTables& tables) {
+        table_ = nullptr;
+        gain_.prepare(band, sampleRateHz, tables);
+        table_ = &tables.band(band);
+    }
+    double attenuatorFactor(double controlV) const noexcept { return gain_.attenuatorFactor(controlV); }
+    double attenuatorSlope(double controlV) const noexcept {
+        constexpr double h = 1e-7;
+        return (gain_.attenuatorFactor(controlV + h) - gain_.attenuatorFactor(controlV - h)) / (2.0 * h);
+    }
+    double clip(double vth) noexcept { return gain_.clip(vth); }
+    // The limiter's segment slope at |vth| (the clipper is odd, so its slope is even); 0 beyond the
+    // table or before prepare.
+    double clipSlope(double vth) const noexcept {
+        if (table_ == nullptr) return 0.0;
+        const double a = std::fabs(vth);
+        const std::size_t last = table_->drive.size() - 1;
+        if (!(a <= table_->drive[last])) return 0.0;
+        std::size_t lo = 0, hi = last;
+        while (hi - lo > 1) {
+            const std::size_t mid = (lo + hi) >> 1;
+            if (table_->drive[mid] <= a) lo = mid; else hi = mid;
+        }
+        return (table_->node[hi] - table_->node[lo]) / (table_->drive[hi] - table_->drive[lo]);
+    }
+    double g0() const noexcept { return gain_.g0(); }
+    double makeupTrial(double u) const noexcept { return gain_.makeupTrial(u); }
+    double makeupGain() const noexcept { return gain_.makeupTrial(1.0) - gain_.makeupTrial(0.0); }
+    void makeupAccept(double u) noexcept { gain_.makeupAccept(u); }
+    bool limiterFailed() const noexcept { return gain_.limiterFailed(); }
+    double failedDrive() const noexcept { return gain_.failedDrive(); }
+
+private:
+    GainStage gain_{};
+    const LimiterTable* table_ = nullptr;
+};
+
+// The reduced detector as the compressor's core (header).
+class RealtimeDetectorCore {
+public:
+    void prepare(int band, double sampleRateHz, const StringTables& tables, const RealtimeNewtonOptions& options) {
+        tables_ = nullptr;
+        if (!tables.built()) {
+            throw std::invalid_argument("a-type encoder real-time detector: band " + std::to_string(band) +
+                                        " prepared with string tables not built");
+        }
+        if (!(sampleRateHz > 0.0) || !std::isfinite(sampleRateHz)) {
+            throw std::invalid_argument("a-type encoder real-time detector: sample rate " + std::to_string(sampleRateHz) +
+                                        " Hz is not positive and finite");
+        }
+        e_ = detectorElementsForBand(band);
+        rest_ = solveDetectorRest<DriveNode::splitter>(e_, kReferenceSolverTolerances);
+        mode_ = realtimeRestStepMode(e_, rest_, sampleRateHz);
+        x_ = realtimeUnknownsFromRest(rest_);
+        trial_ = x_;
+        options_ = options;
+        stats_ = StringTableStats{};
+        tables_ = &tables;
+    }
+
+    // Newton from the committed solution under the drive law (see realtimeNewtonSolve).
+    template <class DriveLaw>
+    RealtimeNewtonOutcome solve(DriveLaw& drive) noexcept {
+        trial_ = x_;
+        return realtimeNewtonSolve(system_, e_, *tables_, stats_, mode_, drive, trial_, options_);
+    }
+
+    // The last solve's line (absolute volts).
+    double solvedLine() const noexcept { return trial_.node[RealtimeLayout::line]; }
+
+    // Commits the last solve with the drive at its line.
+    void commit(double drive) noexcept {
+        x_ = trial_;
+        mode_ = commitRealtimeStep(mode_, e_, x_, drive);
+    }
+
+    double restLine() const noexcept { return rest_.line; }
+    // The committed line relative to its rest.
+    double line() const noexcept { return x_.node[RealtimeLayout::line] - rest_.line; }
+    DetectorSample sample() const noexcept {
+        using L = RealtimeLayout;
+        return DetectorSample{x_.node[L::tp67] - rest_.tp67, x_.node[L::tp66] - rest_.tp66, x_.node[L::tp65] - rest_.tp65,
+                              x_.node[L::line] - rest_.line};
+    }
+    const StringTableStats& tableStats() const noexcept { return stats_; }
+
+private:
+    DetectorElements e_{};
+    DetectorRest<DriveNode::splitter> rest_{};
+    StepMode mode_{};
+    RealtimeUnknowns x_{};
+    RealtimeUnknowns trial_{};
+    RealtimeSystem system_{};
+    RealtimeNewtonOptions options_{};
+    StringTableStats stats_{};
+    const StringTables* tables_ = nullptr;
+};
+
+// Per-sample solve counts (header). iterationHistogram[k]: samples solved in k iterations (the
+// last bin: kHistogramTop and over).
+struct RealtimeLoopStats {
+    static constexpr int kHistogramTop = 100;
+    std::array<std::int64_t, kHistogramTop + 1> iterationHistogram{};
+    int maxIterations = 0;
+    std::int64_t totalIterations = 0;
+    std::int64_t limitedIterations = 0;
+    std::int64_t samples = 0;
+    long outOfTableEvaluations = 0;
+    long nonFiniteTableEvaluations = 0;
+};
+
+template <class Core = RealtimeDetectorCore, class Gain = RealtimeGainStage>
+class RealtimeBandCompressor {
+public:
+    void prepare(int band, double sampleRateHz, const LimiterTables& limiterTables, const StringTables& stringTables,
+                 const RealtimeNewtonOptions& options = RealtimeNewtonOptions{}) {
+        status_ = SolveStatus{SolveFailure::notPrepared, band, 0, 0, -1, ResidualCheck{}, 0.0};
+        if (!(options.stepToleranceV > 0.0) || !std::isfinite(options.stepToleranceV) || options.maxIterations < 1) {
+            throw std::invalid_argument("a-type encoder real-time compressor: band " + std::to_string(band) +
+                                        " options need a positive finite step tolerance and at least one iteration");
+        }
+        core_.prepare(band, sampleRateHz, stringTables, options);
+        law_.gain.prepare(band, sampleRateHz, limiterTables);
+        const generated::BandParameters& p = generated::kBandParameters[band - 1];
+        baseline_ = p.baselineControlV;
+        law_.baseline = p.baselineControlV;
+        law_.restLine = core_.restLine();
+        law_.weightInput = p.detectorWeightInput;
+        law_.weightOutput = p.detectorWeightOutput;
+        law_.driveGain = p.amplifierGain * p.gainCorrection;
+        law_.x = 0.0;
+        stats_ = RealtimeLoopStats{};
+        sample_ = core_.sample();
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        nanSample_ = DetectorSample{nan, nan, nan, nan};
+        status_ = SolveStatus{SolveFailure::none, band, 0, 0, -1, ResidualCheck{}, 0.0};
+    }
+
+    double step(double x) noexcept {
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        if (!status_.ok()) return nan;
+        law_.x = x;
+        const RealtimeNewtonOutcome out = core_.solve(law_);
+        stats_.outOfTableEvaluations = core_.tableStats().outOfRange;
+        stats_.nonFiniteTableEvaluations = core_.tableStats().nonFinite;
+        double u = 0.0, y = 0.0, drive = 0.0;
+        if (out.result == RealtimeNewtonResult::converged) {
+            drive = law_.evaluate(core_.solvedLine(), u, y);
+        }
+        if (law_.gain.limiterFailed()) {
+            fail(SolveFailure::limiterDriveBeyondTable, out, law_.gain.failedDrive());
+            return nan;
+        }
+        switch (out.result) {
+            case RealtimeNewtonResult::converged: break;
+            case RealtimeNewtonResult::iterationCap: fail(SolveFailure::notConverged, out, x); return nan;
+            case RealtimeNewtonResult::singularPivot: fail(SolveFailure::singularPivot, out, x); return nan;
+            case RealtimeNewtonResult::nonFiniteIterate: fail(SolveFailure::nonFiniteIterate, out, x); return nan;
+        }
+        core_.commit(drive);
+        law_.gain.makeupAccept(u);
+        sample_ = core_.sample();
+        const int bin = out.iterations < RealtimeLoopStats::kHistogramTop ? out.iterations : RealtimeLoopStats::kHistogramTop;
+        ++stats_.iterationHistogram[static_cast<std::size_t>(bin)];
+        stats_.maxIterations = out.iterations > stats_.maxIterations ? out.iterations : stats_.maxIterations;
+        stats_.totalIterations += out.iterations;
+        stats_.limitedIterations += out.limitedIterations;
+        ++stats_.samples;
+        return y;
+    }
+
+    double controlVolts() const noexcept {
+        return status_.ok() ? baseline_ + core_.line() : std::numeric_limits<double>::quiet_NaN();
+    }
+    const DetectorSample& lastSample() const noexcept { return status_.ok() ? sample_ : nanSample_; }
+    const RealtimeLoopStats& stats() const noexcept { return stats_; }
+    const SolveStatus& status() const noexcept { return status_; }
+    // The band's core (for the tests; read-only).
+    const Core& core() const noexcept { return core_; }
+
+private:
+    // The loop law D(l) and its slope (header); the gain stage's clip records a drive beyond the
+    // limiter table.
+    struct LoopLaw {
+        Gain gain{};
+        double baseline = 0.0, restLine = 0.0, weightInput = 0.0, weightOutput = 0.0, driveGain = 0.0, x = 0.0;
+        double evaluate(double line, double& u, double& y) noexcept {
+            u = gain.attenuatorFactor(baseline + (line - restLine)) * x;
+            y = gain.clip(gain.g0() * gain.makeupTrial(u));
+            return driveGain * (weightInput * x + weightOutput * y);
+        }
+        DriveSample operator()(double line) noexcept {
+            const double vc = baseline + (line - restLine);
+            const double u = gain.attenuatorFactor(vc) * x;
+            const double s = gain.g0() * gain.makeupTrial(u);
+            const double y = gain.clip(s);
+            const double slope = driveGain * weightOutput * gain.clipSlope(s) * gain.g0() * gain.makeupGain() * x *
+                                 gain.attenuatorSlope(vc);
+            return DriveSample{driveGain * (weightInput * x + weightOutput * y), slope};
+        }
+    };
+
+    void fail(SolveFailure failure, const RealtimeNewtonOutcome& out, double value) noexcept {
+        status_.failure = failure;
+        status_.sampleIndex = stats_.samples;
+        status_.newtonIterations = out.iterations;
+        status_.pivotColumn = failure == SolveFailure::singularPivot ? out.pivotRow : -1;
+        status_.value = value;
+    }
+
+    Core core_{};
+    LoopLaw law_{};
+    double baseline_ = 0.0;
+    RealtimeLoopStats stats_{};
+    DetectorSample sample_{};
+    DetectorSample nanSample_{};
+    SolveStatus status_{SolveFailure::notPrepared, 0, 0, 0, -1, ResidualCheck{}, 0.0};
+};
+
+}  // namespace acfx::labs::a_type_encoder
