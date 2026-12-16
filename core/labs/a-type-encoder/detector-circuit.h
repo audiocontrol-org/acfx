@@ -38,7 +38,8 @@
 //   keep is bit-identity of a later trial with the same drive tried first: Newton stops within its
 //   tolerance of the root, and where it stops depends on where it starts, so a sequence a, b, a can
 //   end a few ulps (well under the 1e-14 V step tolerance) from a lone a. A single trial per sample
-//   (the fixture's replays) is unchanged bit for bit.
+//   (the fixture's replays) is unchanged bit for bit. SolverTolerances::warmStartLaterTrials =
+//   false turns WARM off (a test seam: the lab then equals the fixture bit for bit, Task 14).
 // Omits: the classic detectors and the PWL laws (not the adopted model); the reference's
 //   observer; the anodes, currents and residual records of elementsTrialResult (lastCheck() gives
 //   the accepted step's residual check). The tp66 drive has no tp67: its sample's tp67 is quiet NaN.
@@ -78,6 +79,24 @@ enum class SolveFailure {
     noLoopBracket,
     loopNotConverged
 };
+
+// The failure's name as written in the enum ("none", "notPrepared", ...), for reports. Total over
+// the enum; no allocation.
+constexpr const char* solveFailureName(SolveFailure f) noexcept {
+    switch (f) {
+        case SolveFailure::none: return "none";
+        case SolveFailure::notPrepared: return "notPrepared";
+        case SolveFailure::notConverged: return "notConverged";
+        case SolveFailure::singularPivot: return "singularPivot";
+        case SolveFailure::nonFiniteIterate: return "nonFiniteIterate";
+        case SolveFailure::residualOverLimit: return "residualOverLimit";
+        case SolveFailure::acceptWithoutTrial: return "acceptWithoutTrial";
+        case SolveFailure::limiterDriveBeyondTable: return "limiterDriveBeyondTable";
+        case SolveFailure::noLoopBracket: return "noLoopBracket";
+        case SolveFailure::loopNotConverged: return "loopNotConverged";
+    }
+    return "unknown";  // unreachable for a valid enumerator; -Wswitch flags a missing case
+}
 
 // The first failure, by value (header).
 struct SolveStatus {
@@ -163,7 +182,7 @@ public:
             return nan;
         }
         hasTrial_ = true;
-        warmStart_ = true;
+        warmStart_ = tolerances_.warmStartLaterTrials;
         lastDrive_ = drive;
         lastLine_ = trialX_[DetectorLayout<D>::line] - rest_.line;
         return lastLine_;

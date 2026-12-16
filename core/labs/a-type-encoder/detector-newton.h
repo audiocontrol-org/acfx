@@ -11,7 +11,7 @@
 //   and every |Δx| (unlimited) is under the step tolerance; it ends early on a singular pivot or a
 //   non-finite iterate, and stops as not converged at the iteration cap.
 //   SolverTolerances carries the lab's four tolerances explicitly (no default arguments), so the
-//   sensitivity-floor task can perturb them; kReferenceSolverTolerances holds the reference's
+//   sensitivity-floor task can perturb them, and the WARM switch (on unless a test turns it off); kReferenceSolverTolerances holds the reference's
 //   values: the compressor loop's 1e-12 V and 100 evaluations (compressor-sim.ts), Newton's
 //   1e-14 V step and 200 iterations (ELEMENTS_MAX_ITERATIONS).
 // Omits: the region search (no PWL branch in the adopted model); the reference's reverse-limit
@@ -31,6 +31,11 @@ struct SolverTolerances {
     int loopMaxEvaluations;       // the compressor loop's evaluation cap
     double newtonStepToleranceV;  // the detector Newton's step tolerance (V)
     int newtonMaxIterations;      // the detector Newton's iteration cap
+    // WARM (detector-circuit.h): a sample's later trials start from the previous converged trial.
+    // On by default. Off restores the reference's start for every trial (the committed state), so
+    // the lab's outputs equal the TypeScript fixture bit for bit; it is a test seam for that check
+    // (operator, 2026-12-16, plan A Task 14 amendment), read once per trial, not per iteration.
+    bool warmStartLaterTrials = true;
 };
 
 inline constexpr SolverTolerances kReferenceSolverTolerances{1e-12, 100, 1e-14, 200};
