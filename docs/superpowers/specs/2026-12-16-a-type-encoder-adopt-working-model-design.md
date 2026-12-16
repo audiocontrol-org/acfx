@@ -53,11 +53,14 @@ the operator's decision. Nothing changes in the code until the operator approves
 3. **Nothing is tuned.** No parameter is fitted to C1–C6 or to the card's control voltage.
    The adopted model is exactly the variant already reported, at the fingerprint it is run
    at.
-4. **Run time is measured before the long run.**
-   - The elements detector costs about 6× the classic detector per sample under the
-     exponential laws (Task 7's benchmark).
-   - The plausibility check is benchmarked first. The projection goes to the operator if it
-     exceeds the 4 h gate used in the last plan.
+4. **Run time: under about 15 minutes (operator, 2026-12-16: "A multi-hour test suite is not
+   useful").**
+   - Only the adopted model is run. The block model's results are already cached at this
+     fingerprint.
+   - The independent cells (each C3 and C4 cell, each C6 record) run in parallel across the
+     machine's cores. Results are bit-identical to a serial run, and a test checks this.
+   - The run is benchmarked first. If the projection exceeds about 15 minutes, nothing long
+     is run; the projection and its cause go to the operator.
 
 ### 3.2 The write-up (`docs/a-type-encoder/research/`)
 
@@ -139,8 +142,7 @@ or reduced detector, or a wave-digital formulation. It belongs to Milestone 2.
 
 1. **Approve §3's changes.** The adopted-model constant; scored C1–C6 under it, beside the
    block model; the write-up updates.
-2. **The run-time gate.** Keep 4 h for the scored run, or run it however long it takes,
-   detached and resumable as last time?
+2. **The run-time gate.** Decided, 2026-12-16: under about 15 minutes, as in §3.1 item 4.
 3. **P8's record.** Record the decision as "the circuit-model detector adopted: the
    detector half of the hybrid", or word it otherwise?
 4. **Milestone 1.** Is the decision taken after the scored run, as §5 proposes?
