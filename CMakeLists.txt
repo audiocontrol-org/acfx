@@ -176,6 +176,19 @@ if(ACFX_BUILD_TESTS OR ACFX_BUILD_DESKTOP)
   target_link_libraries(acfx_lab_diode_clippers_harness PRIVATE acfx_core)
   target_compile_features(acfx_lab_diode_clippers_harness PRIVATE cxx_std_20)
 
+  # A-type encoder lab harness — mirrors acfx_lab_diode_clippers_harness (same linkage and
+  # feature), plus -ffp-contract=off: the lab rounds each product and sum separately, as its
+  # TypeScript reference does, and is built so wherever it runs (operator, 2026-12-16,
+  # decision 3 of docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md). Prints each
+  # band's detector rest and a -30 dBV 1 kHz burst's control voltage; exits nonzero on any
+  # status failure.
+  add_executable(acfx_lab_a_type_encoder_harness
+    core/labs/a-type-encoder/harness/a-type-encoder-harness.cpp
+  )
+  target_link_libraries(acfx_lab_a_type_encoder_harness PRIVATE acfx_core)
+  target_compile_features(acfx_lab_a_type_encoder_harness PRIVATE cxx_std_20)
+  target_compile_options(acfx_lab_a_type_encoder_harness PRIVATE -ffp-contract=off)
+
   # Opamp-stages lab harness — mirrors acfx_lab_diode_clippers_harness exactly
   # (same linkage and feature), plus the tests/ include root: like the
   # saturation/envelope-follower harnesses, this harness drives its
