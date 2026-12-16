@@ -1,20 +1,150 @@
-# A-type encoder: the real-time encoder — design record
+# A-type encoder: the real-time encoder engine — design record
 
-**Status:** in progress — decisions recorded, feasibility investigation running; the design follows its findings.
+**Status:** draft for the operator's approval.
 
-## Context
+## 1. Context
 
-Plan A (`docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md`) built the adopted model as an exact C++ lab (`core/labs/a-type-encoder/`): bit-identical to the TypeScript reference with WARM off, within the measured-floor tolerances with WARM on, allocation-free. It costs 9.64 µs per band-sample, about 185% of one core for the four-band encoder at 48 kHz (3.66 loop evaluations per sample on average, each a 13-unknown Newton solve). Plan B scored it (`docs/a-type-encoder/research/data/adopted-model-scores.txt`): C1, C3, C4, C5 pass under P9; C2 and C6 fail. The speed-up investigation (plan A notes before Task 10) found tuning buys under 2× and real time needs a 5–10× reformulation.
+Plan A (`docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md`) built the adopted model as an exact C++ lab
+(`core/labs/a-type-encoder/`). With WARM off it is bit-identical to the TypeScript reference; with WARM on it is within
+the measured-floor tolerances. It allocates nothing. It costs 9.64 µs per band-sample, about 160–185% of one core for
+the four-band encoder at 48 kHz: 3.66 loop evaluations per sample on average, each a 13-unknown Newton solve.
 
-## Operator decisions (2026-12-16)
+Plan B scored it (`docs/a-type-encoder/research/data/adopted-model-scores.txt`): C1, C3, C4 and C5 pass under P9, and
+C2 and C6 fail. Plan A's speed-up investigation found that tuning buys under 2× and that real time needs a 5–10×
+reformulation. This design is that reformulation. The lab stays unchanged as its exact reference.
 
-1. **Real-time target:** the whole four-band encoder at ≤ 50% of one core at 44.1 and 48 kHz, including every loop trial, with a worst-case single-sample check. At 96 and 192 kHz the encoder must stay real time (< 100% of one core), with its cost reported. 44.1 kHz support requires generating its tables.
-2. **Fidelity against the exact lab (the reference):** a fixed small bound far below what any card test can see — of the order of 0.01 dB in level and 0.05° in phase on every recorded run — and the C1–C6 scores must come out unchanged. Approximations (for example tabulated diode laws) are admissible within that bound. The exact figures are set in this design.
-3. **Approach:** measure first — prototype the candidate formulations in scratch, measuring speed and difference from the lab, then write the design around what works.
+## 2. Operator decisions (2026-12-16)
 
-## Candidates under investigation
+1. **Real-time target.**
+   - At 44.1 and 48 kHz: the whole four-band encoder at ≤ 50% of one core, including every solver iteration.
+   - At 96 and 192 kHz: real time (< 100% of one core), with the cost reported.
+   - Worst case: see 6.
+2. **Fidelity against the exact lab:**
+   - a fixed bound far below anything a card test can see, of the order of 0.01 dB in level and 0.05° in phase, on
+     every recorded run;
+   - C1–C6 must come out unchanged;
+   - approximations such as tabulated laws are admissible within that bound.
+3. **Approach:** measure first. The feasibility investigation (§3) came before this design.
+4. **192 kHz:** scalar code first, then measure at true 96 and 192 kHz, on Apple Silicon too if the operator can run
+   it. An AVX2 path is added only if 192 kHz still misses.
+5. **Table range:** each diode-string table is sized from the circuit's supply rails. Beyond the range the exact law is
+   evaluated by a small solve: a documented and tested part of the method, never a silent extrapolation. The encoder
+   never fails because an input is loud.
+6. **Worst case:** the worst block of 32 samples must fit within 50% of its time budget at 44.1 and 48 kHz, and within
+   100% at 96 and 192 kHz. The guaranteed worst single sample is reported. The iteration cap fails with a stated
+   reason, under decision 7 of plan A, and never runs on.
+7. **Scope:** the engine only, in the lab. The core effect (parameters, presets, reference-level mapping, plugin
+   hookup) is its own design next, with this engine as its input.
 
-- Joint solve of the compressor loop and the detector (one Newton solve per sample instead of ~3.7 nested ones).
-- Reduced formulation: closed-form (Lambert-W / Wright omega) or tabulated diode-string laws, Newton on the 6 node voltages only.
-- Vectorising the four bands (same structure) with SIMD.
-- Combinations, and anything the investigation finds.
+## 3. The feasibility investigation (scratch, 2026-12-16)
+
+These were measured on a Ryzen 3 3100 against the lab: the 24 fixture bursts, a stress set (+9.5 dBV bursts at 5 kHz
+and 15 kHz per band, and a −50 → +9.5 dBV step), and whole-encoder tone bursts (100 Hz–15 kHz, −50 to +9.5 dBV) plus
+the fixture step. The fidelity measure ε is max|Δy| / peak(y_lab).
+
+| Candidate | µs per band-sample | Robustness | Fidelity |
+|---|---|---|---|
+| Lab (reference) | ~10 | all ok | — |
+| Joint solve: the lab's 13×13 plus the loop column | 5.2–6.6 | all ok at tol 1e-10 | ε 6e-12 |
+| R6: 6 node unknowns, tabulated strings, global damping | 1.41 | **2 failures** (cycling on loud transients) | — |
+| R9: 9×9, junction unknowns limited | 2.12 | all ok | ε 1.4e-10 |
+| **R6x** (§4) | 1.0–1.5 | **all ok** | ε 1.4e-10–2.6e-10 |
+| SIMD (AVX2, micro-kernel only) | ×1.7 net, lane occupancy 0.62 | — | — |
+
+- **SIMD:** 2-wide vectors (SSE2; NEON is the same width) ran slower than scalar.
+- **Whole encoder with R6x, scalar:**
+  - 48 kHz: 20% of a core on average, 39% on the loudest 15 kHz case;
+  - 64 kHz: 26% on average, 53% on the loudest case;
+  - 320 kHz: 98% on average, 147% on the loudest case;
+  - every run ok, with pin 4 within 2.3e-9 dB and 1.5e-8° of the lab.
+- **Projected, interpolated from 64 and 320 kHz:** 96 kHz about 72% and 192 kHz about 110% on loud high-frequency
+  material. Hence decision 4.
+- **Range finding:** the attack string reached 23.3 V in the encoder (48 kHz, 15 kHz, +9.5 dBV), past the 15.3 V seen
+  in the lab's own tests. Hence decision 5.
+
+The scratch prototypes are in `/tmp/claude-1000/s/999805154660/scratchpad/realtime/` (`r6x.h`, `enc.cpp`). They are
+input to the plan, not a deliverable.
+
+## 4. The formulation (R6x)
+
+- **The same circuit and the same equations as the lab.** These are the rows of design §2 of the working-model design,
+  including every element of the adopted detector. It is the same trapezoidal step, at the same capacitors and the same
+  sample rate as the encoder, with no oversampling.
+- **Strings as tabulated one-port laws.** The pre-string, attack string and release string are each a diode string with
+  Rs, whose current is an implicit function of its terminal voltage.
+  - Each law is tabulated once per process, read-only and shared, like plan A's `LimiterTables`.
+  - The tables use cubic Hermite interpolation (value and derivative), at a spacing chosen so that the tabulation error
+    is under 1% of the fidelity bound. The investigation measured ε 2.6e-10 at 2 mV, about 390 KB for all three.
+  - Each range comes from the supply rails, with the derivation recorded.
+  - Beyond the range the exact law is evaluated by the existing inner solve (`seriesCurrent`) (decision 5). Every such
+    evaluation is counted in the stats.
+- **A reduced Newton system.** The unknowns are the six node voltages, with the loop's line as a joint unknown instead
+  of an outer bracket. The junction voltages are kept as state and limited one by one (pnjlim, as in the lab). Each
+  iteration is a 6×6 solve in a fixed pivot order, with that order's conditioning checked over the stress set.
+- **A trust region on the line.** The allowed step halves whenever the step reverses. Without it the reduced system
+  cycles (R6 above).
+- **Convergence:** a step tolerance of 1e-7 V. The investigation found the fidelity unchanged between 1e-7 and 1e-10,
+  at 3.76 against 4.47 iterations. The cap is 100 iterations, against an observed maximum of 25.
+  - Hitting the cap is a failure under plan A's decision 7: recorded by value, with quiet NaN on every output.
+  - There is no second solver method.
+- **Real-time rules:** no allocation, locks or throws on the per-sample path. Block processing takes any length of
+  host buffer.
+
+## 5. Sample rates and generated data
+
+- **44.1, 96 and 192 kHz** filter and summing tables are generated by plan A's generator scripts
+  (`tools/a-type-encoder-research/scripts/cpp-reference-*.ts`), with the same stamps and `--check`. 48, 64 and 320 kHz
+  remain.
+- **The detector, the gain stage, the limiter and the string tables do not depend on the rate.**
+- **Lab reference at the new rates.** The lab itself gains the new rates through the same headers, so that the lab
+  (the reference) can run at 44.1, 96 and 192 kHz. Equivalence at those rates is lab against engine; the TypeScript
+  fixture exists only at 48 kHz.
+
+## 6. Verification
+
+1. **Fidelity (decision 2).** On every run of a comparison set, compare the engine with the lab:
+   - Sample by sample: max|Δ| ≤ 8.7e-4 × peak(lab) on pin 4, pin 8, tp33 and each band's y. That is 0.05° of phase
+     (8.73e-4 rad), which also bounds level to under 0.01 dB (1.15e-3).
+   - Control voltages: max|Δ| ≤ the voltage whose gain effect through the attenuator's slope at the run's operating
+     point is 0.01 dB.
+   - The comparison set:
+     - the fixture's bursts and step;
+     - the investigation's whole-encoder tone bursts at every rate;
+     - an enlarged stress set: +9.5 dBV and above-rail drives at 20 Hz–20 kHz per band and whole-encoder, level steps
+       both ways, and silence ↔ maximum toggles.
+2. **Scores (decision 2).** Plan B's runner scores the engine. Every C1–C6 cell's verdict and mismatch status must equal
+   the lab's in `adopted-model-scores.txt`, with numeric differences reported. The runner gains an engine mode; its
+   rules are unchanged.
+3. **Robustness.** Every run of the comparison and stress sets is ok, with the iteration histogram and the count of
+   out-of-table evaluations reported.
+4. **Real time (decisions 1, 4 and 6).** A benchmark reports:
+   - the mean, the loudest case and the worst 32-sample block, at 44.1, 48, 96 and 192 kHz, on this machine;
+   - the guaranteed worst single sample, from the cap and the per-iteration cost.
+
+   The pass conditions are decision 1's shares and decision 6's block budget. If 192 kHz misses on scalar code, stop and
+   report with the AVX2 option (decision 4). An Apple Silicon measurement is included if the operator can run it.
+5. **Safety.** Plan A's allocation sentinel test over the engine, including out-of-table evaluations and cap failures.
+6. **Unit tests** with independent expectations:
+   - the tables against `seriesCurrent` at each node and between nodes;
+   - the range derivation;
+   - the out-of-range exact path;
+   - the 6×6 system's Jacobian against finite differences;
+   - the trust region's behaviour;
+   - the cap failure record.
+
+## 7. Out of scope
+
+- The core effect: parameters, presets, the reference-level mapping, float I/O conventions and plugin hookup (decision
+  7).
+- The AVX2 path, unless decision 4's measurement calls for it.
+- Fidelity work on C2 and C6 against the card: the engine reproduces the lab, including its failures.
+- The three known Linux test failures.
+
+## 8. Risks
+
+- **Heuristic robustness.** R6x relies on the trust region and on per-junction limiting, and the plain 6-unknown form
+  cycled. The enlarged stress set is the guard; a failure there stops the plan for the operator.
+- **Table range.** Sizing from the rails must cover every reachable state; the out-of-range path covers the rest at a
+  higher cost, which is counted.
+- **192 kHz:** see decision 4.
+- **Platform differences.** Scalar speed on Apple Silicon and Windows has not been measured.
