@@ -78,6 +78,11 @@ The DSP-side questions this write-up leaves open, numbered A1, A2, … in the fo
 
   No variant is adopted and nothing is tuned from these outcomes. What follows for A1, and whether any variant is taken further, is the operator's call.
 - **Operator decision (2026-12-16).** A residual of a few tenths of a dB in band 2 is close enough. gain-corrected-exponential-all-with-elements is adopted as the working model for the encoder. It was chosen over gain-corrected-exponential-rectifier-with-elements, which matches the card equally well, as the more faithful circuit. What adoption changes in the code, and what is checked against the card, is left to a design note for the operator's approval. Still open under this model: C3's stock mean error stays negative, with 73 of 568 stock cells failing, and C6 fails ([`plausibility.md`](plausibility.md), "Detector elements against the card"). The omissions that remain (Qn09's collector side, Cn06's return) and R3's single readable cell are known limits.
+- **Since scored (C++ lab, 2026-12-16).** The adopted model scored against C1-C6 by the C++ lab ([`data/adopted-model-scores.txt`](data/adopted-model-scores.txt); [`plausibility.md`](plausibility.md), "The adopted model's scores (C++ lab)"), beside the TypeScript figures above, which stay. C3 and C4 use the band-limited level, with the Catmull-Rom figure printed beside each cell, and P9 applies.
+  - C3: no stock cell within the band limit fails (the TypeScript sensitivity run: 2 of 497). The worst stock cell is stock 15000 Hz −38 dBV, above the band limit: −1.739 dB band-limited, −2.868 dB by the Catmull-Rom figure (the sensitivity run's worst, −2.868 dB).
+  - C4: 0 of 280 cells within the band limit fail (280 of 280 within tolerance; 30 above it reported, not judged). C4 had not been run under any detector variant.
+  - C2: 8 cells fail on relDeg and on argNOverDDeg (39 of 47): studio trick 251.8-632.5 Hz (relDeg −4.989 to −2.401 deg against ±2), stock 12619.1 Hz (+5.464 deg against ±3), and studio trick 10023.7 Hz (+3.503 deg) and 12619.1 Hz (+7.711 deg) against ±2.
+  - C6: 6 of 18 judged cells within ±10% at 48 kHz (the sensitivity run: 6 of 18), and 7 of 18 at 64 samples per cycle.
 - **Source.** Task 9 (plausibility.md, "What this means").
 
 ### A2. The detector amplifier's finite gain: ideal or corrected
