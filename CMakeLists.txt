@@ -189,6 +189,25 @@ if(ACFX_BUILD_TESTS OR ACFX_BUILD_DESKTOP)
   target_compile_features(acfx_lab_a_type_encoder_harness PRIVATE cxx_std_20)
   target_compile_options(acfx_lab_a_type_encoder_harness PRIVATE -ffp-contract=off)
 
+  # The A-type encoder's C1-C6 scoring runner (plan B,
+  # docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, Task 2): host-only, under the
+  # test preset (nlohmann/json is a test-build dependency), not registered with ctest (a scored run
+  # takes many minutes). The binary is build/test/acfx_a_type_encoder_scoring.
+  if(ACFX_BUILD_TESTS)
+    add_executable(acfx_a_type_encoder_scoring
+      tools/a-type-encoder-scoring/scoring-runner.cpp
+    )
+    target_include_directories(acfx_a_type_encoder_scoring PRIVATE
+      "${CMAKE_SOURCE_DIR}/tools" "${CMAKE_SOURCE_DIR}/tests")
+    target_link_libraries(acfx_a_type_encoder_scoring PRIVATE acfx_core nlohmann_json::nlohmann_json)
+    target_compile_features(acfx_a_type_encoder_scoring PRIVATE cxx_std_20)
+    target_compile_options(acfx_a_type_encoder_scoring PRIVATE -ffp-contract=off)
+    target_compile_definitions(acfx_a_type_encoder_scoring PRIVATE
+      "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_SOURCE_DIR}/tests/fixtures/a-type-encoder/reference\""
+      "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    set_target_properties(acfx_a_type_encoder_scoring PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+  endif()
+
   # Opamp-stages lab harness — mirrors acfx_lab_diode_clippers_harness exactly
   # (same linkage and feature), plus the tests/ include root: like the
   # saturation/envelope-follower harnesses, this harness drives its

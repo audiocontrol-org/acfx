@@ -49,6 +49,8 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-scoring-c6-test.cpp
   # Operator, 2026-12-16: the band-limited C3/C4 level and C1's sine fit.
   core/a-type-encoder-scoring-measurement-test.cpp
+  # Plan B, Task 2: the run list and the run pool.
+  core/a-type-encoder-scoring-runner-test.cpp
 )
 
 # tests/ as an include root ("support/...", "core/frozen/...").
