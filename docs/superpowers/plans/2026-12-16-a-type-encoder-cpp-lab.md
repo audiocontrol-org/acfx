@@ -242,11 +242,37 @@ Before anything else of the lab is built.
 - finish plan A and score under plan B, with the scoring run allowed up to about 25 minutes (900 s gate raised to 1500 s for this one run);
 - the real-time target for the plugin's encoder is **the whole four-band encoder at ≤ 50% of one core at 48 kHz, including every loop trial, with a worst-case single-sample check**; it is met by a reformulation designed as its own step after plan B, with this lab as its exact reference.
 
-**Outcome of the speed-ups (2026-12-16).** WARM and FAST_CHECK are in `detector-circuit.h`, `detector-elements.h` (`seriesCurrent` takes a start) and `detector-system.h`, tested in `tests/core/a-type-encoder-detector-speedups-test.cpp`. The fixture's 4 rests and 16 replays are unchanged bit for bit (a scratch comparison; Task 14 owns the committed one). WARM cannot keep one Task 8 property bit for bit: rejected trials before the accepted one move where its Newton stops, within the step tolerance (Newton stops near the root, and where depends on where it starts). That test now holds the accepted steps to 1e-12 V of the run without them (measured: 2.1e-14 V; up to about 6e-14 V over bands 1-4 at 0.1-11.4 V). A new test checks bit for bit that trials never touch the committed state, and that a, b, a ends within 1e-12 V of a lone a (measured: 1.8e-15 V). **This replacement of a Task 8 expectation is for the operator to approve.** For the same reason, the bursts and the step, which run the loop, are expected to differ from the fixture by rounding size; Task 14's tolerance covers that. Task 9's benchmark, rerun with a sample's first and later trials timed apart:
+**Outcome of the speed-ups (2026-12-16).** WARM and FAST_CHECK are in `detector-circuit.h`, `detector-elements.h` (`seriesCurrent` takes a start) and `detector-system.h`, tested in `tests/core/a-type-encoder-detector-speedups-test.cpp`. The fixture's 4 rests and 16 replays are unchanged bit for bit (a scratch comparison; Task 14 owns the committed one). WARM cannot keep one Task 8 property bit for bit: rejected trials before the accepted one move where its Newton stops, within the step tolerance (Newton stops near the root, and where depends on where it starts). That test now holds the accepted steps to 1e-12 V of the run without them (measured: 2.1e-14 V; up to about 6e-14 V over bands 1-4 at 0.1-11.4 V). A new test checks bit for bit that trials never touch the committed state, and that a, b, a ends within 1e-12 V of a lone a (measured: 1.8e-15 V). **Operator, 2026-12-16: WARM kept although not bit-identical inside the loop (≤ ~1e-13 V on the fixture bursts); equivalence is shown within the measured-floor tolerance (Task 13); the Task 8 rejected-trials test is approved at 1e-12 V, with the bit-for-bit committed-state test kept.** For the same reason, the bursts and the step, which run the loop, are expected to differ from the fixture by rounding size; Task 14's tolerance covers that. Task 9's benchmark, rerun with a sample's first and later trials timed apart:
 - first trial: 3.1-13.9 µs; later trials: 2.8-3.8 µs; accept: 0.8-2.1 µs (it was 1.7-3);
 - serial: 3523 s low, 7760 s high (it was 5473 s and 13767 s);
 - wall at 8 jobs: 795 s low, 1735 s high, with a measured 8-thread speed-up of 4.51. Another session's process held one core throughout this run. With Task 9's clean speed-up of 5.20 the same serial costs give about 689 s and 1504 s.
-- **Either way the high end is at or over the 1500 s gate. The operator decides before plan B's run.** The loop's real trials per sample, measured in Task 11, replace the assumed 3.0 and 5.2.
+- With the assumed 3.0 and 5.2 trials, either way the high end was at or over the 1500 s gate.
+- **Projection with the measured loop evaluations (after Task 11).** Task 9's method again, with these changes:
+  - trials per band-sample are the band compressor's measured evaluations, at the measured level nearest each run's level; C6 at 320 kHz uses band 3's;
+  - the speed-up is Task 9's clean 5.20 at 8 jobs;
+  - low means each run's first stop, high means every run at least 1 s.
+  - **With WARM: serial 3760 s and 5590 s, wall 735-1087 s, within the gate.**
+  - **Without WARM (bit-identical): serial 5669 s and 8642 s, wall 1102-1674 s, over the gate at the high end.**
+  - The measured evaluations per sample on decision 1's bursts are the same with and without WARM:
+
+    | Band | −60 dBV | −45 dBV | −30 dBV | −15 dBV | 0 dBV | +9.5 dBV |
+    |---|---|---|---|---|---|---|
+    | 1 | 3.00 | 3.00 | 3.43 | 3.54 | 4.19 | 5.22 |
+    | 2 | 3.00 | 3.00 | 3.42 | 3.42 | 3.88 | 5.10 |
+    | 3 | 3.00 | 3.00 | 3.42 | 3.37 | 3.88 | 5.69 |
+    | 4 | 3.00 | 3.00 | 3.44 | 3.34 | 3.86 | 5.71 |
+
+  - Per class, serial seconds, low / high, with WARM (then without):
+    - C3 stock: 1128 / 2000 (1777 / 3154)
+    - C3 studio trick: 637 / 1127 (1170 / 2075)
+    - C3 all off: 10 / 13
+    - C4 stock: 388 / 587 (559 / 848)
+    - C4 studio trick: 217 / 327 (360 / 544)
+    - C4 all off: 6 / 7
+    - C6 48 kHz: 234 (337)
+    - C6 64 kHz: 156 (225)
+    - C6 320 kHz: 684 (809)
+    - P10: 300 / 457 (415 / 631)
 
 ### Task 10: The gain stage
 
