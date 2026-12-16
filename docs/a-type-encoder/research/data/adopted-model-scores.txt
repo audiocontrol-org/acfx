@@ -1,0 +1,938 @@
+Adopted model (C++ lab, core/labs/a-type-encoder) against C1-C6 (agreement checks, not fit residuals)
+No parameter was fitted or tuned to C1-C6.
+C++ commit b23e9f375d4d97e4ad4ea3f4fe1e902af9e1a398; generated headers: model fingerprint 077f13213db8e0f0, coefficient sha256 b102decc6990238a74fc1461d73629f2af85d6776bea84c268392615e1771fe1.
+Rates: C1-C5 at 48000 Hz; C6 at 48000 Hz and at 64 samples per cycle (64000 Hz for 1 kHz, 320000 Hz for 5 kHz).
+Solver: WARM on (warmStartLaterTrials = true); loop tolerance 1e-12 V, at most 100 evaluations; detector Newton step tolerance 1e-14 V, at most 200 iterations (kReferenceSolverTolerances).
+P9 cut-offs at 48000 Hz: C1, C3, C4, C5 12.20 kHz (input low-pass); C2 stock 13.00 kHz; C2 studio trick 13.67 kHz.
+C1, C2 and C5: rendered runs (P10, -80 against -90 dBV within 0.01 dB), amplitude and phase by a sine fit
+over the 20 whole cycles ending at the stop; the TypeScript baseline used smallSignal (analog domain).
+C3 and C4: the band-limited level (operator, 2026-12-16); the TypeScript baseline's Catmull-Rom figure
+for the same 20 cycles is given beside each cell. C6: the per-cycle Catmull-Rom envelope, as approved.
+
+C1: pin 4 / pin 10 magnitude
+  judged 84, passed 84, failed 0, reported only 124, above the 48 kHz band limit (reported, not judged; P9) 9
+  worst judged: studio-trick 1002.4 Hz: acfx -0.473816, fixture -0.215905, error -0.258 dB (tolerance ±0.5); small signal at -80 dBV
+  agreement only (stock and studio trick; the verdict): judged 56, passed 56, failed 0, above the 48 kHz band limit (reported, not judged; P9) 6
+  with every cell judged (the TypeScript baseline's convention): judged 93, failed 6, worst direct-path 20000.0 Hz 4.076 dB
+  cells above the 48 kHz band limit (reported, not judged):
+    stock 12619.1 Hz: acfx 19.7475, fixture 19.7360, error 0.011 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    stock 15886.6 Hz: acfx 19.2862, fixture 20.5706, error -1.284 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    stock 20000.0 Hz: acfx 23.5342, fixture 21.0123, error 2.522 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 12619.1 Hz: acfx 23.4776, fixture 23.5951, error -0.117 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 15886.6 Hz: acfx 22.6765, fixture 24.0188, error -1.342 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 20000.0 Hz: acfx 24.8849, fixture 24.0327, error 0.852 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    direct-path 12619.1 Hz: acfx 5.27725, fixture 5.11008, error 0.167 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    direct-path 15886.6 Hz: acfx 6.63774, fixture 5.45574, error 1.182 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+    direct-path 20000.0 Hz: acfx 10.0163, fixture 5.93993, error 4.076 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV
+
+C1: pin 4 / pin 10 phase (reported only)
+  judged 0, passed 0, failed 0, reported only 217, above the 48 kHz band limit (reported, not judged; P9) 0
+
+C2: relDeg = arg(tp33 / pin 8)
+  judged 47, passed 39, failed 8, reported only 11, above the 48 kHz band limit (reported, not judged; P9) 4
+  worst judged: studio-trick 12619.1 Hz: acfx 0.137354, fixture 352.426, error 7.711 deg (tolerance ±2); small signal at -80 dBV
+  with every cell judged (the TypeScript baseline's convention): judged 51, failed 12, worst studio-trick 20000.0 Hz 45.947 deg
+  failing cells:
+    stock 12619.1 Hz: acfx -3.22048, fixture -8.68442, error 5.464 deg (tolerance ±3); small signal at -80 dBV
+    studio-trick 251.8 Hz: acfx -174.950, fixture 190.039, error -4.989 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 317.0 Hz: acfx -172.607, fixture 191.754, error -4.361 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 399.1 Hz: acfx -169.856, fixture 193.766, error -3.622 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 502.4 Hz: acfx -166.540, fixture 196.415, error -2.956 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 632.5 Hz: acfx -162.458, fixture 199.943, error -2.401 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 10023.7 Hz: acfx -20.1322, fixture 336.365, error 3.503 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 12619.1 Hz: acfx 0.137354, fixture 352.426, error 7.711 deg (tolerance ±2); small signal at -80 dBV
+  cells above the 48 kHz band limit (reported, not judged):
+    stock 15886.6 Hz: acfx 9.51461, fixture 4.67633, error 4.838 deg (tolerance ±3) [above the 48 kHz band limit]; small signal at -80 dBV
+    stock 20000.0 Hz: acfx 59.4585, fixture 18.1212, error 41.337 deg (tolerance ±3) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 15886.6 Hz: acfx 18.6819, fixture 369.309, error 9.373 deg (tolerance ±2) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 20000.0 Hz: acfx 71.5966, fixture 385.650, error 45.947 deg (tolerance ±2) [above the 48 kHz band limit]; small signal at -80 dBV
+
+C2: argNOverDDeg = arg(N / D) at pin 4
+  judged 47, passed 39, failed 8, reported only 11, above the 48 kHz band limit (reported, not judged; P9) 4
+  worst judged: studio-trick 12619.1 Hz: acfx -0.129591, fixture -352.491, error -7.639 deg (tolerance ±2); small signal at -80 dBV
+  with every cell judged (the TypeScript baseline's convention): judged 51, failed 12, worst studio-trick 20000.0 Hz -45.805 deg
+  failing cells:
+    stock 12619.1 Hz: acfx 3.22825, fixture 8.61736, error -5.389 deg (tolerance ±3); small signal at -80 dBV
+    studio-trick 251.8 Hz: acfx 175.461, fixture -189.526, error 4.987 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 317.0 Hz: acfx 173.013, fixture -191.347, error 4.360 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 399.1 Hz: acfx 170.179, fixture -193.444, error 3.622 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 502.4 Hz: acfx 166.796, fixture -196.160, error 2.956 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 632.5 Hz: acfx 162.661, fixture -199.742, error 2.403 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 10023.7 Hz: acfx 20.1432, fixture -336.400, error -3.457 deg (tolerance ±2); small signal at -80 dBV
+    studio-trick 12619.1 Hz: acfx -0.129591, fixture -352.491, error -7.639 deg (tolerance ±2); small signal at -80 dBV
+  cells above the 48 kHz band limit (reported, not judged):
+    stock 15886.6 Hz: acfx -9.50967, fixture -4.77261, error -4.737 deg (tolerance ±3) [above the 48 kHz band limit]; small signal at -80 dBV
+    stock 20000.0 Hz: acfx -59.4563, fixture -18.2519, error -41.204 deg (tolerance ±3) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 15886.6 Hz: acfx -18.6769, fixture -369.410, error -9.267 deg (tolerance ±2) [above the 48 kHz band limit]; small signal at -80 dBV
+    studio-trick 20000.0 Hz: acfx -71.5943, fixture -385.789, error -45.805 deg (tolerance ±2) [above the 48 kHz band limit]; small signal at -80 dBV
+
+C2: nOverTDb (reported only)
+  judged 0, passed 0, failed 0, reported only 62, above the 48 kHz band limit (reported, not judged; P9) 0
+
+C5: boost (variant − direct path), small signal
+  judged 56, passed 56, failed 0, reported only 0, above the 48 kHz band limit (reported, not judged; P9) 6
+  worst judged: studio-trick 1002.4 Hz: acfx -5.00543, fixture -4.71157, error -0.294 dB (tolerance ±0.5); small signal at -80 dBV, direct path small signal at -80 dBV
+  with every cell judged (the TypeScript baseline's convention): judged 62, failed 4, worst studio-trick 20000.0 Hz -3.224 dB
+  cells above the 48 kHz band limit (reported, not judged):
+    stock 12619.1 Hz: acfx 14.4702, fixture 14.6260, error -0.156 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV, direct path small signal at -80 dBV
+    stock 15886.6 Hz: acfx 12.6484, fixture 15.1149, error -2.466 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV, direct path small signal at -80 dBV
+    stock 20000.0 Hz: acfx 13.5180, fixture 15.0723, error -1.554 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV, direct path small signal at -80 dBV
+    studio-trick 12619.1 Hz: acfx 18.2004, fixture 18.4850, error -0.285 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV, direct path small signal at -80 dBV
+    studio-trick 15886.6 Hz: acfx 16.0388, fixture 18.5631, error -2.524 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV, direct path small signal at -80 dBV
+    studio-trick 20000.0 Hz: acfx 14.8686, fixture 18.0927, error -3.224 dB (tolerance ±0.5) [above the 48 kHz band limit]; small signal at -80 dBV, direct path small signal at -80 dBV
+
+C3: static gain, pin 4 / pin 10
+  judged 1491, passed 1491, failed 0, reported only 0, above the 48 kHz band limit (reported, not judged; P9) 213
+  worst judged: stock 9000 Hz -39 dBV: acfx 14.8050, fixture 15.1275, error -0.323 dB (tolerance ±0.5); Catmull-Rom window (TypeScript baseline): 14.621 dB, error -0.507 dB
+  agreement only (stock and studio trick; the verdict): judged 994, passed 994, failed 0, above the 48 kHz band limit (reported, not judged; P9) 142
+  with every cell judged (the TypeScript baseline's convention): judged 1704, failed 147, worst stock 15000 Hz -38 dBV -1.739 dB
+  cells above the 48 kHz band limit (reported, not judged):
+    stock 15000 Hz -60 dBV: acfx 19.4557, fixture 20.4092, error -0.954 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -59 dBV: acfx 19.4557, fixture 20.4092, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -58 dBV: acfx 19.4557, fixture 20.4091, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -57 dBV: acfx 19.4556, fixture 20.4091, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -56 dBV: acfx 19.4556, fixture 20.4090, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -55 dBV: acfx 19.4555, fixture 20.4089, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -54 dBV: acfx 19.4554, fixture 20.4087, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.326 dB, error -2.083 dB
+    stock 15000 Hz -53 dBV: acfx 19.4553, fixture 20.4085, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.325 dB, error -2.083 dB
+    stock 15000 Hz -52 dBV: acfx 19.4552, fixture 20.4083, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.325 dB, error -2.083 dB
+    stock 15000 Hz -51 dBV: acfx 19.4550, fixture 20.4080, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.325 dB, error -2.083 dB
+    stock 15000 Hz -50 dBV: acfx 19.4547, fixture 20.4076, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.325 dB, error -2.083 dB
+    stock 15000 Hz -49 dBV: acfx 19.4544, fixture 20.4071, error -0.953 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.325 dB, error -2.082 dB
+    stock 15000 Hz -48 dBV: acfx 19.4541, fixture 20.4065, error -0.952 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.324 dB, error -2.082 dB
+    stock 15000 Hz -47 dBV: acfx 19.4536, fixture 20.4056, error -0.952 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.324 dB, error -2.082 dB
+    stock 15000 Hz -46 dBV: acfx 19.4529, fixture 20.4046, error -0.952 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.323 dB, error -2.081 dB
+    stock 15000 Hz -45 dBV: acfx 19.4521, fixture 20.4032, error -0.951 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.322 dB, error -2.081 dB
+    stock 15000 Hz -44 dBV: acfx 19.3800, fixture 20.4014, error -1.021 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.250 dB, error -2.151 dB
+    stock 15000 Hz -43 dBV: acfx 18.8320, fixture 20.2328, error -1.401 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.702 dB, error -2.531 dB
+    stock 15000 Hz -42 dBV: acfx 17.9757, fixture 19.4631, error -1.487 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 16.846 dB, error -2.617 dB
+    stock 15000 Hz -41 dBV: acfx 17.0938, fixture 18.6563, error -1.562 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 15.964 dB, error -2.692 dB
+    stock 15000 Hz -40 dBV: acfx 16.2234, fixture 17.8688, error -1.645 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 15.094 dB, error -2.775 dB
+    stock 15000 Hz -39 dBV: acfx 15.3655, fixture 17.1017, error -1.736 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.236 dB, error -2.866 dB
+    stock 15000 Hz -38 dBV: acfx 14.6171, fixture 16.3558, error -1.739 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.487 dB, error -2.868 dB
+    stock 15000 Hz -37 dBV: acfx 13.9911, fixture 15.6322, error -1.641 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.861 dB, error -2.771 dB
+    stock 15000 Hz -36 dBV: acfx 13.3916, fixture 14.9320, error -1.540 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.262 dB, error -2.670 dB
+    stock 15000 Hz -35 dBV: acfx 12.8192, fixture 14.2562, error -1.437 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.689 dB, error -2.567 dB
+    stock 15000 Hz -34 dBV: acfx 12.2743, fixture 13.6057, error -1.331 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.144 dB, error -2.461 dB
+    stock 15000 Hz -33 dBV: acfx 11.7573, fixture 13.0108, error -1.254 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.627 dB, error -2.383 dB
+    stock 15000 Hz -32 dBV: acfx 11.2683, fixture 12.4463, error -1.178 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.138 dB, error -2.308 dB
+    stock 15000 Hz -31 dBV: acfx 10.8073, fixture 11.9074, error -1.100 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.677 dB, error -2.230 dB
+    stock 15000 Hz -30 dBV: acfx 10.3742, fixture 11.3945, error -1.020 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.244 dB, error -2.150 dB
+    stock 15000 Hz -29 dBV: acfx 9.96871, fixture 10.9078, error -0.939 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.839 dB, error -2.069 dB
+    stock 15000 Hz -28 dBV: acfx 9.59031, fixture 10.4470, error -0.857 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.460 dB, error -1.987 dB
+    stock 15000 Hz -27 dBV: acfx 9.23843, fixture 10.0121, error -0.774 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.109 dB, error -1.903 dB
+    stock 15000 Hz -26 dBV: acfx 8.91238, fixture 9.60309, error -0.691 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.783 dB, error -1.821 dB
+    stock 15000 Hz -25 dBV: acfx 8.61136, fixture 9.21933, error -0.608 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.482 dB, error -1.738 dB
+    stock 15000 Hz -24 dBV: acfx 8.33451, fixture 8.86075, error -0.526 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.205 dB, error -1.656 dB
+    stock 15000 Hz -23 dBV: acfx 8.08089, fixture 8.52643, error -0.446 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.951 dB, error -1.575 dB
+    stock 15000 Hz -22 dBV: acfx 7.84954, fixture 8.21668, error -0.367 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.720 dB, error -1.497 dB
+    stock 15000 Hz -21 dBV: acfx 7.63944, fixture 7.92989, error -0.290 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.510 dB, error -1.420 dB
+    stock 15000 Hz -20 dBV: acfx 7.44959, fixture 7.66610, error -0.217 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.320 dB, error -1.346 dB
+    stock 15000 Hz -19 dBV: acfx 7.27895, fixture 7.42428, error -0.145 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.149 dB, error -1.275 dB
+    stock 15000 Hz -18 dBV: acfx 7.12647, fixture 7.20403, error -0.078 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.997 dB, error -1.207 dB
+    stock 15000 Hz -17 dBV: acfx 6.99111, fixture 7.00432, error -0.013 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.861 dB, error -1.143 dB
+    stock 15000 Hz -16 dBV: acfx 6.87176, fixture 6.82416, error 0.048 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.742 dB, error -1.082 dB
+    stock 15000 Hz -15 dBV: acfx 6.76733, fixture 6.66298, error 0.104 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.637 dB, error -1.025 dB
+    stock 15000 Hz -14 dBV: acfx 6.67667, fixture 6.51949, error 0.157 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.547 dB, error -0.973 dB
+    stock 15000 Hz -13 dBV: acfx 6.59861, fixture 6.39271, error 0.206 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.469 dB, error -0.924 dB
+    stock 15000 Hz -12 dBV: acfx 6.53198, fixture 6.28163, error 0.250 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.402 dB, error -0.879 dB
+    stock 15000 Hz -11 dBV: acfx 6.47559, fixture 6.18503, error 0.291 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.346 dB, error -0.839 dB
+    stock 15000 Hz -10 dBV: acfx 6.42828, fixture 6.10109, error 0.327 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.298 dB, error -0.803 dB
+    stock 15000 Hz -9 dBV: acfx 6.38892, fixture 6.02971, error 0.359 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.259 dB, error -0.771 dB
+    stock 15000 Hz -8 dBV: acfx 6.35646, fixture 5.96818, error 0.388 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.227 dB, error -0.742 dB
+    stock 15000 Hz -7 dBV: acfx 6.32990, fixture 5.91627, error 0.414 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.200 dB, error -0.716 dB
+    stock 15000 Hz -6 dBV: acfx 6.30837, fixture 5.87409, error 0.434 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.179 dB, error -0.696 dB
+    stock 15000 Hz -5 dBV: acfx 6.29107, fixture 5.84738, error 0.444 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.161 dB, error -0.686 dB
+    stock 15000 Hz -4 dBV: acfx 6.27733, fixture 5.82624, error 0.451 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.147 dB, error -0.679 dB
+    stock 15000 Hz -3 dBV: acfx 6.26656, fixture 5.81033, error 0.456 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.137 dB, error -0.674 dB
+    stock 15000 Hz -2 dBV: acfx 6.25825, fixture 5.79654, error 0.462 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.128 dB, error -0.668 dB
+    stock 15000 Hz -1 dBV: acfx 6.25197, fixture 5.78659, error 0.465 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.122 dB, error -0.664 dB
+    stock 15000 Hz 0 dBV: acfx 6.24732, fixture 5.78191, error 0.465 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.117 dB, error -0.664 dB
+    stock 15000 Hz 1 dBV: acfx 6.24400, fixture 5.78292, error 0.461 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.114 dB, error -0.669 dB
+    stock 15000 Hz 2 dBV: acfx 6.24174, fixture 5.78477, error 0.457 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.112 dB, error -0.673 dB
+    stock 15000 Hz 3 dBV: acfx 6.24033, fixture 5.78616, error 0.454 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.110 dB, error -0.676 dB
+    stock 15000 Hz 4 dBV: acfx 6.23956, fixture 5.78615, error 0.453 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.110 dB, error -0.676 dB
+    stock 15000 Hz 5 dBV: acfx 6.23923, fixture 5.78643, error 0.453 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.109 dB, error -0.677 dB
+    stock 15000 Hz 6 dBV: acfx 6.23914, fixture 5.78802, error 0.451 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.109 dB, error -0.679 dB
+    stock 15000 Hz 7 dBV: acfx 6.23916, fixture 5.78258, error 0.457 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.109 dB, error -0.673 dB
+    stock 15000 Hz 8 dBV: acfx 6.23914, fixture 5.76996, error 0.469 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.109 dB, error -0.661 dB
+    stock 15000 Hz 9 dBV: acfx 6.23900, fixture 5.72568, error 0.513 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.109 dB, error -0.617 dB
+    stock 15000 Hz 9.5 dBV: acfx 6.23894, fixture 5.62701, error 0.612 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.109 dB, error -0.518 dB
+    studio-trick 15000 Hz -60 dBV: acfx 23.2494, fixture 23.9583, error -0.709 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.120 dB, error -1.839 dB
+    studio-trick 15000 Hz -59 dBV: acfx 23.2493, fixture 23.9583, error -0.709 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.120 dB, error -1.839 dB
+    studio-trick 15000 Hz -58 dBV: acfx 23.2493, fixture 23.9581, error -0.709 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.839 dB
+    studio-trick 15000 Hz -57 dBV: acfx 23.2493, fixture 23.9580, error -0.709 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.839 dB
+    studio-trick 15000 Hz -56 dBV: acfx 23.2492, fixture 23.9578, error -0.709 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.838 dB
+    studio-trick 15000 Hz -55 dBV: acfx 23.2491, fixture 23.9575, error -0.708 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.838 dB
+    studio-trick 15000 Hz -54 dBV: acfx 23.2490, fixture 23.9572, error -0.708 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.838 dB
+    studio-trick 15000 Hz -53 dBV: acfx 23.2489, fixture 23.9568, error -0.708 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.838 dB
+    studio-trick 15000 Hz -52 dBV: acfx 23.2488, fixture 23.9563, error -0.708 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.837 dB
+    studio-trick 15000 Hz -51 dBV: acfx 23.2486, fixture 23.9557, error -0.707 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.837 dB
+    studio-trick 15000 Hz -50 dBV: acfx 23.2484, fixture 23.9548, error -0.706 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.119 dB, error -1.836 dB
+    studio-trick 15000 Hz -49 dBV: acfx 23.2481, fixture 23.9538, error -0.706 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.118 dB, error -1.835 dB
+    studio-trick 15000 Hz -48 dBV: acfx 23.2477, fixture 23.9524, error -0.705 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.118 dB, error -1.834 dB
+    studio-trick 15000 Hz -47 dBV: acfx 23.2473, fixture 23.9505, error -0.703 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.117 dB, error -1.833 dB
+    studio-trick 15000 Hz -46 dBV: acfx 23.2467, fixture 23.9481, error -0.701 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.117 dB, error -1.831 dB
+    studio-trick 15000 Hz -45 dBV: acfx 23.2459, fixture 23.9448, error -0.699 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.116 dB, error -1.829 dB
+    studio-trick 15000 Hz -44 dBV: acfx 23.1814, fixture 23.9404, error -0.759 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.052 dB, error -1.889 dB
+    studio-trick 15000 Hz -43 dBV: acfx 22.6869, fixture 23.7606, error -1.074 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 21.557 dB, error -2.203 dB
+    studio-trick 15000 Hz -42 dBV: acfx 21.8958, fixture 22.9724, error -1.077 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 20.766 dB, error -2.206 dB
+    studio-trick 15000 Hz -41 dBV: acfx 21.0847, fixture 22.1317, error -1.047 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 19.955 dB, error -2.177 dB
+    studio-trick 15000 Hz -40 dBV: acfx 20.2900, fixture 21.3044, error -1.014 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 19.160 dB, error -2.144 dB
+    studio-trick 15000 Hz -39 dBV: acfx 19.5126, fixture 20.4937, error -0.981 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.383 dB, error -2.111 dB
+    studio-trick 15000 Hz -38 dBV: acfx 18.7536, fixture 19.6999, error -0.946 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.624 dB, error -2.076 dB
+    studio-trick 15000 Hz -37 dBV: acfx 18.0138, fixture 18.9239, error -0.910 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 16.884 dB, error -2.040 dB
+    studio-trick 15000 Hz -36 dBV: acfx 17.2944, fixture 18.1661, error -0.872 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 16.165 dB, error -2.002 dB
+    studio-trick 15000 Hz -35 dBV: acfx 16.5961, fixture 17.4275, error -0.831 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 15.466 dB, error -1.961 dB
+    studio-trick 15000 Hz -34 dBV: acfx 15.9198, fixture 16.7083, error -0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.790 dB, error -1.918 dB
+    studio-trick 15000 Hz -33 dBV: acfx 15.2665, fixture 16.0100, error -0.744 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.137 dB, error -1.873 dB
+    studio-trick 15000 Hz -32 dBV: acfx 14.6368, fixture 15.3325, error -0.696 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.507 dB, error -1.826 dB
+    studio-trick 15000 Hz -31 dBV: acfx 14.0314, fixture 14.6772, error -0.646 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.902 dB, error -1.776 dB
+    studio-trick 15000 Hz -30 dBV: acfx 13.4510, fixture 14.0449, error -0.594 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.321 dB, error -1.724 dB
+    studio-trick 15000 Hz -29 dBV: acfx 12.8961, fixture 13.4359, error -0.540 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.766 dB, error -1.670 dB
+    studio-trick 15000 Hz -28 dBV: acfx 12.3671, fixture 12.8510, error -0.484 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.237 dB, error -1.614 dB
+    studio-trick 15000 Hz -27 dBV: acfx 11.8643, fixture 12.2902, error -0.426 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.734 dB, error -1.556 dB
+    studio-trick 15000 Hz -26 dBV: acfx 11.3879, fixture 11.7548, error -0.367 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.258 dB, error -1.497 dB
+    studio-trick 15000 Hz -25 dBV: acfx 10.9380, fixture 11.2451, error -0.307 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.808 dB, error -1.437 dB
+    studio-trick 15000 Hz -24 dBV: acfx 10.5146, fixture 10.7606, error -0.246 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.385 dB, error -1.376 dB
+    studio-trick 15000 Hz -23 dBV: acfx 10.1175, fixture 10.3022, error -0.185 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.988 dB, error -1.315 dB
+    studio-trick 15000 Hz -22 dBV: acfx 9.74661, fixture 9.87068, error -0.124 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.617 dB, error -1.254 dB
+    studio-trick 15000 Hz -21 dBV: acfx 9.40153, fixture 9.46503, error -0.064 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.272 dB, error -1.193 dB
+    studio-trick 15000 Hz -20 dBV: acfx 9.08185, fixture 9.08604, error -0.004 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.952 dB, error -1.134 dB
+    studio-trick 15000 Hz -19 dBV: acfx 8.78705, fixture 8.73313, error 0.054 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.657 dB, error -1.076 dB
+    studio-trick 15000 Hz -18 dBV: acfx 8.51651, fixture 8.40683, error 0.110 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.387 dB, error -1.020 dB
+    studio-trick 15000 Hz -17 dBV: acfx 8.26951, fixture 8.10642, error 0.163 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.140 dB, error -0.967 dB
+    studio-trick 15000 Hz -16 dBV: acfx 8.04518, fixture 7.83129, error 0.214 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.915 dB, error -0.916 dB
+    studio-trick 15000 Hz -15 dBV: acfx 7.84254, fixture 7.58139, error 0.261 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.713 dB, error -0.869 dB
+    studio-trick 15000 Hz -14 dBV: acfx 7.66049, fixture 7.35558, error 0.305 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.531 dB, error -0.825 dB
+    studio-trick 15000 Hz -13 dBV: acfx 7.49780, fixture 7.15297, error 0.345 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.368 dB, error -0.785 dB
+    studio-trick 15000 Hz -12 dBV: acfx 7.35315, fixture 6.97260, error 0.381 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.223 dB, error -0.749 dB
+    studio-trick 15000 Hz -11 dBV: acfx 7.22512, fixture 6.81283, error 0.412 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.095 dB, error -0.718 dB
+    studio-trick 15000 Hz -10 dBV: acfx 7.11227, fixture 6.67246, error 0.440 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.982 dB, error -0.690 dB
+    studio-trick 15000 Hz -9 dBV: acfx 7.01315, fixture 6.54965, error 0.463 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.883 dB, error -0.666 dB
+    studio-trick 15000 Hz -8 dBV: acfx 6.92632, fixture 6.44291, error 0.483 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.796 dB, error -0.646 dB
+    studio-trick 15000 Hz -7 dBV: acfx 6.85042, fixture 6.35090, error 0.500 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.721 dB, error -0.630 dB
+    studio-trick 15000 Hz -6 dBV: acfx 6.78417, fixture 6.27470, error 0.509 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.654 dB, error -0.620 dB
+    studio-trick 15000 Hz -5 dBV: acfx 6.72642, fixture 6.22050, error 0.506 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.597 dB, error -0.624 dB
+    studio-trick 15000 Hz -4 dBV: acfx 6.67611, fixture 6.17771, error 0.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.546 dB, error -0.631 dB
+    studio-trick 15000 Hz -3 dBV: acfx 6.63233, fixture 6.14059, error 0.492 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.502 dB, error -0.638 dB
+    studio-trick 15000 Hz -2 dBV: acfx 6.59426, fixture 6.10883, error 0.485 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.464 dB, error -0.644 dB
+    studio-trick 15000 Hz -1 dBV: acfx 6.56117, fixture 6.08315, error 0.478 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.431 dB, error -0.652 dB
+    studio-trick 15000 Hz 0 dBV: acfx 6.53241, fixture 6.06598, error 0.466 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.403 dB, error -0.663 dB
+    studio-trick 15000 Hz 1 dBV: acfx 6.50742, fixture 6.05619, error 0.451 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.378 dB, error -0.679 dB
+    studio-trick 15000 Hz 2 dBV: acfx 6.48574, fixture 6.04640, error 0.439 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.356 dB, error -0.690 dB
+    studio-trick 15000 Hz 3 dBV: acfx 6.46697, fixture 6.03441, error 0.433 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.337 dB, error -0.697 dB
+    studio-trick 15000 Hz 4 dBV: acfx 6.45068, fixture 6.01723, error 0.433 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.321 dB, error -0.696 dB
+    studio-trick 15000 Hz 5 dBV: acfx 6.43646, fixture 5.99305, error 0.443 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.307 dB, error -0.686 dB
+    studio-trick 15000 Hz 6 dBV: acfx 6.42396, fixture 5.95991, error 0.464 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.294 dB, error -0.666 dB
+    studio-trick 15000 Hz 7 dBV: acfx 6.41287, fixture 5.91985, error 0.493 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.283 dB, error -0.637 dB
+    studio-trick 15000 Hz 8 dBV: acfx 6.40289, fixture 5.87680, error 0.526 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.273 dB, error -0.604 dB
+    studio-trick 15000 Hz 9 dBV: acfx 6.39382, fixture 5.80523, error 0.589 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.264 dB, error -0.541 dB
+    studio-trick 15000 Hz 9.5 dBV: acfx 6.38964, fixture 5.69661, error 0.693 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.260 dB, error -0.437 dB
+    direct-path 15000 Hz -60 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -59 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -58 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -57 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -56 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -55 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -54 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -53 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -52 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -51 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -50 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -49 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -48 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -47 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -46 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -45 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -44 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -43 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -42 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -41 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -40 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -39 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -38 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -37 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -36 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -35 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -34 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -33 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -32 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -31 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -30 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -29 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -28 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -27 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -26 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -25 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -24 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -23 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -22 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -21 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -20 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -19 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -18 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -17 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -16 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -15 dBV: acfx 6.14704, fixture 5.35777, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -14 dBV: acfx 6.14704, fixture 5.35781, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -13 dBV: acfx 6.14704, fixture 5.35784, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -12 dBV: acfx 6.14704, fixture 5.35784, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -11 dBV: acfx 6.14704, fixture 5.35786, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -10 dBV: acfx 6.14704, fixture 5.35776, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -9 dBV: acfx 6.14704, fixture 5.35748, error 0.790 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz -8 dBV: acfx 6.14704, fixture 5.35768, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz -7 dBV: acfx 6.14704, fixture 5.35769, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz -6 dBV: acfx 6.14704, fixture 5.35774, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -5 dBV: acfx 6.14704, fixture 5.35780, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.341 dB
+    direct-path 15000 Hz -4 dBV: acfx 6.14704, fixture 5.35766, error 0.789 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz -3 dBV: acfx 6.14704, fixture 5.35751, error 0.790 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz -2 dBV: acfx 6.14704, fixture 5.35709, error 0.790 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz -1 dBV: acfx 6.14704, fixture 5.35698, error 0.790 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.340 dB
+    direct-path 15000 Hz 0 dBV: acfx 6.14704, fixture 5.35663, error 0.790 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.339 dB
+    direct-path 15000 Hz 1 dBV: acfx 6.14704, fixture 5.35659, error 0.790 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.339 dB
+    direct-path 15000 Hz 2 dBV: acfx 6.14704, fixture 5.35634, error 0.791 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.339 dB
+    direct-path 15000 Hz 3 dBV: acfx 6.14704, fixture 5.35567, error 0.791 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.338 dB
+    direct-path 15000 Hz 4 dBV: acfx 6.14704, fixture 5.35520, error 0.792 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.338 dB
+    direct-path 15000 Hz 5 dBV: acfx 6.14704, fixture 5.35440, error 0.793 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.337 dB
+    direct-path 15000 Hz 6 dBV: acfx 6.14704, fixture 5.35390, error 0.793 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.337 dB
+    direct-path 15000 Hz 7 dBV: acfx 6.14704, fixture 5.35261, error 0.794 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.335 dB
+    direct-path 15000 Hz 8 dBV: acfx 6.14704, fixture 5.35084, error 0.796 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.334 dB
+    direct-path 15000 Hz 9 dBV: acfx 6.14704, fixture 5.34855, error 0.798 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.331 dB
+    direct-path 15000 Hz 9.5 dBV: acfx 6.14704, fixture 5.30678, error 0.840 dB (tolerance ±0.5) [above the 48 kHz band limit]; direct path: internal correctness; Catmull-Rom window (TypeScript baseline): 5.017 dB, error -0.290 dB
+
+C3: boost against the matched all-off run
+  judged 994, passed 994, failed 0, reported only 0, above the 48 kHz band limit (reported, not judged; P9) 142
+  worst judged: stock 5000 Hz -34 dBV: acfx 4.52699, fixture 4.83778, error -0.311 dB (tolerance ±0.5); Catmull-Rom window (TypeScript baseline): 4.527 dB, error -0.311 dB
+  with every cell judged (the TypeScript baseline's convention): judged 1136, failed 95, worst stock 15000 Hz -38 dBV -2.528 dB
+  cells above the 48 kHz band limit (reported, not judged):
+    stock 15000 Hz -60 dBV: acfx 13.3087, fixture 15.0514, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.309 dB, error -1.743 dB
+    stock 15000 Hz -59 dBV: acfx 13.3087, fixture 15.0514, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.309 dB, error -1.743 dB
+    stock 15000 Hz -58 dBV: acfx 13.3086, fixture 15.0513, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.309 dB, error -1.743 dB
+    stock 15000 Hz -57 dBV: acfx 13.3086, fixture 15.0513, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.309 dB, error -1.743 dB
+    stock 15000 Hz -56 dBV: acfx 13.3085, fixture 15.0512, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.309 dB, error -1.743 dB
+    stock 15000 Hz -55 dBV: acfx 13.3085, fixture 15.0511, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.308 dB, error -1.743 dB
+    stock 15000 Hz -54 dBV: acfx 13.3084, fixture 15.0509, error -1.743 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.308 dB, error -1.743 dB
+    stock 15000 Hz -53 dBV: acfx 13.3083, fixture 15.0507, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.308 dB, error -1.742 dB
+    stock 15000 Hz -52 dBV: acfx 13.3081, fixture 15.0505, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.308 dB, error -1.742 dB
+    stock 15000 Hz -51 dBV: acfx 13.3079, fixture 15.0502, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.308 dB, error -1.742 dB
+    stock 15000 Hz -50 dBV: acfx 13.3077, fixture 15.0498, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.308 dB, error -1.742 dB
+    stock 15000 Hz -49 dBV: acfx 13.3074, fixture 15.0493, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.307 dB, error -1.742 dB
+    stock 15000 Hz -48 dBV: acfx 13.3070, fixture 15.0487, error -1.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.307 dB, error -1.742 dB
+    stock 15000 Hz -47 dBV: acfx 13.3065, fixture 15.0478, error -1.741 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.307 dB, error -1.741 dB
+    stock 15000 Hz -46 dBV: acfx 13.3059, fixture 15.0468, error -1.741 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.306 dB, error -1.741 dB
+    stock 15000 Hz -45 dBV: acfx 13.3050, fixture 15.0454, error -1.740 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.305 dB, error -1.740 dB
+    stock 15000 Hz -44 dBV: acfx 13.2329, fixture 15.0436, error -1.811 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.233 dB, error -1.811 dB
+    stock 15000 Hz -43 dBV: acfx 12.6850, fixture 14.8750, error -2.190 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.685 dB, error -2.190 dB
+    stock 15000 Hz -42 dBV: acfx 11.8286, fixture 14.1053, error -2.277 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.829 dB, error -2.277 dB
+    stock 15000 Hz -41 dBV: acfx 10.9468, fixture 13.2985, error -2.352 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.947 dB, error -2.352 dB
+    stock 15000 Hz -40 dBV: acfx 10.0764, fixture 12.5110, error -2.435 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.076 dB, error -2.435 dB
+    stock 15000 Hz -39 dBV: acfx 9.21849, fixture 11.7438, error -2.525 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.218 dB, error -2.525 dB
+    stock 15000 Hz -38 dBV: acfx 8.47008, fixture 10.9979, error -2.528 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.470 dB, error -2.528 dB
+    stock 15000 Hz -37 dBV: acfx 7.84409, fixture 10.2744, error -2.430 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.844 dB, error -2.430 dB
+    stock 15000 Hz -36 dBV: acfx 7.24457, fixture 9.57419, error -2.330 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.245 dB, error -2.330 dB
+    stock 15000 Hz -35 dBV: acfx 6.67213, fixture 8.89844, error -2.226 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.672 dB, error -2.226 dB
+    stock 15000 Hz -34 dBV: acfx 6.12723, fixture 8.24788, error -2.121 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.127 dB, error -2.121 dB
+    stock 15000 Hz -33 dBV: acfx 5.61021, fixture 7.65303, error -2.043 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.610 dB, error -2.043 dB
+    stock 15000 Hz -32 dBV: acfx 5.12123, fixture 7.08847, error -1.967 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.121 dB, error -1.967 dB
+    stock 15000 Hz -31 dBV: acfx 4.66027, fixture 6.54959, error -1.889 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 4.660 dB, error -1.889 dB
+    stock 15000 Hz -30 dBV: acfx 4.22719, fixture 6.03669, error -1.809 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 4.227 dB, error -1.809 dB
+    stock 15000 Hz -29 dBV: acfx 3.82167, fixture 5.54999, error -1.728 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 3.822 dB, error -1.728 dB
+    stock 15000 Hz -28 dBV: acfx 3.44327, fixture 5.08923, error -1.646 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 3.443 dB, error -1.646 dB
+    stock 15000 Hz -27 dBV: acfx 3.09139, fixture 4.65425, error -1.563 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 3.091 dB, error -1.563 dB
+    stock 15000 Hz -26 dBV: acfx 2.76533, fixture 4.24528, error -1.480 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.765 dB, error -1.480 dB
+    stock 15000 Hz -25 dBV: acfx 2.46432, fixture 3.86152, error -1.397 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.464 dB, error -1.397 dB
+    stock 15000 Hz -24 dBV: acfx 2.18747, fixture 3.50295, error -1.315 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.187 dB, error -1.315 dB
+    stock 15000 Hz -23 dBV: acfx 1.93385, fixture 3.16862, error -1.235 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.934 dB, error -1.235 dB
+    stock 15000 Hz -22 dBV: acfx 1.70249, fixture 2.85887, error -1.156 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.702 dB, error -1.156 dB
+    stock 15000 Hz -21 dBV: acfx 1.49240, fixture 2.57209, error -1.080 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.492 dB, error -1.080 dB
+    stock 15000 Hz -20 dBV: acfx 1.30255, fixture 2.30830, error -1.006 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.303 dB, error -1.006 dB
+    stock 15000 Hz -19 dBV: acfx 1.13190, fixture 2.06647, error -0.935 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.132 dB, error -0.935 dB
+    stock 15000 Hz -18 dBV: acfx 0.979431, fixture 1.84624, error -0.867 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.979 dB, error -0.867 dB
+    stock 15000 Hz -17 dBV: acfx 0.844064, fixture 1.64652, error -0.802 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.844 dB, error -0.802 dB
+    stock 15000 Hz -16 dBV: acfx 0.724721, fixture 1.46629, error -0.742 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.725 dB, error -0.742 dB
+    stock 15000 Hz -15 dBV: acfx 0.620290, fixture 1.30502, error -0.685 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.620 dB, error -0.685 dB
+    stock 15000 Hz -14 dBV: acfx 0.529629, fixture 1.16192, error -0.632 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.530 dB, error -0.632 dB
+    stock 15000 Hz -13 dBV: acfx 0.451572, fixture 1.03490, error -0.583 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.452 dB, error -0.583 dB
+    stock 15000 Hz -12 dBV: acfx 0.384939, fixture 0.923827, error -0.539 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.385 dB, error -0.539 dB
+    stock 15000 Hz -11 dBV: acfx 0.328548, fixture 0.826879, error -0.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.329 dB, error -0.498 dB
+    stock 15000 Hz -10 dBV: acfx 0.281235, fixture 0.743225, error -0.462 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.281 dB, error -0.462 dB
+    stock 15000 Hz -9 dBV: acfx 0.241879, fixture 0.671600, error -0.430 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.242 dB, error -0.430 dB
+    stock 15000 Hz -8 dBV: acfx 0.209415, fixture 0.610318, error -0.401 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.209 dB, error -0.401 dB
+    stock 15000 Hz -7 dBV: acfx 0.182860, fixture 0.559018, error -0.376 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.183 dB, error -0.376 dB
+    stock 15000 Hz -6 dBV: acfx 0.161325, fixture 0.516558, error -0.355 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.161 dB, error -0.355 dB
+    stock 15000 Hz -5 dBV: acfx 0.144027, fixture 0.489277, error -0.345 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.144 dB, error -0.345 dB
+    stock 15000 Hz -4 dBV: acfx 0.130286, fixture 0.469026, error -0.339 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.130 dB, error -0.339 dB
+    stock 15000 Hz -3 dBV: acfx 0.119516, fixture 0.452231, error -0.333 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.120 dB, error -0.333 dB
+    stock 15000 Hz -2 dBV: acfx 0.111210, fixture 0.439683, error -0.328 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.111 dB, error -0.328 dB
+    stock 15000 Hz -1 dBV: acfx 0.104926, fixture 0.429291, error -0.324 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.105 dB, error -0.324 dB
+    stock 15000 Hz 0 dBV: acfx 0.100282, fixture 0.425400, error -0.325 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.100 dB, error -0.325 dB
+    stock 15000 Hz 1 dBV: acfx 0.0969563, fixture 0.426924, error -0.330 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.097 dB, error -0.330 dB
+    stock 15000 Hz 2 dBV: acfx 0.0946942, fixture 0.427847, error -0.333 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.095 dB, error -0.333 dB
+    stock 15000 Hz 3 dBV: acfx 0.0932863, fixture 0.429199, error -0.336 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.093 dB, error -0.336 dB
+    stock 15000 Hz 4 dBV: acfx 0.0925228, fixture 0.430023, error -0.338 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.093 dB, error -0.337 dB
+    stock 15000 Hz 5 dBV: acfx 0.0921863, fixture 0.432438, error -0.340 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.092 dB, error -0.340 dB
+    stock 15000 Hz 6 dBV: acfx 0.0920972, fixture 0.434184, error -0.342 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.092 dB, error -0.342 dB
+    stock 15000 Hz 7 dBV: acfx 0.0921221, fixture 0.428685, error -0.337 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.092 dB, error -0.337 dB
+    stock 15000 Hz 8 dBV: acfx 0.0920973, fixture 0.417814, error -0.326 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.092 dB, error -0.326 dB
+    stock 15000 Hz 9 dBV: acfx 0.0919590, fixture 0.377397, error -0.285 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.092 dB, error -0.285 dB
+    stock 15000 Hz 9.5 dBV: acfx 0.0918982, fixture 0.320995, error -0.229 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.092 dB, error -0.229 dB
+    studio-trick 15000 Hz -60 dBV: acfx 17.1023, fixture 18.6005, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.498 dB
+    studio-trick 15000 Hz -59 dBV: acfx 17.1023, fixture 18.6005, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.498 dB
+    studio-trick 15000 Hz -58 dBV: acfx 17.1023, fixture 18.6003, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.498 dB
+    studio-trick 15000 Hz -57 dBV: acfx 17.1022, fixture 18.6002, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.498 dB
+    studio-trick 15000 Hz -56 dBV: acfx 17.1022, fixture 18.6000, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.498 dB
+    studio-trick 15000 Hz -55 dBV: acfx 17.1021, fixture 18.5997, error -1.498 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.498 dB
+    studio-trick 15000 Hz -54 dBV: acfx 17.1020, fixture 18.5994, error -1.497 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.497 dB
+    studio-trick 15000 Hz -53 dBV: acfx 17.1019, fixture 18.5990, error -1.497 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.497 dB
+    studio-trick 15000 Hz -52 dBV: acfx 17.1018, fixture 18.5985, error -1.497 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.497 dB
+    studio-trick 15000 Hz -51 dBV: acfx 17.1016, fixture 18.5979, error -1.496 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.102 dB, error -1.496 dB
+    studio-trick 15000 Hz -50 dBV: acfx 17.1014, fixture 18.5970, error -1.496 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.101 dB, error -1.496 dB
+    studio-trick 15000 Hz -49 dBV: acfx 17.1011, fixture 18.5960, error -1.495 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.101 dB, error -1.495 dB
+    studio-trick 15000 Hz -48 dBV: acfx 17.1007, fixture 18.5946, error -1.494 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.101 dB, error -1.494 dB
+    studio-trick 15000 Hz -47 dBV: acfx 17.1002, fixture 18.5927, error -1.492 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.100 dB, error -1.492 dB
+    studio-trick 15000 Hz -46 dBV: acfx 17.0996, fixture 18.5903, error -1.491 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.100 dB, error -1.491 dB
+    studio-trick 15000 Hz -45 dBV: acfx 17.0988, fixture 18.5870, error -1.488 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.099 dB, error -1.488 dB
+    studio-trick 15000 Hz -44 dBV: acfx 17.0344, fixture 18.5826, error -1.548 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.034 dB, error -1.548 dB
+    studio-trick 15000 Hz -43 dBV: acfx 16.5399, fixture 18.4028, error -1.863 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 16.540 dB, error -1.863 dB
+    studio-trick 15000 Hz -42 dBV: acfx 15.7488, fixture 17.6146, error -1.866 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 15.749 dB, error -1.866 dB
+    studio-trick 15000 Hz -41 dBV: acfx 14.9377, fixture 16.7739, error -1.836 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.938 dB, error -1.836 dB
+    studio-trick 15000 Hz -40 dBV: acfx 14.1429, fixture 15.9466, error -1.804 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.143 dB, error -1.804 dB
+    studio-trick 15000 Hz -39 dBV: acfx 13.3656, fixture 15.1359, error -1.770 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.366 dB, error -1.770 dB
+    studio-trick 15000 Hz -38 dBV: acfx 12.6065, fixture 14.3421, error -1.736 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.607 dB, error -1.736 dB
+    studio-trick 15000 Hz -37 dBV: acfx 11.8668, fixture 13.5661, error -1.699 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.867 dB, error -1.699 dB
+    studio-trick 15000 Hz -36 dBV: acfx 11.1473, fixture 12.8083, error -1.661 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.147 dB, error -1.661 dB
+    studio-trick 15000 Hz -35 dBV: acfx 10.4490, fixture 12.0697, error -1.621 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.449 dB, error -1.621 dB
+    studio-trick 15000 Hz -34 dBV: acfx 9.77278, fixture 11.3505, error -1.578 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.773 dB, error -1.578 dB
+    studio-trick 15000 Hz -33 dBV: acfx 9.11943, fixture 10.6522, error -1.533 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.119 dB, error -1.533 dB
+    studio-trick 15000 Hz -32 dBV: acfx 8.48973, fixture 9.97470, error -1.485 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.490 dB, error -1.485 dB
+    studio-trick 15000 Hz -31 dBV: acfx 7.88438, fixture 9.31940, error -1.435 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.884 dB, error -1.435 dB
+    studio-trick 15000 Hz -30 dBV: acfx 7.30399, fixture 8.68707, error -1.383 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.304 dB, error -1.383 dB
+    studio-trick 15000 Hz -29 dBV: acfx 6.74908, fixture 8.07813, error -1.329 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.749 dB, error -1.329 dB
+    studio-trick 15000 Hz -28 dBV: acfx 6.22006, fixture 7.49324, error -1.273 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.220 dB, error -1.273 dB
+    studio-trick 15000 Hz -27 dBV: acfx 5.71724, fixture 6.93242, error -1.215 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.717 dB, error -1.215 dB
+    studio-trick 15000 Hz -26 dBV: acfx 5.24084, fixture 6.39699, error -1.156 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.241 dB, error -1.156 dB
+    studio-trick 15000 Hz -25 dBV: acfx 4.79094, fixture 5.88732, error -1.096 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 4.791 dB, error -1.096 dB
+    studio-trick 15000 Hz -24 dBV: acfx 4.36752, fixture 5.40280, error -1.035 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 4.368 dB, error -1.035 dB
+    studio-trick 15000 Hz -23 dBV: acfx 3.97048, fixture 4.94442, error -0.974 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 3.970 dB, error -0.974 dB
+    studio-trick 15000 Hz -22 dBV: acfx 3.59957, fixture 4.51288, error -0.913 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 3.600 dB, error -0.913 dB
+    studio-trick 15000 Hz -21 dBV: acfx 3.25449, fixture 4.10723, error -0.853 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 3.254 dB, error -0.853 dB
+    studio-trick 15000 Hz -20 dBV: acfx 2.93480, fixture 3.72824, error -0.793 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.935 dB, error -0.793 dB
+    studio-trick 15000 Hz -19 dBV: acfx 2.64001, fixture 3.37533, error -0.735 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.640 dB, error -0.735 dB
+    studio-trick 15000 Hz -18 dBV: acfx 2.36947, fixture 3.04903, error -0.680 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.369 dB, error -0.680 dB
+    studio-trick 15000 Hz -17 dBV: acfx 2.12247, fixture 2.74862, error -0.626 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 2.122 dB, error -0.626 dB
+    studio-trick 15000 Hz -16 dBV: acfx 1.89813, fixture 2.47312, error -0.575 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.898 dB, error -0.575 dB
+    studio-trick 15000 Hz -15 dBV: acfx 1.69550, fixture 2.22310, error -0.528 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.695 dB, error -0.528 dB
+    studio-trick 15000 Hz -14 dBV: acfx 1.51345, fixture 1.99774, error -0.484 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.513 dB, error -0.484 dB
+    studio-trick 15000 Hz -13 dBV: acfx 1.35076, fixture 1.79513, error -0.444 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.351 dB, error -0.444 dB
+    studio-trick 15000 Hz -12 dBV: acfx 1.20610, fixture 1.61476, error -0.409 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.206 dB, error -0.409 dB
+    studio-trick 15000 Hz -11 dBV: acfx 1.07808, fixture 1.45508, error -0.377 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 1.078 dB, error -0.377 dB
+    studio-trick 15000 Hz -10 dBV: acfx 0.965229, fixture 1.31445, error -0.349 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.965 dB, error -0.349 dB
+    studio-trick 15000 Hz -9 dBV: acfx 0.866106, fixture 1.19199, error -0.326 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.866 dB, error -0.326 dB
+    studio-trick 15000 Hz -8 dBV: acfx 0.779279, fixture 1.08517, error -0.306 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.779 dB, error -0.306 dB
+    studio-trick 15000 Hz -7 dBV: acfx 0.703379, fixture 0.992941, error -0.290 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.703 dB, error -0.290 dB
+    studio-trick 15000 Hz -6 dBV: acfx 0.637132, fixture 0.916874, error -0.280 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.637 dB, error -0.280 dB
+    studio-trick 15000 Hz -5 dBV: acfx 0.579376, fixture 0.862163, error -0.283 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.579 dB, error -0.283 dB
+    studio-trick 15000 Hz -4 dBV: acfx 0.529071, fixture 0.820169, error -0.291 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.529 dB, error -0.291 dB
+    studio-trick 15000 Hz -3 dBV: acfx 0.485291, fixture 0.783439, error -0.298 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.485 dB, error -0.298 dB
+    studio-trick 15000 Hz -2 dBV: acfx 0.447219, fixture 0.752530, error -0.305 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.447 dB, error -0.305 dB
+    studio-trick 15000 Hz -1 dBV: acfx 0.414124, fixture 0.727070, error -0.313 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.414 dB, error -0.313 dB
+    studio-trick 15000 Hz 0 dBV: acfx 0.385363, fixture 0.708721, error -0.323 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.385 dB, error -0.323 dB
+    studio-trick 15000 Hz 1 dBV: acfx 0.360380, fixture 0.700801, error -0.340 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.360 dB, error -0.340 dB
+    studio-trick 15000 Hz 2 dBV: acfx 0.338703, fixture 0.689723, error -0.351 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.339 dB, error -0.351 dB
+    studio-trick 15000 Hz 3 dBV: acfx 0.319925, fixture 0.677444, error -0.358 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.320 dB, error -0.358 dB
+    studio-trick 15000 Hz 4 dBV: acfx 0.303638, fixture 0.661740, error -0.358 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.304 dB, error -0.358 dB
+    studio-trick 15000 Hz 5 dBV: acfx 0.289423, fixture 0.638627, error -0.349 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.289 dB, error -0.349 dB
+    studio-trick 15000 Hz 6 dBV: acfx 0.276917, fixture 0.606219, error -0.329 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.277 dB, error -0.329 dB
+    studio-trick 15000 Hz 7 dBV: acfx 0.265830, fixture 0.566675, error -0.301 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.266 dB, error -0.301 dB
+    studio-trick 15000 Hz 8 dBV: acfx 0.255850, fixture 0.525584, error -0.270 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.256 dB, error -0.270 dB
+    studio-trick 15000 Hz 9 dBV: acfx 0.246776, fixture 0.456272, error -0.209 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.247 dB, error -0.209 dB
+    studio-trick 15000 Hz 9.5 dBV: acfx 0.242598, fixture 0.389836, error -0.147 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 0.243 dB, error -0.147 dB
+
+  stock gain error against level (all frequencies): level mean worst
+    -60 -0.066 -0.954
+    -59 -0.066 -0.953
+    -58 -0.066 -0.953
+    -57 -0.066 -0.953
+    -56 -0.066 -0.953
+    -55 -0.066 -0.953
+    -54 -0.066 -0.953
+    -53 -0.066 -0.953
+    -52 -0.066 -0.953
+    -51 -0.066 -0.953
+    -50 -0.066 -0.953
+    -49 -0.066 -0.953
+    -48 -0.066 -0.952
+    -47 -0.066 -0.952
+    -46 -0.080 -0.952
+    -45 -0.152 -0.951
+    -44 -0.169 -1.021
+    -43 -0.214 -1.401
+    -42 -0.273 -1.487
+    -41 -0.299 -1.562
+    -40 -0.314 -1.645
+    -39 -0.350 -1.736
+    -38 -0.351 -1.739
+    -37 -0.335 -1.641
+    -36 -0.320 -1.540
+    -35 -0.305 -1.437
+    -34 -0.289 -1.331
+    -33 -0.276 -1.254
+    -32 -0.264 -1.178
+    -31 -0.244 -1.100
+    -30 -0.226 -1.020
+    -29 -0.211 -0.939
+    -28 -0.197 -0.857
+    -27 -0.181 -0.774
+    -26 -0.157 -0.691
+    -25 -0.143 -0.608
+    -24 -0.129 -0.526
+    -23 -0.105 -0.446
+    -22 -0.084 -0.367
+    -21 -0.068 -0.290
+    -20 -0.055 -0.217
+    -19 -0.042 -0.179
+    -18 -0.030 -0.172
+    -17 -0.019 -0.165
+    -16 -0.009 -0.159
+    -15 0.001 -0.153
+    -14 0.010 0.157
+    -13 0.017 0.206
+    -12 0.024 0.250
+    -11 0.030 0.291
+    -10 0.035 0.327
+    -9 0.038 0.359
+    -8 0.037 0.388
+    -7 0.034 0.414
+    -6 0.029 0.434
+    -5 0.023 0.444
+    -4 0.016 0.451
+    -3 0.008 0.456
+    -2 -0.002 0.462
+    -1 -0.013 0.465
+    0 -0.023 0.465
+    1 -0.032 0.461
+    2 -0.039 0.457
+    3 -0.043 0.454
+    4 -0.044 0.453
+    5 -0.042 0.453
+    6 -0.038 0.451
+    7 -0.032 0.457
+    8 -0.024 0.469
+    9 -0.011 0.513
+    9.5 0.007 0.612
+
+  studio-trick gain error against level (all frequencies): level mean worst
+    -60 -0.056 -0.709
+    -59 -0.056 -0.709
+    -58 -0.056 -0.709
+    -57 -0.056 -0.709
+    -56 -0.056 -0.709
+    -55 -0.056 -0.708
+    -54 -0.056 -0.708
+    -53 -0.056 -0.708
+    -52 -0.056 -0.708
+    -51 -0.056 -0.707
+    -50 -0.055 -0.706
+    -49 -0.055 -0.706
+    -48 -0.055 -0.705
+    -47 -0.054 -0.703
+    -46 -0.054 -0.701
+    -45 -0.053 -0.699
+    -44 -0.060 -0.759
+    -43 -0.101 -1.074
+    -42 -0.138 -1.077
+    -41 -0.146 -1.047
+    -40 -0.150 -1.014
+    -39 -0.184 -0.981
+    -38 -0.182 -0.946
+    -37 -0.176 -0.910
+    -36 -0.170 -0.872
+    -35 -0.164 -0.831
+    -34 -0.158 -0.789
+    -33 -0.151 -0.744
+    -32 -0.145 -0.696
+    -31 -0.142 -0.646
+    -30 -0.134 -0.594
+    -29 -0.126 -0.540
+    -28 -0.119 -0.484
+    -27 -0.110 -0.426
+    -26 -0.102 -0.367
+    -25 -0.093 -0.307
+    -24 -0.084 -0.257
+    -23 -0.057 -0.185
+    -22 -0.037 -0.124
+    -21 -0.022 -0.065
+    -20 -0.010 -0.051
+    -19 0.002 0.054
+    -18 0.012 0.110
+    -17 0.022 0.163
+    -16 0.031 0.214
+    -15 0.039 0.261
+    -14 0.047 0.305
+    -13 0.053 0.345
+    -12 0.058 0.381
+    -11 0.062 0.412
+    -10 0.066 0.440
+    -9 0.068 0.463
+    -8 0.070 0.483
+    -7 0.072 0.500
+    -6 0.072 0.509
+    -5 0.070 0.506
+    -4 0.066 0.498
+    -3 0.063 0.492
+    -2 0.059 0.485
+    -1 0.055 0.478
+    0 0.051 0.466
+    1 0.045 0.451
+    2 0.040 0.439
+    3 0.037 0.433
+    4 0.034 0.433
+    5 0.034 0.443
+    6 0.037 0.464
+    7 0.043 0.493
+    8 0.052 0.526
+    9 0.065 0.589
+    9.5 0.082 0.693
+
+  direct-path gain error against level (all frequencies): level mean worst
+    -60 0.129 0.789
+    -59 0.129 0.789
+    -58 0.129 0.789
+    -57 0.129 0.789
+    -56 0.129 0.789
+    -55 0.129 0.789
+    -54 0.129 0.789
+    -53 0.129 0.789
+    -52 0.129 0.789
+    -51 0.129 0.789
+    -50 0.129 0.789
+    -49 0.129 0.789
+    -48 0.129 0.789
+    -47 0.129 0.789
+    -46 0.129 0.789
+    -45 0.129 0.789
+    -44 0.129 0.789
+    -43 0.129 0.789
+    -42 0.129 0.789
+    -41 0.129 0.789
+    -40 0.129 0.789
+    -39 0.129 0.789
+    -38 0.129 0.789
+    -37 0.129 0.789
+    -36 0.129 0.789
+    -35 0.129 0.789
+    -34 0.129 0.789
+    -33 0.129 0.789
+    -32 0.129 0.789
+    -31 0.129 0.789
+    -30 0.129 0.789
+    -29 0.129 0.789
+    -28 0.129 0.789
+    -27 0.129 0.789
+    -26 0.129 0.789
+    -25 0.129 0.789
+    -24 0.129 0.789
+    -23 0.129 0.789
+    -22 0.129 0.789
+    -21 0.129 0.789
+    -20 0.129 0.789
+    -19 0.129 0.789
+    -18 0.129 0.789
+    -17 0.129 0.789
+    -16 0.129 0.789
+    -15 0.129 0.789
+    -14 0.129 0.789
+    -13 0.129 0.789
+    -12 0.129 0.789
+    -11 0.129 0.789
+    -10 0.129 0.789
+    -9 0.129 0.790
+    -8 0.129 0.789
+    -7 0.129 0.789
+    -6 0.129 0.789
+    -5 0.129 0.789
+    -4 0.129 0.789
+    -3 0.129 0.790
+    -2 0.129 0.790
+    -1 0.129 0.790
+    0 0.129 0.790
+    1 0.129 0.790
+    2 0.130 0.791
+    3 0.130 0.791
+    4 0.130 0.792
+    5 0.131 0.793
+    6 0.131 0.793
+    7 0.132 0.794
+    8 0.133 0.796
+    9 0.135 0.798
+    9.5 0.141 0.840
+
+C4: gain at level, pin 4 / pin 10
+  judged 280, passed 280, failed 0, reported only 155, above the 48 kHz band limit (reported, not judged; P9) 30
+  worst judged: stock -40 dBV 10023.7 Hz: acfx 16.2102, fixture 16.5384, error -0.328 dB (tolerance ±0.5); Catmull-Rom window (TypeScript baseline): 15.936 dB, error -0.602 dB
+  with every cell judged (the TypeScript baseline's convention): judged 310, failed 18, worst studio-trick -40 dBV 20000.0 Hz -4.248 dB
+  cells above the 48 kHz band limit (reported, not judged):
+    stock -50 dBV 12619.1 Hz: acfx 19.7465, fixture 19.7382, error 0.008 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 19.116 dB, error -0.622 dB
+    stock -50 dBV 15886.6 Hz: acfx 19.2850, fixture 20.5709, error -1.286 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 17.936 dB, error -2.634 dB
+    stock -50 dBV 20000.0 Hz: acfx 22.0870, fixture 21.0113, error 1.076 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 19.526 dB, error -1.485 dB
+    stock -40 dBV 12619.1 Hz: acfx 17.0829, fixture 17.4771, error -0.394 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 16.452 dB, error -1.025 dB
+    stock -40 dBV 15886.6 Hz: acfx 15.9843, fixture 17.9497, error -1.965 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.635 dB, error -3.315 dB
+    stock -40 dBV 20000.0 Hz: acfx 15.2485, fixture 18.0773, error -2.829 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 12.688 dB, error -5.390 dB
+    stock -30 dBV 12619.1 Hz: acfx 10.7272, fixture 11.0716, error -0.344 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 10.096 dB, error -0.975 dB
+    stock -30 dBV 15886.6 Hz: acfx 10.1971, fixture 11.4655, error -1.268 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.847 dB, error -2.618 dB
+    stock -30 dBV 20000.0 Hz: acfx 11.0831, fixture 11.5991, error -0.516 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.522 dB, error -3.077 dB
+    stock -20 dBV 12619.1 Hz: acfx 7.26453, fixture 7.41781, error -0.153 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.634 dB, error -0.784 dB
+    stock -20 dBV 15886.6 Hz: acfx 7.67980, fixture 7.73617, error -0.056 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.328 dB, error -1.409 dB
+    stock -20 dBV 20000.0 Hz: acfx 10.1542, fixture 7.97598, error 2.178 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.594 dB, error -0.382 dB
+    stock -10 dBV 12619.1 Hz: acfx 5.85294, fixture 5.86561, error -0.013 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.222 dB, error -0.643 dB
+    stock -10 dBV 15886.6 Hz: acfx 6.84362, fixture 6.18546, error 0.658 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.490 dB, error -0.695 dB
+    stock -10 dBV 20000.0 Hz: acfx 10.0359, fixture 6.56346, error 3.472 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.475 dB, error 0.912 dB
+    studio-trick -50 dBV 12619.1 Hz: acfx 23.4766, fixture 23.5938, error -0.117 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 22.846 dB, error -0.748 dB
+    studio-trick -50 dBV 15886.6 Hz: acfx 22.6754, fixture 24.0157, error -1.340 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 21.334 dB, error -2.682 dB
+    studio-trick -50 dBV 20000.0 Hz: acfx 23.4442, fixture 24.0285, error -0.584 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 20.884 dB, error -3.145 dB
+    studio-trick -40 dBV 12619.1 Hz: acfx 20.8024, fixture 21.2646, error -0.462 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 20.172 dB, error -1.093 dB
+    studio-trick -40 dBV 15886.6 Hz: acfx 19.6083, fixture 21.2722, error -1.664 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 18.264 dB, error -3.008 dB
+    studio-trick -40 dBV 20000.0 Hz: acfx 16.6892, fixture 20.9369, error -4.248 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 14.128 dB, error -6.808 dB
+    studio-trick -30 dBV 12619.1 Hz: acfx 13.6462, fixture 13.9513, error -0.305 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 13.015 dB, error -0.936 dB
+    studio-trick -30 dBV 15886.6 Hz: acfx 13.1246, fixture 14.0334, error -0.909 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 11.777 dB, error -2.256 dB
+    studio-trick -30 dBV 20000.0 Hz: acfx 11.9122, fixture 13.8020, error -1.890 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 9.352 dB, error -4.450 dB
+    studio-trick -20 dBV 12619.1 Hz: acfx 8.82476, fixture 8.92954, error -0.105 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 8.194 dB, error -0.735 dB
+    studio-trick -20 dBV 15886.6 Hz: acfx 9.16682, fixture 9.11298, error 0.054 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.816 dB, error -1.297 dB
+    studio-trick -20 dBV 20000.0 Hz: acfx 10.4370, fixture 9.12842, error 1.309 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.876 dB, error -1.252 dB
+    studio-trick -10 dBV 12619.1 Hz: acfx 6.48793, fixture 6.45610, error 0.032 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 5.857 dB, error -0.599 dB
+    studio-trick -10 dBV 15886.6 Hz: acfx 7.45732, fixture 6.74184, error 0.715 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 6.104 dB, error -0.638 dB
+    studio-trick -10 dBV 20000.0 Hz: acfx 10.1474, fixture 7.02830, error 3.119 dB (tolerance ±0.5) [above the 48 kHz band limit]; Catmull-Rom window (TypeScript baseline): 7.587 dB, error 0.558 dB
+
+C6 at 48000 Hz: eligible 10 away, 8 back; 16 compared, 2 mismatches, 46 excluded
+C6: afterDrive t10/t90 (percent of the fixture time)
+  judged 18, passed 6, failed 12, reported only 46
+  worst judged: stock 5000 Hz up20/back afterDrive t10: acfx 0.0183151, fixture 0.0164270, error none % (tolerance ±10); mismatch: afterDrive t10: resolution-limited (t90 - t10 under 3 cycles)
+  every cell:
+    stock 1000 Hz up10/away afterDrive t10: acfx 0.0213853, fixture 0.0249546, error -14.303 % (tolerance ±10); -3.569 cycles
+    stock 1000 Hz up10/away afterDrive t90: acfx 0.0381716, fixture 0.0430585, error -11.349 % (tolerance ±10); -4.887 cycles
+    stock 1000 Hz up10/back afterDrive t10: acfx 0.00796057, fixture 0.00736666, error 8.062 % (tolerance ±10); +0.594 cycles
+    stock 1000 Hz up10/back afterDrive t90: acfx 0.0330133, fixture 0.0316617, error 4.269 % (tolerance ±10); +1.352 cycles
+    stock 1000 Hz up20/away afterDrive t10: acfx 0.000756198, fixture 0.000743239, error 1.744 % (tolerance ±10); +0.013 cycles
+    stock 1000 Hz up20/away afterDrive t90: acfx 0.0193800, fixture 0.0164193, error 18.032 % (tolerance ±10); +2.961 cycles
+    stock 1000 Hz up20/back afterDrive t10: acfx 0.0416896, fixture 0.0391368, error 6.523 % (tolerance ±10); +2.553 cycles
+    stock 1000 Hz up20/back afterDrive t90: acfx 0.0739454, fixture 0.0728539, error 1.498 % (tolerance ±10); +1.092 cycles
+    stock 1000 Hz down10/away afterDrive t10: acfx 0.000596698, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/away afterDrive t90: acfx 0.00137029, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t10: acfx 0.000597049, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t90: acfx 0.00137344, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t10: acfx 0.000595170, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t90: acfx 0.00135653, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t10: acfx 0.000597071, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t90: acfx 0.00137364, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz up10/away afterDrive t10: acfx 0.0326249, fixture 0.0399846, error -18.406 % (tolerance ±10); -36.799 cycles
+    stock 5000 Hz up10/away afterDrive t90: acfx 0.0375830, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz up10/back afterDrive t10: acfx 0.00322414, fixture 0.00283805, error 13.604 % (tolerance ±10); +1.930 cycles
+    stock 5000 Hz up10/back afterDrive t90: acfx 0.00731447, fixture 0.00802674, error -8.874 % (tolerance ±10); -3.561 cycles
+    stock 5000 Hz up20/away afterDrive t10: acfx 0.000312214, fixture 0.000551461, error -43.384 % (tolerance ±10); -1.196 cycles
+    stock 5000 Hz up20/away afterDrive t90: acfx 0.00470379, fixture 0.00367034, error 28.157 % (tolerance ±10); +5.167 cycles
+    stock 5000 Hz up20/back afterDrive t10: acfx 0.0183151, fixture 0.0164270, error none % (tolerance ±10); mismatch: afterDrive t10: resolution-limited (t90 - t10 under 3 cycles)
+    stock 5000 Hz up20/back afterDrive t90: acfx 0.0189136, fixture 0.0191950, error none % (tolerance ±10); mismatch: afterDrive t90: resolution-limited (t90 - t10 under 3 cycles)
+    stock 5000 Hz down10/away afterDrive t10: acfx 0.000118037, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/away afterDrive t90: acfx 0.000262333, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t10: acfx 0.000181102, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t90: acfx 0.000465269, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz down20/away afterDrive t10: acfx 0.000119752, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/away afterDrive t90: acfx 0.000277765, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t10: acfx 0.000140869, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t90: acfx 0.000452893, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t10: acfx 0.000600001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t90: acfx 0.00140001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t10: acfx 0.000600001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t90: acfx 0.00140001, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/away afterDrive t10: acfx 0.0357819, fixture 0.0454305, error -21.238 % (tolerance ±10); -48.243 cycles
+    studio-trick 5000 Hz up10/away afterDrive t90: acfx 0.0369973, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    studio-trick 5000 Hz up10/back afterDrive t10: acfx 0.000111292, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/back afterDrive t90: acfx 0.000201632, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/away afterDrive t10: acfx 0.000479633, fixture 0.000845690, error -43.285 % (tolerance ±10); -1.830 cycles
+    studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.00777972, fixture 0.00465175, error 67.243 % (tolerance ±10); +15.640 cycles
+    studio-trick 5000 Hz up20/back afterDrive t10: acfx 0.000106998, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/back afterDrive t90: acfx 0.000162982, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t10: acfx 0.000118712, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t90: acfx 0.000268406, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t10: acfx 0.000118226, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t90: acfx 0.000264032, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t10: acfx 0.000118997, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t90: acfx 0.000270977, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t10: acfx 0.000118141, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t90: acfx 0.000263272, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+
+  acfx afterDrive times of every run (seconds, status), with its settling:
+    stock 1000 Hz down10/away: t10 5.9670e-04 resolved, t90 1.3703e-03 resolved, preSettled true, settled true
+    stock 1000 Hz down10/back: t10 5.9705e-04 resolved, t90 1.3734e-03 resolved, preSettled true, settled true
+    stock 1000 Hz down20/away: t10 5.9517e-04 resolved, t90 1.3565e-03 resolved, preSettled true, settled true
+    stock 1000 Hz down20/back: t10 5.9707e-04 resolved, t90 1.3736e-03 resolved, preSettled true, settled true
+    stock 1000 Hz up10/away: t10 2.1385e-02 resolved, t90 3.8172e-02 resolved, preSettled true, settled true
+    stock 1000 Hz up10/back: t10 7.9606e-03 resolved, t90 3.3013e-02 resolved, preSettled true, settled true
+    stock 1000 Hz up20/away: t10 7.5620e-04 resolved, t90 1.9380e-02 resolved, preSettled true, settled true
+    stock 1000 Hz up20/back: t10 4.1690e-02 resolved, t90 7.3945e-02 resolved, preSettled true, settled true
+    stock 5000 Hz down10/away: t10 1.1804e-04 resolved, t90 2.6233e-04 resolved, preSettled true, settled true
+    stock 5000 Hz down10/back: t10 1.8110e-04 resolved, t90 4.6527e-04 resolved, preSettled true, settled true
+    stock 5000 Hz down20/away: t10 1.1975e-04 resolved, t90 2.7777e-04 resolved, preSettled true, settled true
+    stock 5000 Hz down20/back: t10 1.4087e-04 resolved, t90 4.5289e-04 resolved, preSettled true, settled true
+    stock 5000 Hz up10/away: t10 3.2625e-02 resolved, t90 3.7583e-02 multiple, preSettled true, settled true
+    stock 5000 Hz up10/back: t10 3.2241e-03 resolved, t90 7.3145e-03 resolved, preSettled true, settled true
+    stock 5000 Hz up20/away: t10 3.1221e-04 resolved, t90 4.7038e-03 resolved, preSettled true, settled true
+    stock 5000 Hz up20/back: t10 1.8315e-02 resolved, t90 1.8914e-02 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/away: t10 1.1871e-04 resolved, t90 2.6841e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/back: t10 1.1823e-04 resolved, t90 2.6403e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/away: t10 1.1900e-04 resolved, t90 2.7098e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/back: t10 1.1814e-04 resolved, t90 2.6327e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/away: t10 3.5782e-02 resolved, t90 3.6997e-02 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/back: t10 1.1129e-04 resolved, t90 2.0163e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/away: t10 4.7963e-04 resolved, t90 7.7797e-03 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/back: t10 1.0700e-04 resolved, t90 1.6298e-04 resolved, preSettled true, settled true
+
+C6 at 64 samples per cycle: eligible 10 away, 8 back; 18 compared, 0 mismatches, 46 excluded
+C6: afterDrive t10/t90 (percent of the fixture time)
+  judged 18, passed 7, failed 11, reported only 46
+  worst judged: studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.00770921, fixture 0.00465175, error 65.727 % (tolerance ±10); +15.287 cycles
+  every cell:
+    stock 1000 Hz up10/away afterDrive t10: acfx 0.0213377, fixture 0.0249546, error -14.494 % (tolerance ±10); -3.617 cycles
+    stock 1000 Hz up10/away afterDrive t90: acfx 0.0381312, fixture 0.0430585, error -11.443 % (tolerance ±10); -4.927 cycles
+    stock 1000 Hz up10/back afterDrive t10: acfx 0.00794253, fixture 0.00736666, error 7.817 % (tolerance ±10); +0.576 cycles
+    stock 1000 Hz up10/back afterDrive t90: acfx 0.0330320, fixture 0.0316617, error 4.328 % (tolerance ±10); +1.370 cycles
+    stock 1000 Hz up20/away afterDrive t10: acfx 0.000755760, fixture 0.000743239, error 1.685 % (tolerance ±10); +0.013 cycles
+    stock 1000 Hz up20/away afterDrive t90: acfx 0.0193341, fixture 0.0164193, error 17.752 % (tolerance ±10); +2.915 cycles
+    stock 1000 Hz up20/back afterDrive t10: acfx 0.0410119, fixture 0.0391368, error 4.791 % (tolerance ±10); +1.875 cycles
+    stock 1000 Hz up20/back afterDrive t90: acfx 0.0739263, fixture 0.0728539, error 1.472 % (tolerance ±10); +1.072 cycles
+    stock 1000 Hz down10/away afterDrive t10: acfx 0.000596694, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/away afterDrive t90: acfx 0.00137025, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t10: acfx 0.000596980, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down10/back afterDrive t90: acfx 0.00137282, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t10: acfx 0.000595555, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/away afterDrive t90: acfx 0.00135999, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t10: acfx 0.000596998, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 1000 Hz down20/back afterDrive t90: acfx 0.00137298, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz up10/away afterDrive t10: acfx 0.0324181, fixture 0.0399846, error -18.924 % (tolerance ±10); -37.833 cycles
+    stock 5000 Hz up10/away afterDrive t90: acfx 0.0374046, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz up10/back afterDrive t10: acfx 0.00243358, fixture 0.00283805, error -14.252 % (tolerance ±10); -2.022 cycles
+    stock 5000 Hz up10/back afterDrive t90: acfx 0.00699881, fixture 0.00802674, error -12.806 % (tolerance ±10); -5.140 cycles
+    stock 5000 Hz up20/away afterDrive t10: acfx 0.000312216, fixture 0.000551461, error -43.384 % (tolerance ±10); -1.196 cycles
+    stock 5000 Hz up20/away afterDrive t90: acfx 0.00465107, fixture 0.00367034, error 26.720 % (tolerance ±10); +4.904 cycles
+    stock 5000 Hz up20/back afterDrive t10: acfx 0.0164866, fixture 0.0164270, error 0.362 % (tolerance ±10); +0.298 cycles
+    stock 5000 Hz up20/back afterDrive t90: acfx 0.0187487, fixture 0.0191950, error -2.325 % (tolerance ±10); -2.232 cycles
+    stock 5000 Hz down10/away afterDrive t10: acfx 0.000114396, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/away afterDrive t90: acfx 0.000229566, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t10: acfx 0.000191232, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down10/back afterDrive t90: acfx 0.000463173, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    stock 5000 Hz down20/away afterDrive t10: acfx 0.000118212, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/away afterDrive t90: acfx 0.000263905, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t10: acfx 0.000155064, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    stock 5000 Hz down20/back afterDrive t90: acfx 0.000457756, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t10: acfx 0.000599997, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up10/back afterDrive t90: acfx 0.00139998, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz up20/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t10: acfx 0.000599997, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/away afterDrive t90: acfx 0.00139998, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down10/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/away afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t10: acfx 0.000600000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 1000 Hz down20/back afterDrive t90: acfx 0.00140000, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/away afterDrive t10: acfx 0.0355982, fixture 0.0454305, error -21.642 % (tolerance ±10); -49.161 cycles
+    studio-trick 5000 Hz up10/away afterDrive t90: acfx 0.0368554, fixture -, error none % (reported only); excluded: fixture afterDrive t90 status is multiple
+    studio-trick 5000 Hz up10/back afterDrive t10: acfx 0.000110959, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up10/back afterDrive t90: acfx 0.000198635, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/away afterDrive t10: acfx 0.000487726, fixture 0.000845690, error -42.328 % (tolerance ±10); -1.790 cycles
+    studio-trick 5000 Hz up20/away afterDrive t90: acfx 0.00770921, fixture 0.00465175, error 65.727 % (tolerance ±10); +15.287 cycles
+    studio-trick 5000 Hz up20/back afterDrive t10: acfx 0.000105620, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz up20/back afterDrive t90: acfx 0.000150577, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t10: acfx 0.000118663, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/away afterDrive t90: acfx 0.000267969, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t10: acfx 0.000118252, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down10/back afterDrive t90: acfx 0.000264267, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t10: acfx 0.000118872, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/away afterDrive t90: acfx 0.000269846, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t10: acfx 0.000118176, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+    studio-trick 5000 Hz down20/back afterDrive t90: acfx 0.000263586, fixture -, error none % (reported only); excluded: fixture afterDriveResolutionLimited (3-cycle resolution rule)
+
+  acfx afterDrive times of every run (seconds, status), with its settling:
+    stock 1000 Hz down10/away: t10 5.9669e-04 resolved, t90 1.3702e-03 resolved, preSettled true, settled true
+    stock 1000 Hz down10/back: t10 5.9698e-04 resolved, t90 1.3728e-03 resolved, preSettled true, settled true
+    stock 1000 Hz down20/away: t10 5.9555e-04 resolved, t90 1.3600e-03 resolved, preSettled true, settled true
+    stock 1000 Hz down20/back: t10 5.9700e-04 resolved, t90 1.3730e-03 resolved, preSettled true, settled true
+    stock 1000 Hz up10/away: t10 2.1338e-02 resolved, t90 3.8131e-02 resolved, preSettled true, settled true
+    stock 1000 Hz up10/back: t10 7.9425e-03 resolved, t90 3.3032e-02 resolved, preSettled true, settled true
+    stock 1000 Hz up20/away: t10 7.5576e-04 resolved, t90 1.9334e-02 resolved, preSettled true, settled true
+    stock 1000 Hz up20/back: t10 4.1012e-02 resolved, t90 7.3926e-02 resolved, preSettled true, settled true
+    stock 5000 Hz down10/away: t10 1.1440e-04 resolved, t90 2.2957e-04 resolved, preSettled true, settled true
+    stock 5000 Hz down10/back: t10 1.9123e-04 resolved, t90 4.6317e-04 resolved, preSettled true, settled true
+    stock 5000 Hz down20/away: t10 1.1821e-04 resolved, t90 2.6391e-04 resolved, preSettled true, settled true
+    stock 5000 Hz down20/back: t10 1.5506e-04 resolved, t90 4.5776e-04 resolved, preSettled true, settled true
+    stock 5000 Hz up10/away: t10 3.2418e-02 resolved, t90 3.7405e-02 multiple, preSettled true, settled true
+    stock 5000 Hz up10/back: t10 2.4336e-03 resolved, t90 6.9988e-03 resolved, preSettled true, settled true
+    stock 5000 Hz up20/away: t10 3.1222e-04 resolved, t90 4.6511e-03 resolved, preSettled true, settled true
+    stock 5000 Hz up20/back: t10 1.6487e-02 resolved, t90 1.8749e-02 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down10/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz down20/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up10/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/away: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 1000 Hz up20/back: t10 6.0000e-04 resolved, t90 1.4000e-03 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/away: t10 1.1866e-04 resolved, t90 2.6797e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down10/back: t10 1.1825e-04 resolved, t90 2.6427e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/away: t10 1.1887e-04 resolved, t90 2.6985e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz down20/back: t10 1.1818e-04 resolved, t90 2.6359e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/away: t10 3.5598e-02 resolved, t90 3.6855e-02 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up10/back: t10 1.1096e-04 resolved, t90 1.9864e-04 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/away: t10 4.8773e-04 resolved, t90 7.7092e-03 resolved, preSettled true, settled true
+    studio-trick 5000 Hz up20/back: t10 1.0562e-04 resolved, t90 1.5058e-04 resolved, preSettled true, settled true
+
+Loop solve (bracketed Illinois secant to 1e-12 V): evaluations per sample, stock at 1 kHz, 1 s
+  -60 dBV: band 1 max 3 mean 3.00; band 2 max 3 mean 3.00; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
+  -40 dBV: band 1 max 3 mean 3.00; band 2 max 6 mean 3.61; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
+  -30 dBV: band 1 max 3 mean 3.00; band 2 max 12 mean 3.44; band 3 max 3 mean 3.00; band 4 max 3 mean 3.00
+  -20 dBV: band 1 max 3 mean 3.00; band 2 max 14 mean 3.32; band 3 max 6 mean 3.78; band 4 max 3 mean 3.00
+  0 dBV: band 1 max 13 mean 3.04; band 2 max 16 mean 3.23; band 3 max 16 mean 3.58; band 4 max 13 mean 3.79
+  9.5 dBV: band 1 max 17 mean 3.67; band 2 max 16 mean 5.30; band 3 max 16 mean 3.34; band 4 max 17 mean 3.67
+
+Summary (approved tolerances; under P9 the cells above the band limit are reported, not judged;
+beside each, every cell with a tolerance judged, the TypeScript baseline's convention; for C1's magnitude
+and C3's gain the verdict is the agreement-only count, stock and studio trick, the direct path being
+internal correctness only, with the count over every series beside it)
+  C1 pin 4 / pin 10 magnitude: PASS (agreement only, stock and studio trick: 56/56 judged cells within tolerance; 6 above the band limit reported, not judged) | all series (comparable with the TypeScript baseline): PASS (84/84 judged cells within tolerance; 9 above the band limit reported, not judged) | every cell judged: FAIL (87/93)
+  C1 pin 4 / pin 10 phase (reported only): PASS (0/0 judged cells within tolerance; 0 above the band limit reported, not judged) | every cell judged: PASS (0/0)
+  C2 relDeg = arg(tp33 / pin 8): FAIL (39/47 judged cells within tolerance; 4 above the band limit reported, not judged) | every cell judged: FAIL (39/51)
+  C2 argNOverDDeg = arg(N / D) at pin 4: FAIL (39/47 judged cells within tolerance; 4 above the band limit reported, not judged) | every cell judged: FAIL (39/51)
+  C2 nOverTDb (reported only): PASS (0/0 judged cells within tolerance; 0 above the band limit reported, not judged) | every cell judged: PASS (0/0)
+  C5 boost (variant − direct path), small signal: PASS (56/56 judged cells within tolerance; 6 above the band limit reported, not judged) | every cell judged: FAIL (58/62)
+  C3 static gain, pin 4 / pin 10: PASS (agreement only, stock and studio trick: 994/994 judged cells within tolerance; 142 above the band limit reported, not judged) | all series (comparable with the TypeScript baseline): PASS (1491/1491 judged cells within tolerance; 213 above the band limit reported, not judged) | every cell judged: FAIL (1557/1704)
+  C3 boost against the matched all-off run: PASS (994/994 judged cells within tolerance; 142 above the band limit reported, not judged) | every cell judged: FAIL (1041/1136)
+  C4 gain at level, pin 4 / pin 10: PASS (280/280 judged cells within tolerance; 30 above the band limit reported, not judged) | every cell judged: FAIL (292/310)
+  C6 at 48 kHz: FAIL (6/18 judged cells within tolerance)
+  C6 at 64 samples per cycle: FAIL (7/18 judged cells within tolerance)
+Jobs 8; limiter tables built in 0.108 s; run time 467 s.
