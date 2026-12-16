@@ -16,6 +16,8 @@ add_executable(acfx_a_type_encoder_tests
   # limiting constants, forward and reverse junction limiting, the forward-active BJT law), and
   # Diode's existing behaviour side by side with a frozen copy (core/frozen/).
   core/junction-laws-test.cpp
+  # Task 6: the lab's dense solve and the detector's 13-unknown system (rows, Jacobian, KCL forms).
+  core/a-type-encoder-detector-system-test.cpp
 )
 
 # tests/ as an include root ("support/...", "core/frozen/...").
