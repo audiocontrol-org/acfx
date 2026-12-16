@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 
 namespace {
 
@@ -128,6 +129,27 @@ struct PlusOneDetector : TestDetectorBase {
     }
 };
 
+// Recovers c as PlusOneDetector does and returns c − (exp(20·(c − 0.3)) − 1): g(c) = c − φ(c) is
+// the steep convex exp(20·(c − 0.3)) − 1, root 0.3 V. From c = 0 the bracket ends at
+// [0.255, 0.511] V, where g is −0.59 and 67: unweighted regula falsi keeps the far end and creeps
+// (over 100 evaluations, loopNotConverged), and so does halving the wrong end; Illinois halves the
+// stale end's value and converges in 22 (a Python replica of the reference's loop, for the
+// record; the test asserts a bound, not the count). With concave set, g is the mirrored
+// 1 − exp(−20·(c − 0.3)): the other end goes stale, so the other halving branch is the one that
+// acts (Illinois 21; without that branch's halving 42, halving the wrong end there 87).
+struct ExponentialDetector : TestDetectorBase {
+    static inline double x = 0.0;
+    static inline bool concave = false;
+    double trial(double drive) noexcept {
+        ++trials;
+        const gen::BandParameters& p = gen::kBandParameters[kBand - 1];
+        const double perX = drive / (driveGain() * x);
+        const double c = (1.0 - (perX - p.detectorWeightInput) / p.detectorWeightOutput) / LinearGain::kappa;
+        pending = concave ? c + std::expm1(-20.0 * (c - 0.3)) : c - std::expm1(20.0 * (c - 0.3));
+        return pending;
+    }
+};
+
 }  // namespace
 
 TEST_SUITE("a-type-encoder band compressor") {
@@ -172,7 +194,31 @@ TEST_CASE("a fixed point 0.5 V from the start is bracketed and found") {
     comp.step(x);
     REQUIRE(comp.status().ok());
     CHECK(std::fabs(comp.controlVolts() - p.baselineControlV - 0.5) <= 1e-12);
-    CHECK(comp.stats().maxEvaluations >= 10);
+    // g is linear with slope 1 (φ constant), so after the bracket one secant step lands on the root.
+    // The bracket from a = 0 tries b = 1e-3·(2^(j+1) − 1) for j = 0, 1, ... until b ≥ 0.5 V, the
+    // first such j being k: evaluations = 1 (at a) + (k + 1) (the bracket) + 1 (the secant).
+    int k = 0;
+    while (1e-3 * (std::pow(2.0, k + 1) - 1.0) < 0.5) ++k;
+    CHECK(comp.stats().maxEvaluations == 1 + (k + 1) + 1);
+    CHECK(comp.stats().totalEvaluations == 1 + (k + 1) + 1);
+}
+
+TEST_CASE("Illinois: steep convex and concave loops converge where plain regula falsi would not") {
+    for (bool concave : {false, true}) {
+        CAPTURE(concave);
+        LinearGain::kappa = 0.5;
+        ExponentialDetector::x = 0.1;
+        ExponentialDetector::concave = concave;
+        lab::BandCompressor<ExponentialDetector, LinearGain> comp;
+        comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+        comp.step(ExponentialDetector::x);
+        REQUIRE(comp.status().ok());
+        const gen::BandParameters& p = gen::kBandParameters[kBand - 1];
+        CHECK(std::fabs(comp.controlVolts() - p.baselineControlV - 0.3) <= 1e-12);
+        const char* shape = concave ? "concave" : "convex";
+        MESSAGE(shape << ": Illinois evaluations " << comp.stats().maxEvaluations);
+        CHECK(comp.stats().maxEvaluations <= 30);
+    }
 }
 
 TEST_CASE("decision 7: a detector returning c + 1 records no bracket, NaN everywhere, then stops solving") {
@@ -210,6 +256,17 @@ TEST_CASE("decision 7: a drive beyond the limiter table records it, NaN everywhe
     CHECK(std::isnan(comp.controlVolts()));
     CHECK(std::isnan(comp.lastSample().line));
     CHECK(std::isnan(comp.step(0.01)));
+}
+
+TEST_CASE("a prepare that throws leaves the compressor not prepared: every step is NaN") {
+    lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
+    comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+    CHECK(std::isfinite(comp.step(0.01)));
+    CHECK_THROWS_AS(comp.prepare(kBand, 44100.0, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
+    CHECK(comp.status().failure == lab::SolveFailure::notPrepared);
+    CHECK(std::isnan(comp.step(0.01)));
+    CHECK(std::isnan(comp.controlVolts()));
+    CHECK(std::isnan(comp.lastSample().line));
 }
 
 TEST_CASE("the real detector at x = 0 for 0.2 s keeps the control line within 1 uV of the baseline") {

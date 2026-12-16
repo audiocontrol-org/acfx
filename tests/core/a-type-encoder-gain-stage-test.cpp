@@ -9,7 +9,8 @@
 //   - the limiter table's drive at sampled nodes equals v + Rth·(I(v) − I(−v)), each terminal
 //     current by Newton on vj + RS·IS·expm1(vj/(N·V_T)) = v written here;
 //   - smallSignalGain = 1/(1 + 2·Rth/(N·V_T/IS + RS)) (the pair's conductance at 0 through RS)
-//     within 1e-6 relative (the table's finite first step: measured about 3e-10), and g0 from it;
+//     within 1e-8 relative (the table's first step: the pair conductance's own first-step error,
+//     diluted by Rth·G_pair/(1 + Rth·G_pair), measured about 2.9e-10), and g0 from it;
 //   - clip is odd; a table node's drive clips to its node voltage exactly; a drive beyond the top,
 //     or NaN, records decision 7's failure with the first such drive and returns NaN;
 //   - the make-up section's trial leaves its state unchanged, and its accepted outputs equal the
@@ -113,6 +114,40 @@ TEST_CASE("with Qn02 pinched off the factor is the divider with that leg open") 
     }
 }
 
+TEST_CASE("with both FETs conducting the factor is the two-leg ladder, solved by nodal analysis") {
+    for (int band = 1; band <= 4; ++band) {
+        CAPTURE(band);
+        const gen::BandParameters& p = gen::kBandParameters[band - 1];
+        const double qn02Off = (p.sourceVoltsQn02 + p.pinchOffV) / p.gateScaleQn02;
+        lab::GainStage g;
+        g.prepare(band, 48000.0, sharedTables());
+        for (double above : {0.05, 0.3, 1.0}) {
+            const double vc = qn02Off + above;
+            const double rds1 = channel(p, p.gateScaleQn01 * vc - p.sourceVoltsQn01);
+            const double rds2 = channel(p, p.gateScaleQn02 * vc - p.sourceVoltsQn02);
+            REQUIRE(std::isfinite(rds1));
+            REQUIRE(std::isfinite(rds2));
+            // 1 V in; KCL at mid and out:
+            //   mid: (1 − m)/Rn06 = m/(Rn07 + Rds1) + (m − o)/Rn08
+            //   out: (m − o)/Rn08 = o/Rds2
+            const double g6 = 1.0 / p.r06, g1 = 1.0 / (p.r07 + rds1), g8 = 1.0 / p.r08, g2 = 1.0 / rds2;
+            const double a11 = g6 + g1 + g8, a12 = -g8, a21 = -g8, a22 = g8 + g2;
+            const double det = a11 * a22 - a12 * a21;
+            const double out = (a11 * 0.0 - a21 * g6) / det;  // Cramer's rule, right side (g6, 0)
+            CHECK(std::fabs(g.attenuatorFactor(vc) - out) <= 1e-13 * out);
+            CHECK(out < 1.0);
+        }
+    }
+}
+
+TEST_CASE("an unprepared gain stage outputs NaN") {
+    lab::GainStage g;
+    CHECK(std::isnan(g.attenuatorFactor(3.0)));
+    CHECK(std::isnan(g.clip(0.1)));
+    CHECK(std::isnan(g.g0()));
+    CHECK(std::isnan(g.makeupTrial(0.1)));
+}
+
 TEST_CASE("the limiter table's drive is v + Rth (I(v) - I(-v)) at sampled nodes") {
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
@@ -138,7 +173,7 @@ TEST_CASE("smallSignalGain is the pair's conductance at 0 through RS, and g0 fol
         const double got = sharedTables().band(band).smallSignalGain;
         MESSAGE("band " << band << ": smallSignalGain " << got << ", closed form " << want << ", relative "
                         << (got - want) / want);
-        CHECK(std::fabs(got - want) <= 1e-6 * want);
+        CHECK(std::fabs(got - want) <= 1e-8 * want);
         lab::GainStage g;
         g.prepare(band, 48000.0, sharedTables());
         const double g0 = std::pow(10.0, gen::kBandParameters[band - 1].baselineGainDb1k / 20.0) / want;

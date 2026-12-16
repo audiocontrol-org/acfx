@@ -76,6 +76,7 @@ public:
 
     void prepare(double sampleRateHz, const std::array<bool, 4>& bandsOn, const LimiterTables& tables,
                  const SolverTolerances& tolerances) {
+        status_ = EncoderStatus{};  // notPrepared until this prepare completes (a throw leaves it so)
         const generated::RateFilterTables* filters = nullptr;
         for (const generated::RateFilterTables& r : generated::kFilterTables) {
             if (r.sampleRateHz == sampleRateHz) filters = &r;

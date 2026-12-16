@@ -24,7 +24,9 @@
 //   frequency dependence (static in band, as the reference).
 // Real-time: prepare() throws (a band outside 1-4, a rate with no generated tables, tables not
 //   built, a make-up section above second order); everything else allocates, locks and throws
-//   nothing.
+//   nothing. Before prepare() every output is quiet NaN (no value fabricated). The stage reads the
+//   LimiterTables it was prepared with by reference, so they must outlive it (decision 4(a): built
+//   once per process, shared read-only).
 
 #include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
 #include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
@@ -78,10 +80,16 @@ public:
     }
 
     double attenuatorFactor(double controlV) const noexcept {
+        if (p_ == nullptr) {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
         return rawAttenuator(controlV) / baselineRaw_;
     }
 
     double clip(double vth) noexcept {
+        if (table_ == nullptr) {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
         const double a = std::fabs(vth);
         const std::vector<double>& d = table_->drive;
         const std::size_t last = d.size() - 1;
@@ -155,10 +163,13 @@ private:
 
     const generated::BandParameters* p_ = nullptr;
     const LimiterTable* table_ = nullptr;
-    double b0_ = 0.0, b1_ = 0.0, b2_ = 0.0, a1_ = 0.0, a2_ = 0.0;
+    // Quiet NaN until prepare(), so an unprepared stage's outputs are NaN.
+    double b0_ = std::numeric_limits<double>::quiet_NaN(), b1_ = std::numeric_limits<double>::quiet_NaN(),
+           b2_ = std::numeric_limits<double>::quiet_NaN(), a1_ = std::numeric_limits<double>::quiet_NaN(),
+           a2_ = std::numeric_limits<double>::quiet_NaN();
     double z1_ = 0.0, z2_ = 0.0;
-    double baselineRaw_ = 1.0;
-    double g0_ = 0.0;
+    double baselineRaw_ = std::numeric_limits<double>::quiet_NaN();
+    double g0_ = std::numeric_limits<double>::quiet_NaN();
     bool limiterFailed_ = false;
     double failedDrive_ = 0.0;
 };

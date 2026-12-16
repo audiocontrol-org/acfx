@@ -29,7 +29,8 @@
 //   gain stage whose fixed point has a closed form.
 // Omits: the classic detectors and their rest frames (the adopted model's rest is 0 in every
 //   node's own frame); the reference's observer; the sample's mix and drive fields.
-// Real-time: prepare() throws (from the detector and the gain stage); step() and the accessors
+// Real-time: prepare() throws (from the detector and the gain stage), leaving the compressor
+//   notPrepared (every output NaN) until a prepare completes; step() and the accessors
 //   allocate, lock and throw nothing.
 
 #include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
@@ -54,6 +55,9 @@ template <class Detector, class Gain = GainStage>
 class BandCompressor {
 public:
     void prepare(int band, double sampleRateHz, const LimiterTables& tables, const SolverTolerances& tolerances) {
+        // Until this prepare completes the compressor refuses to step: a prepare that throws part
+        // way (the detector prepared at the new rate, the gain stage refusing it) leaves it so.
+        status_ = SolveStatus{SolveFailure::notPrepared, band, 0, 0, -1, ResidualCheck{}, 0.0};
         detector_.prepare(band, sampleRateHz, tolerances);
         gain_.prepare(band, sampleRateHz, tables);
         const generated::BandParameters& p = generated::kBandParameters[band - 1];
