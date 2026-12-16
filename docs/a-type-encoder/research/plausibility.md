@@ -271,7 +271,7 @@ The detector-stages comparison sized four elements the model left out. The plan 
 - Qn09's base current, with the stand-in's recombination term (`BC169.ISE`, `BC169.NE`; decision 2(b));
 - the two-anode rectifier with its bias path (Rn33/Rn34 through Cn08/Cn09).
 
-Each variant solves its own zero-signal rest per band and diode law, maps it onto the gain law's baselineControlV, and applies the elements to departures from that rest. The variants are sensitivities: not scored, not adopted, and nothing is fitted or tuned from them. The block model and the six existing variants are unchanged: in the regenerated reports, only the fingerprint, run-time and reworded lines differ for them.
+Each variant solves its own zero-signal rest per band and diode law, maps it onto the gain law's baselineControlV, and applies the elements to departures from that rest. The variants are sensitivities: not scored, not adopted, and nothing is fitted or tuned from them. The rest placement is in every comparison of a counterpart with its base: as decision 4(a) requires, each counterpart's difference from its base includes the rest placement as well as the elements (in band 2, Qn09's solved rest current is 19.0339 µA under pwl and 25.0499 µA under exponential-rectifier (25.0501 µA under exponential-all), against the 22.6316 µA the base variants imply). The block model and the six existing variants are unchanged: in the regenerated reports, only the fingerprint, run-time and reworded lines differ for them.
 
 The three comparisons were rerun under all twelve variants, at model fingerprint 077f13213db8e0f0:
 
@@ -304,7 +304,7 @@ Every figure here is from those reports.
 | exponential-all | 119 / 81 | −1.367 / −1.104 | 6 / 4 |
 | gain-corrected-exponential-all | 30 / 2 | −0.742 / −0.481 | 7 / 6 |
 
-- With the elements, the stock mean error moves toward zero at every level under every base: by +0.112 to +0.334 dB.
+- Against its base, each counterpart's stock mean error moves toward zero at every level: by +0.112 to +0.334 dB. The change includes the rest placement.
 - It stays negative. The fewest failures are 73 of 568 stock cells (gain-corrected-exponential-rectifier-with-elements and gain-corrected-exponential-all-with-elements), with 2 of 497 within the band limit. C6 fails under every variant.
 
 **Control voltage** (decision 3; (i) and (iii) do not depend on the variant).
@@ -352,7 +352,7 @@ Each runs isolated (Qn09 absent) and loaded (Qn09 with its base current, the int
   The parent's card-side estimate, as the tp67 rise change it predicts, is −2.9874 mV (−0.1706 dB). Each is near the boundary.
 - **The loading effect** (unscored; loaded less isolated) at tp67 in band 2 at −40 dBV is −7.5657 mV (−0.4376 dB) for pwl single source, and −2.6366 mV (−0.1504 dB, near the boundary) for exponential-rectifier single source.
 
-**(R3) The follower and integrator under the elements** (decision 10). The card's pre-integrator trace drives Qn09, the integrator and the leak. The report states that R3 tests the follower's Vbe law and the leak, not the base-current omission, which is read only through R2-loaded and (C). In band 2 the pre-integrator trace's seam excludes −45 and −30 dBV, so −40 dBV is the one discriminating cell. There, every row reads "weakens the follower and integrator as modelled with the elements, under this law, as a source of the excess":
+**(R3) The follower and integrator under the elements** (decision 10). The card's pre-integrator trace drives Qn09, the integrator and the leak. The report states that R3 tests the follower's Vbe law and the leak, not the base-current omission, which is read only through R2-loaded and (C). The pre-integrator trace's seam excludes bands 1 and 4 at every level, and band 2 at −45 and −30 dBV. Band 3 is eligible but not discriminating (eligible 8 of 24 rows per law). So −40 dBV in band 2 is the one band-2 cell the seam does not exclude, and the one discriminating cell. There, every row reads "weakens the follower and integrator as modelled with the elements, under this law, as a source of the excess":
 
 - pwl: tp65 −0.1422 dB and the line −0.1571 dB, each near the boundary;
 - exponential-rectifier: +0.0067 and −0.0081 dB;
@@ -362,7 +362,7 @@ Qn09 is cut off in 0 of 128000 samples. Descriptive only, at −40 dBV: the mode
 
 **(C) Closed loop under the counterparts** (decision 9). Each base is followed by its rest-only control (decision 4(b)), whose eb is placed by the solved rest.
 
-- The base-to-rest-only step is +0.0000 mV in every band 2 line rise. The report states that this step is exactly zero while Qn09 never cuts off, because eb enters only the cut-off check: that is by construction, not a finding. So in (C) each base-to-counterpart difference is the elements' step. In the line rise at band 2, −40 dBV, it is −9.9685 mV (block-model), −9.3512 (gain-corrected), −6.3639 (exponential-rectifier), −5.9185 (gain-corrected-exponential-rectifier), −6.3003 (exponential-all) and −5.8604 mV (gain-corrected-exponential-all).
+- The base-to-rest-only step is +0.0000 mV in every band 2 line rise. The report states that this step is exactly zero while Qn09 never cuts off, because eb enters only the cut-off check: that is by construction, not a finding. By decision 4(b)'s labels the whole base-to-counterpart difference therefore falls in the rest-only-to-counterpart step ("the elements"). But the control cannot respond to the rest placement, so it does not separate the two: as decision 4(a) requires, each counterpart's difference from its base includes the rest placement (Qn09 at 19.0339 and 25.0499 µA against the implied 22.6316 µA). In the line rise at band 2, −40 dBV, that difference is −9.9685 mV (block-model), −9.3512 (gain-corrected), −6.3639 (exponential-rectifier), −5.9185 (gain-corrected-exponential-rectifier), −6.3003 (exponential-all) and −5.8604 mV (gain-corrected-exponential-all).
 - At −40 and −30 dBV, every ratio row (tp66/tp67, tp65/tp66, line/tp65) under every counterpart reads "weakens <ratio>, under this variant, as a source of the excess". The largest in size is tp65/tp66 under the two PWL counterparts at −40 dBV (−0.1256 and −0.1312 dB, near the boundary). At −45 dBV they are not discriminating.
 
 | Variant with the elements | Rectifier efficiency gain effect, band 2, −45 / −40 / −30 dBV (dB) | Reading | Line rise gain effect, base → with the elements, −45 / −40 / −30 dBV (dB; reported, not read) |
@@ -388,8 +388,10 @@ Qn09 is cut off in 0 of 128000 samples. Descriptive only, at −40 dBV: the mode
 
 **Band 2's excess under the elements, as the reports give it.**
 
-- In (C), the line rise's gain effect in band 2 falls under every counterpart. Under the two gain-corrected exponential counterparts it is +0.1282 to +0.2950 dB, against +0.4738 to +0.6259 dB for their bases; it is positive in every cell.
-- That line-rise row is reported, not read. Beside the 0.25 dB stage screen, the report marks it as agreeing at −45 dBV (near the boundary), and as not agreeing at −40 and −30 dBV (near the boundary), under both of those counterparts.
+- No approved rule defines whether the excess "closes". So the approved reading of band 2's rise, (ii) of the control-voltage comparison (decision 3), and the (C) line rise beside the 0.25 dB stage screen are given side by side. Each counterpart's difference from its base includes the rest placement.
+- In both, the line rise's gain effect in band 2 falls under every counterpart. Under the two gain-corrected exponential counterparts it is +0.1282 to +0.2950 dB, against +0.4738 to +0.6259 dB for their bases; it is positive in every cell.
+- By (ii), band 2 agrees at every level under both gain-corrected exponential counterparts (12 of 12 eligible cells overall under each), as it did under their bases.
+- The (C) line-rise row is reported, not read. Beside the 0.25 dB stage screen, the report marks it as agreeing at −45 dBV (near the boundary), and as not agreeing at −40 and −30 dBV (near the boundary), under both of those counterparts.
 - By stage, the readings are:
   - the rectifier efficiency weakens under every exponential counterpart at −40 and −30 dBV, and still supports under the PWL ones;
   - every (C) ratio weakens;
