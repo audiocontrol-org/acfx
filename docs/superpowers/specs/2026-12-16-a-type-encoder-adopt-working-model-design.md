@@ -5,6 +5,11 @@ Status: **approved by the operator, 2026-12-16, with the recommendations**:
 - §5 question 2: Milestone 1 closes now with the gaps stated as known exceptions (option (b)), and the C++ lab starts Milestone 2.
 - §5 question 3: P8 is recorded as "the circuit-model detector adopted (the detector half of the hybrid); the FET stage stays the block gain law".
 
+**Correction, approved by the operator 2026-12-16 (after the plan review).** §3.1 assumed `core/primitives/circuit/` provides the diode and BJT models and needs only small extensions. It does not: core has no BJT, its `Diode` lacks the recombination term, series resistance and reverse limiting, its Newton solver and integrator have no trial/undo step, and it has no controlled source. The operator chose:
+- the lab carries its own detector solver (the reference's 13-unknown dense system, with scaled partial pivoting), as `core/labs/component-abstractions`, `diode-clippers` and `opamp-stages` already do; only the diode and transistor laws (and junction limiting) go into the shared primitives;
+- the linear, time-invariant summing networks use generated discrete coefficients;
+- the work is split into two plans: A (reference data, the C++ lab, equivalence with the TypeScript model, with the speed check first) and B (the C1–C6 scoring runner, the scored run, the write-up).
+
 ## 1. Intent
 
 On 2026-12-16 the operator ruled that a residual of a few tenths of a dB in band 2 is close
