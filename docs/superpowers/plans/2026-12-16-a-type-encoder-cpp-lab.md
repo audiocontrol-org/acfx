@@ -312,6 +312,12 @@ A scratch comparison with the fixture's 24 bursts:
 - [ ] **Step 2:** Implement; run; portability.
 - [ ] **Step 3: Commit and push.** "Lab: the summing networks and the whole encoder".
 
+**Outcome (2026-12-16), two deviations, accepted by the controller.**
+- **(a) The one-band DC test waits longer than the plan says; its criterion is unchanged.** The plan waits 10 time constants. Here τ = C530/(G_mix + G_L) is about half a sample at 48 kHz, so the trapezoidal rule's pole for s = −1/τ, (1 − h/2τ)/(1 + h/2τ), is far from 0: about −0.065 in band 3 and −0.041 in band 4. The discrete transient falls only by |pole| per sample, so 10τ (6 samples) leaves 4e-7 V. The test runs until that pole's decay is under 1e-14, at most 12 samples; the expectation is still G_mix/(G_mix + G_L) within 1e-12 V.
+- **(b) An off band's `controlVolts()` is quiet NaN,** since the reference does not compute that band.
+
+Scratch comparison with the fixture's step: within 1.7e-15 V with WARM, bit-identical without it.
+
 ### Task 13: The sensitivity floor and the tolerance proposal
 
 Decision 2. The fixture's outputs are not read in this task (its inputs are).
