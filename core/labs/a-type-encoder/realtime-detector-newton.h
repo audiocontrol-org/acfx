@@ -16,7 +16,9 @@
 //     taken one (and exceeds kReversalFloorV, below which a sign change is ordinary convergence),
 //     the allowed line step becomes half the proposed step; otherwise the allowance doubles. A
 //     step over the allowance is scaled whole (nodes and junction steps) to it, and counts as
-//     limited. Without it the reduced system cycles on loud transients (the investigation's R6);
+//     limited. The design adds it because the investigation's prototypes cycled without it; with
+//     this implementation the fixture bursts converge without it (Task 3's report), so Task 6 runs
+//     the stress set with and without it (RealtimeNewtonOptions::lineTrustRegion, a test switch);
 //   - then each junction's proposal is limited on its own by the lab's limitJunctionStep, with the
 //     lab's constants (the rectifier's for d1 and d2, Qn09's for vbe), as detector-newton.h does;
 //   - convergence: no step limited (trust region or junction), and every |Δ| (nodes and junctions,
@@ -45,6 +47,9 @@ namespace acfx::labs::a_type_encoder {
 struct RealtimeNewtonOptions {
     double stepToleranceV = 1e-7;
     int maxIterations = 100;
+    // The line's trust region. On in the engine; a test-only switch (operator, 2026-12-16) so the
+    // stress set can be run with and without it (plan Task 6). Read once per solve, set at prepare.
+    bool lineTrustRegion = true;
 };
 
 enum class RealtimeNewtonResult { converged, iterationCap, singularPivot, nonFiniteIterate };
@@ -117,6 +122,7 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
     using L = RealtimeLayout;
     RealtimeNewtonOutcome out{RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0};
     LineTrustRegion trust;
+    const bool useTrustRegion = options.lineTrustRegion;
     const std::array<JunctionLimit, 3> limits{e.rectifierLimit, e.rectifierLimit, e.vbeLimit};
     std::array<double, 36> a{};
     std::array<double, 6> b{};
@@ -140,7 +146,7 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
         for (double v : dx) maxStep = std::fmax(maxStep, std::fabs(v));
         for (double v : dd) maxStep = std::fmax(maxStep, std::fabs(v));
         out.lastMaxStepV = maxStep;
-        const double scale = trust.scaleFor(dx[L::line]);
+        const double scale = useTrustRegion ? trust.scaleFor(dx[L::line]) : 1.0;
         bool limited = scale < 1.0;
         for (int i = 0; i < L::nodes; ++i) x.node[static_cast<std::size_t>(i)] += scale * dx[static_cast<std::size_t>(i)];
         for (int j = 0; j < L::junctions; ++j) {
