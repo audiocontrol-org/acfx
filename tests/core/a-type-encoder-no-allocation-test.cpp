@@ -1,0 +1,179 @@
+// a-type-encoder-no-allocation-test.cpp: the A-type encoder lab's audio path allocates nothing
+// and stays finite (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 15;
+// repo standard: no heap allocation or locks in any per-sample path).
+//
+// Models: as compressor-no-allocation-test.cpp. Outside the measured region it builds the
+//   LimiterTables, prepares three encoders (stock, studio trick, all off) and one band compressor
+//   per band at 48 kHz, and sizes every input and output buffer. Inside it (the shared thread-local
+//   AllocationSentinel, reset just before) every instance runs the same 1.25 s of input: 0.25 s each
+//   of silence, a −60 dBV and a +9.5 dBV 1 kHz sine, a 1 kHz sine stepping from −50 to −30 dBV
+//   halfway, and a +9.5 dBV 5 kHz burst for the first half followed by silence, whose release
+//   takes Qn09 through cut-off (Vbe ≤ 0 from the committed solution: in every band compressor, and
+//   in at least one band of each encoder with bands on). The count is
+//   captured before any assertion. Then: 0 allocations, every output finite (an off band's control
+//   voltage is NaN by design and is excluded), every status clear.
+// Omits: the cost per sample and the real-time target (≤ 50% of one core with a worst-case
+//   single-sample check), which belong to the later reformulation (operator note); this test
+//   checks safety only. Locks are not counted (the lab takes none; nothing here could observe
+//   one).
+
+#include <doctest/doctest.h>
+
+#include "labs/a-type-encoder/band-compressor.h"
+#include "labs/a-type-encoder/detector-circuit.h"
+#include "labs/a-type-encoder/encoder.h"
+#include "labs/a-type-encoder/limiter-tables.h"
+#include "support/allocation-sentinel.h"
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace {
+
+namespace lab = acfx::labs::a_type_encoder;
+using acfx::test::AllocationSentinel;
+using Splitter = lab::DetectorLayout<lab::DriveNode::splitter>;
+
+constexpr double kRateHz = 48000.0;
+constexpr std::size_t kSegment = 12000;  // 0.25 s
+constexpr std::size_t kSegments = 5;
+constexpr std::size_t kSamples = kSegment * kSegments;
+constexpr std::size_t kReleaseStart = 4 * kSegment + kSegment / 2;  // the 5 kHz burst's release
+constexpr double kPi = 3.14159265358979323846;
+
+double peakVolts(double dbv) {
+    return std::sqrt(2.0) * std::pow(10.0, dbv / 20.0);
+}
+
+std::vector<double> stimulus() {
+    std::vector<double> x(kSamples, 0.0);
+    for (std::size_t n = 0; n < kSamples; ++n) {
+        const std::size_t segment = n / kSegment, i = n % kSegment;
+        const double t = static_cast<double>(n) / kRateHz;
+        switch (segment) {
+            case 0: x[n] = 0.0; break;
+            case 1: x[n] = peakVolts(-60.0) * std::sin(2.0 * kPi * 1000.0 * t); break;
+            case 2: x[n] = peakVolts(9.5) * std::sin(2.0 * kPi * 1000.0 * t); break;
+            case 3: x[n] = peakVolts(i < kSegment / 2 ? -50.0 : -30.0) * std::sin(2.0 * kPi * 1000.0 * t); break;
+            default: x[n] = i < kSegment / 2 ? peakVolts(9.5) * std::sin(2.0 * kPi * 5000.0 * t) : 0.0; break;
+        }
+    }
+    return x;
+}
+
+struct EncoderRun {
+    const char* name;
+    std::array<bool, 4> bandsOn;
+    lab::Encoder encoder;
+    std::array<std::vector<double>, 7> out;  // tp33, pin 8, pin 4, control voltages 1-4
+    std::array<double, 4> releaseVbeMin;
+};
+
+struct CompressorRun {
+    lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> compressor;
+    std::array<std::vector<double>, 6> out;  // y, control voltage, tp67, tp66, tp65, line
+    double releaseVbeMin;
+};
+
+}  // namespace
+
+TEST_SUITE("a-type-encoder no allocation") {
+
+TEST_CASE("the A-type encoder lab allocates nothing in its audio path, and every output is finite") {
+    lab::LimiterTables tables;
+    tables.build();
+    const std::vector<double> x = stimulus();
+
+    std::array<EncoderRun, 3> encoders{{
+        {"stock", {true, true, true, true}, {}, {}, {}},
+        {"studio trick", {false, false, true, true}, {}, {}, {}},
+        {"all off", {false, false, false, false}, {}, {}, {}},
+    }};
+    for (EncoderRun& r : encoders) {
+        r.encoder.prepare(kRateHz, r.bandsOn, tables, lab::kReferenceSolverTolerances);
+        for (std::vector<double>& v : r.out) v.assign(kSamples, 0.0);
+        r.releaseVbeMin.fill(HUGE_VAL);
+    }
+    std::array<CompressorRun, 4> compressors{};
+    for (std::size_t b = 0; b < 4; ++b) {
+        compressors[b].compressor.prepare(static_cast<int>(b) + 1, kRateHz, tables, lab::kReferenceSolverTolerances);
+        for (std::vector<double>& v : compressors[b].out) v.assign(kSamples, 0.0);
+        compressors[b].releaseVbeMin = HUGE_VAL;
+    }
+
+    AllocationSentinel::reset();
+    for (EncoderRun& r : encoders) {
+        for (std::size_t n = 0; n < kSamples; ++n) {
+            const lab::EncoderTaps t = r.encoder.processSample(x[n]);
+            r.out[0][n] = t.tp33;
+            r.out[1][n] = t.pin8;
+            r.out[2][n] = t.pin4;
+            for (int band = 1; band <= 4; ++band) {
+                r.out[static_cast<std::size_t>(2 + band)][n] = r.encoder.controlVolts(band);
+                if (n >= kReleaseStart && r.bandsOn[static_cast<std::size_t>(band - 1)]) {
+                    const double vbe = r.encoder.compressor(band).detector().committedSolution()[Splitter::vbe];
+                    double& least = r.releaseVbeMin[static_cast<std::size_t>(band - 1)];
+                    least = vbe < least ? vbe : least;
+                }
+            }
+        }
+    }
+    for (CompressorRun& c : compressors) {
+        for (std::size_t n = 0; n < kSamples; ++n) {
+            c.out[0][n] = c.compressor.step(x[n]);
+            c.out[1][n] = c.compressor.controlVolts();
+            const lab::DetectorSample& s = c.compressor.lastSample();
+            c.out[2][n] = s.tp67;
+            c.out[3][n] = s.tp66;
+            c.out[4][n] = s.tp65;
+            c.out[5][n] = s.line;
+            if (n >= kReleaseStart) {
+                const double vbe = c.compressor.detector().committedSolution()[Splitter::vbe];
+                c.releaseVbeMin = vbe < c.releaseVbeMin ? vbe : c.releaseVbeMin;
+            }
+        }
+    }
+    const std::size_t allocations = AllocationSentinel::allocations();
+
+    CHECK(allocations == 0);
+    for (const EncoderRun& r : encoders) {
+        const std::string name = r.name;
+        CAPTURE(name);
+        CHECK(r.encoder.status().ok());
+        for (std::size_t c = 0; c < 7; ++c) {
+            if (c >= 3 && !r.bandsOn[c - 3]) continue;  // an off band's control voltage is NaN by design
+            CAPTURE(c);
+            std::size_t nonFinite = 0;
+            for (double v : r.out[c]) nonFinite += std::isfinite(v) ? 0 : 1;
+            CHECK(nonFinite == 0);
+        }
+        double least = HUGE_VAL;
+        for (std::size_t b = 0; b < 4; ++b) {
+            if (!r.bandsOn[b]) continue;
+            MESSAGE("encoder " << std::string(r.name) << ", band " << b + 1 << ": least Qn09 Vbe in the burst's release "
+                               << r.releaseVbeMin[b] << " V");
+            least = r.releaseVbeMin[b] < least ? r.releaseVbeMin[b] : least;
+        }
+        // Through the band filters the 5 kHz burst reaches bands 2 and 3 strongly enough for Qn09 to
+        // cut off in at least one band of every encoder with a band on.
+        if (r.bandsOn != std::array<bool, 4>{false, false, false, false}) CHECK(least <= 0.0);
+    }
+    for (std::size_t b = 0; b < 4; ++b) {
+        const CompressorRun& c = compressors[b];
+        CAPTURE(b + 1);
+        CHECK(c.compressor.status().ok());
+        for (std::size_t k = 0; k < 6; ++k) {
+            CAPTURE(k);
+            std::size_t nonFinite = 0;
+            for (double v : c.out[k]) nonFinite += std::isfinite(v) ? 0 : 1;
+            CHECK(nonFinite == 0);
+        }
+        MESSAGE("compressor band " << b + 1 << ": least Qn09 Vbe in the burst's release " << c.releaseVbeMin << " V");
+        CHECK(c.releaseVbeMin <= 0.0);  // Qn09 cut off during the release
+    }
+}
+
+}  // TEST_SUITE
