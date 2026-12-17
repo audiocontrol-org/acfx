@@ -19,8 +19,12 @@
 //     skip-by-default. Each against the lab (the 1e-12 V loop): every tap
 //     within decision 2's bound (ε ≤ 8.7e-4, the fidelity test's).
 //   - the rescue's counter: on the scored cell band 2 is rescued once (the
-//     rescue counted, its iterations counted and within its cap), and the result equals the lab's
+//     rescue counted, its iterations counted, the most on one sample equal to them, within its cap,
+//     and the reduced solve in the histogram's cap bin), and the result equals the lab's
 //     within decision 2;
+//   - the rescue's start: from the committed state, not the capped reduced solve's last iterate
+//     (one rescue iteration equals realtimeJointRescue's own from the committed state); a start
+//     whose string recovery is not finite ends the rescue as nonFiniteIterate after 0 iterations;
 //   - decision 7 when both fail: with the rescue's cap at 1, the scored cell's band 2 records
 //     notConverged by value at sample 8 and every output after is NaN.
 // Omits: the cost (the benchmark), the comparison set (the fidelity test).
@@ -36,6 +40,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -266,9 +271,56 @@ TEST_CASE("the rescue counts each rescued sample and matches the lab on the scor
     const lab::RealtimeLoopStats& s = enc.compressor(2).stats();
     CHECK(s.rescues == 1);
     CHECK(s.rescueIterations >= 1);
+    CHECK(s.maxRescueIterations == s.rescueIterations);  // one rescue: its iterations are the most
     CHECK(s.maxRescueIterations <= lab::kRealtimeRescueIterations);
+    // The rescued sample's reduced solve is counted in the histogram at its cap (100).
+    CHECK(s.iterationHistogram[lab::RealtimeLoopStats::kHistogramTop] == 1);
     const Run l = runLab(kScoredCell);
     for (std::size_t c = 0; c < 3; ++c) CHECK(epsilonOf(e.taps[c], l.taps[c]) <= kBound);
+}
+
+TEST_CASE("the rescue starts from the committed state, not the capped solve's last iterate") {
+    // Band 2's core alone under the synthetic law: three samples committed (out of rest), then a
+    // reduced solve capped at 1 that moves the iterate, then a rescue of one iteration. Expected:
+    // one joint iteration from the committed state, by realtimeJointRescue itself.
+    lab::RealtimeNewtonOptions options;
+    options.maxIterations = 1;
+    options.rescueMaxIterations = 1;
+    lab::RealtimeDetectorCore core;
+    core.prepare(2, kScoredCell.rateHz, sharedStringTables(), options);
+    SyntheticDrive drive;
+    const lab::LineCorners corners{};
+    for (int n = 0; n < 3; ++n) {
+        core.solve(drive, corners);
+        core.commit(drive(core.solvedLine()).drive);
+    }
+    lab::RealtimeUnknowns expected = core.committed();
+    const lab::StepMode mode = core.mode();
+    core.solve(drive, corners);
+    REQUIRE(core.solvedLine() != core.committed().node[lab::RealtimeLayout::line]);  // the capped solve moved the iterate
+    const lab::RealtimeNewtonOutcome got = core.rescue(drive);
+    lab::RealtimeRescueWorkspace w;
+    const lab::RealtimeNewtonOutcome want =
+        lab::realtimeJointRescue(w, core.elements(), mode, drive, expected, options.stepToleranceV, 1);
+    CHECK(got.iterations == want.iterations);
+    CHECK(got.iterations == 1);
+    CHECK(core.solvedLine() == expected.node[lab::RealtimeLayout::line]);
+}
+
+TEST_CASE("the rescue's start recovery failing ends it as nonFiniteIterate after 0 iterations") {
+    lab::RealtimeEncoder enc;
+    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{},
+                lab::RealtimeEnginePath::scalar);
+    for (long n = 0; n < 8; ++n) enc.processSample(input(kScoredCell, n));
+    REQUIRE(enc.status().ok());
+    const lab::RealtimeDetectorCore& core = enc.compressor(2).core();
+    lab::RealtimeUnknowns x = core.committed();
+    x.node[lab::RealtimeLayout::tp65] = std::numeric_limits<double>::quiet_NaN();  // the attack and release strings' recovery
+    SyntheticDrive drive;
+    lab::RealtimeRescueWorkspace w;
+    const lab::RealtimeNewtonOutcome out = lab::realtimeJointRescue(w, core.elements(), core.mode(), drive, x, 1e-7);
+    CHECK(out.result == lab::RealtimeNewtonResult::nonFiniteIterate);
+    CHECK(out.iterations == 0);
 }
 
 TEST_CASE("decision 7 when both fail: the rescue's cap at 1 records notConverged by value, NaN after") {
