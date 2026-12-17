@@ -71,7 +71,7 @@ public:
 
     static constexpr span<const ParameterDescriptor> parameters() noexcept { return kATypeEncoderParams; }
 
-    ATypeEncoderEffect() noexcept { config_ = a_type_encoder_effect::configurationFrom(pending_.current()); }
+    ATypeEncoderEffect() noexcept { config_ = a_type_encoder_effect::configurationFrom(a_type_encoder_effect::defaultValues()); }
 
     // Before prepare: the engine path (automatic: AVX2 where available) and the engine's options
     // (the tests' hook for forced failures, design §8).
@@ -94,8 +94,7 @@ public:
         rate_ = ctx.sampleRate;
         channels_ = ctx.numChannels;
         transitionSamples_ = static_cast<int>(std::lround(kTransitionSeconds * rate_));
-        config_ = a_type_encoder_effect::configurationFrom(pending_.current());
-        pending_.markLatched();
+        config_ = a_type_encoder_effect::configurationFrom(pending_.snapshot());
         for (int ch = 0; ch < channels_; ++ch) {
             channels_state_[static_cast<std::size_t>(ch)] = ChannelState{};
             Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
