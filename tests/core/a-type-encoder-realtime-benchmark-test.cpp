@@ -4,10 +4,8 @@
 //
 // Models: measurements on one thread (run it on an otherwise idle machine), the whole four-band
 //   stock encoder (RealtimeEncoder) at 44.1, 48, 96 and 192 kHz, each as a share of one core
-//   (cost ÷ sample period; a block's against 32 sample periods):
-//   - every input runs 5 times, each from a fresh encoder through process() in blocks of 32, each
-//     block timed (steady_clock); a block's cost is the median of its 5 repeats (OS jitter
-//     suppressed), and the raw maximum is kept beside it;
+//   (cost ÷ sample period; a block's against 32 sample periods), timed as
+//   a-type-encoder-realtime-benchmark-support.h describes (5 repeats, block medians, raw maxima):
 //   - the mean: the comparison set's tone bursts (a-type-encoder-comparison-set.h toneBursts:
 //     every frequency and level, 50 ms on and 25 ms off), stock: Σ block medians ÷ Σ samples;
 //   - two material classes (operator, 2026-12-16): up to +15 dBV (the card's top characterised
@@ -16,19 +14,12 @@
 //     burst and the loud bursts at +9.5 and +15 dBV (loudStress, octave points, 100 ms on, 50 ms
 //     off), stock; the worst 32-sample block, the largest block median over the tone bursts and
 //     those (and the raw maximum beside it);
-//   - the real-time ceiling (operator, 2026-12-16, replacing the above-+15 dBV rule): the highest
-//     input level, in 1 dB steps, at which every 32-sample block stays ≤ 100% of its budget (median
-//     of 5), over sines at the octave points and the edge frequencies (edgeCases' frequencies),
-//     each an onset from silence (50 ms of silence, then 100 ms of the sine), stock. Every level
-//     from −40 to +70 dBV is scanned (review, 2026-12-16); the ceiling is the highest level from
-//     which every lower level passes, and levels above it that pass again are reported. When −40
-//     dBV itself fails the ceiling is at or below the floor and is not pinned. A level passes when every input's raw worst block is within budget, or, for an input whose raw
-//     worst is not, its 5-repeat median worst block is;
+//   - the real-time ceiling (the support header's measureCeiling), reported per rate;
 //   - the engine path from ACFX_REALTIME_ENGINE_PATH: scalar (the default), vector or automatic
 //     (the AVX2 dispatch); the build from the target (ACFX_REALTIME_BUILD);
 //   - the guaranteed worst single sample: 4 bands × (the cap (100) × the worst per-iteration cost +
-//     the rescue to its own cap (200) × its worst per-iteration cost + its start's three exact string
-//     recoveries; design §4b), plus the rest of the encoder:
+//     the rescue to its own cap (200) × its worst per-iteration cost + its start's recovery; design
+//     §4b), plus the rest of the encoder:
 //     - the worst in-table iteration: each band's compressor alone on its input (the lab's own
 //       filters), on the bursts at +20 dBV and the +9.5 dBV 15 kHz burst (a subsample of the loud
 //       material: +15 dBV and +30 to +60 dBV omitted), 5 repeats of each step() timed, the median per sample ÷ its
@@ -44,148 +35,50 @@
 //       iteration), stated beside the in-table cost;
 //     - the worst rescue iteration: each band alone on the same inputs with the reduced solve capped
 //       at 1 (so every sample needing more is rescued), 5 repeats, the median per sample ÷ its rescue
-//       iterations, the largest over samples of at least 3; the start's recovery is bounded by the
-//       three exact string laws' worst (above);
+//       iterations, the largest over samples of at least 3;
+//     - the rescue's start (fullUnknownsFromReduced): three seriesCurrent solves (pre, attack,
+//       release) and two junction-voltage recoveries (attack), taken as the three exact laws' worst
+//       plus the attack's again (each exact attack law is a seriesCurrent solve and one recovery:
+//       conservative). Limitation (review, 2026-12-16): those worsts are measured over 40 V to 1e4 V
+//       per sign; the start evaluates seriesCurrent at any string voltage, and beyond 1e4 V, or at a
+//       voltage where seriesCurrent or the recovery runs to its own cap (500 and 100 iterations), its
+//       cost is bounded in iterations by those caps but not measured in time;
 //     - the rest of the encoder: the worst block median on silence (stock, 100 ms) ÷ 32 — the
 //       filters, the summing networks and four one-iteration solves (conservative);
 //   - the iteration totals over the timed inputs (mean and max per band-sample) for the record.
 // Gate (decisions 1, 4 and 6, amended by the operator 2026-12-16): for material up to +15 dBV, at
 //   44.1 and 48 kHz the mean and the loudest case each ≤ 50% and the worst block ≤ 50% of its
-//   budget; at 96 and 192 kHz each < 100% and the worst block ≤ 100%. The ceiling is reported,
-//   and pinned by its own test ("the real-time ceiling holds", skipped by default): the measured
-//   ceiling is not lower than the recorded figure for the build, path and rate minus 1 dB (a
-//   figure at or below the floor is not pinned); the test refuses to judge when the one-minute
-//   load is above 1.5 or unreadable. The
-//   guaranteed worst sample is reported, not gated (its per-iteration cost is the scalar path's).
+//   budget; at 96 and 192 kHz each < 100% and the worst block ≤ 100%. The ceiling is reported here
+//   and pinned by its own test (a-type-encoder-realtime-ceiling-test.cpp). The guaranteed worst
+//   sample is reported, not gated (its per-iteration cost is the scalar path's).
 // Skipped by default: -tc="*real-time engine's cost*" --no-skip. It is built into the shipping-flag
 //   measurement targets (tests/a-type-encoder-tests.cmake): acfx_a_type_encoder_realtime_x86_64
 //   (-O3, baseline) and acfx_a_type_encoder_realtime_x86_64_v3 (-O3 -march=x86-64-v3, FMA).
-// Omits: the lab's cost (a-type-encoder-cost-benchmark-test.cpp); SIMD (decision 4's estimate is
-//   the design's).
+// Omits: the lab's cost (a-type-encoder-cost-benchmark-test.cpp); the ceiling's pin
+//   (a-type-encoder-realtime-ceiling-test.cpp).
 // Reference: core/labs/a-type-encoder/realtime-encoder.h, string-tables.h.
 
 #include <doctest/doctest.h>
 
+#include "core/a-type-encoder-realtime-benchmark-support.h"
 #include "labs/a-type-encoder/encoder.h"
 #include "labs/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
-#include <limits>
-#include <set>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace {
 
+using namespace acfx::test_support::a_type_encoder_realtime_benchmark;
+
 // The card's top characterised level plus 5.5 dB: the material class boundary (operator, 2026-12-16).
 constexpr double kCardTopPlusDbv = 15.0;
-
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
-namespace cmp = acfx::test_support::a_type_encoder_comparison;
-using Clock = std::chrono::steady_clock;
-
-constexpr int kRepeats = 5;
-constexpr std::size_t kBlock = 32;
-
-// The engine path under measurement (ACFX_REALTIME_ENGINE_PATH; scalar when unset).
-lab::RealtimeEnginePath enginePath() {
-    const char* v = std::getenv("ACFX_REALTIME_ENGINE_PATH");
-    const std::string s = v == nullptr ? "scalar" : v;
-    if (s == "scalar") return lab::RealtimeEnginePath::scalar;
-    if (s == "vector") return lab::RealtimeEnginePath::vector;
-    if (s == "automatic") return lab::RealtimeEnginePath::automatic;
-    throw std::invalid_argument("ACFX_REALTIME_ENGINE_PATH must be scalar, vector or automatic, not " + s);
-}
-
-const char* buildName() {
-#ifdef ACFX_REALTIME_BUILD
-    return ACFX_REALTIME_BUILD;
-#else
-    return "lab";
-#endif
-}
-
-const lab::LimiterTables& sharedLimiterTables() {
-    static const lab::LimiterTables tables = [] {
-        lab::LimiterTables t;
-        t.build();
-        return t;
-    }();
-    return tables;
-}
-
-const lab::StringTables& sharedStringTables() {
-    static const lab::StringTables tables = [] {
-        lab::StringTables t;
-        t.build();
-        return t;
-    }();
-    return tables;
-}
-
-double nsSince(Clock::time_point start) {
-    return std::chrono::duration<double, std::nano>(Clock::now() - start).count();
-}
-
-double median(std::array<double, kRepeats> v) {
-    std::sort(v.begin(), v.end());
-    return v[kRepeats / 2];
-}
-
-// One input's timing: Σ block medians, the worst block median, the raw maximum, the iterations.
-struct InputCost {
-    double totalNs = 0.0, worstBlockNs = 0.0, rawMaxBlockNs = 0.0;
-    std::size_t samples = 0;
-    std::int64_t iterations = 0, bandSamples = 0;
-    int maxIterations = 0;
-    bool ok = true;
-};
-
-InputCost timeEncoder(double rate, const std::vector<double>& pin10, int repeats = kRepeats) {
-    const std::size_t blocks = (pin10.size() + kBlock - 1) / kBlock;
-    std::vector<std::array<double, kRepeats>> ns(blocks);
-    std::vector<double> tp33(pin10.size()), pin8(pin10.size()), pin4(pin10.size());
-    InputCost out;
-    out.samples = pin10.size();
-    for (int r = 0; r < repeats; ++r) {
-        lab::RealtimeEncoder enc;
-        enc.prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath());
-        for (std::size_t b = 0; b < blocks; ++b) {
-            const std::size_t at = b * kBlock, len = std::min(kBlock, pin10.size() - at);
-            const Clock::time_point start = Clock::now();
-            const bool processed = enc.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
-                        acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len));
-            ns[b][static_cast<std::size_t>(r)] = nsSince(start);
-            out.ok = out.ok && processed;
-        }
-        out.ok = out.ok && enc.status().ok();
-        if (r == 0) {
-            for (int band = 1; band <= 4; ++band) {
-                const lab::RealtimeLoopStats& s = enc.compressor(band).stats();
-                out.iterations += s.totalIterations;
-                out.bandSamples += s.samples;
-                out.maxIterations = std::max(out.maxIterations, s.maxIterations);
-            }
-        }
-    }
-    for (auto& b : ns) {
-        for (int r = repeats; r < kRepeats; ++r) b[static_cast<std::size_t>(r)] = b[0];  // fewer repeats: the first's
-        const double m = median(b);
-        out.totalNs += m;
-        out.worstBlockNs = std::max(out.worstBlockNs, m);
-        out.rawMaxBlockNs = std::max(out.rawMaxBlockNs, *std::max_element(b.begin(), b.end()));
-    }
-    return out;
-}
 
 // The worst per-iteration cost of one band's compressor on an input (samples of ≥ 10 iterations).
 double worstIterationNs(int band, double rate, const std::vector<double>& pin10, int& samplesUsed) {
@@ -281,136 +174,9 @@ double worstExactLawNs(const lab::JunctionString& s, double& atVolts) {
     return worst;
 }
 
-const char* pathName() {
-    switch (enginePath()) {
-        case lab::RealtimeEnginePath::scalar: return "scalar";
-        case lab::RealtimeEnginePath::vector: return "vector";
-        case lab::RealtimeEnginePath::automatic: return lab::vectorPathAvailable() ? "automatic (vector)" : "automatic (scalar)";
-    }
-    return "?";
-}
-
-struct Ceiling {
-    double levelDbv = 0.0;
-    std::string failingInput;   // the first input over budget at the level above the ceiling
-    double failingShare = 0.0;  // its worst block median's share of the budget
-    int passingAbove = 0;       // levels above the first failing one that pass again
-    double highestPassingAbove = 0.0;
-};
-
-// Whether every block of every onset input at this level stays within budget (header); the first
-// failing input and its share otherwise.
-bool levelPasses(double rate, double levelDbv, std::string& failing, double& share) {
-    const double budget = kBlock * 1e9 / rate;
-    std::set<double> freqs;
-    for (double f : cmp::octavePoints(rate)) freqs.insert(f);
-    for (const cmp::Group& g : cmp::edgeCases(rate, sharedLimiterTables())) freqs.insert(cmp::loudest(g.segments).frequencyHz);
-    for (double f : freqs) {
-        const std::vector<double> pin10 = cmp::render({{0.05, std::nan(""), f}, {0.1, levelDbv, f}}, rate);
-        if (timeEncoder(rate, pin10, 1).rawMaxBlockNs <= budget) continue;
-        const InputCost c = timeEncoder(rate, pin10);
-        if (c.worstBlockNs <= budget) continue;
-        failing = cmp::groupName("onset", rate, f, cmp::levelName(levelDbv));
-        share = c.worstBlockNs / budget;
-        return false;
-    }
-    return true;
-}
-
-// The search's floor and top (dBV), and the highest load the pin test judges at.
-constexpr double kCeilingFloorDbv = -40.0, kCeilingTopDbv = 70.0, kMaxJudgingLoad = 1.5;
-
-// The ceiling (header): every level from the floor to the top scanned in 1 dB steps; the ceiling is
-// the highest level from which every lower level passes (−inf when the floor itself fails: at or
-// below the floor, not pinned); the failing input is the first level's over it ("none" if every
-// level passes). Levels above the ceiling that pass again are counted and the highest reported.
-Ceiling measureCeiling(double rate) {
-    Ceiling c{-std::numeric_limits<double>::infinity(), "none", 0.0};
-    bool unbroken = true;
-    for (double level = kCeilingFloorDbv; level <= kCeilingTopDbv; level += 1.0) {
-        std::string failing;
-        double share = 0.0;
-        const bool passes = levelPasses(rate, level, failing, share);
-        if (passes && unbroken) c.levelDbv = level;
-        if (passes && !unbroken) {
-            ++c.passingAbove;
-            c.highestPassingAbove = level;
-        }
-        if (!passes && unbroken) {
-            unbroken = false;
-            c.failingInput = failing;
-            c.failingShare = share;
-        }
-    }
-    return c;
-}
-
-// The one-minute load average (Linux /proc/loadavg; NaN where it cannot be read).
-double loadAverage() {
-    std::FILE* f = std::fopen("/proc/loadavg", "r");
-    if (f == nullptr) return std::numeric_limits<double>::quiet_NaN();
-    double load = std::numeric_limits<double>::quiet_NaN();
-    if (std::fscanf(f, "%lf", &load) != 1) load = std::numeric_limits<double>::quiet_NaN();
-    std::fclose(f);
-    return load;
-}
-
-std::string ceilingText(const Ceiling& c) {
-    char t[160];
-    if (std::isinf(c.levelDbv)) {
-        std::snprintf(t, sizeof t, "at or below the floor (%+.0f dBV fails), not pinned", kCeilingFloorDbv);
-    } else {
-        std::snprintf(t, sizeof t, "%+.0f dBV", c.levelDbv);
-    }
-    std::string out = t;
-    if (c.passingAbove > 0) {
-        std::snprintf(t, sizeof t, "; %d level(s) above it pass again, the highest %+.0f dBV", c.passingAbove, c.highestPassingAbove);
-        out += t;
-    }
-    return out;
-}
-
-// The recorded ceilings (dBV) per build, path and rate (44.1, 48, 96, 192 kHz): the re-gate's
-// measurements (plan Task 7, 2026-12-16; AMD Ryzen 3 3100; re-measured after the review with the
-// whole-range scan, load 1.1-1.6).
-// −inf: at or below the search's floor (−40 dBV fails there), not pinned.
-struct RecordedCeiling {
-    const char* build;
-    const char* path;
-    std::array<double, 4> dbv;
-};
-constexpr double kBelowFloor = -std::numeric_limits<double>::infinity();
-constexpr std::array<RecordedCeiling, 3> kRecordedCeilings{{
-    {"x86_64", "scalar", {36.0, 32.0, -38.0, kBelowFloor}},
-    {"x86_64_v3", "scalar", {37.0, 33.0, -36.0, kBelowFloor}},
-    {"x86_64", "automatic (vector)", {41.0, 38.0, 37.0, -27.0}},
-}};
-
 }  // namespace
 
 TEST_SUITE("a-type-encoder real-time benchmark") {
-
-TEST_CASE("the real-time ceiling holds" * doctest::skip()) {
-    const RecordedCeiling* recorded = nullptr;
-    for (const RecordedCeiling& r : kRecordedCeilings)
-        if (std::string(r.build) == buildName() && std::string(r.path) == pathName()) recorded = &r;
-    REQUIRE_MESSAGE(recorded != nullptr, "no recorded ceiling for build " << buildName() << ", path " << pathName());
-    const double load = loadAverage();
-    REQUIRE_MESSAGE(load <= kMaxJudgingLoad, "the one-minute load is " << load << " (above " << kMaxJudgingLoad
-                                                                     << ", or unreadable): the ceiling is not judged on a busy machine");
-    for (std::size_t i = 0; i < cmp::kComparisonRatesHz.size(); ++i) {
-        const double rate = cmp::kComparisonRatesHz[i];
-        CAPTURE(rate);
-        if (std::isinf(recorded->dbv[i])) {
-            std::printf("%.1f kHz: recorded at or below the floor: not pinned\n", rate / 1000.0);
-            continue;
-        }
-        const Ceiling c = measureCeiling(rate);
-        std::printf("%.1f kHz: ceiling %s (recorded %+.0f dBV)\n", rate / 1000.0, ceilingText(c).c_str(), recorded->dbv[i]);
-        CHECK(c.levelDbv >= recorded->dbv[i] - 1.0);
-    }
-}
-
 
 TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::skip()) {
     const lab::DetectorElements e = lab::detectorElementsForBand(1);
@@ -484,8 +250,9 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
         const InputCost silence = timeEncoder(rate, std::vector<double>(static_cast<std::size_t>(std::lround(0.1 * rate)), 0.0));
         const double restNs = silence.worstBlockNs / static_cast<double>(kBlock);
         // Per band: the reduced solve to its cap, then the rescue to its own (design §4b), its start's
-        // three exact string recoveries bounded by the exact laws' worst.
-        const double rescueNs = lab::kRealtimeRescueIterations * worstRescueIteration + exactSum;
+        // recovery as the three exact laws' worst plus the attack's again (its second junction-voltage
+        // recovery; measured from 40 V to 1e4 V only: header).
+        const double rescueNs = lab::kRealtimeRescueIterations * worstRescueIteration + exactSum + exactAttack;
         const double guaranteedInTable = 4.0 * (100.0 * worstIteration + rescueNs) + restNs;
         const double guaranteed = 4.0 * (100.0 * (worstIteration + exactSum) + rescueNs) + restNs;
         const double meanShare = toneNs / static_cast<double>(toneSamples) / periodNs;
