@@ -33,7 +33,7 @@ struct RealtimeCeiling {
 inline constexpr double kAtOrBelowFloor = -std::numeric_limits<double>::infinity();
 
 // clang-format off
-inline constexpr std::array<RealtimeCeiling, 14> kRealtimeCeilings{{
+inline constexpr std::array<RealtimeCeiling, 28> kRealtimeCeilings{{
 // BEGIN PINNED CEILINGS
     {"x86_64", 176400.0, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
     {"x86_64", 176400.0, true, -28.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
@@ -49,6 +49,20 @@ inline constexpr std::array<RealtimeCeiling, 14> kRealtimeCeilings{{
     {"x86_64", 88200.0, true, 37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.22, 2026-12-17
     {"x86_64", 96000.0, false, -39.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.03, 2026-12-17
     {"x86_64", 96000.0, true, 37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.23, 2026-12-17
+    {"x86_64_v3", 176400.0, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
+    {"x86_64_v3", 176400.0, true, -29.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
+    {"x86_64_v3", 192000.0, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.05, 2026-12-17
+    {"x86_64_v3", 192000.0, true, -29.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.26, 2026-12-17
+    {"x86_64_v3", 44100.0, false, 37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.47, 2026-12-17
+    {"x86_64_v3", 44100.0, true, 41.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.38, 2026-12-17
+    {"x86_64_v3", 48000.0, false, 33.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.28, 2026-12-17
+    {"x86_64_v3", 48000.0, true, 38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
+    {"x86_64_v3", 64000.0, false, -31.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.21, 2026-12-17
+    {"x86_64_v3", 64000.0, true, 34.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.31, 2026-12-17
+    {"x86_64_v3", 88200.0, false, -37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.23, 2026-12-17
+    {"x86_64_v3", 88200.0, true, 36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
+    {"x86_64_v3", 96000.0, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.34, 2026-12-17
+    {"x86_64_v3", 96000.0, true, -5.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.36, 2026-12-17
 // END PINNED CEILINGS
 }};
 // clang-format on
