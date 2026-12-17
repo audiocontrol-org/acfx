@@ -1,0 +1,290 @@
+# A-type encoder: the core effect, the CLI and the plugin target — design record
+
+**Status:** draft for the operator's review, 2026-12-17.
+
+**Requirements baseline:**
+- the input spec, [`2026-12-08-dolby-a-encoder-design.md`](2026-12-08-dolby-a-encoder-design.md) (§n below);
+- the acfx design record, [`2026-12-08-a-type-encoder-acfx-design.md`](2026-12-08-a-type-encoder-acfx-design.md)
+  ("record §n" below), which amends it.
+
+Everything there stands unless this record says otherwise.
+
+## 1. Context
+
+The real-time engine is finished (`2026-12-16-a-type-encoder-real-time-encoder-design.md`, §9 outcome):
+- `RealtimeEncoder` in `core/labs/a-type-encoder/` reproduces the exact lab within ε 2.3e-8.
+- Its C1–C6 verdicts equal the lab's.
+- It allocates nothing.
+- It meets the cost targets at 44.1, 48 and 96 kHz on the AVX2 path. 192 kHz is not real time on this CPU class.
+- Its *real-time ceiling* (the loudest input level at which every block stays real time) is pinned per rate and path.
+
+The engine's decision 7 left the core effect to this design: parameters, presets, the reference-level mapping, float
+I/O and plugin hookup.
+
+## 2. Operator decisions (2026-12-17)
+
+1. **Scope: the effect, the CLI and the plugin target.**
+   - In scope:
+     - the `acfx::Effect` with the full parameter table (§7.1 primary controls and the record §6a advanced controls);
+     - the §7.3 presets;
+     - the record §6b atomic configuration changes;
+     - the `atype` CLI (§8.2, record §6);
+     - the plugin target through `acfx_add_effect_plugin`, using the host's parameter list.
+   - Out of scope, left in Milestone 3: the metering handoff, the editor selection point and the dedicated UI (record
+     §7, through `/frontend-design`).
+2. **Above the real-time ceiling: run, warn, document.**
+   - The effect always processes. The engine stays correct above its ceiling; it is just not guaranteed real time.
+   - The effect reports a *real-time warning* status whenever the current mapping lets the input exceed the ceiling of
+     the rate and path it runs at (§5).
+   - The CLI prints this status in its metadata, and the docs state the limits.
+   - Nothing is refused, and the calibration is not capped.
+3. **Engine failure: mute, flag, auto-reset.**
+   - If the engine records a decision-7 failure, that channel outputs silence for the rest of the block. NaN never
+     reaches the host.
+   - A sticky failure flag carries the recorded `SolveStatus`. It stays set until the user or host clears it, or
+     `reset()` is called.
+   - The channel's engine returns to its rest state at the next block boundary, and audio resumes.
+   - Failures and resets are counted. No other processing is substituted.
+4. **Sample rates: generate 88.2 and 176.4 kHz.**
+   - The existing generator produces filter and summing tables for 88.2 and 176.4 kHz, under the same fit-band filter
+     check as the other rates.
+   - Any rate that exceeds its bound becomes a known limit pinned in a test, like 44.1 kHz band 1, and goes to the
+     operator.
+   - Supported rates: 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz.
+   - Any other rate fails `prepare()` with a descriptive error that lists the supported rates.
+   - The ceilings at 88.2 and 176.4 kHz are measured and pinned like the others.
+5. **All 16 band combinations: generate the 9 missing summing tables.**
+   - The rule for every combination is the band-off rule (`docs/a-type-encoder/research/block-model.md`, "The band-off
+     rule", Estimated): the band's mixing resistor Rn09 is removed and the summing-node rise is kept.
+   - The four band switches are then free.
+   - Classes are kept apart (record §5a). All-on is the baseline. Studio trick is "Studio trick (estimated)", as the
+     research fixes it. Every other combination is Estimated and validated for internal correctness only.
+6. **Stereo link: a shared control voltage.**
+   - In linked mode, each band's attenuator in both channels is driven by the larger of the two channels' control
+     voltages for that band.
+   - It is a modern, non-reference feature, labelled as such (§6.6).
+   - Independent processing (two cards) is the reference mode and the default.
+7. **Detector timing: one capacitor scale.**
+   - A single factor scales the detector's smoothing capacitors in every band, so attack and release move together and
+     the static curve stays where it is. The reference position is 1.0.
+   - It is labelled Estimated, and fidelity is claimed only at 1.0.
+
+## 3. Where the code lives
+
+| Piece | Location |
+|---|---|
+| Engine | Stays where it is: `core/labs/a-type-encoder/realtime-*.h`. Promoting it to `core/primitives/` is review point R1 (§10). |
+| The effect | `core/effects/a-type-encoder/`: `a-type-encoder-effect.h`, `-parameters.h`, `-presets.h`, `-configuration.h` (the latched configuration and its transition), `-calibration.h` (the level mapping) and `-status.h`. Each file stays under ~300–500 lines. |
+| The CLI | New adapter `adapters/cli/`, building `atype` (record §6). The WAV library is pinned through CPM and GPL-3.0-compatible (record §11; dr_wav, public domain or MIT-0, is the proposal). |
+| The plugin | One more `acfx_add_effect_plugin` call in `adapters/plugin/CMakeLists.txt`: VST3, AU and CLAP. |
+| Tests | `tests/core/a-type-encoder-effect-*.cpp`, and `tests/adapters/cli/` for the CLI. |
+
+The effect satisfies `acfx::Effect` (`core/dsp/effect.h`):
+- `prepare` and `reset` may throw or allocate;
+- `process` is noexcept, with no allocation, locks or I/O;
+- `setParameter` takes normalized values and only writes pending values.
+
+## 4. Parameters
+
+### 4.1 The table
+
+One table drives the plugin and the CLI (record §6a). Every advanced control has a locked reference position.
+
+| Parameter | Range | Default | Reference position | Notes |
+|---|---|---|---|---|
+| Input | −24 to +24 dB | 0 dB | 0 dB | Applied before the calibration (§6.4: independent of the reference). |
+| Output | −24 to +24 dB | 0 dB | 0 dB | Applied after the inverse mapping. |
+| Reference | −30 to −10 dBFS RMS | −18 dBFS RMS | −18 | The digital level of Dolby Level (P2, decided 2026-12-11). |
+| Band 1–4 | off / on | studio trick: off, off, on, on | per preset | Four switches, all 16 combinations (decision 5). |
+| Amount | 0–100% | 100% | 100% | Scales the combined correction (§7.1). See §4.2. |
+| Stereo link | independent / linked | independent | independent | Decision 6. |
+| Bypass | off / on | off | off | Click-free (§6). |
+| Band 1–4 correction gain (advanced) | −12 to +6 dB | 0 dB | 0 dB | Scales one band's output into the summing line. See §4.2. |
+| Detector timing (advanced) | 0.25× to 4× | 1× | 1× | Decision 7. Log skew. |
+
+The ranges are proposals; review point R2.
+
+### 4.2 Where Amount and correction gain act
+
+- **Amount** scales the correction's share of the output sum. The engine forms
+  `pin4 = kOutputSumGain · (tp33 + kOutputSumRecordScale · tp61)`, and Amount multiplies the `tp61` term.
+  - At 100% this is the engine unchanged, bit-identical.
+  - At 0% pin 4 is the direct branch alone, which is not the card with every band off: the off rule keeps the line
+    and its rise.
+  - The detectors read the compressors' own outputs, before this point, so Amount never changes the gain law.
+- **Band correction gain** scales that band's compressor output `y_n` as it enters the summing line, after the
+  detector tap. It changes the correction sum, not the band's loop.
+  - At 0 dB it is bit-identical to the engine.
+  - Gain at its minimum is not "band off". Off is the switch, under the off rule.
+
+### 4.3 Reference indicator
+
+The effect computes a `reference` status: true only when the latched configuration has every advanced control,
+Amount, Input, Output and stereo link at its reference position, and a band combination whose class is
+hardware-reference (§6b, record §5a).
+- Today only all-on is hardware-reference: the studio trick is Estimated.
+- The CLI prints the status; the UI shows it in Milestone 3.
+
+## 5. Level mapping and the real-time warning
+
+**Mapping** (`calibration.md`, "The proposed plugin default"):
+- A sine at L dBFS RMS (AES17: a full-scale sine is 0 dBFS RMS) stands for 0.300 × 10^((L − L_ref)/20) V RMS at pin 10.
+  L_ref is the Reference parameter.
+- The input sample is multiplied by the Input gain and by one volts-per-unit factor k(L_ref), then handed to the engine
+  in double precision.
+- The output is pin 4 divided by the same k(L_ref), multiplied by the Output gain, and converted to float.
+- The card's own gain (for example +4.36 dB at 20 Hz on the direct path, `validation-method.md`) therefore shows as
+  it is. Review point R3.
+
+**Full-scale level.** For Reference R (dBFS RMS) and Input gain G (dB), full scale stands for
+FS = −10.46 − R + G dBV RMS at pin 10.
+- At the defaults: +7.54 dBV.
+- At the extremes of §4.1: −10.46 + 30 + 24 = +43.5 dBV. This is inside the engine's input range of at least +60 dBV
+  (engine decision 5), so loudness alone never causes a failure.
+
+**Real-time warning.**
+- At `prepare` the effect knows the rate and the engine path (AVX2 or scalar), and so the pinned ceiling C for that
+  pair.
+- The warning is raised whenever FS > C − M, where M is a margin of 6 dB (review point R4).
+
+| Rate and path | Ceiling | FS at the defaults | Status at the defaults |
+|---|---|---|---|
+| 44.1 kHz, AVX2 / scalar | +41 / +36 dBV | +7.54 | well within |
+| 48 kHz, AVX2 / scalar | +38 / +32 dBV | +7.54 | well within |
+| 96 kHz, AVX2 / scalar | +37 / −38 dBV | +7.54 | within / **warning** |
+| 192 kHz, any path | −27 dBV | +7.54 | **warning** |
+
+- **The ceilings are per channel.** In stereo two channels run, so the worst block of a stereo instance can be about
+  twice one channel's. The warning uses the per-channel ceiling, and the docs state the stereo cost. Review point R5.
+- **Where the ceilings live.** They are a measured, per-build table, `a-type-encoder-ceilings.h`, written by the
+  benchmark's ceiling run and pinned by its test. The effect reads that table; it never measures at run time.
+- **Builds and platforms not measured** (macOS, Apple Silicon, Windows, ARM) get no pinned ceiling. On those the
+  warning reads "real time unmeasured on this platform", not a pass.
+
+## 6. Configuration changes (record §6b)
+
+**Atomic configuration.**
+- `setParameter` writes a pending value.
+- At the start of `process`, if anything is pending, the effect builds a new `Configuration`: band mask, Amount, band
+  gains, timing factor, link, Reference, Input and Output. It latches it whole.
+- A partial mix is never processed.
+
+**Transitions.**
+- **Gains** (Input, Output, Amount, band gains) ramp linearly over 20 ms. The engine sees no step, and no state is
+  touched.
+- **Reference** ramps k(L_ref) the same way.
+- **Band mask.** All four compressors always run, whether their band is on or off. This is the off rule, under which
+  an off band's compressor keeps running, and it keeps every compressor's state continuous.
+  - A mask change therefore changes only the summing line.
+  - The old and the new line networks both run for 20 ms, and their outputs are crossfaded.
+  - The cost of running four compressors is the stock configuration's cost, which is the cost the targets were
+    measured on. Review point R6.
+- **Detector timing.** A new factor changes the detectors' trapezoidal companion constants. Capacitor voltages carry
+  over, and the change latches at the block boundary. A click test covers it.
+- **Stereo link on/off** latches at the block boundary; the control-voltage coupling starts or stops there.
+- **Bypass** crossfades from processed to dry over 20 ms. The engine keeps running, so returning is seamless.
+
+**Tests** (record §6b):
+- preset recall;
+- automation sweeps across band toggles, timing and link;
+- the reference indicator during transitions;
+- a no-click bound on each transition. The bound is a test proposal for the operator, under the rule that an agent
+  never sets acceptance criteria for its own artifact.
+
+## 7. Stereo link (decision 6)
+
+- **Linked law.** In each band, the attenuator of each channel takes Vc_eff = max(Vc_own, Vc_other).
+- **The problem.** Inside one sample the engine solves the attenuator and the detector jointly, so the two channels
+  would become one coupled solve.
+- **Proposal: a one-sample lag.**
+  - Each channel solves with Vc_other taken from the other channel's committed control voltage at the previous sample.
+  - Within the solve, max(Vc_own, constant) is a piecewise law with one corner, and the engine's corner snapping
+    already handles corners of that kind.
+  - The lag is one sample: 23 µs at 44.1 kHz, against detector time constants of milliseconds.
+  - Linked mode is non-reference, so its fidelity is internal correctness only. Independent mode is untouched,
+    bit-identical.
+  - Review point R7, with the alternative of a coupled two-channel solve.
+- **The vector path.** The lanes are bands, not channels, so the max enters each lane's attenuator law per channel.
+  The design gives no cost estimate; the plan measures it.
+
+## 8. Failure handling (decision 3)
+
+- The effect checks the engine's status once per block, and per sample only through the NaN the engine already
+  returns.
+- On failure:
+  - the rest of the block for that channel is written as zero;
+  - the `SolveStatus` is copied into a sticky flag;
+  - the failure counter is incremented.
+- At the next block the channel's engine is restored from a rest state computed at `prepare`: a copy, with no solve
+  and no allocation.
+- Linked mode resets both channels together.
+- Tests force failures, through a test-only options hook as the engine's cap tests already do, and check:
+  - silence;
+  - the flag and the counter;
+  - recovery at the next block;
+  - that no NaN ever reaches an output.
+
+## 9. Presets (§7.3, record §5a)
+
+| Preset | Bands | Class | Notes |
+|---|---|---|---|
+| Original encoder | 1 2 3 4 | hardware-reference baseline | Every advanced control at reference. |
+| Studio trick (estimated) | 3 4 | Estimated | **The default.** Every advanced control at reference. |
+| Presence (estimated) | 3 | Estimated, non-reference | |
+| Air (estimated) | 4 | Estimated, non-reference | |
+
+- Every preset sets every parameter, so a recall is one atomic configuration.
+- The labels carry their class, so the hardware-reference preset and the others stay visibly apart.
+
+## 10. The `atype` CLI (§8.2)
+
+- **Command.**
+  `atype encode in.wav out.wav [--preset original|studio-trick|presence|air] [--bands 3,4] [--input-gain dB]`
+  `[--output-gain dB] [--reference dBFS] [--amount pct] [--band-gain n=dB] [--timing x] [--link] [--engine-path`
+  `automatic|scalar] [--metadata out.json]`.
+- **Formats.** Mono and stereo WAV, in and out: 16-, 24- and 32-bit integer and 32-bit float PCM. Output keeps the
+  input's format unless `--format` says otherwise.
+- **Engine.** It drives the same effect class as the plugin (§8.2), in blocks of 512.
+- **Metadata** (JSON):
+  - the configuration and the reference status;
+  - the rate, path and ceiling, and the real-time warning;
+  - failure and reset counts, and rescues;
+  - the build's provenance stamps.
+- **Errors.** Descriptive messages for unsupported rates, formats, channel counts (more than 2) and bad flags, with
+  exit codes.
+
+## 11. Review points for the operator
+
+- **R1 — engine location.** Keep the real-time engine in `core/labs/` and include it from the effect, or promote it to
+  `core/primitives/a-type-encoder/`, with the exact lab staying in labs as its reference (constitution XI staging).
+  *Proposal: promote; the move only renames include paths.*
+- **R2 — parameter ranges** (§4.1). The table above, or other ranges.
+- **R3 — output mapping** (§5). Map pin 4 back with the same factor (the card's own gain shows; *proposal*), or
+  normalise the output so that a Dolby-Level tone through the all-off card returns at the Reference level.
+- **R4 — warning margin** (§5). 6 dB below the pinned ceiling.
+- **R5 — stereo cost** (§5). Warn against the per-channel ceiling and document the stereo cost, or pin and warn
+  against stereo ceilings measured with two channels.
+- **R6 — off bands keep running** (§6). Their compressors run, so band switches are click-free and the off rule holds.
+  This costs the studio trick as much as stock. The alternative halves the studio trick's cost but needs each band
+  switched on to start from rest, with a fade-in.
+- **R7 — stereo link solve** (§7). A one-sample lag (*proposal*), or a coupled two-channel solve.
+
+## 12. Verification
+
+- **Engine bit-identity.** At every reference position, with link off and gains held, the effect's output equals the
+  `RealtimeEncoder`'s pin 4 under the §5 mapping, within float conversion. Each rate and path is tested on a C3 ramp,
+  noise and a C6 step.
+- **C1–C6 through the effect.** Engine mode of the scoring runner at the effect boundary, on the studio trick and
+  stock at their reference positions: verdicts equal to the lab's. The run takes about 63 s.
+- **New tables.** The 88.2 and 176.4 kHz filter fit check, and a spot score at each.
+- **All 16 combinations.** Each one's summing table is checked against the TypeScript block model at those rates, and
+  each runs, with its class reported.
+- **Real-time safety.** No allocation on any path, including through transitions, failure and reset, for every rate and
+  for mono and stereo (as engine Task 8).
+- **Block-size independence** (`validation-method.md`): block sizes 1, 32, 512 and 4096 give identical output.
+- **Cost.** The effect's overhead over the bare engine is measured; the spot target is under 5% of the engine's mean.
+  The ceilings are re-pinned, with 88.2 and 176.4 kHz added.
+- **CLI.** Round trips in every format, metadata contents, the error paths, and equality between CLI output and the
+  effect's output.
+- **Plugin.** The target builds on this Linux machine (VST3 and CLAP; AU is macOS-only). A host-free load test runs
+  through the existing plugin tests, if there are any.
