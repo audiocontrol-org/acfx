@@ -212,11 +212,19 @@ inline int solveDetectorJacobian6(std::array<double, 36>& a, std::array<double, 
 
 // 0 if every value is finite, NaN otherwise (v·0 is 0 for a finite v, NaN for an infinite or NaN
 // one): one branch for a whole array.
+// Four independent partial sums, so the additions do not form one dependent chain.
 template <std::size_t N>
 inline double nonFiniteProbe(const std::array<double, N>& v) noexcept {
-    double probe = 0.0;
-    for (double e : v) probe += e * 0.0;
-    return probe;
+    double p0 = 0.0, p1 = 0.0, p2 = 0.0, p3 = 0.0;
+    std::size_t i = 0;
+    for (; i + 4 <= N; i += 4) {
+        p0 += v[i] * 0.0;
+        p1 += v[i + 1] * 0.0;
+        p2 += v[i + 2] * 0.0;
+        p3 += v[i + 3] * 0.0;
+    }
+    for (; i < N; ++i) p0 += v[i] * 0.0;
+    return (p0 + p1) + (p2 + p3);
 }
 
 // Newton from x (overwritten with the last iterate) under this mode; drive(line) gives the drive
