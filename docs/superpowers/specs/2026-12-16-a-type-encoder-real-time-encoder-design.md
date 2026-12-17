@@ -30,9 +30,20 @@ reformulation. This design is that reformulation. The lab stays unchanged as its
 5. **Table range:** each diode-string table is sized from the circuit's supply rails. Beyond the range the exact law is
    evaluated by a small solve: a documented and tested part of the method, never a silent extrapolation. The encoder
    never fails because an input is loud, within the stated input range (amended by the operator, 2026-12-16; §5a).
+   - Amended by the operator (2026-12-16, after Task 7's re-gate): two resolutions. The fine table is 5 mV over ±40 V
+     (the rail sizing rule). A coarse table on each side runs from ±40 V out to ±700 V, at a spacing chosen so the
+     measured interpolation error stays within plan Task 2's target (1e-6 relative, with the stated absolute floor).
+   - The outer spacing is 0.5 V; its measured error is about 1e-12 relative (plan Task 2).
+   - Beyond ±700 V the exact law runs, counted.
 6. **Worst case:** the worst block of 32 samples must fit within 50% of its time budget at 44.1 and 48 kHz, and within
    100% at 96 and 192 kHz. The guaranteed worst single sample is reported. The iteration cap fails with a stated
    reason, under decision 7 of plan A, and never runs on.
+   - Amended by the operator (2026-12-16, after Task 7's re-gate): this worst-block budget applies to material up to
+     +15 dBV, which is the card's top characterised level plus 5.5 dB.
+   - From above +15 dBV to the input range's edge, the engine must stay real time at every rate: every block ≤ 100%
+     of its budget.
+   - The mean and loudest-case targets keep their shares. "Loudest case" means the loudest material up to +15 dBV.
+   - Above-+15 dBV extremes are reported separately against the 100% rule.
 7. **Scope:** the engine only, in the lab. The core effect (parameters, presets, reference-level mapping, plugin
    hookup) is its own design next, with this engine as its input.
 

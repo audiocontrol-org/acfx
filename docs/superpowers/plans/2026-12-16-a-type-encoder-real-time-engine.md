@@ -171,6 +171,26 @@ directly:
 - Beyond the range the exact law is evaluated, counted in each caller's own stats (never in the shared tables).
 - The current bound is 1e-6 relative, with an absolute floor below the 1N914's saturation current: 1e-6 × 4.352e-9 A.
 
+**Amendment (operator, 2026-12-16, after Task 7's re-gate): two resolutions.**
+- The fine table stays at 5 mV over ±40 V.
+- A coarse table on each side runs from ±40 V out to ±700 V (`kStringOuterRangeVolts`). It covers the stress set's
+  out-of-range string voltages, which reached 653 V (measured).
+- The coarse spacing is chosen so that the measured interpolation error stays within this task's target (1e-6
+  relative, with the stated absolute floor). Beyond ±700 V the exact law still runs and is counted.
+- Tests: the accuracy tests extended to the coarse regions (every node, every midpoint and a dense sample on each
+  side), and to the seam at ±40 V (points from 1e-9 V to 1 V on both sides of it). Also the slope in the coarse
+  regions, and the counting moved out to ±700 V, with nothing counted inside the coarse regions.
+- **Result.** The outer spacing is 0.5 V (`kStringOuterStepVolts`), measured against spacings from 20 mV to 20 V. The
+  current error first reaches the 1e-6 target at 20 V spacing.
+
+| Region | Nodes | Current error (worst of nodes, midpoints, sample) | Slope error |
+|---|---|---|---|
+| Fine, ±40 V at 5 mV | 16001 per string | pre 3.4e-8, attack 5.3e-7, release 5.3e-7 | ≤ 8.6e-6 |
+| Coarse, 40–700 V per side at 0.5 V | 1321 per side per string | pre 1.2e-12, attack 1.1e-12, release 5.3e-13 | ≤ 4.8e-7 |
+| Seam at ±40 V | — | ≤ 4.9e-13 | — |
+
+  All three strings together take 894,864 bytes, up from 768,048.
+
 ### Task 3: The reduced system (R6x)
 
 **Files:**
@@ -413,6 +433,21 @@ Some cases may be skipped by default if long; the default run stays under about 
     - A four-band AVX2 lockstep path: the measured lane occupancy is 0.71 overall and 0.67–0.71 in the worst
       blocks. Estimated from the measured phase costs, it would give about 1.4× net, or about 1.9× with a vector
       exp. This is an estimate; the working prototype was not built.
+
+**Amendment (operator, 2026-12-16, after the re-gate): the budget by material class; tables; AVX2 later.**
+- The string tables go to two resolutions out to ±700 V (Task 2's amendment).
+- Decision 6's worst-block budget applies to material up to +15 dBV, which is the card's top characterised level plus
+  5.5 dB: ≤ 50% at 44.1/48 kHz and ≤ 100% at 96/192 kHz.
+- From above +15 dBV to the input range's edge, the engine must stay real time at every rate: every block ≤ 100% of
+  its budget.
+- The mean and loudest-case targets keep their shares. "Loudest case" now means the loudest material up to +15 dBV.
+  Above-+15 dBV extremes are reported separately against the 100% rule.
+- The benchmark classifies its inputs this way.
+  - Up to +15 dBV: the tone bursts, the +9.5 dBV 15 kHz burst, and the loud bursts at +9.5 and +15 dBV.
+  - Above +15 dBV: the loud bursts at +20 dBV, plus new sines at +30, +40, +50 and +60 dBV at the octave points
+    (100 ms on, 50 ms off). These are inside the input range at every rate (design §5a).
+- AVX2 is decided after this re-gate. It is not built now.
+- Then the whole Task 6 set is rerun, and Task 7 is re-gated on a quiet machine with both shipping builds.
 
 ### Task 8: Allocation and real-time safety
 
