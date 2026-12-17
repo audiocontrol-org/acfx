@@ -18,6 +18,8 @@
 // and, as a separate target (Task 3), tests/fixtures/a-type-encoder/adopted-model-reference/:
 //   - adopted-model-reference.json and its README.md (cpp-reference-fixture.ts), stamped as the
 //     headers; it refuses unless the headers on disk equal their regeneration.
+//   - line-response.json (cpp-reference-line-response.ts): the line network's response for every
+//     band combination at 48 and 176.4 kHz from the block model's AC solve, stamped the same way.
 // "--check" regenerates in memory and compares byte for byte with the files on disk; it exits 1 on
 // any difference, printing the first differing line. The outputs hold no commit hash, date or
 // varying path, so they are byte-reproducible.
@@ -52,6 +54,7 @@ import {
 } from "./cpp-reference-tables";
 import { summingIndexBody, summingRateBody, summingRateFile, summingTableTypesBody } from "./cpp-reference-summing";
 import { fixtureJson, fixtureReadme } from "./cpp-reference-fixture";
+import { lineResponseJson } from "./cpp-reference-line-response";
 
 /** The reference's fingerprint (design 2026-12-16; the committed reports print it). */
 const REFERENCE_FINGERPRINT = "077f13213db8e0f0";
@@ -73,7 +76,7 @@ export interface Stamps {
 const sha256 = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
 /** The generator scripts, in name order: the generator hash's input. */
-const GENERATOR_SCRIPTS: readonly string[] = ["cpp-reference-fixture.ts", "cpp-reference-summing.ts", "cpp-reference-tables.ts", "cpp-reference.ts"];
+const GENERATOR_SCRIPTS: readonly string[] = ["cpp-reference-fixture.ts", "cpp-reference-line-response.ts", "cpp-reference-summing.ts", "cpp-reference-tables.ts", "cpp-reference.ts"];
 
 /** sha256 over the bytes of the generator scripts, in GENERATOR_SCRIPTS order; refuses an unlisted cpp-reference*.ts. */
 function generatorSha256(): string {
@@ -307,6 +310,7 @@ function generateFixture(): Map<string, string> {
   return new Map([
     [resolve(FIXTURE_OUT_DIR, "adopted-model-reference.json"), json],
     [resolve(FIXTURE_OUT_DIR, "README.md"), fixtureReadme(headers.stamps)],
+    [resolve(FIXTURE_OUT_DIR, "line-response.json"), lineResponseJson(headers.stamps)],
   ]);
 }
 

@@ -43,6 +43,12 @@ a detector trace is relative to its own solved rest (the reference's frame).
 
 Counts, sample indices, bands, rates and frequencies are JSON integers; every other number is a double.
 
+`line-response.json` (cpp-reference-line-response.ts) is a second, small check fixture: for every line
+configuration (all 16, in table order) at 48 and 176.4 kHz, at 20, 200, 1000, 5000 and 15000 Hz, the line
+node's phasor `[re, im]` for a unit phasor on each band input (`responses[frequency][band]`), from the block
+model's netlist (`lineNetlist`) through `acSolve` at the bilinear-warped frequency (fs/π)·tan(π·f/fs). Its
+rates and frequencies are written as doubles.
+
 ## The narrowing (decision 1, as the operator approved it)
 
 The design asks for sine bursts per band at the C3 levels. This fixture takes 6 of C3's 71 levels and 1 of its
@@ -55,7 +61,7 @@ JSON); the 12 MB estimate counted only the bursts.
 ## Stamps
 
 - model fingerprint: `077f13213db8e0f0`
-- generator scripts (sha256 over scripts/cpp-reference*.ts, in name order): `b89eaff1532bdb4faba476fd74615a7bce53a3f85d569db3243d83c322c31583`
+- generator scripts (sha256 over scripts/cpp-reference*.ts, in name order): `1aa9dde4341a4d8742d0760413a1410503cf8054fc81fdd7f85b1cc6855c6b9c`
 - generated coefficients (sha256, as the headers define it): `4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52`
 - card-values.json (sha256): `1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576`
 - gain-law-fit.json (sha256): `f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5`

@@ -77,6 +77,7 @@ add_executable(acfx_a_type_encoder_tests
   # Task 2: all 16 band combinations as line configurations (the band-off rule), their classes, and
   # every mask at every rate on both paths.
   core/a-type-encoder-line-configurations-test.cpp
+  core/a-type-encoder-line-response-test.cpp
   # Task 3: the engine's hooks (all four compressors run, band output gain, Amount, detector timing,
   # the linked control voltage, the rest snapshot).
   core/a-type-encoder-engine-hooks-test.cpp
