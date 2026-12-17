@@ -1,8 +1,8 @@
 Adopted model (C++ lab, core/labs/a-type-encoder) against C1-C6 (agreement checks, not fit residuals)
 No parameter was fitted or tuned to C1-C6.
-C++ commit 88564a2f319cdbd3ff53335cf8f63f63f95ab517; generated headers: model fingerprint 077f13213db8e0f0, coefficient sha256 4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52.
+C++ commit 3255257bcc71ac651f15e551421553f3f9c07a2d; generated headers: model fingerprint 077f13213db8e0f0, coefficient sha256 4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52.
 Rates: C1-C5 at 48000 Hz; C6 at 48000 Hz and at 64 samples per cycle (64000 Hz for 1 kHz, 320000 Hz for 5 kHz).
-Engine: effect (ATypeEncoderEffect, one channel, every control at its reference position, 1-sample blocks, engine path automatic: AVX2 four-band; input x/k as float, pin 4 = float output times k, tp33 and pin 8 from its engine's taps); Newton step tolerance 1e-07 V, at most 100 iterations; 3 samples rescued over the scoring. 16 runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run; their C6 cells are left out of the comparison (C6 at 64 samples per cycle covers 1 kHz only).
+Engine: effect (ATypeEncoderEffect, one channel, every control at its reference position, 1-sample blocks, engine path automatic: AVX2 four-band; input x/k as float, pin 4 = float output times k, tp33 and pin 8 from its engine's taps); Newton step tolerance 1e-07 V, at most 100 iterations; 3 samples rescued over the scoring. 16 runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run, so C6 at 64 samples per cycle is compared at 1 kHz only; the 5 kHz cells at 320 kHz are covered by the engine's own scoring run (realtime-engine-scores.txt, verdicts equal to the lab's; operator, 2026-12-17).
 P9 cut-offs at 48000 Hz: C1, C3, C4, C5 12.20 kHz (input low-pass); C2 stock 13.00 kHz; C2 studio trick 13.67 kHz.
 C1, C2 and C5: rendered runs (P10, -80 against -90 dBV within 0.01 dB), amplitude and phase by a sine fit
 over the 20 whole cycles ending at the stop; the TypeScript baseline used smallSignal (analog domain).
@@ -888,4 +888,4 @@ internal correctness only, with the count over every series beside it)
   C4 gain at level, pin 4 / pin 10: PASS (280/280 judged cells within tolerance; 30 above the band limit reported, not judged) | every cell judged: FAIL (292/310)
   C6 at 48 kHz: FAIL (6/18 judged cells within tolerance)
   C6 at 64 samples per cycle: FAIL (5/8 judged cells within tolerance)
-Jobs 8; limiter tables built in 0.212 s; run time 67 s.
+Jobs 8; limiter tables built in 0.213 s; run time 76 s.
