@@ -81,6 +81,7 @@ bool sameTrace(const std::vector<double>& a, const std::vector<double>& b) {
 void setReferencePositions(lab::RealtimeEncoder& enc) {
     for (int b = 1; b <= 4; ++b) REQUIRE(enc.setBandOutputGain(b, 1.0));
     REQUIRE(enc.setAmount(1.0));
+    REQUIRE(enc.setTimingFactor(1.0));
 }
 
 const gen::RateSummingTables& summingAt(double rate) {

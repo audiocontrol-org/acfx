@@ -116,6 +116,7 @@ public:
         tp61Index_ = summing->addition.tp61;
         bandGains_.fill(1.0);
         amount_ = 1.0;
+        timing_ = 1.0;
         constants_ = vectorLaneConstants(lanes());
         status_ = EncoderStatus{SolveStatus{SolveFailure::none, 0, 0, 0, -1, ResidualCheck{}, 0.0}};
     }
@@ -171,6 +172,17 @@ public:
         return true;
     }
     double amount() const noexcept { return amount_; }
+
+    // The detector timing factor (design decision 7), in [0.25, 4]: every band's smoothing
+    // capacitors Cn06 and Cn10 scaled by t (RealtimeDetectorCore::setTimingFactor), between samples,
+    // the capacitor voltages carried over.
+    [[nodiscard]] bool setTimingFactor(double t) noexcept {
+        if (!(t >= 0.25 && t <= 4.0)) return false;
+        timing_ = t;
+        for (Compressor& c : compressors_) c.setTimingFactor(t);
+        return true;
+    }
+    double timingFactor() const noexcept { return timing_; }
 
     // Whether prepare chose the vector path.
     bool vectorPath() const noexcept { return useVector_; }
@@ -240,6 +252,7 @@ private:
     std::array<bool, 4> bandsOn_{};
     std::array<double, 4> bandGains_{1.0, 1.0, 1.0, 1.0};
     double amount_ = 1.0;
+    double timing_ = 1.0;
     bool useVector_ = false;
     const StringTables* strings_ = nullptr;
     VectorLaneConstants constants_{};

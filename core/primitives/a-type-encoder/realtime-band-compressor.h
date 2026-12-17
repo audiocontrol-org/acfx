@@ -216,6 +216,7 @@ public:
         e_ = detectorElementsForBand(band);
         rest_ = solveDetectorRest<DriveNode::splitter>(e_, kReferenceSolverTolerances);
         mode_ = realtimeRestStepMode(e_, rest_, sampleRateHz);
+        h_ = 1.0 / sampleRateHz;
         x_ = realtimeUnknownsFromRest(rest_);
         trial_ = x_;
         options_ = options;
@@ -247,6 +248,16 @@ public:
         mode_ = commitRealtimeStep(mode_, e_, x_, drive);
     }
 
+    // The timing factor t (core effect design decision 7): the smoothing capacitors Cn06 and Cn10
+    // (the integrator and the pre-integrator, whose time constants make the attack and release,
+    // detector.md) become C·t, so each companion's k = h/(2·C·t), as realtimeRestStepMode forms it
+    // at t = 1. The capacitors' voltages and currents carry over; the coupling capacitors (Cn08,
+    // Cn09) are untouched. The caller keeps t in its domain.
+    void setTimingFactor(double t) noexcept {
+        mode_.c06.k = h_ / (2.0 * (e_.c06 * t));
+        mode_.c10.k = h_ / (2.0 * (e_.c10 * t));
+    }
+
     double restLine() const noexcept { return rest_.line; }
     // The committed line relative to its rest.
     double line() const noexcept { return x_.node[RealtimeLayout::line] - rest_.line; }
@@ -273,6 +284,7 @@ private:
     StepMode mode_{};
     RealtimeUnknowns x_{};
     RealtimeUnknowns trial_{};
+    double h_ = 0.0;
     RealtimeSystem system_{};
     RealtimeRescueWorkspace rescue_{};
     RealtimeNewtonOptions options_{};
@@ -358,6 +370,8 @@ public:
         return true;
     }
     DriveSample drive(double line) noexcept { return law_(line); }
+    // The detector timing factor (RealtimeDetectorCore::setTimingFactor), between samples.
+    void setTimingFactor(double t) noexcept { core_.setTimingFactor(t); }
     Core& mutableCore() noexcept { return core_; }
 
     double finishStep(const RealtimeNewtonOutcome& solved) noexcept {
