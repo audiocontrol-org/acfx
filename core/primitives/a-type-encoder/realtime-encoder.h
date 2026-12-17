@@ -68,6 +68,7 @@ public:
                  const StringTables& stringTables, const RealtimeNewtonOptions& options = RealtimeNewtonOptions{},
                  RealtimeEnginePath path = RealtimeEnginePath::automatic) {
         status_ = EncoderStatus{};  // notPrepared until this prepare completes (a throw leaves it so)
+        rest_.status = EncoderStatus{};  // and so does restoreRest() after a throw: no earlier rest copy revives it
         if (path == RealtimeEnginePath::vector && !vectorPathAvailable()) {
             throw std::invalid_argument(
                 "a-type encoder (real-time): the vector path needs x86 with AVX2 and FMA and a GCC or Clang build; not "

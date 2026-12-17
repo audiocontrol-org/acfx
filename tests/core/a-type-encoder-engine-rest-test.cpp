@@ -11,7 +11,10 @@
 //     and control voltages), on both paths, at the reference positions and with every hook off
 //     its reference position (set before the failure on the restored engine, after prepare on
 //     the fresh one);
-//   - restoreRest() of an engine that has not failed (mid-signal) gives the same.
+//   - restoreRest() of an engine that has not failed (mid-signal) gives the same;
+//   - after a prepare that threw (review, 2026-12-17: the rest copy of an earlier prepare must not
+//     bring the engine back), restoreRest() leaves it notPrepared and every tap quiet NaN; a
+//     later successful prepare restores normally.
 // Omits: the effect's block-level failure handling (Task 4 onwards).
 
 #include <doctest/doctest.h>
@@ -20,6 +23,7 @@
 
 #include <cmath>
 #include <functional>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -117,6 +121,26 @@ TEST_CASE("restState is the state at the end of prepare") {
         CHECK(rest.compressors[static_cast<std::size_t>(b - 1)].stats().samples == 0);
         CHECK(enc.compressor(b).stats().samples > 0);
     }
+}
+
+TEST_CASE("restoreRest after a prepare that threw leaves the engine notPrepared") {
+    lab::RealtimeEncoder enc = prepared(false);
+    runSine(enc);
+    lab::RealtimeNewtonOptions bad;
+    bad.stepToleranceV = -1.0;
+    CHECK_THROWS_AS(enc.prepare(96000.0, {false, false, true, true}, base::liveLimiterTables(), base::liveStringTables(), bad),
+                    std::invalid_argument);
+    CHECK(enc.status().first.failure == lab::SolveFailure::notPrepared);
+    enc.restoreRest();
+    CHECK(enc.status().first.failure == lab::SolveFailure::notPrepared);
+    const lab::EncoderTaps t = enc.processSample(0.1);
+    CHECK(std::isnan(t.tp33));
+    CHECK(std::isnan(t.pin8));
+    CHECK(std::isnan(t.pin4));
+    enc.prepare(kRate, base::kStock, base::liveLimiterTables(), base::liveStringTables());
+    runSine(enc);
+    enc.restoreRest();
+    CHECK(enc.status().ok());
 }
 
 }  // TEST_SUITE
