@@ -29,8 +29,8 @@
 //   limiter tables); for --jobs and --benchmark. The report header's solver line names the engine.
 //   --engine effect (core effect plan, Task 6): the runs through ATypeEncoderEffect
 //   (run-execution.h); runs at rates the effect does not support (C6 at 64 samples per cycle for
-//   5 kHz, 320 kHz) are left out and counted in the header; their cells fall under the
-//   missing-result rule.
+//   5 kHz, 320 kHz) are left out and counted in the header, and their C6 cells are left out of
+//   the comparison (as a sample run's are).
 // Omits: the gate's decision (Task 3, Step 3: the operator's, from the printed projection).
 // Reference: tools/a-type-encoder-research/scripts/plausibility.ts.
 
@@ -141,8 +141,8 @@ std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0, s
                sc::shortNumber(o.stepToleranceV) + " V, at most " + std::to_string(o.maxIterations) + " iterations; " +
                std::to_string(rescuedSamples) + (rescuedSamples == 1 ? " sample" : " samples") + " rescued over the scoring. " +
                std::to_string(leftOut) +
-               " runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run; their cells fall under the "
-               "missing-result rule.";
+               " runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run; their C6 cells are left "
+               "out of the comparison (C6 at 64 samples per cycle covers 1 kHz only).";
     }
     if (engine == sc::EngineKind::realtime) {
         const acfx::a_type_encoder::RealtimeNewtonOptions o;
@@ -276,6 +276,7 @@ int runScoring(const Args& args) {
         }
         chosen.insert(i);
     }
+    in.runsLeftOut = leftOut != 0;
     std::vector<std::size_t> order;
     for (std::size_t i : sc::longestFirstOrder(in.runs)) {
         if (chosen.count(i) != 0) order.push_back(i);

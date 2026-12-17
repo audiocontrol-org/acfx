@@ -110,7 +110,7 @@ inline C6Check checkC6(const ScoringInputs& in, bool at48k) {
                 idx.c6Runs(at48k)};
     std::vector<C6Cell> cells;
     for (const C6Cell& c : fc.cells) {
-        if (!in.sample || out.runs.count(c.record) != 0) cells.push_back(c);
+        if (!(in.sample || in.runsLeftOut) || out.runs.count(c.record) != 0) cells.push_back(c);
     }
     out.comparison = compareC6(cells, out.runs);
     for (const C6Cell& c : cells) {

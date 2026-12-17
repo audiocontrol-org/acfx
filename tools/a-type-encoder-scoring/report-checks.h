@@ -56,6 +56,9 @@ struct ScoringInputs {
     std::map<std::pair<double, double>, SmallSignalLevel> extraAllOff;
     FilterBandLimits limits48k;
     bool sample = false;
+    // Runs left out because the engine cannot run them (--engine effect: rates the effect does
+    // not support); their C6 cells are dropped, as for a sample run.
+    bool runsLeftOut = false;
 };
 
 inline std::string fixed1(double v) {
