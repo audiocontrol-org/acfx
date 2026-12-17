@@ -75,7 +75,7 @@ I/O and plugin hookup.
 |---|---|
 | Engine | Promoted to `core/primitives/a-type-encoder/` (R1): the `realtime-*.h` headers, the tables they use, and what they share with the lab. The exact lab stays in `core/labs/a-type-encoder/` as the reference and includes the shared pieces from there. |
 | The effect | `core/effects/a-type-encoder/`: `a-type-encoder-effect.h`, `-parameters.h`, `-presets.h`, `-configuration.h` (the latched configuration and its transition), `-calibration.h` (the level mapping) and `-status.h`. Each file stays under ~300–500 lines. |
-| The CLI | New adapter `adapters/cli/`, building `atype` (record §6). The WAV library is pinned through CPM and GPL-3.0-compatible (record §11; dr_wav, public domain or MIT-0, is the proposal). |
+| The CLI | New adapter `adapters/cli/`, building `atype` (record §6). The WAV library is pinned through CPM and GPL-3.0-compatible (record §11; dr_wav, public domain or MIT-0, is the builder's proposal). |
 | The plugin | One more `acfx_add_effect_plugin` call in `adapters/plugin/CMakeLists.txt`: VST3, AU and CLAP. |
 | Tests | `tests/core/a-type-encoder-effect-*.cpp`, and `tests/adapters/cli/` for the CLI. |
 
@@ -196,7 +196,7 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 - **Linked law.** In each band, the attenuator of each channel takes Vc_eff = max(Vc_own, Vc_other).
 - **The problem.** Inside one sample the engine solves the attenuator and the detector jointly, so the two channels
   would become one coupled solve.
-- **Proposal: a one-sample lag.**
+- **Decided: a one-sample lag.**
   - Each channel solves with Vc_other taken from the other channel's committed control voltage at the previous sample.
   - Within the solve, max(Vc_own, constant) is a piecewise law with one corner, and the engine's corner snapping
     already handles corners of that kind.
@@ -259,7 +259,7 @@ FS = −10.46 − R + G dBV RMS at pin 10.
   `core/primitives/a-type-encoder/`, with the exact lab staying in labs as its reference (constitution XI staging).
   *Decided: promote; the move only renames include paths.*
 - **R2 — parameter ranges** (§4.1). *Decided: the table above.*
-- **R3 — output mapping** (§5). Map pin 4 back with the same factor (the card's own gain shows; *proposal*), or
+- **R3 — output mapping** (§5). Map pin 4 back with the same factor (the card's own gain shows), or
   normalise the output so that a Dolby-Level tone through the all-off card returns at the Reference level. *Decided: the same factor.*
 - **R4 — warning margin** (§5). *Decided: 6 dB below the pinned ceiling.*
 - **R5 — stereo cost** (§5). Warn against the per-channel ceiling and document the stereo cost, or pin and warn
