@@ -19,7 +19,7 @@
 
 #include <array>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 class SummingStepper {
 public:
@@ -84,4 +84,4 @@ private:
     std::array<double, generated::kMaxSummingCapacitors> iPrev_{};
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

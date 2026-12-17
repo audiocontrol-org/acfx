@@ -31,7 +31,7 @@
 
 namespace {
 
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 namespace js = acfx::test_support::json;
 
 const std::string kResearchDataDir = ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR;

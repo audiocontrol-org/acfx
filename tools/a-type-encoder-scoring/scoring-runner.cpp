@@ -51,7 +51,7 @@
 #include <vector>
 
 namespace sc = acfx::tools::a_type_encoder_scoring;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 using Clock = std::chrono::steady_clock;
 
 namespace {
@@ -126,11 +126,11 @@ sc::EngineKind engineOf(const Args& args) {
 }
 
 std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0) {
-    const auto& t = acfx::labs::a_type_encoder::kReferenceSolverTolerances;
+    const auto& t = acfx::a_type_encoder::kReferenceSolverTolerances;
     if (engine == sc::EngineKind::realtime) {
-        const acfx::labs::a_type_encoder::RealtimeNewtonOptions o;
+        const acfx::a_type_encoder::RealtimeNewtonOptions o;
         return std::string("Engine: realtime (RealtimeEncoder, path ") +
-               (acfx::labs::a_type_encoder::vectorPathAvailable() ? "automatic: AVX2 four-band" : "automatic: scalar") +
+               (acfx::a_type_encoder::vectorPathAvailable() ? "automatic: AVX2 four-band" : "automatic: scalar") +
                "); Newton step tolerance " + sc::shortNumber(o.stepToleranceV) + " V, at most " +
                std::to_string(o.maxIterations) + " iterations, line trust region " + (o.lineTrustRegion ? "on" : "off") +
                "; string tables two-resolution to 700 V; the rescue (the full joint system, design §4b) at most " +
@@ -182,8 +182,8 @@ std::set<double> meterFrequencies(const std::vector<sc::Run>& runs) {
 struct Setup {
     sc::EngineKind engine = sc::EngineKind::lab;
     sc::ScoringInputs inputs;
-    acfx::labs::a_type_encoder::LimiterTables tables;
-    acfx::labs::a_type_encoder::StringTables strings;
+    acfx::a_type_encoder::LimiterTables tables;
+    acfx::a_type_encoder::StringTables strings;
     double tablesSeconds = 0;
     std::set<double> frequencies;
 };
@@ -331,7 +331,7 @@ int runScoring(const Args& args) {
     w.c6(sc::checkC6(in, false));
     std::vector<sc::LoopDiagnostic> loopRows;
     for (const auto& l : loops) loopRows.push_back(*l);
-    w.loopSolve(loopRows, acfx::labs::a_type_encoder::kReferenceSolverTolerances.loopToleranceV,
+    w.loopSolve(loopRows, acfx::a_type_encoder::kReferenceSolverTolerances.loopToleranceV,
                 s.engine == sc::EngineKind::realtime
                     ? "Joint solve (the real-time engine's Newton, line and detector together): iterations per sample, stock at 1 kHz, 1 s"
                     : "");

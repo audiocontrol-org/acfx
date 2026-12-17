@@ -37,7 +37,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 class GainStage {
 public:
@@ -174,4 +174,4 @@ private:
     double failedDrive_ = 0.0;
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

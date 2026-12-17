@@ -51,7 +51,7 @@
 #include <cmath>
 #include <limits>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // The rescue's own iteration cap by default (the lab's detector Newton's, kReferenceSolverTolerances):
 // RealtimeNewtonOptions::rescueMaxIterations.
@@ -183,4 +183,4 @@ RealtimeNewtonOutcome realtimeJointRescue(RealtimeRescueWorkspace& w, const Dete
     return out;
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

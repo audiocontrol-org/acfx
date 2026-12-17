@@ -15,8 +15,8 @@
 #include <cstdio>
 
 namespace proto {
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace lab = acfx::a_type_encoder;
+namespace gen = acfx::a_type_encoder::generated;
 
 // I(v) of a junction string, cubic Hermite on a uniform grid; linear beyond the ends.
 struct StringTable {

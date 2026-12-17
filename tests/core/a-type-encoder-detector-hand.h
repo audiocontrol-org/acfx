@@ -21,7 +21,7 @@
 
 namespace acfx::test_support::detector_hand {
 
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 
 inline double thermalVoltage() {
     return (1.380649e-23 * 300.15) / 1.602176634e-19;

@@ -52,7 +52,7 @@ std::vector<double> sine(double amplitude, double frequencyHz, double sampleRate
 }
 
 sc::FilterBandLimits generatedLimits48k() {
-    namespace gen = acfx::labs::a_type_encoder::generated;
+    namespace gen = acfx::a_type_encoder::generated;
     const auto& g = gen::kBandLimit48kHz;
     return {g.inputLowPass, {g.band[0], g.band[1], g.band[2], g.band[3]}};
 }

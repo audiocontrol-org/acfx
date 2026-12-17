@@ -49,7 +49,7 @@
 #include <array>
 #include <cmath>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // The reduced system's node order (the lab's first six unknowns) and the junction state's order.
 struct RealtimeLayout {
@@ -164,4 +164,4 @@ inline void evaluateRealtimeSystem(RealtimeSystem& s, const DetectorElements& e,
     }
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

@@ -25,9 +25,9 @@
 
 namespace {
 
-namespace lab = acfx::labs::a_type_encoder;
+namespace lab = acfx::a_type_encoder;
 namespace hand = acfx::test_support::detector_hand;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 using lab::DriveNode;
 using Splitter = lab::DetectorLayout<DriveNode::splitter>;
 using Tp66 = lab::DetectorLayout<DriveNode::tp66>;

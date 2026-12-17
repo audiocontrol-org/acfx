@@ -44,7 +44,7 @@
 #define ACFX_A_TYPE_ENCODER_VECTOR_PATH 0
 #endif
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // Whether this build has the vector path and this CPU can run it (AVX2 and FMA).
 inline bool vectorPathAvailable() noexcept {
@@ -56,7 +56,7 @@ inline bool vectorPathAvailable() noexcept {
 #endif
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder
 
 #if ACFX_A_TYPE_ENCODER_VECTOR_PATH
 
@@ -71,7 +71,7 @@ inline bool vectorPathAvailable() noexcept {
 
 ACFX_A_TYPE_ENCODER_VECTOR_REGION_BEGIN
 
-namespace acfx::labs::a_type_encoder::lanes {
+namespace acfx::a_type_encoder::lanes {
 
 using V4 = __m256d;
 
@@ -153,7 +153,7 @@ inline void exp4Array(const double* x, double* y, unsigned long n) noexcept {
     for (unsigned long i = 0; i + 4 <= n; i += 4) store(y + i, exp4(load(x + i)));
 }
 
-}  // namespace acfx::labs::a_type_encoder::lanes
+}  // namespace acfx::a_type_encoder::lanes
 
 ACFX_A_TYPE_ENCODER_VECTOR_REGION_END
 

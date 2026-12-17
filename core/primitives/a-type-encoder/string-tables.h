@@ -65,7 +65,7 @@
 #include <string>
 #include <vector>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // card-values.json rail_18v: the card's single supply above ground (the test checks the file).
 inline constexpr double kSupplySpanVolts = 18.0;
@@ -318,4 +318,4 @@ private:
     bool built_ = false;
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

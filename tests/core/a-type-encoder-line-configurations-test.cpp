@@ -32,8 +32,8 @@
 
 namespace {
 
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace lab = acfx::a_type_encoder;
+namespace gen = acfx::a_type_encoder::generated;
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kLineLoadSiemens = 51.391e-6;  // summing-network.ts LINE_LOAD_SIEMENS

@@ -17,7 +17,7 @@
 
 namespace {
 
-namespace lab = acfx::labs::a_type_encoder;
+namespace lab = acfx::a_type_encoder;
 namespace js = acfx::test_support::json;
 namespace ref = acfx::test_support::a_type_encoder_reference;
 

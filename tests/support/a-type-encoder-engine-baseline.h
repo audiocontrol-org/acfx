@@ -37,7 +37,7 @@
 
 namespace acfx::test_support::a_type_encoder_engine_baseline {
 
-namespace live = acfx::labs::a_type_encoder;
+namespace live = acfx::a_type_encoder;
 namespace frozen = acfx::frozen::a_type_encoder_engine_dec968a;
 
 // The rates generated before the plan, and the seven line configurations then generated.

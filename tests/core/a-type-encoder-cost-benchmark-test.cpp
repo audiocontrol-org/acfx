@@ -67,7 +67,7 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 namespace scoring = acfx::tools::a_type_encoder_scoring;
 using Clock = std::chrono::steady_clock;
 

@@ -38,7 +38,7 @@
 namespace {
 
 namespace base = acfx::test_support::a_type_encoder_engine_baseline;
-namespace lab = acfx::labs::a_type_encoder;
+namespace lab = acfx::a_type_encoder;
 
 constexpr double kRate = 48000.0;
 constexpr double kPi = 3.14159265358979323846;

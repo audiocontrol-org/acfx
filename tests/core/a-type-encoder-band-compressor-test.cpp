@@ -32,7 +32,7 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 
 constexpr int kBand = 2;
 

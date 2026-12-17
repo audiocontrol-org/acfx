@@ -33,7 +33,7 @@
 
 namespace {
 
-namespace lab = acfx::labs::a_type_encoder;
+namespace lab = acfx::a_type_encoder;
 using L = lab::RealtimeLayout;
 
 const lab::LimiterTables& sharedLimiterTables() {

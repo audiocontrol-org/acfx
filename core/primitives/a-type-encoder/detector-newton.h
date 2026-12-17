@@ -24,7 +24,7 @@
 #include <array>
 #include <cmath>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 struct SolverTolerances {
     double loopToleranceV;        // the compressor loop's root tolerance (V)
@@ -132,4 +132,4 @@ NewtonOutcome newtonSolve(Workspace<D>& ws, const DetectorElements& e, const Ste
     return out;
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

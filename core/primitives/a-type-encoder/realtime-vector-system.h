@@ -32,7 +32,7 @@
 
 #include <array>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // Each lane's band constants (header), lane k at index k.
 struct VectorLaneConstants {
@@ -79,13 +79,13 @@ inline VectorLaneConstants vectorLaneConstants(const std::array<const DetectorEl
     return c;
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder
 
 #if ACFX_A_TYPE_ENCODER_VECTOR_PATH
 
 ACFX_A_TYPE_ENCODER_VECTOR_REGION_BEGIN
 
-namespace acfx::labs::a_type_encoder::lanes {
+namespace acfx::a_type_encoder::lanes {
 
 // One sample's per-lane companions (each lane's StepMode), loaded per sample.
 struct VectorCompanions {
@@ -298,7 +298,7 @@ inline int solveRows4(VectorRows& r, V4 (&x)[6], int running, std::array<int, 4>
     return failed;
 }
 
-}  // namespace acfx::labs::a_type_encoder::lanes
+}  // namespace acfx::a_type_encoder::lanes
 
 ACFX_A_TYPE_ENCODER_VECTOR_REGION_END
 

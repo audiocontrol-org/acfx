@@ -84,7 +84,7 @@
 #include <utility>
 #include <vector>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // The limiter's value and slope at one drive.
 struct ClipSample {
@@ -494,4 +494,4 @@ private:
     SolveStatus status_{SolveFailure::notPrepared, 0, 0, 0, -1, ResidualCheck{}, 0.0};
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

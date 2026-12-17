@@ -16,7 +16,7 @@
 #include <array>
 #include <cstddef>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // A generated filter in direct form II transposed (block-sim.ts iir): order states, the last
 // always 0 as the reference's z[n − 1].
@@ -42,4 +42,4 @@ private:
     std::array<double, generated::kMaxFilterOrder + 1> z_{};
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

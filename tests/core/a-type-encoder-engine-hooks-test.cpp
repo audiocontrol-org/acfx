@@ -34,8 +34,8 @@
 namespace {
 
 namespace base = acfx::test_support::a_type_encoder_engine_baseline;
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace lab = acfx::a_type_encoder;
+namespace gen = acfx::a_type_encoder::generated;
 
 constexpr std::array<bool, 4> kStudioTrick{false, false, true, true};
 

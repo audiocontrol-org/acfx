@@ -60,6 +60,11 @@
 
 namespace acfx::labs::a_type_encoder {
 
+// The lab's own classes stay in the labs namespace; the pieces it shares with the real-time engine
+// (the generated tables, the gain stage, the detector system, the solve status) are the
+// primitives' (core/primitives/a-type-encoder/, namespace acfx::a_type_encoder), used from here.
+using namespace ::acfx::a_type_encoder;
+
 template <DriveNode D>
 class DetectorCircuit {
 public:

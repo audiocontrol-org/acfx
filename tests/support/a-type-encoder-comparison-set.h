@@ -50,8 +50,8 @@
 
 namespace acfx::test_support::a_type_encoder_comparison {
 
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace lab = acfx::a_type_encoder;
+namespace gen = acfx::a_type_encoder::generated;
 
 inline constexpr double kPi = 3.14159265358979323846;
 inline constexpr std::array<double, 4> kComparisonRatesHz{44100.0, 48000.0, 96000.0, 192000.0};

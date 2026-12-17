@@ -56,7 +56,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 enum class RealtimeEnginePath { scalar, vector, automatic };
 
@@ -317,4 +317,4 @@ private:
     RestState rest_{};
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

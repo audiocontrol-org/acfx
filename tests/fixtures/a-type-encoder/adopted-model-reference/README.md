@@ -61,7 +61,7 @@ JSON); the 12 MB estimate counted only the bursts.
 ## Stamps
 
 - model fingerprint: `077f13213db8e0f0`
-- generator scripts (sha256 over scripts/cpp-reference*.ts, in name order): `1aa9dde4341a4d8742d0760413a1410503cf8054fc81fdd7f85b1cc6855c6b9c`
+- generator scripts (sha256 over scripts/cpp-reference*.ts, in name order): `9ce2c4524fe450c3c700e838bfd2d35592819f22799cfa72f1efb0347bdee7a7`
 - generated coefficients (sha256, as the headers define it): `4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52`
 - card-values.json (sha256): `1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576`
 - gain-law-fit.json (sha256): `f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5`

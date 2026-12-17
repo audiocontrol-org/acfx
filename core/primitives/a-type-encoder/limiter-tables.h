@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 struct LimiterTable {
     int band = 0;
@@ -128,4 +128,4 @@ private:
     bool built_ = false;
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

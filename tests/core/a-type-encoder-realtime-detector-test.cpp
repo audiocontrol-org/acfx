@@ -50,7 +50,7 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 using L = lab::RealtimeLayout;
 
 constexpr double kPi = 3.14159265358979323846;

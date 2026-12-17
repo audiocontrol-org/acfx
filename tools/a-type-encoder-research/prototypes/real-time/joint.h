@@ -11,8 +11,8 @@
 #include <cmath>
 
 namespace proto {
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace lab = acfx::a_type_encoder;
+namespace gen = acfx::a_type_encoder::generated;
 using L = lab::DetectorLayout<lab::DriveNode::splitter>;
 
 struct JointOptions {

@@ -37,7 +37,7 @@
 #include <cmath>
 #include <limits>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 using RealtimeLaneCompressor = RealtimeBandCompressor<>;
 
@@ -53,13 +53,13 @@ inline VectorLaneConstants vectorLaneConstants(const std::array<RealtimeLaneComp
     return vectorLaneConstants(bands);
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder
 
 #if ACFX_A_TYPE_ENCODER_VECTOR_PATH
 
 ACFX_A_TYPE_ENCODER_VECTOR_REGION_BEGIN
 
-namespace acfx::labs::a_type_encoder::lanes {
+namespace acfx::a_type_encoder::lanes {
 
 // The junction step limit per lane (limitJunctionStep, header); `running` lanes only for the log.
 inline V4 limitJunction4(V4 want, V4 old, const std::array<JunctionLimit, 4>& limit, int running) noexcept {
@@ -272,7 +272,7 @@ inline void realtimeVectorStep(const std::array<RealtimeLaneCompressor*, 4>& lan
         if (running >> k & 1) y[k] = lanes[k]->finishStep(out[k]);
 }
 
-}  // namespace acfx::labs::a_type_encoder::lanes
+}  // namespace acfx::a_type_encoder::lanes
 
 ACFX_A_TYPE_ENCODER_VECTOR_REGION_END
 

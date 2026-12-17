@@ -36,7 +36,7 @@
 
 namespace {
 
-namespace lab = acfx::labs::a_type_encoder;
+namespace lab = acfx::a_type_encoder;
 namespace cmp = acfx::test_support::a_type_encoder_comparison;
 using acfx::test::AllocationSentinel;
 

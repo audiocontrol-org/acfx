@@ -38,7 +38,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // Which node the detector is driven at: the splitter (the signed drive a, anode 1 taking +a
 // through Cn09 and anode 2 −a through Cn08), or tp66 imposed as an ideal source (the reference's
@@ -215,4 +215,4 @@ inline double seriesCurrent(const JunctionString& s, double v, double start) noe
     return nan;
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

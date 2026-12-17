@@ -20,7 +20,7 @@
 #include <cmath>
 #include <limits>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // Scratch for solveDenseInPlace: a (N x N, row-major) and b are the system and are overwritten;
 // the solution is x; scale and perm are working storage.
@@ -112,4 +112,4 @@ int solveDenseInPlace(DenseScratch<N>& s) noexcept {
     return -1;
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

@@ -47,6 +47,9 @@
 
 namespace acfx::test_support::a_type_encoder_comparison {
 
+// The exact lab's own classes (Encoder, BandCompressor, DetectorCircuit); the shared pieces are lab::.
+namespace exact = acfx::labs::a_type_encoder;
+
 enum class Reference { lab, lab13, none };
 
 inline const char* referenceName(Reference r) {
@@ -140,7 +143,7 @@ inline double controlRatioOf(int band, double rateHz, const std::vector<double>&
 
 inline Trace runLabBand(int band, double rateHz, const std::vector<double>& x, const lab::LimiterTables& tables,
                         const lab::SolverTolerances& tolerances) {
-    lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
+    exact::BandCompressor<exact::DetectorCircuit<lab::DriveNode::splitter>> comp;
     comp.prepare(band, rateHz, tables, tolerances);
     Trace t;
     t.y.reserve(x.size());
@@ -253,7 +256,7 @@ struct Taps {
 
 inline Taps runLabSet(const BandSet& on, double rateHz, const std::vector<double>& pin10, const lab::LimiterTables& limiter,
                       const lab::SolverTolerances& tolerances) {
-    lab::Encoder enc;
+    exact::Encoder enc;
     enc.prepare(rateHz, on, limiter, tolerances);
     Taps t;
     for (double v : pin10) {

@@ -28,7 +28,7 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr std::array<double, 8> kExpectedRatesHz{44100.0, 48000.0, 64000.0, 88200.0, 96000.0, 176400.0, 192000.0, 320000.0};

@@ -47,8 +47,8 @@
 
 namespace acfx::test_support::a_type_encoder_realtime_benchmark {
 
-namespace lab = acfx::labs::a_type_encoder;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace lab = acfx::a_type_encoder;
+namespace gen = acfx::a_type_encoder::generated;
 namespace cmp = acfx::test_support::a_type_encoder_comparison;
 using Clock = std::chrono::steady_clock;
 

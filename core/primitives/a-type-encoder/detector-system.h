@@ -37,7 +37,7 @@
 #include <cmath>
 #include <limits>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // One capacitor's committed state (v, i) and k = h/(2C) (the reference's Companion).
 struct Companion {
@@ -294,4 +294,4 @@ ResidualCheck checkSolution(Workspace<D>& ws, const DetectorElements& e, const S
     return out;
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

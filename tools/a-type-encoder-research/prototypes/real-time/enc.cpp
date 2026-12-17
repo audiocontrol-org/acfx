@@ -5,7 +5,7 @@
 #include "joint.h"
 #include "labs/a-type-encoder/encoder.h"
 using namespace proto;
-namespace gen = acfx::labs::a_type_encoder::generated;
+namespace gen = acfx::a_type_encoder::generated;
 
 class ProtoEncoder {
 public:

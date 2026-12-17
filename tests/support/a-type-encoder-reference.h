@@ -50,7 +50,7 @@ inline const std::string& fixturePath() {
 // The fixture's stamps against every generated header's: the lab and the fixture come from one
 // reference model and one generator.
 inline void checkStamps(const js::Document& fixture) {
-    namespace gen = acfx::labs::a_type_encoder::generated;
+    namespace gen = acfx::a_type_encoder::generated;
     const js::Document& stamps = js::member(fixture, "stamps", "fixture");
     const auto agree = [&](const char* key, const char* card, const char* filters, const char* summing) {
         const std::string value = js::stringMember(stamps, key, "fixture.stamps");

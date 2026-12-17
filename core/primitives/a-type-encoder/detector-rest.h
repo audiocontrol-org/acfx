@@ -28,7 +28,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 template <DriveNode D>
 struct DetectorRest {
@@ -156,4 +156,4 @@ DetectorRest<D> solveDetectorRest(const DetectorElements& e, const SolverToleran
     }
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

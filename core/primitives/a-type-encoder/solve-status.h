@@ -16,7 +16,7 @@
 
 #include <cstdint>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 // The detector's four nodes, each relative to its own rest (the reference's DetectorNodes).
 struct DetectorSample {
@@ -88,4 +88,4 @@ struct EncoderStatus {
     }
 };
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder

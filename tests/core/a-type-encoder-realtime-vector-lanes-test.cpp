@@ -27,7 +27,7 @@
 
 namespace {
 
-namespace lab = acfx::labs::a_type_encoder;
+namespace lab = acfx::a_type_encoder;
 
 bool skipWithoutVectorPath() {
     if (lab::vectorPathAvailable()) return false;

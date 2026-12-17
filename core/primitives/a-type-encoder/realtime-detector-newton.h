@@ -56,7 +56,7 @@
 #include <cmath>
 #include <limits>
 
-namespace acfx::labs::a_type_encoder {
+namespace acfx::a_type_encoder {
 
 struct RealtimeNewtonOptions {
     double stepToleranceV = 1e-7;
@@ -334,4 +334,4 @@ inline StepMode realtimeRestStepMode(const DetectorElements& e, const DetectorRe
                     Companion{h / (2.0 * e.c10), rest.tp66, 0.0}, Companion{h / (2.0 * e.c06), rest.line, 0.0}};
 }
 
-}  // namespace acfx::labs::a_type_encoder
+}  // namespace acfx::a_type_encoder
