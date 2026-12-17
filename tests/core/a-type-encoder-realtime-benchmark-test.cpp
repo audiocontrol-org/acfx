@@ -292,13 +292,18 @@ Ceiling measureCeiling(double rate) {
 }
 
 // The recorded ceilings (dBV) per build, path and rate (44.1, 48, 96, 192 kHz): the re-gate's
-// measurements (plan Task 7), on this repository's reference machine.
+// measurements (plan Task 7, 2026-12-16; AMD Ryzen 3 3100, load 1.3-1.8 from other tenants).
+// −40 is the search's floor: the ceiling there is at or below it.
 struct RecordedCeiling {
     const char* build;
     const char* path;
     std::array<double, 4> dbv;
 };
-constexpr std::array<RecordedCeiling, 0> kRecordedCeilings{};
+constexpr std::array<RecordedCeiling, 3> kRecordedCeilings{{
+    {"x86_64", "scalar", {36.0, 32.0, -37.0, -40.0}},
+    {"x86_64_v3", "scalar", {37.0, 33.0, -36.0, -40.0}},
+    {"x86_64", "automatic (vector)", {41.0, 38.0, 38.0, -28.0}},
+}};
 
 }  // namespace
 
