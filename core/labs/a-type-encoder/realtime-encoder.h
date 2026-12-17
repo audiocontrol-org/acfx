@@ -14,6 +14,13 @@
 //   types, reused; the compressors are RealtimeBandCompressor (realtime-band-compressor.h).
 //   prepare() looks the rate up in the generated filter and summing tables (44.1, 48, 64, 96, 192
 //   and 320 kHz) and the band set in the generated line configurations, as the lab's does.
+// The engine path (operator, 2026-12-16; design §4a), chosen once at prepare, never per sample:
+//   scalar (the default and the reference) steps each band's compressor in turn; vector solves the
+//   bands that are on in lockstep, one lane each (realtime-vector-newton.h), and is refused at
+//   prepare where vectorPathAvailable() is false (no AVX2 and FMA, or a build without the region:
+//   MSVC, ARM); automatic takes vector where available, else scalar. On the vector path every band
+//   is solved each sample and the first failing band in band order is the status, as the scalar
+//   path's (its later bands' stats then include that sample).
 // Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md): the first band
 //   failure is kept by value in status(); from that sample on nothing is solved and every tap,
 //   and every controlVolts(), is quiet NaN.
@@ -32,6 +39,7 @@
 #include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
 #include "labs/a-type-encoder/encoder.h"
 #include "labs/a-type-encoder/realtime-band-compressor.h"
+#include "labs/a-type-encoder/realtime-vector-newton.h"
 #include "labs/a-type-encoder/summing-networks.h"
 
 #include <array>
@@ -42,13 +50,23 @@
 
 namespace acfx::labs::a_type_encoder {
 
+enum class RealtimeEnginePath { scalar, vector, automatic };
+
 class RealtimeEncoder {
 public:
     using Compressor = RealtimeBandCompressor<>;
 
     void prepare(double sampleRateHz, const std::array<bool, 4>& bandsOn, const LimiterTables& limiterTables,
-                 const StringTables& stringTables, const RealtimeNewtonOptions& options = RealtimeNewtonOptions{}) {
+                 const StringTables& stringTables, const RealtimeNewtonOptions& options = RealtimeNewtonOptions{},
+                 RealtimeEnginePath path = RealtimeEnginePath::scalar) {
         status_ = EncoderStatus{};  // notPrepared until this prepare completes (a throw leaves it so)
+        if (path == RealtimeEnginePath::vector && !vectorPathAvailable()) {
+            throw std::invalid_argument(
+                "a-type encoder (real-time): the vector path needs x86 with AVX2 and FMA and a GCC or Clang build; not "
+                "available here (use the scalar or automatic path)");
+        }
+        useVector_ = path != RealtimeEnginePath::scalar && vectorPathAvailable();
+        strings_ = &stringTables;
         const generated::RateFilterTables* filters = nullptr;
         for (const generated::RateFilterTables& r : generated::kFilterTables) {
             if (r.sampleRateHz == sampleRateHz) filters = &r;
@@ -92,6 +110,7 @@ public:
         lineIndex_ = line.line;
         pin8Index_ = summing->addition.pin8;
         tp61Index_ = summing->addition.tp61;
+        constants_ = vectorLaneConstants(lanes());
         status_ = EncoderStatus{SolveStatus{SolveFailure::none, 0, 0, 0, -1, ResidualCheck{}, 0.0}};
     }
 
@@ -100,6 +119,21 @@ public:
         if (!status_.ok()) return EncoderTaps{nan, nan, nan};
         const double v33 = lowPass_.step(pin10);
         std::array<double, 4> ys{};
+#if ACFX_A_TYPE_ENCODER_VECTOR_PATH
+        if (useVector_) {
+            std::array<double, 4> xs{};
+            for (std::size_t b = 0; b < 4; ++b)
+                if (bandsOn_[b]) xs[b] = bandFilters_[b].step(v33);
+            lanes::realtimeVectorStep(lanes(), constants_, *strings_, xs.data(), ys.data());
+            for (std::size_t b = 0; b < 4; ++b) {
+                if (bandsOn_[b] && !compressors_[b].status().ok()) {
+                    status_.first = compressors_[b].status();
+                    return EncoderTaps{nan, nan, nan};
+                }
+            }
+            return combine(v33, ys);
+        }
+#endif
         for (std::size_t b = 0; b < 4; ++b) {
             if (!bandsOn_[b]) continue;
             ys[b] = compressors_[b].step(bandFilters_[b].step(v33));
@@ -108,13 +142,11 @@ public:
                 return EncoderTaps{nan, nan, nan};
             }
         }
-        line_.step(ys.data());
-        const double lineIn = line_.voltage(lineIndex_);
-        addition_.step(&lineIn);
-        const double tp61 = addition_.voltage(tp61Index_);
-        return EncoderTaps{v33, addition_.voltage(pin8Index_),
-                           generated::kOutputSumGain * (v33 + generated::kOutputSumRecordScale * tp61)};
+        return combine(v33, ys);
     }
+
+    // Whether prepare chose the vector path.
+    bool vectorPath() const noexcept { return useVector_; }
 
     // processSample() over a block of any length. Precondition, checked once per block before the
     // loop: pin10 and the three tap spans have the same length. If they do not, nothing is
@@ -158,7 +190,27 @@ public:
     }
 
 private:
+    // The summing networks and the taps from the bands' outputs.
+    EncoderTaps combine(double v33, std::array<double, 4>& ys) noexcept {
+        line_.step(ys.data());
+        const double lineIn = line_.voltage(lineIndex_);
+        addition_.step(&lineIn);
+        const double tp61 = addition_.voltage(tp61Index_);
+        return EncoderTaps{v33, addition_.voltage(pin8Index_),
+                           generated::kOutputSumGain * (v33 + generated::kOutputSumRecordScale * tp61)};
+    }
+    // The bands that are on as the vector path's lanes (null for off), built per call so a copied
+    // encoder never points into another.
+    std::array<RealtimeLaneCompressor*, 4> lanes() noexcept {
+        std::array<RealtimeLaneCompressor*, 4> l{};
+        for (std::size_t b = 0; b < 4; ++b) l[b] = bandsOn_[b] ? &compressors_[b] : nullptr;
+        return l;
+    }
+
     std::array<bool, 4> bandsOn_{};
+    bool useVector_ = false;
+    const StringTables* strings_ = nullptr;
+    VectorLaneConstants constants_{};
     GeneratedFilter lowPass_{};
     std::array<GeneratedFilter, 4> bandFilters_{};
     std::array<Compressor, 4> compressors_{};

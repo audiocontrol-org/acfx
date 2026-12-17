@@ -179,6 +179,11 @@ public:
     std::size_t bytes() const noexcept {
         return (current_.size() + slope_.size()) * sizeof(double);
     }
+    // The raw grid, for the four-lane solve's gathers (realtime-vector-newton.h).
+    const double* currentData() const noexcept { return current_.data(); }
+    const double* slopeData() const noexcept { return slope_.data(); }
+    double step() const noexcept { return step_; }
+    std::size_t lastNode() const noexcept { return last_; }
     // Current and slope at v in [low, high].
     StringLawSample interpolate(double v) const noexcept {
         const double x = (v - lo_) / step_;
@@ -241,6 +246,8 @@ public:
     std::size_t bytes() const noexcept {
         return fine_.bytes() + lowSide_.bytes() + highSide_.bytes();
     }
+    // The fine grid itself (the four-lane solve reads it directly when every lane is inside it).
+    const UniformStringGrid& fineGrid() const noexcept { return fine_; }
 
     // Current and slope at v: interpolated within the fine grid (its bounds included) or a coarse
     // grid, the exact law beyond the coarse grids (counted); NaN for both on a non-finite v
