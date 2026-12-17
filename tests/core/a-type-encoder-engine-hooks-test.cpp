@@ -8,11 +8,18 @@
 //     line network leaves it out, so its state (control voltage and detector nodes) equals, sample
 //     for sample and bit for bit, that of a run in which the band is on (the compressor's input is
 //     the band filter of the input low-pass, which no mask changes); pin 4 at the seven old masks
-//     stays bit for bit with the frozen baseline (a-type-encoder-engine-baseline-test.cpp).
+//     stays bit for bit with the frozen baseline (a-type-encoder-engine-baseline-test.cpp);
+//   - every hook set explicitly to its reference position: bit for bit with the frozen baseline
+//     (the seven old masks, both paths);
+//   - band output gain g_n (design §4.2): scales y_n into the summing line after the detector tap.
+//     At 0.5 on band 2 the control voltages are those of g = 1, bit for bit, and pin 8 equals a hand
+//     computation: the generated line and addition networks (SummingStepper, the stock line
+//     configuration) driven with the compressors' outputs, y_2 halved, to 1e-12 of the run's peak.
 // Omits: the effect around the engine (Task 4 onwards).
 
 #include <doctest/doctest.h>
 
+#include "primitives/a-type-encoder/summing-networks.h"
 #include "support/a-type-encoder-engine-baseline.h"
 
 #include <array>
@@ -25,6 +32,7 @@ namespace {
 
 namespace base = acfx::test_support::a_type_encoder_engine_baseline;
 namespace lab = acfx::labs::a_type_encoder;
+namespace gen = acfx::labs::a_type_encoder::generated;
 
 constexpr std::array<bool, 4> kStudioTrick{false, false, true, true};
 
@@ -66,6 +74,18 @@ bool sameTrace(const std::vector<double>& a, const std::vector<double>& b) {
     return true;
 }
 
+// Every hook set explicitly to its reference position.
+void setReferencePositions(lab::RealtimeEncoder& enc) {
+    for (int b = 1; b <= 4; ++b) REQUIRE(enc.setBandOutputGain(b, 1.0));
+}
+
+const gen::RateSummingTables& summingAt(double rate) {
+    for (const gen::RateSummingTables& r : gen::kSummingTables)
+        if (r.sampleRateHz == rate) return r;
+    FAIL("no summing tables at " << rate);
+    return gen::kSummingTables[0];
+}
+
 std::vector<bool> paths() {
     std::vector<bool> p{false};
     if (lab::vectorPathAvailable()) p.push_back(true);
@@ -92,6 +112,77 @@ TEST_CASE("all four compressors run: an off band's state equals the state of a r
                 CHECK(sameTrace(off.tp65[b], on.tp65[b]));
             }
         }
+    }
+}
+
+TEST_CASE("every hook at its reference position, set explicitly: bit for bit with the frozen baseline") {
+    for (bool vector : paths()) {
+        for (const auto& mask : base::kBaselineMasks) {
+            CAPTURE(vector);
+            CAPTURE(mask[0]);
+            CAPTURE(mask[1]);
+            CAPTURE(mask[2]);
+            CAPTURE(mask[3]);
+            const std::vector<double> x = base::renderInput(base::BaselineInput::c6Step, 48000.0);
+            const base::EngineRun frozen = base::runFrozen(48000.0, mask, vector, x);
+            const base::EngineRun live = base::runLive(48000.0, mask, vector, x, setReferencePositions);
+            CHECK(base::firstDifference(live, frozen) == "");
+        }
+    }
+}
+
+TEST_CASE("band output gain refuses a band outside 1-4 and a gain that is negative or not finite") {
+    lab::RealtimeEncoder enc;
+    enc.prepare(48000.0, base::kStock, base::liveLimiterTables(), base::liveStringTables());
+    CHECK_FALSE(enc.setBandOutputGain(0, 1.0));
+    CHECK_FALSE(enc.setBandOutputGain(5, 1.0));
+    CHECK_FALSE(enc.setBandOutputGain(1, -0.5));
+    CHECK_FALSE(enc.setBandOutputGain(1, std::nan("")));
+    CHECK_FALSE(enc.setBandOutputGain(1, INFINITY));
+    CHECK(enc.setBandOutputGain(1, 0.0));
+    CHECK(enc.bandOutputGain(1) == 0.0);
+    CHECK(enc.bandOutputGain(2) == 1.0);
+}
+
+TEST_CASE("band output gain 0.5: control voltages unchanged, pin 8 the line network's of the halved output") {
+    for (bool vector : paths()) {
+        CAPTURE(vector);
+        constexpr double rate = 48000.0;
+        const std::vector<double> x = base::renderInput(base::BaselineInput::c3Ramp, rate);
+        const auto halveBand2 = [](lab::RealtimeEncoder& e) { REQUIRE(e.setBandOutputGain(2, 0.5)); };
+        const base::EngineRun scaled = base::runLive(rate, base::kStock, vector, x, halveBand2);
+        // The reference run, recording each compressor's output.
+        lab::RealtimeEncoder enc;
+        enc.prepare(rate, base::kStock, base::liveLimiterTables(), base::liveStringTables(), lab::RealtimeNewtonOptions{},
+                    vector ? lab::RealtimeEnginePath::vector : lab::RealtimeEnginePath::scalar);
+        const gen::RateSummingTables& tables = summingAt(rate);
+        lab::SummingStepper line, addition;
+        line.prepare(tables.line[0]);
+        addition.prepare(tables.addition);
+        std::vector<double> handPin8;
+        bool controlsSame = true;
+        double peak = 0.0;
+        for (std::size_t n = 0; n < x.size(); ++n) {
+            enc.processSample(x[n]);
+            std::array<double, 4> ys{};
+            for (int b = 1; b <= 4; ++b) {
+                ys[static_cast<std::size_t>(b - 1)] = enc.compressor(b).output();
+                controlsSame = controlsSame && sameBits(enc.controlVolts(b), scaled.controlVolts[static_cast<std::size_t>(b - 1)][n]);
+            }
+            ys[1] *= 0.5;
+            line.step(ys.data());
+            const double lineIn = line.voltage(tables.line[0].line);
+            addition.step(&lineIn);
+            handPin8.push_back(addition.voltage(tables.addition.pin8));
+            peak = std::fmax(peak, std::fabs(handPin8.back()));
+        }
+        REQUIRE(enc.status().ok());
+        CHECK(controlsSame);
+        double worst = 0.0;
+        for (std::size_t n = 0; n < x.size(); ++n) worst = std::fmax(worst, std::fabs(scaled.taps[1][n] - handPin8[n]));
+        MESSAGE("band gain 0.5: worst |pin 8 - hand| " << worst << " V, peak " << peak << " V");
+        CHECK(peak > 0.0);
+        CHECK(worst <= 1e-12 * peak);
     }
 }
 

@@ -9,7 +9,9 @@
 //   y = compressor.step(bandFilter.step(v33)): all four compressors run whatever the band set (core
 //   effect design R6, the band-off rule: an off band's compressor keeps running and only the line
 //   network leaves it out, its input unconnected in the band set's generated line configuration);
-//   the line network stepped with y1..y4; the addition network stepped
+//   the line network stepped with g_n·y_n (the band output gain, design §4.2: after the detector
+//   tap, so the band's loop never sees it; 1 by default, bit for bit the engine without it); the
+//   addition network stepped
 //   with the line voltage; tp33 = v33, pin 8 = the addition network's pin8 node, pin 4 =
 //   outputSumGain·(v33 + outputSumRecordScale·tp61). The filters (GeneratedFilter, encoder.h), the
 //   summing networks (SummingStepper, summing-networks.h), the taps and the status are the lab's own
@@ -112,6 +114,7 @@ public:
         lineIndex_ = line.line;
         pin8Index_ = summing->addition.pin8;
         tp61Index_ = summing->addition.tp61;
+        bandGains_.fill(1.0);
         constants_ = vectorLaneConstants(lanes());
         status_ = EncoderStatus{SolveStatus{SolveFailure::none, 0, 0, 0, -1, ResidualCheck{}, 0.0}};
     }
@@ -143,6 +146,20 @@ public:
             }
         }
         return combine(v33, ys);
+    }
+
+    // The engine's hooks for the core effect (plan 2026-12-17, Task 3). prepare() sets each to its
+    // reference position. Each setter refuses (false, nothing changed) a value outside its domain.
+    //
+    // Band output gain (band 1-4): the factor on y_n as it enters the summing line; finite, >= 0.
+    [[nodiscard]] bool setBandOutputGain(int band, double gain) noexcept {
+        if (band < 1 || band > 4 || !std::isfinite(gain) || gain < 0.0) return false;
+        bandGains_[static_cast<std::size_t>(band - 1)] = gain;
+        return true;
+    }
+    // A band's output gain (band 1-4; quiet NaN otherwise).
+    double bandOutputGain(int band) const noexcept {
+        return band < 1 || band > 4 ? std::numeric_limits<double>::quiet_NaN() : bandGains_[static_cast<std::size_t>(band - 1)];
     }
 
     // Whether prepare chose the vector path.
@@ -192,6 +209,7 @@ public:
 private:
     // The summing networks and the taps from the bands' outputs.
     EncoderTaps combine(double v33, std::array<double, 4>& ys) noexcept {
+        for (std::size_t b = 0; b < 4; ++b) ys[b] *= bandGains_[b];
         line_.step(ys.data());
         const double lineIn = line_.voltage(lineIndex_);
         addition_.step(&lineIn);
@@ -208,6 +226,7 @@ private:
     }
 
     std::array<bool, 4> bandsOn_{};
+    std::array<double, 4> bandGains_{1.0, 1.0, 1.0, 1.0};
     bool useVector_ = false;
     const StringTables* strings_ = nullptr;
     VectorLaneConstants constants_{};

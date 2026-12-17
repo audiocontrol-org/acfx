@@ -337,6 +337,7 @@ public:
         if (corners_.line[1] < corners_.line[0]) std::swap(corners_.line[0], corners_.line[1]);
         stats_ = RealtimeLoopStats{};
         sample_ = core_.sample();
+        output_ = 0.0;
         const double nan = std::numeric_limits<double>::quiet_NaN();
         nanSample_ = DetectorSample{nan, nan, nan, nan};
         status_ = SolveStatus{SolveFailure::none, band, 0, 0, -1, ResidualCheck{}, 0.0};
@@ -393,6 +394,7 @@ public:
         core_.commit(drive);
         law_.gain.makeupAccept(u);
         sample_ = core_.sample();
+        output_ = y;
         const int bin = solved.iterations < RealtimeLoopStats::kHistogramTop ? solved.iterations : RealtimeLoopStats::kHistogramTop;
         ++stats_.iterationHistogram[static_cast<std::size_t>(bin)];
         stats_.maxIterations = solved.iterations > stats_.maxIterations ? solved.iterations : stats_.maxIterations;
@@ -408,6 +410,8 @@ public:
         return status_.ok() ? baseline_ + core_.line() : std::numeric_limits<double>::quiet_NaN();
     }
     const DetectorSample& lastSample() const noexcept { return status_.ok() ? sample_ : nanSample_; }
+    // The last sample's output y (0 at rest; quiet NaN after a failure).
+    double output() const noexcept { return status_.ok() ? output_ : std::numeric_limits<double>::quiet_NaN(); }
     const RealtimeLoopStats& stats() const noexcept { return stats_; }
     const SolveStatus& status() const noexcept { return status_; }
     // The attenuator's corners as absolute lines, ascending (set at prepare).
@@ -456,6 +460,7 @@ private:
     double baseline_ = 0.0;
     RealtimeLoopStats stats_{};
     DetectorSample sample_{};
+    double output_ = 0.0;
     DetectorSample nanSample_{};
     SolveStatus status_{SolveFailure::notPrepared, 0, 0, 0, -1, ResidualCheck{}, 0.0};
 };
