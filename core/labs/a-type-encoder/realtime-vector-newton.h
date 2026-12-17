@@ -75,6 +75,7 @@ inline V4 limitJunction4(V4 want, V4 old, const std::array<JunctionLimit, 4>& li
         store(w, want);
         store(o, old);
         store(g, got);
+        beforeScalarCall();
         for (int k = 0; k < 4; ++k)
             if (logLanes >> k & 1) g[k] = limitJunctionStep(w[k], o[k], limit[static_cast<std::size_t>(k)]);
         got = load(g);
@@ -137,6 +138,7 @@ inline void vectorNewtonSolve(const std::array<RealtimeLaneCompressor*, 4>& lane
     for (int it = 0; running != 0; ++it) {
         alignas(32) double lineNow[4], drv[4] = {0.0, 0.0, 0.0, 0.0}, slope[4] = {0.0, 0.0, 0.0, 0.0};
         store(lineNow, n[L::line]);
+        beforeScalarCall();
         for (int k = 0; k < 4; ++k) {
             if ((running >> k & 1) == 0) continue;
             out[static_cast<std::size_t>(k)].iterations = it + 1;
@@ -260,6 +262,7 @@ inline void realtimeVectorStep(const std::array<RealtimeLaneCompressor*, 4>& lan
     }
     std::array<RealtimeNewtonOutcome, 4> out;
     if (running != 0) vectorNewtonSolve(lanes, running, c, tables, out);
+    beforeScalarCall();
     for (std::size_t k = 0; k < 4; ++k)
         if (running >> k & 1) y[k] = lanes[k]->finishStep(out[k]);
 }

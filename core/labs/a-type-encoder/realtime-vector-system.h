@@ -139,6 +139,7 @@ inline VectorBranch string4(const StringTable& table, V4 v, int running, const s
     if ((bits(inside) & running) != running) {
         alignas(32) double vs[4], cur[4] = {0.0, 0.0, 0.0, 0.0}, slope[4] = {0.0, 0.0, 0.0, 0.0};
         store(vs, v);
+        beforeScalarCall();
         for (int k = 0; k < 4; ++k) {
             if ((running >> k & 1) == 0) continue;
             const StringLawSample s = table.eval(vs[k], *stats[static_cast<std::size_t>(k)]);

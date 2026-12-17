@@ -20,6 +20,7 @@
 //     masks are V4 with all bits set in a true lane (the AVX compare results). A V4 is passed only
 //     between functions of this region: code outside it reaches them through pointers
 //     (exp4Array, the solve), because a 256-bit vector's calling convention differs without AVX.
+//     Each call out of the region to scalar code is preceded by beforeScalarCall() (vzeroupper).
 //   - exp4(x): e^x per lane. x = n·ln2 + r, n = round(x/ln2), r by two FMA steps with ln2 split in
 //     a high and low part (|r| ≤ ln2/2); e^r by its Taylor series to r^13 in Horner form with FMA
 //     (the truncation is under r^14/14! ≈ 4e-18 relative); then × 2^⌊n/2⌋ × 2^(n−⌊n/2⌋), two
@@ -96,6 +97,12 @@ inline V4 maskFromBits(int b) noexcept {
     const __m256i lane = _mm256_set_epi64x(8, 4, 2, 1);
     return _mm256_castsi256_pd(_mm256_cmpeq_epi64(_mm256_and_si256(_mm256_set1_epi64x(b), lane), lane));
 }
+// Before any call out of the region to scalar code (the drive law, a string's own eval, std::log):
+// clears the registers' upper halves (vzeroupper), which GCC does not do before such a call. Legacy
+// SSE code run with them dirty was measured 2.5 times slower on this machine (Zen 2), and whether
+// the compiler inlines the callee (VEX code, no penalty) or calls it varies from build to build.
+inline void beforeScalarCall() noexcept { _mm256_zeroupper(); }
+
 inline double lane(V4 v, int k) noexcept {
     alignas(32) double t[4];
     _mm256_store_pd(t, v);
