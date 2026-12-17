@@ -135,7 +135,7 @@ std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0) {
                std::to_string(o.maxIterations) + " iterations, line trust region " + (o.lineTrustRegion ? "on" : "off") +
                "; string tables two-resolution to 700 V; the rescue (the full joint system, design §4b) at most " +
                std::to_string(o.rescueMaxIterations) + " iterations, " + std::to_string(rescuedSamples) +
-               " samples rescued over the scoring.";
+               (rescuedSamples == 1 ? " sample" : " samples") + " rescued over the scoring.";
     }
     return std::string("Engine: lab. Solver: WARM ") + (t.warmStartLaterTrials ? "on" : "off") + " (warmStartLaterTrials = " +
            (t.warmStartLaterTrials ? "true" : "false") + "); loop tolerance " + sc::shortNumber(t.loopToleranceV) +

@@ -186,20 +186,33 @@ point is `RealtimeEncoder` (`realtime-encoder.h`).
     path is real time at 44.1 and 48 kHz only.
   - **Real-time ceilings.** These are the highest level at which every block stays ≤ 100%, in dBV at 44.1 / 48 / 96 /
     192 kHz. A test that is skipped by default pins them.
+    - The recorded figures come from the re-gate's whole-range scan after the review (before the rescue, load 1.1–1.6).
+      They are the pin test's figures, and it passes within 1 dB of them.
+    - After the rescue (load 1.2–1.4) the scalar builds read the same. The AVX2 dispatch read 1 dB higher on the pin
+      test and within 1 dB on the cost run's own scan.
 
     | Build | 44.1 kHz | 48 kHz | 96 kHz | 192 kHz |
     |---|---|---|---|---|
-    | x86-64 scalar | +36 | +32 | −38 | below −40 |
-    | x86-64-v3 scalar | +37 | +33 | −36 | below −40 |
-    | AVX2 dispatch | +41 | +38 | +37 | −27 |
+    | x86-64 scalar (recorded; after the rescue the same) | +36 | +32 | −38 | below −40 |
+    | x86-64-v3 scalar (recorded; after the rescue the same) | +37 | +33 | −36 | below −40 |
+    | AVX2 dispatch (recorded) | +41 | +38 | +37 | −27 |
+    | AVX2 dispatch after the rescue: the pin test | +42 | +39 | +38 | −28 |
+    | AVX2 dispatch after the rescue: the cost run's scan | +41 | +38 | +37 | −29 |
 
   - **The guaranteed worst single sample** is a bound, not a measurement. It is four bands at the cap plus a rescue to
     its cap, which comes to about 4.4 ms in the tables and 10.6 ms with the out-of-range path at 44.1 and 48 kHz.
+    - The rescue's start recovers the string internals: three `seriesCurrent` solves and two junction-voltage
+      recoveries. The bound takes their cost from the exact string laws, measured from 40 V to 1e4 V per sign.
+    - Beyond 1e4 V, or where a solve runs to its own cap (500 and 100 iterations), the start's cost is bounded in
+      iterations by those caps but not measured in time.
   - Apple Silicon and Windows have not been measured.
 - **Scores (plan Task 9).** The scoring runner's `--engine realtime` mode scores the engine. In
   `docs/a-type-encoder/research/data/realtime-engine-scores.txt`, all 562 C1–C6 cells have the same verdict and
   mismatch status as the lab's `adopted-model-scores.txt`. Every printed value is equal at the report's precision.
   One sample was rescued over the scoring, and the run took 63 s against the lab's 468 s.
+  - The two reports' provenance lines give different coefficient sha256s: b102dec… for the lab's and 93de35a… for the
+    engine's. The change comes from the new per-rate tables (44.1, 96 and 192 kHz, design §5); the scores did not
+    change.
 - **Known limits.**
   - **C2 and C6.** The engine reproduces the lab, including its misses on C2 and C6 against the card.
   - **Robustness is heuristic.** It rests on the trust region, corner snapping and per-junction limiting, and is

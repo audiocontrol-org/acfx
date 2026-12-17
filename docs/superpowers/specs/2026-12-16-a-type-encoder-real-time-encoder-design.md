@@ -175,7 +175,11 @@ These were measured on one CPU, an AMD Ryzen 3 3100 (Zen 2), with load 1.3–1.8
   - x86-64 scalar: +36 / +32 / −38 / below −40 (not pinned).
   - x86-64-v3 scalar: +37 / +33 / −36 / below −40 (not pinned).
   - x86-64 with AVX2 dispatch: +41 / +38 / +37 / −27.
-  - Re-measured after the review (2026-12-16) by a whole-range scan on a quieter machine (load 1.1–1.6).
+  - These recorded figures come from the re-measurement after the review (2026-12-16): a whole-range scan on a quieter
+    machine (load 1.1–1.6), before the rescue (§4b).
+  - After the rescue (2026-12-16, load 1.2–1.4) both scalar builds read the same. The AVX2 dispatch read
+    +42 / +39 / +38 / −28 on the pin test and +41 / +38 / +37 / −29 on the cost run's own scan, both within the
+    pin's 1 dB. The recorded figures are kept.
 - The core effect must map digital full scale below the ceiling of the path and rate it runs at, with margin.
 - High-rate speed is a later step, informed by an Apple Silicon measurement when the operator can run one.
 
