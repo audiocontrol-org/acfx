@@ -13,7 +13,7 @@
 #include <doctest/doctest.h>
 
 #include "core/a-type-encoder-detector-hand.h"
-#include "labs/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/detector-rest.h"
 
 #include <cmath>
 #include <stdexcept>

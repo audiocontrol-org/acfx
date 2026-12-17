@@ -56,13 +56,13 @@
 //   (-O3, baseline) and acfx_a_type_encoder_realtime_x86_64_v3 (-O3 -march=x86-64-v3, FMA).
 // Omits: the lab's cost (a-type-encoder-cost-benchmark-test.cpp); the ceiling's pin
 //   (a-type-encoder-realtime-ceiling-test.cpp).
-// Reference: core/labs/a-type-encoder/realtime-encoder.h, string-tables.h.
+// Reference: core/primitives/a-type-encoder/realtime-encoder.h, string-tables.h.
 
 #include <doctest/doctest.h>
 
 #include "core/a-type-encoder-realtime-benchmark-support.h"
 #include "labs/a-type-encoder/encoder.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
 
 #include <algorithm>

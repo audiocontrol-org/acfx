@@ -33,7 +33,7 @@
 #include "a-type-encoder-scoring/settling.h"
 #include "a-type-encoder-scoring/small-signal.h"
 #include "labs/a-type-encoder/encoder.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 
 #include <array>
 #include <cmath>

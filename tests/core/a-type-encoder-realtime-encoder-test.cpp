@@ -23,13 +23,13 @@
 //     histogram are printed.
 // Omits: each band's y (the encoder does not expose it; plan Task 6); the comparison and stress
 //   sets at other rates (Task 6).
-// Reference: core/labs/a-type-encoder/realtime-encoder.h, encoder.h,
+// Reference: core/primitives/a-type-encoder/realtime-encoder.h, encoder.h,
 //   tests/core/a-type-encoder-encoder-test.cpp.
 
 #include <doctest/doctest.h>
 
 #include "labs/a-type-encoder/encoder.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-reference.h"
 
 #include <algorithm>

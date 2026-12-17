@@ -19,10 +19,11 @@
 //   - two runs are the same when every recorded double has the same 64 bits (NaN payloads
 //     included), and the statuses agree.
 // Omits: the effect's mapping (Task 4 onwards); the lab (its own bit-identity tests).
-// Reference: core/labs/a-type-encoder/realtime-encoder.h at dec968a.
+// Reference: core/labs/a-type-encoder/realtime-encoder.h at dec968a (since promoted to
+//   core/primitives/a-type-encoder/).
 
 #include "core/frozen/a-type-encoder-engine-dec968a/realtime-encoder.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 
 #include <array>
 #include <cmath>

@@ -54,6 +54,14 @@ the card's C1–C6 measurements.
 Every header says at its top what it models, what it omits and what it follows in the reference.
 Read them in this order.
 
+Since the core effect plan's Task 1 (2026-12-17), every header below except `detector-circuit.h`,
+`band-compressor.h` and `encoder.h` lives in `core/primitives/a-type-encoder/`. They moved there with the
+real-time engine, which uses them, and the lab includes them from there. Two pieces of the lab's own headers moved
+out unchanged:
+- `solve-status.h` holds `SolveFailure`, `SolveStatus`, `DetectorSample`, `EncoderTaps` and `EncoderStatus`, from
+  `detector-circuit.h` and `encoder.h`;
+- `generated-filter.h` holds `GeneratedFilter`, from `encoder.h`.
+
 | Header | What it is |
 |---|---|
 | `a-type-encoder-card-parameters.h` | GENERATED (`tools/a-type-encoder-research/scripts/cpp-reference.ts --write headers`). Holds the card's component values, junction laws and gain laws per band, and stamps naming the reference fingerprint and the source hashes. |
@@ -90,8 +98,12 @@ Read them in this order.
   - `core/primitives/circuit/models/junction-limit.h`: pnjlim forward and the reverse floor;
   - `core/primitives/circuit/models/forward-active-bjt.h`: Qn09's forward-active law, cut off at
     Vbe ≤ 0.
-- **Stays in the lab.** The detector's 13-unknown solver stays here, as the solvers of
-  `component-abstractions`, `diode-clippers` and `opamp-stages` stay in theirs.
+- **Moved with the engine (core effect plan, Task 1).** The detector's 13-unknown system, its Newton solve and its
+  rest (`detector-system.h`, `detector-newton.h`, `detector-rest.h`) are in `core/primitives/a-type-encoder/`. The
+  real-time engine solves its rest with them and rescues with the 13-unknown system.
+- **Stays in the lab.** The lab's per-sample detector (`detector-circuit.h`), its loop (`band-compressor.h`) and its
+  encoder (`encoder.h`) stay here, as the solvers of `component-abstractions`, `diode-clippers` and `opamp-stages`
+  stay in theirs.
 - **The next step.** The lab's headers are the input to the encoder effect plan, together with
   the real-time reformulation that the operator set as its own step after plan B (below). They
   are also that reformulation's exact reference.
@@ -137,7 +149,8 @@ The real-time engine is a reformulation of the same model for real-time use. Its
 - design: `docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md`;
 - plan: `docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md`.
 
-The lab stays its exact reference. Its headers are the `realtime-*.h` files and `string-tables.h`, and its entry
+The lab stays its exact reference. The engine's headers are the `realtime-*.h` files and `string-tables.h`, in
+`core/primitives/a-type-encoder/` since the core effect plan's Task 1, and its entry
 point is `RealtimeEncoder` (`realtime-encoder.h`).
 
 - **The formulation (R6x, design §4).** It uses the lab's circuit and equations, with the same trapezoidal step at the

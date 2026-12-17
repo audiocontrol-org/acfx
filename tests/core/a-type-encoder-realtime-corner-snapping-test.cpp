@@ -35,14 +35,14 @@
 //     whose converged drive stays inside the table (+40 dBV 20 kHz sine at band 4) runs ok,
 //     with its largest converged drive inside the table.
 // Omits: the comparison set's fidelity (the fidelity test), the cost (the benchmark).
-// Reference: core/labs/a-type-encoder/realtime-band-compressor.h, realtime-detector-newton.h,
+// Reference: core/primitives/a-type-encoder/realtime-band-compressor.h, realtime-detector-newton.h,
 //   gain-stage.h.
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/gain-stage.h"
 #include "labs/a-type-encoder/detector-circuit.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 
 #include <algorithm>
 #include <array>

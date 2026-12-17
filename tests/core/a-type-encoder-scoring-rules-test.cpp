@@ -19,7 +19,7 @@
 #include "a-type-encoder-scoring/fixtures.h"
 #include "a-type-encoder-scoring/settling.h"
 #include "a-type-encoder-scoring/small-signal.h"
-#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
 
 #include <algorithm>
 #include <chrono>

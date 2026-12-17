@@ -3,7 +3,8 @@
 // The generator for the C++ A-type encoder lab (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 2; design 2026-12-16 §3.4),
 // the one addition to this frozen reference. From the tool's own modules and the vendored data it
-// writes core/labs/a-type-encoder/:
+// writes core/primitives/a-type-encoder/ (the real-time engine's, promoted from the lab, which
+// includes them from there: core effect plan, Task 1):
 //   - a-type-encoder-card-parameters.h (cpp-reference-tables.ts);
 //   - the filter tables (cpp-reference-tables.ts): a-type-encoder-filter-table-types.h, one
 //     a-type-encoder-filter-tables-<rate>.h per generated rate, and the index
@@ -58,7 +59,7 @@ const REFERENCE_FINGERPRINT = "077f13213db8e0f0";
 const TOOL_DIR = resolve(import.meta.dir, "..");
 const SCRIPTS_DIR = resolve(import.meta.dir);
 export const REPO_ROOT = resolve(TOOL_DIR, "../..");
-const LAB_DIR = resolve(REPO_ROOT, "core/labs/a-type-encoder");
+const LAB_DIR = resolve(REPO_ROOT, "core/primitives/a-type-encoder");
 const FIXTURE_OUT_DIR = resolve(REPO_ROOT, "tests/fixtures/a-type-encoder/adopted-model-reference");
 
 export interface Stamps {
@@ -137,7 +138,7 @@ function headerText(h: HeaderSpec, s: Stamps): string {
     ...wrapComment(`Reference modules: ${h.reference}`),
     "#pragma once",
     "",
-    ...(h.includes.length === 0 ? [] : [...h.includes.map((f) => `#include "labs/a-type-encoder/${f}"`), ""]),
+    ...(h.includes.length === 0 ? [] : [...h.includes.map((f) => `#include "primitives/a-type-encoder/${f}"`), ""]),
     `namespace acfx::labs::a_type_encoder::generated::${h.stampsNamespace} {`,
     `inline constexpr char kModelFingerprint[] = "${s.modelFingerprint}";`,
     `inline constexpr char kGeneratorSha256[] = "${s.generatorSha256}";`,

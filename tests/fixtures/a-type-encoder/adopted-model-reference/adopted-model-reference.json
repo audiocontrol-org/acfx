@@ -2,7 +2,7 @@
   "format": "acfx a-type-encoder adopted-model reference",
   "stamps": {
     "modelFingerprint": "077f13213db8e0f0",
-    "generatorSha256": "0fef4930fc2faed8fc4ffe87f739ab7668d66716cd25dc4ae9daa3aff1c93404",
+    "generatorSha256": "0603b61f85e25b57160097dd94f3c53dffdc15c71b02a042f92688ae4ece4357",
     "coefficientSha256": "93de35a5e481e0dcfaee0d1efe27df455fbf55d9753a607b43e177ca4effb4c3",
     "cardValuesSha256": "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576",
     "gainLawFitSha256": "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5"

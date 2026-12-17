@@ -20,9 +20,9 @@
 
 #include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/detector-circuit.h"
-#include "labs/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/detector-rest.h"
 #include "labs/a-type-encoder/encoder.h"
-#include "labs/a-type-encoder/limiter-tables.h"
+#include "primitives/a-type-encoder/limiter-tables.h"
 #include "support/a-type-encoder-reference.h"
 
 #include <doctest/doctest.h>

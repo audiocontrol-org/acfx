@@ -14,7 +14,7 @@
 //   detector-elements-system.ts state them (plan docs/superpowers/plans/
 //   2026-12-16-a-type-encoder-cpp-lab.md, Tasks 6-8).
 
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
 
 #include <cmath>
 #include <stdexcept>

@@ -14,8 +14,8 @@
 #include <doctest/doctest.h>
 
 #include "core/a-type-encoder-detector-hand.h"
-#include "labs/a-type-encoder/dense-solve.h"
-#include "labs/a-type-encoder/detector-system.h"
+#include "primitives/a-type-encoder/dense-solve.h"
+#include "primitives/a-type-encoder/detector-system.h"
 
 #include <algorithm>
 #include <array>

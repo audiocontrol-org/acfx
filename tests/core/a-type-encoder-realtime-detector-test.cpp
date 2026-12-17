@@ -32,14 +32,14 @@
 //     DetectorCircuit, sample by sample, over a 2 V 1 kHz drive at 48 kHz, every node within 1e-6 V:
 //     the same equations, with only the tables' error between them (about 1e-7 relative or less).
 // Omits: the band compressor and the encoder (Tasks 4-5), fidelity against the lab's compressor.
-// Reference: core/labs/a-type-encoder/realtime-detector-system.h, realtime-detector-newton.h,
+// Reference: core/primitives/a-type-encoder/realtime-detector-system.h, realtime-detector-newton.h,
 //   detector-circuit.h, band-compressor.h.
 
 #include <doctest/doctest.h>
 
 #include "labs/a-type-encoder/detector-circuit.h"
-#include "labs/a-type-encoder/gain-stage.h"
-#include "labs/a-type-encoder/realtime-detector-newton.h"
+#include "primitives/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/realtime-detector-newton.h"
 
 #include <algorithm>
 #include <array>

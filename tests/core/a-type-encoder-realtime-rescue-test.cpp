@@ -28,14 +28,14 @@
 //   - decision 7 when both fail: with the rescue's cap at 1, the scored cell's band 2 records
 //     notConverged by value at sample 8 and every output after is NaN.
 // Omits: the cost (the benchmark), the comparison set (the fidelity test).
-// Reference: core/labs/a-type-encoder/realtime-joint-rescue.h, realtime-band-compressor.h,
+// Reference: core/primitives/a-type-encoder/realtime-joint-rescue.h, realtime-band-compressor.h,
 //   realtime-detector-newton.h.
 
 #include <doctest/doctest.h>
 
 #include "labs/a-type-encoder/encoder.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
-#include "labs/a-type-encoder/realtime-joint-rescue.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-joint-rescue.h"
 
 #include <array>
 #include <cmath>

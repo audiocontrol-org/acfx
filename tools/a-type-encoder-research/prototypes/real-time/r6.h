@@ -6,9 +6,9 @@
 // diodes and Qn09 (no series resistance) are evaluated directly. Junction limiting: pnjlim on the
 // three exponential junction voltages (d1, d2, vbe), applied as one damping factor on the whole step.
 #include "labs/a-type-encoder/detector-circuit.h"
-#include "labs/a-type-encoder/detector-rest.h"
-#include "labs/a-type-encoder/gain-stage.h"
-#include "labs/a-type-encoder/limiter-tables.h"
+#include "primitives/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/limiter-tables.h"
 #include <array>
 #include <cmath>
 #include <vector>

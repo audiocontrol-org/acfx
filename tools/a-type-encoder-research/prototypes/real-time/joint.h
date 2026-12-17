@@ -4,9 +4,9 @@
 // w_out·clip(g0·(b0·A(Vb + l − l_rest)·x + z1))), so the anode rows gain the column ∂/∂l. One Newton
 // per sample replaces the bracketed loop's ~3.7 nested ones.
 #include "labs/a-type-encoder/detector-circuit.h"
-#include "labs/a-type-encoder/detector-rest.h"
-#include "labs/a-type-encoder/gain-stage.h"
-#include "labs/a-type-encoder/limiter-tables.h"
+#include "primitives/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/limiter-tables.h"
 #include <array>
 #include <cmath>
 

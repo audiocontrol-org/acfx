@@ -22,7 +22,7 @@
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/gain-stage.h"
 
 #include <algorithm>
 #include <cmath>

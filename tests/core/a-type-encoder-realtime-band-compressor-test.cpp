@@ -28,13 +28,13 @@
 //     Task 6) reaches the solve: on band 4's 0 dBV burst both settings converge on every sample and
 //     their iteration totals differ (measured: means 7.13 on, 6.40 off), each printed.
 // Omits: the encoder (Task 5); the stress set and the rates (Task 6).
-// Reference: core/labs/a-type-encoder/realtime-band-compressor.h, band-compressor.h,
+// Reference: core/primitives/a-type-encoder/realtime-band-compressor.h, band-compressor.h,
 //   tests/core/a-type-encoder-band-compressor-test.cpp.
 
 #include <doctest/doctest.h>
 
 #include "labs/a-type-encoder/band-compressor.h"
-#include "labs/a-type-encoder/realtime-band-compressor.h"
+#include "primitives/a-type-encoder/realtime-band-compressor.h"
 #include "support/a-type-encoder-reference.h"
 
 #include <algorithm>

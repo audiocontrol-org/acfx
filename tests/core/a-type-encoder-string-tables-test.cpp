@@ -33,12 +33,12 @@
 //     per-sample path uses are noexcept.
 // The measured maxima and the tables' size are printed.
 // Omits: the engine that reads the tables (Task 3 onwards).
-// Reference: core/labs/a-type-encoder/detector-elements.h seriesCurrent;
+// Reference: core/primitives/a-type-encoder/detector-elements.h seriesCurrent;
 //   docs/a-type-encoder/research/data/card-values.json.
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/string-tables.h"
+#include "primitives/a-type-encoder/string-tables.h"
 #include "support/a-type-encoder-json.h"
 
 #include <algorithm>

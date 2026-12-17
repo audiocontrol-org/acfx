@@ -33,9 +33,9 @@
 #include "a-type-encoder-scoring/provenance-stamp.h"
 #include "a-type-encoder-scoring/report-writer.h"
 #include "a-type-encoder-scoring/run-pool.h"
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
-#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
-#include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables.h"
 
 #include <algorithm>
 #include <chrono>

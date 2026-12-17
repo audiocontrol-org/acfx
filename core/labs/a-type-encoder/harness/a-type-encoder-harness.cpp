@@ -17,11 +17,11 @@
 // Include root: core/ (see the acfx_lab_a_type_encoder_harness CMake target, built with
 // -ffp-contract=off as the lab's tests are, decision 3). Compile with -std=c++20.
 
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
 #include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/detector-circuit.h"
-#include "labs/a-type-encoder/detector-rest.h"
-#include "labs/a-type-encoder/limiter-tables.h"
+#include "primitives/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/limiter-tables.h"
 
 #include <cmath>
 #include <cstdio>

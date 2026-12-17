@@ -9,7 +9,7 @@
 // Skipped by default: -tc="*ceiling holds*" --no-skip, in the shipping-flag measurement targets
 //   (tests/a-type-encoder-tests.cmake), with ACFX_REALTIME_ENGINE_PATH choosing the path.
 // Omits: the cost and the gate (a-type-encoder-realtime-benchmark-test.cpp).
-// Reference: core/labs/a-type-encoder/realtime-encoder.h.
+// Reference: core/primitives/a-type-encoder/realtime-encoder.h.
 
 #include <doctest/doctest.h>
 

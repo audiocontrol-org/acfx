@@ -21,9 +21,9 @@
 // Reference: the fixture's writer tools/a-type-encoder-research/scripts/cpp-reference*.ts and its
 //   README beside the fixture.
 
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
-#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
-#include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables.h"
 #include "support/a-type-encoder-json.h"
 
 #include <doctest/doctest.h>

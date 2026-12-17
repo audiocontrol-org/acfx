@@ -18,11 +18,11 @@
 //     top, goes beyond the table and negative: the warm galloping search finds the binary search's
 //     segment.
 // Omits: the cost itself (the benchmark, a-type-encoder-realtime-benchmark-test.cpp).
-// Reference: core/labs/a-type-encoder/realtime-detector-newton.h, realtime-band-compressor.h.
+// Reference: core/primitives/a-type-encoder/realtime-detector-newton.h, realtime-band-compressor.h.
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/realtime-band-compressor.h"
+#include "primitives/a-type-encoder/realtime-band-compressor.h"
 
 #include <array>
 #include <cmath>

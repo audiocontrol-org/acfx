@@ -47,7 +47,8 @@
 //   std::runtime_error from the rest); trial(), accept() and the accessors allocate nothing, lock
 //   nothing and throw nothing.
 
-#include "labs/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/solve-status.h"
 
 #include <array>
 #include <cmath>
@@ -58,64 +59,6 @@
 #include <string>
 
 namespace acfx::labs::a_type_encoder {
-
-// The detector's four nodes, each relative to its own rest (the reference's DetectorNodes).
-struct DetectorSample {
-    double tp67, tp66, tp65, line;
-};
-
-// notPrepared: a detector used before prepare() refuses every trial. The last three are the band
-// compressor's (band-compressor.h): a limiter drive beyond its table, no loop bracket within
-// 1e3 V, the loop not converged within its evaluations.
-enum class SolveFailure {
-    none,
-    notPrepared,
-    notConverged,
-    singularPivot,
-    nonFiniteIterate,
-    residualOverLimit,
-    acceptWithoutTrial,
-    limiterDriveBeyondTable,
-    noLoopBracket,
-    loopNotConverged
-};
-
-// The failure's name as written in the enum ("none", "notPrepared", ...), for reports. Total over
-// the enum; no allocation.
-constexpr const char* solveFailureName(SolveFailure f) noexcept {
-    switch (f) {
-        case SolveFailure::none: return "none";
-        case SolveFailure::notPrepared: return "notPrepared";
-        case SolveFailure::notConverged: return "notConverged";
-        case SolveFailure::singularPivot: return "singularPivot";
-        case SolveFailure::nonFiniteIterate: return "nonFiniteIterate";
-        case SolveFailure::residualOverLimit: return "residualOverLimit";
-        case SolveFailure::acceptWithoutTrial: return "acceptWithoutTrial";
-        case SolveFailure::limiterDriveBeyondTable: return "limiterDriveBeyondTable";
-        case SolveFailure::noLoopBracket: return "noLoopBracket";
-        case SolveFailure::loopNotConverged: return "loopNotConverged";
-    }
-    return "unknown";  // unreachable for a valid enumerator; -Wswitch flags a missing case
-}
-
-// The first failure, by value (header).
-struct SolveStatus {
-    SolveFailure failure;
-    int band;
-    std::int64_t sampleIndex;
-    int newtonIterations;  // the failing Newton's iterations (not-converged, singular, non-finite)
-    int pivotColumn;       // the singular pivot's column, −1 otherwise
-    ResidualCheck residuals;  // the failing check (residual over limit)
-    double value = 0.0;       // the compressor's: the limiter drive, or the input x of a loop failure
-    // The real-time engine's (realtime-band-compressor.h): the failing sample went to the rescue
-    // (its design §4b), so newtonIterations and pivotColumn are the rescue's 13-unknown system's
-    // (DetectorLayout<splitter>, the lab's layout); false: the reduced 6×6 solve's (RealtimeLayout).
-    // Always false in the lab.
-    bool rescueSystem = false;
-    bool ok() const noexcept {
-        return failure == SolveFailure::none;
-    }
-};
 
 template <DriveNode D>
 class DetectorCircuit {

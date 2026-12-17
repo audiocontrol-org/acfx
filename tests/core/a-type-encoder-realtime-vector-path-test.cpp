@@ -20,7 +20,7 @@
 //   - on a machine without AVX2 and FMA (or a build without the region) the tests skip, saying so.
 // Omits: the comparison with the lab (a-type-encoder-realtime-fidelity-test.cpp's vector cases);
 //   timing (Task 7).
-// Reference: core/labs/a-type-encoder/realtime-vector-newton.h, realtime-encoder.h.
+// Reference: core/primitives/a-type-encoder/realtime-vector-newton.h, realtime-encoder.h.
 
 #include <doctest/doctest.h>
 

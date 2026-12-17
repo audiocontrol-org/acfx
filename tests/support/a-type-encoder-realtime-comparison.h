@@ -31,7 +31,7 @@
 
 #include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/encoder.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
 
 #include <algorithm>

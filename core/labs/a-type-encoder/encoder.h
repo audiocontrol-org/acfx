@@ -21,11 +21,13 @@
 //   path and throws for a band outside 1-4. process() requires equal span lengths (below).
 
 #include "dsp/span.h"
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
-#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
-#include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "primitives/a-type-encoder/generated-filter.h"
+#include "primitives/a-type-encoder/solve-status.h"
 #include "labs/a-type-encoder/band-compressor.h"
-#include "labs/a-type-encoder/summing-networks.h"
+#include "primitives/a-type-encoder/summing-networks.h"
 
 #include <array>
 #include <cstddef>
@@ -34,42 +36,6 @@
 #include <string>
 
 namespace acfx::labs::a_type_encoder {
-
-struct EncoderTaps {
-    double tp33, pin8, pin4;
-};
-
-// The first failure of any band (its SolveStatus names the band and the sample).
-struct EncoderStatus {
-    SolveStatus first{SolveFailure::notPrepared, 0, 0, 0, -1, ResidualCheck{}, 0.0};
-    bool ok() const noexcept {
-        return first.ok();
-    }
-};
-
-// A generated filter in direct form II transposed (block-sim.ts iir): order states, the last
-// always 0 as the reference's z[n − 1].
-class GeneratedFilter {
-public:
-    void prepare(const generated::DigitalFilterTable& table) noexcept {
-        table_ = &table;
-        z_.fill(0.0);
-    }
-
-    double step(double x) noexcept {
-        const generated::DigitalFilterTable& f = *table_;
-        const int n = f.order + 1;
-        const double y = f.b[0] * x + z_[0];
-        for (int i = 1; i < n; ++i) {
-            z_[static_cast<std::size_t>(i - 1)] = f.b[i] * x - f.a[i] * y + z_[static_cast<std::size_t>(i)];
-        }
-        return y;
-    }
-
-private:
-    const generated::DigitalFilterTable* table_ = nullptr;
-    std::array<double, generated::kMaxFilterOrder + 1> z_{};
-};
 
 class Encoder {
 public:

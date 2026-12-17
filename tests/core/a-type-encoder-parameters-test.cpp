@@ -16,9 +16,9 @@
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
-#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
-#include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables.h"
 #include "support/a-type-encoder-json.h"
 #include "support/sha256.h"
 

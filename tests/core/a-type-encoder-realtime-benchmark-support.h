@@ -26,10 +26,10 @@
 //     worst block is.
 // Omits: the gate and the guaranteed worst sample (the benchmark); the recorded ceilings and the
 //   load check (the ceiling test).
-// Reference: core/labs/a-type-encoder/realtime-encoder.h, string-tables.h;
+// Reference: core/primitives/a-type-encoder/realtime-encoder.h, string-tables.h;
 //   tests/support/a-type-encoder-comparison-set.h.
 
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
 
 #include <algorithm>

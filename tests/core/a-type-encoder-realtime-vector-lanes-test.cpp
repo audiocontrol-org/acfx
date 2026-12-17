@@ -12,11 +12,11 @@
 //   - on a machine without AVX2 and FMA (or a build without the region) the tests skip, saying so.
 // The measured worst relative error is printed.
 // Omits: the solve (a-type-encoder-realtime-vector-path-test.cpp).
-// Reference: core/labs/a-type-encoder/realtime-vector-lanes.h.
+// Reference: core/primitives/a-type-encoder/realtime-vector-lanes.h.
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/realtime-vector-lanes.h"
+#include "primitives/a-type-encoder/realtime-vector-lanes.h"
 
 #include <array>
 #include <cfloat>

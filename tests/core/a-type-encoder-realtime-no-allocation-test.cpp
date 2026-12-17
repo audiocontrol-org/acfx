@@ -23,12 +23,12 @@
 //   - the rescued encoder: status ok, every tap finite, its rescues counted (above 0).
 //   Without the vector path the vector half is skipped, saying so.
 // Omits: locks (the engine takes none; nothing here could observe one); timing (Task 7).
-// Reference: core/labs/a-type-encoder/realtime-encoder.h, realtime-vector-newton.h.
+// Reference: core/primitives/a-type-encoder/realtime-encoder.h, realtime-vector-newton.h.
 
 #include <doctest/doctest.h>
 
 #include "dsp/span.h"
-#include "labs/a-type-encoder/realtime-encoder.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
 #include "support/allocation-sentinel.h"
 

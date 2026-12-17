@@ -34,10 +34,10 @@
 //       expected to record limiterDriveBeyondTable.
 // Omits: the comparison itself (a-type-encoder-realtime-comparison.h); the fixture's own traces.
 
-#include "labs/a-type-encoder/a-type-encoder-filter-tables.h"
-#include "labs/a-type-encoder/a-type-encoder-summing-tables.h"
-#include "labs/a-type-encoder/gain-stage.h"
-#include "labs/a-type-encoder/limiter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables.h"
+#include "primitives/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/limiter-tables.h"
 
 #include <array>
 #include <cmath>

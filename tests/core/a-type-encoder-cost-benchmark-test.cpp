@@ -48,7 +48,7 @@
 
 #include "a-type-encoder-scoring/band-limited-rms.h"
 #include "a-type-encoder-scoring/fixtures.h"
-#include "labs/a-type-encoder/a-type-encoder-card-parameters.h"
+#include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
 #include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/detector-circuit.h"
 

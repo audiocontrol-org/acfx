@@ -32,7 +32,7 @@
 
 #include <doctest/doctest.h>
 
-#include "labs/a-type-encoder/detector-rest.h"
+#include "primitives/a-type-encoder/detector-rest.h"
 #include "labs/a-type-encoder/encoder.h"
 #include "support/a-type-encoder-json.h"
 
