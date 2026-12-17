@@ -448,6 +448,28 @@ Some cases may be skipped by default if long; the default run stays under about 
     (100 ms on, 50 ms off). These are inside the input range at every rate (design §5a).
 - AVX2 is decided after this re-gate. It is not built now.
 - Then the whole Task 6 set is rerun, and Task 7 is re-gated on a quiet machine with both shipping builds.
+- **Result (2026-12-16).** The whole Task 6 set, rerun, gives the same fidelity and the same failures: ε 2.31e-8 and
+  control ratio 1.85e-4. With the guard on, out-of-table evaluations fell from 455,625 to 33,005.
+- Re-gate: MISSED (load 1.1–1.4). Shares are mean / loudest / worst block (median, raw).
+
+| Rate | Build | ≤ +15 dBV: mean | loudest | worst block | > +15 dBV: loudest | worst block (≤ 100% rule) |
+|---|---|---|---|---|---|---|
+| 44.1 kHz | x86-64 | 22.5% | 44.9% | 82.5% / 115% | 53.7% | 317% / 322% |
+| 44.1 kHz | x86-64-v3 | 20.5% | 40.7% | 76.0% / 155% | 52.7% | 341% / 351% |
+| 48 kHz | x86-64 | 24.0% | 47.7% | 83.0% / 108% | 60.4% | 385% / 407% |
+| 48 kHz | x86-64-v3 | 22.0% | 43.0% | 80.5% / 239% | 59.1% | 394% / 395% |
+| 96 kHz | x86-64 | 42.0% | 94.5% | 143% / 339% | 111% | 431% / 437% |
+| 96 kHz | x86-64-v3 | 38.6% | 85.6% | 132% / 318% | 108% | 458% / 484% |
+| 192 kHz | x86-64 | 74.4% | 143% | 228% / 1336% | 151% | 828% / 1769% |
+| 192 kHz | x86-64-v3 | 68.2% | 129% | 205% / 1822% | 143% | 838% / 850% |
+
+  - The mean and the loudest case pass at 44.1, 48 and 96 kHz. The loudest case misses at 192 kHz.
+  - The worst block up to +15 dBV misses everywhere: 76–83% against 50% at the base rates.
+  - Above +15 dBV the worst block is the +60 dBV 20.48 kHz sine at every rate, at 3–8× its budget. Every run ended
+    ok.
+  - What drives that block's cost has not been diagnosed: iterations, string voltages beyond ±700 V, or limiter
+    extension.
+  - AVX2 awaits the operator's decision.
 
 ### Task 8: Allocation and real-time safety
 
