@@ -18,9 +18,12 @@
 //     generation latched, so a commit after it is latched at the next block, never lost;
 //   - snapToReference: a continuous value within 1e-5 of its range of its reference position is
 //     that position (a host's normalized default, as float, lands a rounding away from it);
+//   - sanitize: each plain value inside its descriptor's range (clamped), and a NaN replaced by the
+//     descriptor's default, so no value set by a host or a caller can put a NaN out or leave the
+//     configuration disagreeing with what the engine runs;
 //   - Configuration: the band mask, the Input, Output and band gains as linear factors, Amount as
 //     a factor (percent/100), the timing factor, link, Reference (dBFS) and bypass, from one set of
-//     plain values;
+//     plain values (sanitized, then snapped);
 //   - isReferencePosition: every control with a reference position at it (design §4.3);
 //   - LinearRamp: a value moving linearly to its target over a fixed number of samples N (20 ms,
 //     design §6), restarting from where it is when the target changes: from v0, the j-th sample
@@ -139,9 +142,16 @@ struct Configuration {
     bool referencePositions = true;  // every control with a reference position at it
 };
 
+// A plain value inside its descriptor's range; NaN becomes the descriptor's default.
+inline float sanitize(std::size_t p, float plain) noexcept {
+    const ParameterDescriptor& d = kATypeEncoderParams[p];
+    if (std::isnan(plain)) return d.defaultValue;
+    return plain < d.min ? d.min : plain > d.max ? d.max : plain;
+}
+
 inline Configuration configurationFrom(const PlainValues& raw) noexcept {
     PlainValues v{};
-    for (std::size_t p = 0; p < v.size(); ++p) v[p] = snapToReference(p, raw[p]);
+    for (std::size_t p = 0; p < v.size(); ++p) v[p] = snapToReference(p, sanitize(p, raw[p]));
     Configuration c;
     for (std::size_t b = 0; b < 4; ++b) {
         c.bandsOn[b] = v[kATypeBand1 + b] >= 0.5f;
