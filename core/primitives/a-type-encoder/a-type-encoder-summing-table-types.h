@@ -6,7 +6,8 @@
 // Lab data only: no behaviour. The reference module each value comes from is named beside it.
 //
 // Models: the layout of a linear network's trapezoidal step operator (transientStepper's discrete
-//   operators), the largest sizes over every rate, and the seven line-network configurations.
+//   operators), the largest sizes over every rate, and the 16 line-network configurations (every
+//   band combination, under the band-off rule) with their classes.
 // Omits: the operators (one header per rate) and the index (a-type-encoder-summing-tables.h); the
 //   netlists themselves and the small-signal (acSolve) analysis.
 // Reference modules: mna.ts (transientStepper), summing-network.ts (lineNetlist, additionNetlist),
@@ -15,8 +16,8 @@
 
 namespace acfx::labs::a_type_encoder::generated::summing_table_types_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "0603b61f85e25b57160097dd94f3c53dffdc15c71b02a042f92688ae4ece4357";
-inline constexpr char kCoefficientSha256[] = "93de35a5e481e0dcfaee0d1efe27df455fbf55d9753a607b43e177ca4effb4c3";
+inline constexpr char kGeneratorSha256[] = "b89eaff1532bdb4faba476fd74615a7bce53a3f85d569db3243d83c322c31583";
+inline constexpr char kCoefficientSha256[] = "4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";
 }  // namespace acfx::labs::a_type_encoder::generated::summing_table_types_stamps
@@ -52,8 +53,10 @@ struct SummingTable {
 
 // The line network's inputs are y1..y4 (the band outputs, an off band's input unconnected); the
 // addition network's one input is the line (summing-network.ts lineNetlist, additionNetlist).
-inline constexpr int kLineConfigurationCount = 7;
-// Configurations, in table order: stock, studioTrick, allOff, band1Alone, band2Alone, band3Alone, band4Alone.
+inline constexpr int kLineConfigurationCount = 16;
+// Configurations, in table order (kLineConfigurationIds): the lab's seven (stock, the studio
+// trick, all off, each band alone), then the other nine band combinations. Each follows the
+// band-off rule (block-model.md: an off band's Rn09 removed, the line load kept).
 inline constexpr bool kLineConfigurationBandsOn[kLineConfigurationCount][4] = {
     {true, true, true, true},  // stock
     {false, false, true, true},  // studioTrick
@@ -62,6 +65,55 @@ inline constexpr bool kLineConfigurationBandsOn[kLineConfigurationCount][4] = {
     {false, true, false, false},  // band2Alone
     {false, false, true, false},  // band3Alone
     {false, false, false, true},  // band4Alone
+    {true, true, false, false},  // bands12
+    {true, false, true, false},  // bands13
+    {true, false, false, true},  // bands14
+    {false, true, true, false},  // bands23
+    {false, true, false, true},  // bands24
+    {true, true, true, false},  // bands123
+    {true, true, false, true},  // bands124
+    {true, false, true, true},  // bands134
+    {false, true, true, true},  // bands234
+};
+inline constexpr const char* kLineConfigurationIds[kLineConfigurationCount] = {
+    "stock",
+    "studioTrick",
+    "allOff",
+    "band1Alone",
+    "band2Alone",
+    "band3Alone",
+    "band4Alone",
+    "bands12",
+    "bands13",
+    "bands14",
+    "bands23",
+    "bands24",
+    "bands123",
+    "bands124",
+    "bands134",
+    "bands234",
+};
+
+// A configuration's class (core effect design decision 5, design record §5a): stock (all on) is
+// the hardware-reference baseline; every other combination is Estimated, the studio trick included.
+enum class LineConfigurationClass { hardwareReference, estimated };
+inline constexpr LineConfigurationClass kLineConfigurationClasses[kLineConfigurationCount] = {
+    LineConfigurationClass::hardwareReference,  // stock
+    LineConfigurationClass::estimated,  // studioTrick
+    LineConfigurationClass::estimated,  // allOff
+    LineConfigurationClass::estimated,  // band1Alone
+    LineConfigurationClass::estimated,  // band2Alone
+    LineConfigurationClass::estimated,  // band3Alone
+    LineConfigurationClass::estimated,  // band4Alone
+    LineConfigurationClass::estimated,  // bands12
+    LineConfigurationClass::estimated,  // bands13
+    LineConfigurationClass::estimated,  // bands14
+    LineConfigurationClass::estimated,  // bands23
+    LineConfigurationClass::estimated,  // bands24
+    LineConfigurationClass::estimated,  // bands123
+    LineConfigurationClass::estimated,  // bands124
+    LineConfigurationClass::estimated,  // bands134
+    LineConfigurationClass::estimated,  // bands234
 };
 
 struct RateSummingTables {

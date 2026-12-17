@@ -5,8 +5,8 @@
 // working-model-design.md and its Correction). Regenerate, never edit; --check verifies it.
 // Lab data only: no behaviour. The reference module each value comes from is named beside it.
 //
-// Models: the generated rates (44.1, 48, 64, 96, 192, 320 kHz), kFilterTables over the per-rate
-//   headers, and the 48 kHz band limits.
+// Models: the generated rates (44.1, 48, 64, 88.2, 96, 176.4, 192, 320 kHz), kFilterTables over the
+//   per-rate headers, and the 48 kHz band limits.
 // Omits: every other rate; the coefficients themselves (the per-rate headers).
 // Reference modules: realisation.ts (discretise, bandLimitHz), band-filters.ts, block-sim.ts
 //   (bandFilter, iir), gain-element.ts (makeupTransfer), bilinear.ts, compressor-sim.ts.
@@ -16,14 +16,16 @@
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables-44100.h"
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables-48000.h"
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables-64000.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables-88200.h"
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables-96000.h"
+#include "primitives/a-type-encoder/a-type-encoder-filter-tables-176400.h"
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables-192000.h"
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables-320000.h"
 
 namespace acfx::labs::a_type_encoder::generated::filter_tables_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "0603b61f85e25b57160097dd94f3c53dffdc15c71b02a042f92688ae4ece4357";
-inline constexpr char kCoefficientSha256[] = "93de35a5e481e0dcfaee0d1efe27df455fbf55d9753a607b43e177ca4effb4c3";
+inline constexpr char kGeneratorSha256[] = "b89eaff1532bdb4faba476fd74615a7bce53a3f85d569db3243d83c322c31583";
+inline constexpr char kCoefficientSha256[] = "4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";
 }  // namespace acfx::labs::a_type_encoder::generated::filter_tables_stamps
@@ -31,14 +33,16 @@ inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d
 namespace acfx::labs::a_type_encoder::generated {
 
 // The generated rates, ascending, and their filter tables (one header per rate, included above).
-inline constexpr int kGeneratedRateCount = 6;
-inline constexpr double kGeneratedRatesHz[kGeneratedRateCount] = {44100.000000000000, 48000.000000000000, 64000.000000000000, 96000.000000000000, 192000.00000000000, 320000.00000000000};
+inline constexpr int kGeneratedRateCount = 8;
+inline constexpr double kGeneratedRatesHz[kGeneratedRateCount] = {44100.000000000000, 48000.000000000000, 64000.000000000000, 88200.000000000000, 96000.000000000000, 176400.00000000000, 192000.00000000000, 320000.00000000000};
 
 inline constexpr RateFilterTables kFilterTables[kGeneratedRateCount] = {
     kFilterTables44100Hz,
     kFilterTables48000Hz,
     kFilterTables64000Hz,
+    kFilterTables88200Hz,
     kFilterTables96000Hz,
+    kFilterTables176400Hz,
     kFilterTables192000Hz,
     kFilterTables320000Hz,
 };

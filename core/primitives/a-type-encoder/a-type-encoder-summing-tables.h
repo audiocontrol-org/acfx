@@ -5,7 +5,7 @@
 // working-model-design.md and its Correction). Regenerate, never edit; --check verifies it.
 // Lab data only: no behaviour. The reference module each value comes from is named beside it.
 //
-// Models: kSummingTables over the per-rate headers, at 44.1, 48, 64, 96, 192, 320 kHz.
+// Models: kSummingTables over the per-rate headers, at 44.1, 48, 64, 88.2, 96, 176.4, 192, 320 kHz.
 // Omits: every other rate; the operators themselves (the per-rate headers).
 // Reference modules: mna.ts (transientStepper), summing-network.ts (lineNetlist, additionNetlist),
 //   c3-measure.ts (BANDS_ON).
@@ -15,14 +15,16 @@
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables-44100.h"
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables-48000.h"
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables-64000.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables-88200.h"
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables-96000.h"
+#include "primitives/a-type-encoder/a-type-encoder-summing-tables-176400.h"
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables-192000.h"
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables-320000.h"
 
 namespace acfx::labs::a_type_encoder::generated::summing_tables_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "0603b61f85e25b57160097dd94f3c53dffdc15c71b02a042f92688ae4ece4357";
-inline constexpr char kCoefficientSha256[] = "93de35a5e481e0dcfaee0d1efe27df455fbf55d9753a607b43e177ca4effb4c3";
+inline constexpr char kGeneratorSha256[] = "b89eaff1532bdb4faba476fd74615a7bce53a3f85d569db3243d83c322c31583";
+inline constexpr char kCoefficientSha256[] = "4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";
 }  // namespace acfx::labs::a_type_encoder::generated::summing_tables_stamps
@@ -30,12 +32,14 @@ inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d
 namespace acfx::labs::a_type_encoder::generated {
 
 // The generated rates' summing tables, ascending (one header per rate, included above).
-inline constexpr int kSummingRateCount = 6;
+inline constexpr int kSummingRateCount = 8;
 inline constexpr RateSummingTables kSummingTables[kSummingRateCount] = {
     kSummingTables44100Hz,
     kSummingTables48000Hz,
     kSummingTables64000Hz,
+    kSummingTables88200Hz,
     kSummingTables96000Hz,
+    kSummingTables176400Hz,
     kSummingTables192000Hz,
     kSummingTables320000Hz,
 };

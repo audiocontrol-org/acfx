@@ -5,10 +5,9 @@
 // working-model-design.md and its Correction). Regenerate, never edit; --check verifies it.
 // Lab data only: no behaviour. The reference module each value comes from is named beside it.
 //
-// Models: the addition network and the seven line-network configurations as transientStepper's
+// Models: the addition network and the 16 line-network configurations as transientStepper's
 //   discrete operators (inverse nodal matrix, input matrix, capacitor companions) at 48000 Hz.
-// Omits: every other rate (its own header); any other band configuration; the capacitor history,
-//   which the lab keeps.
+// Omits: every other rate (its own header); the capacitor history, which the lab keeps.
 // Reference modules: mna.ts (transientStepper), summing-network.ts (lineNetlist, additionNetlist),
 //   c3-measure.ts (BANDS_ON).
 #pragma once
@@ -17,8 +16,8 @@
 
 namespace acfx::labs::a_type_encoder::generated::summing_tables_48000_stamps {
 inline constexpr char kModelFingerprint[] = "077f13213db8e0f0";
-inline constexpr char kGeneratorSha256[] = "0603b61f85e25b57160097dd94f3c53dffdc15c71b02a042f92688ae4ece4357";
-inline constexpr char kCoefficientSha256[] = "93de35a5e481e0dcfaee0d1efe27df455fbf55d9753a607b43e177ca4effb4c3";
+inline constexpr char kGeneratorSha256[] = "b89eaff1532bdb4faba476fd74615a7bce53a3f85d569db3243d83c322c31583";
+inline constexpr char kCoefficientSha256[] = "4169e2ebca0ab166371752daaf842ad0d2f79f0b9a8513383e79f18352373e52";
 inline constexpr char kCardValuesSha256[] = "1973acacd99a33d93df31b0b051685c6d62d388cc1f555da9881da18fc7e7576";
 inline constexpr char kGainLawFitSha256[] = "f943ba84b3fa5a0852bcc0b9c11a364c34d318c46999d725bfb02b0c3aab0ff5";
 }  // namespace acfx::labs::a_type_encoder::generated::summing_tables_48000_stamps
@@ -142,6 +141,123 @@ inline constexpr RateSummingTables kSummingTables48000Hz = {
                 },
                 {  // inputMatrix
                     {0.0000000000000000, 0.0000000000000000, 0.0000000000000000, -0.00010493179433368310},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands12; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2668.1204996971983},
+                },
+                {  // inputMatrix
+                    {-0.000090909090909090904, -0.000088495575221238940, 0.0000000000000000, 0.0000000000000000},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands13; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2506.0165541895490},
+                },
+                {  // inputMatrix
+                    {-0.000090909090909090904, 0.0000000000000000, -0.00011273957158962796, 0.0000000000000000},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands14; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2556.0288864990193},
+                },
+                {  // inputMatrix
+                    {-0.000090909090909090904, 0.0000000000000000, 0.0000000000000000, -0.00010493179433368310},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands23; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2521.2659529399475},
+                },
+                {  // inputMatrix
+                    {0.0000000000000000, -0.000088495575221238940, -0.00011273957158962796, 0.0000000000000000},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands24; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2571.8949471052351},
+                },
+                {  // inputMatrix
+                    {0.0000000000000000, -0.000088495575221238940, 0.0000000000000000, -0.00010493179433368310},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands123; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2051.1337901987790},
+                },
+                {  // inputMatrix
+                    {-0.000090909090909090904, -0.000088495575221238940, -0.00011273957158962796, 0.0000000000000000},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands124; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {2084.5169026445915},
+                },
+                {  // inputMatrix
+                    {-0.000090909090909090904, -0.000088495575221238940, 0.0000000000000000, -0.00010493179433368310},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands134; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {1984.2393580883979},
+                },
+                {  // inputMatrix
+                    {-0.000090909090909090904, 0.0000000000000000, -0.00011273957158962796, -0.00010493179433368310},
+                },
+                {  // capacitors: geq, a unknown, a input, b unknown, b input
+                    {0.00014400000000000000, 0, -1, -1, -1},
+                },
+                0, -1, -1,  // line, pin8, tp61 (−1: not in this network)
+            },
+            {  // 48000 Hz line network bands234; unknowns: line
+                1, 4, 1,
+                {  // inverse
+                    {1993.7875925521394},
+                },
+                {  // inputMatrix
+                    {0.0000000000000000, -0.000088495575221238940, -0.00011273957158962796, -0.00010493179433368310},
                 },
                 {  // capacitors: geq, a unknown, a input, b unknown, b input
                     {0.00014400000000000000, 0, -1, -1, -1},

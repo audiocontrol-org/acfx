@@ -34,7 +34,7 @@ import { mixingResistor } from "@/summation";
  * 44.1, 96 and 192 kHz for the real-time engine (docs/superpowers/plans/2026-12-16-a-type-encoder-
  * real-time-engine.md, Task 1).
  */
-export const GENERATED_RATES_HZ: readonly number[] = [44100, 48000, 64000, 96000, 192000, 320000];
+export const GENERATED_RATES_HZ: readonly number[] = [44100, 48000, 64000, 88200, 96000, 176400, 192000, 320000];
 
 /** Every number the generated outputs print, in output order: the coefficient hash's input. */
 export class NumberLog {

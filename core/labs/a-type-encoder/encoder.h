@@ -54,7 +54,7 @@ public:
         }
         if (filters == nullptr || summing == nullptr) {
             throw std::invalid_argument("a-type encoder: no generated tables at " + std::to_string(sampleRateHz) +
-                                        " Hz (generated: 44100, 48000, 64000, 96000, 192000, 320000 Hz)");
+                                        " Hz (generated: 44100, 48000, 64000, 88200, 96000, 176400, 192000, 320000 Hz)");
         }
         int configuration = -1;
         for (int c = 0; c < generated::kLineConfigurationCount; ++c) {
@@ -68,8 +68,8 @@ public:
             std::string named;
             for (int b = 0; b < 4; ++b) named += bandsOn[static_cast<std::size_t>(b)] ? "1" : "0";
             throw std::invalid_argument("a-type encoder: bands on " + named +
-                                        " (bands 1-4) has no generated line configuration (stock, studio trick, all off, "
-                                        "or one band alone)");
+                                        " (bands 1-4) has no generated line configuration (the generated "
+                                        "tables should hold all 16 band combinations)");
         }
         bandsOn_ = bandsOn;
         lowPass_.prepare(filters->inputLowPass);

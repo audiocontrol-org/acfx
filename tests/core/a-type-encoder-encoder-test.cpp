@@ -15,7 +15,8 @@
 //   - silence keeps every tap within 1e-12 V of 0 and each control voltage within 1 µV of its
 //     baseline (stock);
 //   - process() equals processSample() bit for bit;
-//   - prepare refuses 32 kHz (no generated tables) and a bandsOn with no generated line configuration, naming each.
+//   - prepare refuses 32 kHz (no generated tables), naming it; every band set prepares (all 16 are
+//     generated line configurations since the core effect plan's Task 2; bands 1100 checked).
 // Omits: the equivalence with the reference fixture's step (Task 14).
 // Reference: tools/a-type-encoder-research/src/block-sim.ts createBlockModel, mna.ts
 //   transientStepper, summing-network.ts.
@@ -158,7 +159,7 @@ TEST_CASE("process equals processSample bit for bit") {
     for (int band = 1; band <= 4; ++band) CHECK(bitEqual(bySample.controlVolts(band), byBlock.controlVolts(band)));
 }
 
-TEST_CASE("prepare refuses 32 kHz and a band set with no generated line configuration, naming each") {
+TEST_CASE("prepare refuses 32 kHz, naming it; bands 1100 prepare (every band set is generated)") {
     lab::Encoder enc;
     try {
         enc.prepare(32000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
@@ -166,12 +167,8 @@ TEST_CASE("prepare refuses 32 kHz and a band set with no generated line configur
     } catch (const std::invalid_argument& e) {
         CHECK(std::string(e.what()).find("32000") != std::string::npos);
     }
-    try {
-        enc.prepare(48000.0, {true, true, false, false}, sharedTables(), lab::kReferenceSolverTolerances);
-        FAIL("bands 1100 did not throw");
-    } catch (const std::invalid_argument& e) {
-        CHECK(std::string(e.what()).find("1100") != std::string::npos);
-    }
+    enc.prepare(48000.0, {true, true, false, false}, sharedTables(), lab::kReferenceSolverTolerances);
+    CHECK(enc.status().ok());
 }
 
 TEST_CASE("decision 7 at the encoder: pin 10 at 1e4 V drives band 2's limiter beyond its table, then every output is NaN") {
@@ -246,12 +243,12 @@ TEST_CASE("a prepare that throws leaves the encoder not prepared: every tap and 
         CHECK_THROWS_AS(enc.prepare(32000.0, stock, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
         allNaN(enc);
     }
-    SUBCASE("a band set with no line configuration") {
+    SUBCASE("limiter tables not built") {
         lab::Encoder enc;
         enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
         CHECK(std::isfinite(enc.processSample(0.01).pin4));
-        CHECK_THROWS_AS(enc.prepare(48000.0, {true, true, false, false}, sharedTables(), lab::kReferenceSolverTolerances),
-                        std::invalid_argument);
+        const lab::LimiterTables unbuilt;
+        CHECK_THROWS_AS(enc.prepare(48000.0, stock, unbuilt, lab::kReferenceSolverTolerances), std::invalid_argument);
         allNaN(enc);
     }
 }

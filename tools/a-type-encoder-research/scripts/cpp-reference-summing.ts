@@ -14,13 +14,37 @@ import { GROUND, transientStepper, type Netlist } from "@/mna";
 import { additionNetlist, lineNetlist } from "@/summing-network";
 import { GENERATED_RATES_HZ, NumberLog } from "./cpp-reference-tables";
 
-/** The seven line-network configurations (decision 5): stock, studio trick, all off, each band alone. */
-export const LINE_CONFIGURATIONS: readonly { id: string; bandsOn: readonly boolean[] }[] = [
+/** A configuration's class (core effect design decision 5, design record §5a). */
+type LineConfigurationClass = "hardwareReference" | "estimated";
+
+/** The seven line-network configurations of the lab (decision 5): stock, studio trick, all off, each band alone. */
+const LAB_CONFIGURATIONS: readonly { id: string; bandsOn: readonly boolean[] }[] = [
   { id: "stock", bandsOn: BANDS_ON.stock },
   { id: "studioTrick", bandsOn: BANDS_ON["studio-trick"] },
   { id: "allOff", bandsOn: BANDS_ON["all-off"] },
   ...[0, 1, 2, 3].map((i) => ({ id: `band${i + 1}Alone`, bandsOn: [0, 1, 2, 3].map((j) => j === i) })),
 ];
+
+/** The other nine band combinations (core effect plan, Task 2), by the number of bands on, then in band order. */
+const OTHER_CONFIGURATIONS: readonly { id: string; bandsOn: readonly boolean[] }[] = Array.from({ length: 16 }, (_, m) =>
+  [0, 1, 2, 3].map((b) => ((m >> (3 - b)) & 1) === 1),
+)
+  .filter((on) => !LAB_CONFIGURATIONS.some((c) => c.bandsOn.every((x, i) => x === on[i])))
+  .map((on) => ({ id: `bands${on.map((x, i) => (x ? String(i + 1) : "")).join("")}`, bandsOn: on }))
+  .sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id));
+
+/**
+ * Every band combination (core effect design decision 5): the lab's seven first, in their order (their
+ * indices are unchanged), then the other nine. Each line network follows the band-off rule
+ * (block-model.md "The band-off rule": an off band's Rn09 removed, the line load kept: lineNetlist).
+ * Stock (all on) is the hardware-reference baseline; every other combination is Estimated, the studio
+ * trick included.
+ */
+export const LINE_CONFIGURATIONS: readonly { id: string; bandsOn: readonly boolean[]; class: LineConfigurationClass }[] = [
+  ...LAB_CONFIGURATIONS,
+  ...OTHER_CONFIGURATIONS,
+].map((c) => ({ ...c, class: c.id === "stock" ? "hardwareReference" : "estimated" }));
+if (LINE_CONFIGURATIONS.length !== 16) throw new Error(`summing tables: ${LINE_CONFIGURATIONS.length} line configurations, not 16`);
 
 interface Capacitor {
   geq: number;
@@ -312,9 +336,21 @@ export function summingTableTypesBody(log: NumberLog): string {
     "// The line network's inputs are y1..y4 (the band outputs, an off band's input unconnected); the",
     "// addition network's one input is the line (summing-network.ts lineNetlist, additionNetlist).",
     `inline constexpr int kLineConfigurationCount = ${log.int(LINE_CONFIGURATIONS.length, "kLineConfigurationCount")};`,
-    `// Configurations, in table order: ${LINE_CONFIGURATIONS.map((c) => c.id).join(", ")}.`,
+    "// Configurations, in table order (kLineConfigurationIds): the lab's seven (stock, the studio",
+    "// trick, all off, each band alone), then the other nine band combinations. Each follows the",
+    "// band-off rule (block-model.md: an off band's Rn09 removed, the line load kept).",
     "inline constexpr bool kLineConfigurationBandsOn[kLineConfigurationCount][4] = {",
     ...LINE_CONFIGURATIONS.map((c) => `    {${c.bandsOn.map((on) => (on ? "true" : "false")).join(", ")}},  // ${c.id}`),
+    "};",
+    "inline constexpr const char* kLineConfigurationIds[kLineConfigurationCount] = {",
+    ...LINE_CONFIGURATIONS.map((c) => `    "${c.id}",`),
+    "};",
+    "",
+    "// A configuration's class (core effect design decision 5, design record §5a): stock (all on) is",
+    "// the hardware-reference baseline; every other combination is Estimated, the studio trick included.",
+    "enum class LineConfigurationClass { hardwareReference, estimated };",
+    "inline constexpr LineConfigurationClass kLineConfigurationClasses[kLineConfigurationCount] = {",
+    ...LINE_CONFIGURATIONS.map((c) => `    LineConfigurationClass::${c.class},  // ${c.id}`),
     "};",
     "",
     "struct RateSummingTables {",

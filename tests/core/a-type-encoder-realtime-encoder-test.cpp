@@ -4,9 +4,9 @@
 // Models, each expectation from the plan or derived here:
 //   - block process() equals processSample() bit for bit, over blocks of 0, 1, 7, 64, 333 and the
 //     rest of 2400 samples (any length), the taps and the four control voltages;
-//   - every generated band set prepares at every rate (44.1, 48, 64, 96, 192, 320 kHz) and runs
-//     a -30 dBV 1 kHz sine for 2400 samples, ok, every tap finite; 32 kHz and a band set with no
-//     generated line configuration (1100) are refused, naming each; a prepare that throws leaves
+//   - every generated band set prepares at every generated rate and runs a -30 dBV 1 kHz sine for
+//     2400 samples, ok, every tap finite; 32 kHz is refused, naming it; bands 1100 prepare (all 16
+//     band sets are generated since the core effect plan's Task 2); a prepare that throws leaves
 //     the encoder notPrepared;
 //   - decision 7 at the encoder: pin 10 at 1e6 V from sample 1 converges band 2's limiter drive
 //     beyond its table at sample 1, recorded by value (judged on the converged drive, operator
@@ -157,7 +157,7 @@ TEST_CASE("every band set prepares and runs at every rate") {
     }
 }
 
-TEST_CASE("prepare refuses 32 kHz and a band set with no generated line configuration; a throw leaves it not prepared") {
+TEST_CASE("prepare refuses 32 kHz and takes bands 1100; a throw leaves it not prepared") {
     lab::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     CHECK(std::isfinite(enc.processSample(0.01).pin4));
@@ -169,12 +169,8 @@ TEST_CASE("prepare refuses 32 kHz and a band set with no generated line configur
     }
     CHECK(enc.status().first.failure == lab::SolveFailure::notPrepared);
     checkAllNaN(enc, 0.01);
-    try {
-        enc.prepare(kRate, {true, true, false, false}, sharedLimiterTables(), sharedStringTables());
-        FAIL("bands 1100 did not throw");
-    } catch (const std::invalid_argument& e) {
-        CHECK(std::string(e.what()).find("1100") != std::string::npos);
-    }
+    enc.prepare(kRate, {true, true, false, false}, sharedLimiterTables(), sharedStringTables());
+    CHECK(enc.status().ok());
     const lab::StringTables unbuilt;
     CHECK_THROWS_AS(enc.prepare(kRate, kStock, sharedLimiterTables(), unbuilt), std::invalid_argument);
     CHECK(enc.status().first.failure == lab::SolveFailure::notPrepared);

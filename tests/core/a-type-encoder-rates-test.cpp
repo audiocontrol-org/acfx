@@ -2,11 +2,12 @@
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 1 and its amendment).
 //
 // Models, each expectation from the plan:
-//   - the generated rates are exactly 44.1, 48, 64, 96, 192 and 320 kHz, in that order, in the
-//     rate list, the filter tables and the summing tables;
+//   - the generated rates are exactly 44.1, 48, 64, 88.2, 96, 176.4, 192 and 320 kHz, in that
+//     order, in the rate list, the filter tables and the summing tables (88.2 and 176.4 kHz: core
+//     effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 2);
 //   - the encoder prepares, status ok, at every rate with every band set the lab supports (the
-//     seven generated line configurations);
-//   - at each new rate (44.1, 96, 192 kHz) a −30 dBV 1 kHz sine for 0.5 s through the stock encoder
+//     generated line configurations: all 16 since the core effect plan's Task 2);
+//   - at each new rate (44.1, 88.2, 96, 176.4, 192 kHz) a −30 dBV 1 kHz sine for 0.5 s through the stock encoder
 //     gives finite taps and control voltages on every sample, with status ok;
 //   - an unsupported rate (32 kHz) is refused by the encoder, the band compressor and the gain
 //     stage, each naming the rate.
@@ -30,8 +31,10 @@ namespace lab = acfx::labs::a_type_encoder;
 namespace gen = acfx::labs::a_type_encoder::generated;
 
 constexpr double kPi = 3.14159265358979323846;
-constexpr std::array<double, 6> kExpectedRatesHz{44100.0, 48000.0, 64000.0, 96000.0, 192000.0, 320000.0};
-constexpr std::array<double, 3> kNewRatesHz{44100.0, 96000.0, 192000.0};
+constexpr std::array<double, 8> kExpectedRatesHz{44100.0, 48000.0, 64000.0, 88200.0, 96000.0, 176400.0, 192000.0, 320000.0};
+// The rates added after the first three (44.1, 96 and 192 kHz: real-time engine plan, Task 1;
+// 88.2 and 176.4 kHz: core effect plan, Task 2, design decision 4).
+constexpr std::array<double, 5> kNewRatesHz{44100.0, 88200.0, 96000.0, 176400.0, 192000.0};
 
 const lab::LimiterTables& sharedTables() {
     static const lab::LimiterTables tables = [] {
@@ -58,7 +61,7 @@ std::string named(const std::array<bool, 4>& on) {
 
 TEST_SUITE("a-type-encoder rates") {
 
-TEST_CASE("the generated rates are 44.1, 48, 64, 96, 192 and 320 kHz in every table") {
+TEST_CASE("the generated rates are 44.1, 48, 64, 88.2, 96, 176.4, 192 and 320 kHz in every table") {
     REQUIRE(gen::kGeneratedRateCount == static_cast<int>(kExpectedRatesHz.size()));
     REQUIRE(gen::kSummingRateCount == static_cast<int>(kExpectedRatesHz.size()));
     for (std::size_t r = 0; r < kExpectedRatesHz.size(); ++r) {

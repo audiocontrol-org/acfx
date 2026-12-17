@@ -12,8 +12,9 @@
 //   outputSumGain·(v33 + outputSumRecordScale·tp61). The filters (GeneratedFilter, encoder.h), the
 //   summing networks (SummingStepper, summing-networks.h), the taps and the status are the lab's own
 //   types, reused; the compressors are RealtimeBandCompressor (realtime-band-compressor.h).
-//   prepare() looks the rate up in the generated filter and summing tables (44.1, 48, 64, 96, 192
-//   and 320 kHz) and the band set in the generated line configurations, as the lab's does.
+//   prepare() looks the rate up in the generated filter and summing tables (44.1, 48, 64, 88.2, 96,
+//   176.4, 192 and 320 kHz) and the band set in the generated line configurations (all 16), as the
+//   lab's does.
 // The engine path (operator, 2026-12-16; design §4a), chosen once at prepare, never per sample:
 //   automatic (the default, operator 2026-12-16) takes vector where available, else scalar; scalar
 //   (the reference, and the path on every other machine) steps each band's compressor in turn;
@@ -79,7 +80,7 @@ public:
         }
         if (filters == nullptr || summing == nullptr) {
             throw std::invalid_argument("a-type encoder (real-time): no generated tables at " + std::to_string(sampleRateHz) +
-                                        " Hz (generated: 44100, 48000, 64000, 96000, 192000, 320000 Hz)");
+                                        " Hz (generated: 44100, 48000, 64000, 88200, 96000, 176400, 192000, 320000 Hz)");
         }
         int configuration = -1;
         for (int c = 0; c < generated::kLineConfigurationCount; ++c) {
@@ -93,8 +94,8 @@ public:
             std::string named;
             for (int b = 0; b < 4; ++b) named += bandsOn[static_cast<std::size_t>(b)] ? "1" : "0";
             throw std::invalid_argument("a-type encoder (real-time): bands on " + named +
-                                        " (bands 1-4) has no generated line configuration (stock, studio trick, all off, "
-                                        "or one band alone)");
+                                        " (bands 1-4) has no generated line configuration (the generated "
+                                        "tables should hold all 16 band combinations)");
         }
         bandsOn_ = bandsOn;
         lowPass_.prepare(filters->inputLowPass);

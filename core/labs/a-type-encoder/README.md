@@ -65,8 +65,8 @@ out unchanged:
 | Header | What it is |
 |---|---|
 | `a-type-encoder-card-parameters.h` | GENERATED (`tools/a-type-encoder-research/scripts/cpp-reference.ts --write headers`). Holds the card's component values, junction laws and gain laws per band, and stamps naming the reference fingerprint and the source hashes. |
-| `a-type-encoder-filter-tables.h` | GENERATED. The index of the filter tables: the rate list (44.1, 48, 64, 96, 192 and 320 kHz), `kFilterTables` and the 48 kHz band limits. The types are in `a-type-encoder-filter-table-types.h`; each rate's input low-pass, band filters and make-up sections are in `a-type-encoder-filter-tables-<rate>.h`. |
-| `a-type-encoder-summing-tables.h` | GENERATED. The index of the summing tables, `kSummingTables`. The types and line configurations are in `a-type-encoder-summing-table-types.h`; each rate's trapezoidal step operators for the line and addition networks, per line configuration (stock, studio trick, all off, each band alone), are in `a-type-encoder-summing-tables-<rate>.h`. |
+| `a-type-encoder-filter-tables.h` | GENERATED. The index of the filter tables: the rate list (44.1, 48, 64, 88.2, 96, 176.4, 192 and 320 kHz), `kFilterTables` and the 48 kHz band limits. The types are in `a-type-encoder-filter-table-types.h`; each rate's input low-pass, band filters and make-up sections are in `a-type-encoder-filter-tables-<rate>.h`. |
+| `a-type-encoder-summing-tables.h` | GENERATED. The index of the summing tables, `kSummingTables`. The types and line configurations are in `a-type-encoder-summing-table-types.h`; each rate's trapezoidal step operators for the line and addition networks, per line configuration (all 16 band combinations under the band-off rule, each with its class: stock is the hardware-reference baseline, the rest Estimated), are in `a-type-encoder-summing-tables-<rate>.h`. |
 | `dense-solve.h` | An in-place N-unknown dense solve with scaled partial pivoting. |
 | `detector-elements.h` | One band's detector circuit and the layout of its unknowns for each drive node. It also holds the series junction-string current (rtsafe from a start). |
 | `detector-system.h` | The detector's rows and Jacobian for one sample, and the residual check of a solution. |
@@ -175,7 +175,7 @@ point is `RealtimeEncoder` (`realtime-encoder.h`).
   - The limiter keeps plan A's table. Beyond its end, Newton's intermediate iterates use a linear extension. A
     converged drive beyond the table (|Vth| > 264.75 V) is `limiterDriveBeyondTable`.
   - The measured input range is at least +60 dBV on sines, with 4.6 dB margin on the converged drive.
-  - The rates are those the generated headers have: 44.1, 48, 64, 96, 192 and 320 kHz.
+  - The rates are those the generated headers have: 44.1, 48, 64, 88.2, 96, 176.4, 192 and 320 kHz.
 - **Fidelity against the lab (plan Task 6; decision 2's bound is 8.7e-4 × peak and a control ratio ≤ 1).** The
   comparison set covers 44.1, 48, 96 and 192 kHz: 1984 band runs and 2836 band-set runs, with tone bursts, stress
   drives, steps and toggles.
@@ -276,7 +276,7 @@ cmake --build --preset test --target acfx_a_type_encoder_tests -j 4
   the lab as its reference.
 - None of the eleven other model variants; they stay in TypeScript as sensitivities.
 - No fitting: no parameter is tuned to C1–C6 or to the card's control voltage.
-- No rates beyond the generated 44.1, 48, 64, 96, 192 and 320 kHz. `prepare()` refuses any other
+- No rates beyond the generated 44.1, 48, 64, 88.2, 96, 176.4, 192 and 320 kHz. `prepare()` refuses any other
   rate and names it.
 
 ## Known limits
@@ -288,4 +288,5 @@ cmake --build --preset test --target acfx_a_type_encoder_tests -j 4
   44.1 kHz realisation.
   - The generator's fit check (`checkFilterFits` in `scripts/cpp-reference-tables.ts`) pins its
     figures and refuses if they move by more than 1e-4 dB or 1e-3°.
-  - Every other filter at 44.1, 96 and 192 kHz is within that bound.
+  - Every other filter at 44.1, 88.2, 96, 176.4 and 192 kHz is within that bound (88.2 and 176.4 kHz: core
+    effect plan, Task 2; the generator prints every figure).
