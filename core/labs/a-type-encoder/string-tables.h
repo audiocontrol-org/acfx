@@ -19,7 +19,11 @@
 //     the smaller single-term inversion (referenceJunctionVoltage). A recovery that does not
 //     converge gives NaN for the slope, never an unconverged value.
 //   - The tables: I and G at nodes spaced kStringTableStepVolts apart over the range below, read by
-//     cubic Hermite interpolation (value and slope at both ends of the interval).
+//     cubic Hermite interpolation (value and slope at both ends of the interval); and two coarse
+//     grids at kStringOuterStepVolts from the range's ends out to ±kStringOuterRangeVolts (700 V),
+//     the same interpolation (operator, 2026-12-16: two resolutions, after Task 7's worst block,
+//     where out-of-range evaluations at 1–3 µs each were half the cost). Measured current error:
+//     about 1e-12 relative in the coarse grids, under the same 1e-6 target (the test).
 //
 // The range: a sizing rule, not a bound (operator, 2026-12-16; the rail from card-values.json
 //   directly, rail_18v, because the generated card parameters do not carry it and the lab's
@@ -33,7 +37,8 @@
 //   - Measured extremes beside it (the feasibility investigation, 2026-12-16): pre −0.65 to
 //     1.36 V; attack −0.58 to 23.3 V (the encoder at 48 kHz, 15 kHz, +9.5 dBV); release −23.3 to
 //     0.58 V; the lab's anode-side rectifier voltage reached −35.7 V (not a string).
-//   - Beyond the tables the exact law is evaluated (decision 5 of the design): a documented part
+//   - The coarse grids cover the stress set's measured out-of-range string voltages (up to 653 V).
+//   - Beyond ±700 V the exact law is evaluated (decision 5 of the design): a documented part
 //     of the method, never an extrapolation, and counted. Its cost is seriesCurrent's solve (up to
 //     500 iterations) plus, for the attack string, the junction-voltage recovery (up to 100), for
 //     up to three strings per evaluation: plan Task 7 carries it into the guaranteed worst sample.
@@ -69,6 +74,12 @@ inline constexpr double kStringRangeMarginVolts = 4.0;
 inline constexpr double kStringRangeVolts = 2.0 * kSupplySpanVolts + kStringRangeMarginVolts;
 // The node spacing (Task 2: the measured relative current error stays ≤ 1e-6; see the test).
 inline constexpr double kStringTableStepVolts = 0.005;
+// The coarse regions (operator, 2026-12-16, after Task 7's worst block): from ±kStringRangeVolts out
+// to ±kStringOuterRangeVolts on each side, at kStringOuterStepVolts. The stress set's out-of-range
+// string voltages reached 653 V (measured); beyond the law is nearly linear, so 0.5 V spacing keeps
+// the measured current error near 1e-12 relative (the test), far under the 1e-6 target.
+inline constexpr double kStringOuterRangeVolts = 700.0;
+inline constexpr double kStringOuterStepVolts = 0.5;
 
 struct StringLawSample {
     double current;      // A
@@ -129,7 +140,8 @@ inline StringLawSample exactStringLaw(const JunctionString& s, double v) noexcep
     return StringLawSample{current, 1.0 / resistance};
 }
 
-class StringTable {
+// One uniform grid of a string law, read by cubic Hermite interpolation (header).
+class UniformStringGrid {
 public:
     // Tabulates s at nodes lo, lo + step, ..., hi (hi − lo a whole number of steps).
     void build(const JunctionString& s, double lo, double hi, double step) {
@@ -137,7 +149,6 @@ public:
         if (!(step > 0.0) || !(steps >= 1.0) || std::fabs(lo + steps * step - hi) > 1e-9 * step * steps) {
             throw std::invalid_argument("a-type encoder string table: the range is not a whole number of steps");
         }
-        law_ = s;
         lo_ = lo;
         step_ = step;
         last_ = static_cast<std::size_t>(steps);
@@ -153,8 +164,6 @@ public:
             slope_[k] = e.conductance;
         }
     }
-
-    // The node voltage k (as build() evaluated it).
     double node(std::size_t k) const noexcept {
         return lo_ + static_cast<double>(k) * step_;
     }
@@ -170,21 +179,8 @@ public:
     std::size_t bytes() const noexcept {
         return (current_.size() + slope_.size()) * sizeof(double);
     }
-
-    // Current and slope at v: interpolated inside the range, the exact law beyond it (counted);
-    // NaN for both on a non-finite v (counted).
-    StringLawSample eval(double v, StringTableStats& stats) const noexcept {
-        if (!std::isfinite(v)) {
-            ++stats.nonFinite;
-            const double nan = std::numeric_limits<double>::quiet_NaN();
-            return StringLawSample{nan, nan};
-        }
-        if (v < lo_ || v > hi_) {
-            ++stats.outOfRange;
-            const StringLawSample exact = exactStringLaw(law_, v);
-            if (!std::isfinite(exact.current) || !std::isfinite(exact.conductance)) ++stats.nonFiniteLaw;
-            return exact;
-        }
+    // Current and slope at v in [low, high].
+    StringLawSample interpolate(double v) const noexcept {
         const double x = (v - lo_) / step_;
         std::size_t k = static_cast<std::size_t>(x);
         if (k >= last_) k = last_ - 1;
@@ -200,10 +196,73 @@ public:
     }
 
 private:
-    JunctionString law_{};
     double lo_ = 0.0, hi_ = 0.0, step_ = 1.0;
     std::size_t last_ = 0;
     std::vector<double> current_, slope_;
+};
+
+// One string's tables (header): the fine grid over [lo, hi], the coarse grids from outerLo to lo
+// and from hi to outerHi; the exact law beyond.
+class StringTable {
+public:
+    void build(const JunctionString& s, double lo, double hi, double step, double outerLo, double outerHi, double outerStep) {
+        law_ = s;
+        fine_.build(s, lo, hi, step);
+        lowSide_.build(s, outerLo, lo, outerStep);
+        highSide_.build(s, fine_.high(), outerHi, outerStep);
+    }
+
+    // The fine grid's node k (as build() evaluated it), its count and bounds.
+    double node(std::size_t k) const noexcept {
+        return fine_.node(k);
+    }
+    std::size_t nodeCount() const noexcept {
+        return fine_.nodeCount();
+    }
+    double low() const noexcept {
+        return fine_.low();
+    }
+    double high() const noexcept {
+        return fine_.high();
+    }
+    // The coarse grids: node k of the high side (from +40 V up) or the low side (from −700 V up).
+    double outerNode(bool highSide, std::size_t k) const noexcept {
+        return highSide ? highSide_.node(k) : lowSide_.node(k);
+    }
+    std::size_t outerNodeCount() const noexcept {
+        return highSide_.nodeCount();
+    }
+    double outerLow() const noexcept {
+        return lowSide_.low();
+    }
+    double outerHigh() const noexcept {
+        return highSide_.high();
+    }
+    std::size_t bytes() const noexcept {
+        return fine_.bytes() + lowSide_.bytes() + highSide_.bytes();
+    }
+
+    // Current and slope at v: interpolated within the fine grid (its bounds included) or a coarse
+    // grid, the exact law beyond the coarse grids (counted); NaN for both on a non-finite v
+    // (counted).
+    StringLawSample eval(double v, StringTableStats& stats) const noexcept {
+        if (!std::isfinite(v)) {
+            ++stats.nonFinite;
+            const double nan = std::numeric_limits<double>::quiet_NaN();
+            return StringLawSample{nan, nan};
+        }
+        if (v >= fine_.low() && v <= fine_.high()) return fine_.interpolate(v);
+        if (v >= lowSide_.low() && v < fine_.low()) return lowSide_.interpolate(v);
+        if (v > fine_.high() && v <= highSide_.high()) return highSide_.interpolate(v);
+        ++stats.outOfRange;
+        const StringLawSample exact = exactStringLaw(law_, v);
+        if (!std::isfinite(exact.current) || !std::isfinite(exact.conductance)) ++stats.nonFiniteLaw;
+        return exact;
+    }
+
+private:
+    JunctionString law_{};
+    UniformStringGrid fine_, lowSide_, highSide_;
 };
 
 // The three strings' tables, built once per process and shared read-only (like LimiterTables).
@@ -211,9 +270,10 @@ class StringTables {
 public:
     void build(double step = kStringTableStepVolts) {
         const DetectorElements e = detectorElementsForBand(1);  // the strings are the same in every band
-        pre_.build(e.preString, -kStringRangeVolts, kStringRangeVolts, step);
-        attack_.build(e.attackString, -kStringRangeVolts, kStringRangeVolts, step);
-        release_.build(e.releaseString, -kStringRangeVolts, kStringRangeVolts, step);
+        const double outer = kStringOuterRangeVolts, outerStep = kStringOuterStepVolts;
+        pre_.build(e.preString, -kStringRangeVolts, kStringRangeVolts, step, -outer, outer, outerStep);
+        attack_.build(e.attackString, -kStringRangeVolts, kStringRangeVolts, step, -outer, outer, outerStep);
+        release_.build(e.releaseString, -kStringRangeVolts, kStringRangeVolts, step, -outer, outer, outerStep);
         built_ = true;
     }
     bool built() const noexcept {

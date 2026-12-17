@@ -6,9 +6,15 @@
 //     table spans ±(2·V_S + 4 V) = ±40 V, which covers the rails' bound 2·V_S and the feasibility
 //     investigation's measured extremes (pre −0.65 to 1.36 V, attack −0.58 to 23.3 V, release −23.3
 //     to 0.58 V);
+//   - (operator, 2026-12-16, after Task 7's worst block) two resolutions: the fine table at
+//     kStringTableStepVolts over ±40 V, and a coarse table at kStringOuterStepVolts from ±40 V out to
+//     ±kStringOuterRangeVolts (700 V) on each side, covering the out-of-range string voltages the
+//     stress set reached (up to 653 V, measured); the exact law beyond ±700 V;
 //   - the strings are the same in every band, so one set of tables serves all four;
 //   - the tabulated current against the lab's seriesCurrent at every node, at every midpoint and on
-//     a dense random sample (half over the range, half over ±2 V): |ΔI| ≤ 1e-6·max(|I|, I_floor).
+//     a dense random sample (half over the range, half over ±2 V): |ΔI| ≤ 1e-6·max(|I|, I_floor);
+//     the same bound in the coarse regions (every node, every midpoint, a dense sample on each
+//     side) and across the seam at ±40 V (points within 1e-9 to 1 V of it on both sides);
 //     I_floor is the 1N914's saturation current (4.352e-9 A): below it relative error is
 //     meaningless (I passes through 0 at v = 0), so the bound there is absolute, 1e-6·I_floor =
 //     4.4e-15 A (operator: an absolute floor, stated here);
@@ -16,9 +22,10 @@
 //     own error is about 1e-8 relative): |ΔG| ≤ 1e-4·max(|G|, G_floor), G_floor = I_floor/(n·Vt)
 //     of the 1N914 (its zero-bias conductance, 8.8e-8 S), on a random sample. The slope only steers
 //     the engine's Newton iteration (the converged state depends on the current alone), hence a
-//     looser bound than the current's;
-//   - beyond the range on both sides: exactly seriesCurrent's current and exactStringLaw's sample,
-//     each evaluation counted in the caller's stats;
+//     looser bound than the current's; the same in the coarse regions;
+//   - beyond ±700 V on both sides: exactly seriesCurrent's current and exactStringLaw's sample,
+//     each evaluation counted in the caller's stats; inside the coarse regions (−100 V, 60 V)
+//     nothing is counted;
 //   - a non-finite input: NaN current and slope, counted, no throw;
 //   - (review, 2026-12-16) an out-of-range evaluation whose exact law is not finite (1e200 V) is
 //     counted in nonFiniteLaw;
@@ -111,7 +118,7 @@ TEST_CASE("the supply span is card-values.json's rail_18v, its highest rail") {
     CHECK(lab::kSupplySpanVolts == highestRail);
 }
 
-TEST_CASE("each table spans +-40 V, covering the rails' bound and the measured extremes") {
+TEST_CASE("each table spans +-40 V finely and +-700 V coarsely, covering the rails' bound and the measured extremes") {
     CHECK(lab::kStringRangeVolts == 40.0);
     struct Extremes {
         double low, high;
@@ -126,9 +133,16 @@ TEST_CASE("each table spans +-40 V, covering the rails' bound and the measured e
         CHECK(s[k].table.high() >= 2.0 * lab::kSupplySpanVolts);
         CHECK(s[k].table.low() <= measured[k].low);
         CHECK(s[k].table.high() >= measured[k].high);
+        CHECK(s[k].table.outerLow() == -lab::kStringOuterRangeVolts);
+        CHECK(s[k].table.outerHigh() == doctest::Approx(lab::kStringOuterRangeVolts).epsilon(1e-12));
+        CHECK(s[k].table.outerLow() <= -653.1);
+        CHECK(s[k].table.outerHigh() >= 653.1);
     }
-    std::printf("string tables: %zu nodes each at %.3f V spacing, %zu bytes for all three\n", s[0].table.nodeCount(),
-                lab::kStringTableStepVolts, sharedStringTables().bytes());
+    CHECK(lab::kStringOuterRangeVolts == 700.0);
+    std::printf("string tables: %zu fine nodes each at %.3f V spacing, %zu coarse nodes per side at %.3f V, %zu bytes for "
+                "all three\n",
+                s[0].table.nodeCount(), lab::kStringTableStepVolts, s[0].table.outerNodeCount(), lab::kStringOuterStepVolts,
+                sharedStringTables().bytes());
 }
 
 TEST_CASE("the strings are the same in every band") {
@@ -201,11 +215,78 @@ TEST_CASE("the tabulated slope matches a finite difference of seriesCurrent") {
     }
 }
 
+TEST_CASE("the coarse regions: the current within 1e-6 at every node, every midpoint, a dense sample and across the seam") {
+    for (const Named& s : strings()) {
+        CAPTURE(s.name);
+        lab::StringTableStats stats;
+        double worstNode = 0.0, worstMid = 0.0, worstSample = 0.0, worstSeam = 0.0, worstAt = 0.0;
+        for (bool high : {false, true}) {
+            for (std::size_t k = 0; k < s.table.outerNodeCount(); ++k) {
+                const double v = s.table.outerNode(high, k);
+                worstNode = std::max(worstNode, currentError(s.table.eval(v, stats).current, lab::seriesCurrent(s.law, v, kNaN)));
+                if (k + 1 < s.table.outerNodeCount()) {
+                    const double m = 0.5 * (v + s.table.outerNode(high, k + 1));
+                    worstMid = std::max(worstMid, currentError(s.table.eval(m, stats).current, lab::seriesCurrent(s.law, m, kNaN)));
+                }
+            }
+        }
+        std::mt19937_64 rng(1216);
+        std::uniform_real_distribution<double> side(lab::kStringRangeVolts, lab::kStringOuterRangeVolts);
+        for (int i = 0; i < 100000; ++i) {
+            const double v = (i % 2 == 0 ? 1.0 : -1.0) * side(rng);
+            const double e = currentError(s.table.eval(v, stats).current, lab::seriesCurrent(s.law, v, kNaN));
+            if (e > worstSample) {
+                worstSample = e;
+                worstAt = v;
+            }
+        }
+        for (double sign : {1.0, -1.0}) {
+            for (double d : {0.0, 1e-9, 1e-6, 1e-3, 0.1, 1.0}) {
+                for (double v : {sign * (lab::kStringRangeVolts - d), sign * (lab::kStringRangeVolts + d)}) {
+                    worstSeam = std::max(worstSeam, currentError(s.table.eval(v, stats).current, lab::seriesCurrent(s.law, v, kNaN)));
+                }
+            }
+        }
+        std::printf("string table %s, coarse regions: current error at nodes %.2e, midpoints %.2e, sample %.2e (at %.2f V), "
+                    "seam %.2e\n",
+                    s.name, worstNode, worstMid, worstSample, worstAt, worstSeam);
+        CHECK(worstNode <= kCurrentBound);
+        CHECK(worstMid <= kCurrentBound);
+        CHECK(worstSample <= kCurrentBound);
+        CHECK(worstSeam <= kCurrentBound);
+        CHECK(stats.outOfRange == 0);
+    }
+}
+
+TEST_CASE("the coarse regions: the tabulated slope matches a finite difference of seriesCurrent") {
+    for (const Named& s : strings()) {
+        CAPTURE(s.name);
+        const double slopeFloor = kCurrentFloor / (s.law.reference.Isr == 0.0 ? s.law.reference.n * s.law.reference.Vt
+                                                                                : s.law.other.n * s.law.other.Vt);
+        lab::StringTableStats stats;
+        std::mt19937_64 rng(4040);
+        std::uniform_real_distribution<double> side(lab::kStringRangeVolts + 1e-3, lab::kStringOuterRangeVolts - 1e-3);
+        double worst = 0.0, worstAt = 0.0;
+        for (int i = 0; i < 20000; ++i) {
+            const double v = (i % 2 == 0 ? 1.0 : -1.0) * side(rng);
+            const double fd = (lab::seriesCurrent(s.law, v + kFdStep, kNaN) - lab::seriesCurrent(s.law, v - kFdStep, kNaN)) / (2.0 * kFdStep);
+            const double e = std::fabs(s.table.eval(v, stats).conductance - fd) / std::max(std::fabs(fd), slopeFloor);
+            if (e > worst) {
+                worst = e;
+                worstAt = v;
+            }
+        }
+        std::printf("string table %s, coarse regions: slope error against the finite difference %.2e (at %.2f V)\n", s.name, worst,
+                    worstAt);
+        CHECK(worst <= kSlopeBound);
+    }
+}
+
 TEST_CASE("beyond the range the exact law is evaluated and counted, on both sides") {
     for (const Named& s : strings()) {
         CAPTURE(s.name);
         lab::StringTableStats stats;
-        const std::array<double, 4> beyond{-lab::kStringRangeVolts - 1e-3, -100.0, lab::kStringRangeVolts + 1e-3, 60.0};
+        const std::array<double, 4> beyond{-lab::kStringOuterRangeVolts - 1e-3, -1000.0, lab::kStringOuterRangeVolts + 1e-3, 900.0};
         long expected = 0;
         for (double v : beyond) {
             CAPTURE(v);
@@ -219,6 +300,10 @@ TEST_CASE("beyond the range the exact law is evaluated and counted, on both side
             CHECK(stats.outOfRange == expected);
         }
         CHECK(stats.nonFinite == 0);
+        // Inside the coarse regions nothing is counted.
+        s.table.eval(-100.0, stats);
+        s.table.eval(60.0, stats);
+        CHECK(stats.outOfRange == expected);
     }
 }
 
