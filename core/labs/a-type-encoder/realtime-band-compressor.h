@@ -15,25 +15,38 @@
 //   - RealtimeGainStage: the lab's GainStage itself (composed, not copied) with the slopes the
 //     joint solve needs: A' by a central difference (1e-7 V) of attenuatorFactor (a pure
 //     function); clip' the slope of the limiter table's segment at |s| (the clipper is the
-//     segment's linear interpolation, so this is its exact derivative inside a segment), 0 beyond
-//     the table (where clip itself records the failure); b0 = makeupTrial(1) − makeupTrial(0).
+//     segment's linear interpolation, so this is its exact derivative inside a segment), g_T beyond
+//     the table; b0 = makeupTrial(1) − makeupTrial(0).
+//   - The limiter extension for Newton's iterates (operator, 2026-12-16; design §5a amended):
+//     clipIterate(s) is the lab's clip inside the table and, beyond its top T, the last segment
+//     continued linearly, sign(s)·(v_T + g_T·(|s| − T)) (v_T the top's node, g_T the last
+//     segment's slope): continuous in value and slope at T, strictly increasing. It only steers the
+//     solve, records nothing, and counts each evaluation beyond the table. The converged drive is
+//     evaluated by the lab's clip, which records a drive beyond the table.
+//   - The attenuator's corners (operator, 2026-12-16): each FET pinches off where 1 − Vgs/Vp = 0,
+//     at Vc = (Vp + sourceVolts)/gateScale (gain-stage.h's law), from the band's constants at
+//     prepare; the compressor passes them to the solve as absolute lines, restLine + (Vc −
+//     baselineControlV), for corner snapping (realtime-detector-newton.h).
 //   - RealtimeDetectorCore: the reduced detector (realtime-detector-newton.h) from the band's
 //     lab rest, at the sample rate's companions; solve() runs Newton from the last committed
 //     solution; commit() advances the companions with the drive at the solved line.
-//   - step(x): the joint solve; on success the companions committed with D at the solution, the
+//   - step(x): the joint solve (iterates under clipIterate, snapped at the corners); on success the companions committed with D at the solution, the
 //     make-up state advanced with u there (makeupAccept), y returned. controlVolts() =
 //     baselineControlV + (l − l_rest); lastSample() the nodes relative to the lab's rest (tp67,
 //     tp66, tp65, line), as the lab's DetectorSample.
 //   - Stats per sample: the Newton iterations (a histogram, the last bin counting 100 and over),
-//     the limited iterations (trust region or junction limit), and the string evaluations beyond
+//     the limited iterations (trust region, corner snap or junction limit), the snapped
+//     iterations, the iterate limiter evaluations beyond the table (the extension), the largest
+//     converged |limiter drive|, and the string evaluations beyond
 //     the tables (decision 5's exact law), the non-finite inputs and the non-finite exact laws, from
 //     the core.
 // Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md), as the lab's
 //   compressor: the first failure is recorded by value (band, sample index, and the Newton's
 //   iterations; the pivot's column for a singular pivot; value = the limiter drive, or the input x
-//   for a solve failure). A limiter drive beyond the table at any iterate is that failure (the lab
-//   records it at any trial); otherwise iterationCap is notConverged, singularPivot and
-//   nonFiniteIterate their own. From then on step() solves nothing and returns quiet NaN, and
+//   for a solve failure). A converged limiter drive beyond the table is limiterDriveBeyondTable
+//   (operator, 2026-12-16: judged on the converged drive, where the lab records it at any trial);
+//   iterationCap is notConverged, singularPivot and nonFiniteIterate their own (a NaN input gives
+//   a NaN drive at the first iterate: nonFiniteIterate). From then on step() solves nothing and returns quiet NaN, and
 //   controlVolts() and lastSample() are quiet NaN.
 // The Core and Gain parameters are test seams (defaults RealtimeDetectorCore, RealtimeGainStage):
 //   the tests close the joint solve over a linear detector and gain stage whose fixed point has a
@@ -58,6 +71,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace acfx::labs::a_type_encoder {
 
@@ -68,20 +82,41 @@ public:
         table_ = nullptr;
         gain_.prepare(band, sampleRateHz, tables);
         table_ = &tables.band(band);
+        const std::size_t last = table_->drive.size() - 1;
+        top_ = table_->drive[last];
+        topNode_ = table_->node[last];
+        topSlope_ = (table_->node[last] - table_->node[last - 1]) / (table_->drive[last] - table_->drive[last - 1]);
+        const generated::BandParameters& p = generated::kBandParameters[band - 1];
+        corners_ = {(p.pinchOffV + p.sourceVoltsQn01) / p.gateScaleQn01, (p.pinchOffV + p.sourceVoltsQn02) / p.gateScaleQn02};
+        extendedEvaluations_ = 0;
     }
+    // The control voltages of the FETs' pinch-off (Qn01, Qn02); NaN before prepare.
+    std::array<double, 2> attenuatorCornerControlVolts() const noexcept { return corners_; }
     double attenuatorFactor(double controlV) const noexcept { return gain_.attenuatorFactor(controlV); }
     double attenuatorSlope(double controlV) const noexcept {
         constexpr double h = 1e-7;
         return (gain_.attenuatorFactor(controlV + h) - gain_.attenuatorFactor(controlV - h)) / (2.0 * h);
     }
     double clip(double vth) noexcept { return gain_.clip(vth); }
-    // The limiter's segment slope at |vth| (the clipper is odd, so its slope is even); 0 beyond the
-    // table or before prepare.
+    // The limiter law for iterates: the table inside, the extension beyond (header); records
+    // nothing. NaN for a NaN drive or before prepare.
+    double clipIterate(double vth) noexcept {
+        if (table_ == nullptr || std::isnan(vth)) return std::numeric_limits<double>::quiet_NaN();
+        const double a = std::fabs(vth);
+        if (a <= top_) return gain_.clip(vth);
+        ++extendedEvaluations_;
+        const double v = topNode_ + topSlope_ * (a - top_);
+        return vth < 0.0 ? -v : v;
+    }
+    // Evaluations of clipIterate beyond the table since prepare.
+    long extendedEvaluations() const noexcept { return extendedEvaluations_; }
+    // The limiter's slope at |vth| (the clipper is odd, so its slope is even): the segment's inside
+    // the table, g_T beyond it (the extension), 0 for NaN or before prepare.
     double clipSlope(double vth) const noexcept {
-        if (table_ == nullptr) return 0.0;
+        if (table_ == nullptr || std::isnan(vth)) return 0.0;
         const double a = std::fabs(vth);
         const std::size_t last = table_->drive.size() - 1;
-        if (!(a <= table_->drive[last])) return 0.0;
+        if (!(a <= table_->drive[last])) return topSlope_;
         std::size_t lo = 0, hi = last;
         while (hi - lo > 1) {
             const std::size_t mid = (lo + hi) >> 1;
@@ -99,6 +134,9 @@ public:
 private:
     GainStage gain_{};
     const LimiterTable* table_ = nullptr;
+    double top_ = 0.0, topNode_ = 0.0, topSlope_ = 0.0;
+    std::array<double, 2> corners_{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+    long extendedEvaluations_ = 0;
 };
 
 // The reduced detector as the compressor's core (header).
@@ -126,9 +164,9 @@ public:
 
     // Newton from the committed solution under the drive law (see realtimeNewtonSolve).
     template <class DriveLaw>
-    RealtimeNewtonOutcome solve(DriveLaw& drive) noexcept {
+    RealtimeNewtonOutcome solve(DriveLaw& drive, const LineCorners& corners) noexcept {
         trial_ = x_;
-        return realtimeNewtonSolve(system_, e_, *tables_, stats_, mode_, drive, trial_, options_);
+        return realtimeNewtonSolve(system_, e_, *tables_, stats_, mode_, drive, trial_, options_, corners);
     }
 
     // The last solve's line (absolute volts).
@@ -170,7 +208,10 @@ struct RealtimeLoopStats {
     int maxIterations = 0;
     std::int64_t totalIterations = 0;
     std::int64_t limitedIterations = 0;
+    std::int64_t snappedIterations = 0;
     std::int64_t samples = 0;
+    long extendedLimiterEvaluations = 0;
+    double largestConvergedLimiterDrive = 0.0;
     long outOfTableEvaluations = 0;
     long nonFiniteTableEvaluations = 0;
     long nonFiniteLawEvaluations = 0;
@@ -196,6 +237,10 @@ public:
         law_.weightOutput = p.detectorWeightOutput;
         law_.driveGain = p.amplifierGain * p.gainCorrection;
         law_.x = 0.0;
+        const std::array<double, 2> vc = law_.gain.attenuatorCornerControlVolts();
+        corners_ = LineCorners{};
+        for (std::size_t i = 0; i < vc.size(); ++i) corners_.line[i] = law_.restLine + (vc[i] - law_.baseline);
+        if (corners_.line[1] < corners_.line[0]) std::swap(corners_.line[0], corners_.line[1]);
         stats_ = RealtimeLoopStats{};
         sample_ = core_.sample();
         const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -207,13 +252,14 @@ public:
         const double nan = std::numeric_limits<double>::quiet_NaN();
         if (!status_.ok()) return nan;
         law_.x = x;
-        const RealtimeNewtonOutcome out = core_.solve(law_);
+        const RealtimeNewtonOutcome out = core_.solve(law_, corners_);
         stats_.outOfTableEvaluations = core_.tableStats().outOfRange;
         stats_.nonFiniteTableEvaluations = core_.tableStats().nonFinite;
         stats_.nonFiniteLawEvaluations = core_.tableStats().nonFiniteLaw;
-        double u = 0.0, y = 0.0, drive = 0.0;
+        stats_.extendedLimiterEvaluations = law_.gain.extendedEvaluations();
+        double u = 0.0, y = 0.0, drive = 0.0, limiterDrive = 0.0;
         if (out.result == RealtimeNewtonResult::converged) {
-            drive = law_.evaluate(core_.solvedLine(), u, y);
+            drive = law_.evaluate(core_.solvedLine(), u, limiterDrive, y);
         }
         if (law_.gain.limiterFailed()) {
             fail(SolveFailure::limiterDriveBeyondTable, out, law_.gain.failedDrive());
@@ -233,6 +279,8 @@ public:
         stats_.maxIterations = out.iterations > stats_.maxIterations ? out.iterations : stats_.maxIterations;
         stats_.totalIterations += out.iterations;
         stats_.limitedIterations += out.limitedIterations;
+        stats_.snappedIterations += out.snappedIterations;
+        stats_.largestConvergedLimiterDrive = std::fmax(stats_.largestConvergedLimiterDrive, std::fabs(limiterDrive));
         ++stats_.samples;
         return y;
     }
@@ -243,25 +291,28 @@ public:
     const DetectorSample& lastSample() const noexcept { return status_.ok() ? sample_ : nanSample_; }
     const RealtimeLoopStats& stats() const noexcept { return stats_; }
     const SolveStatus& status() const noexcept { return status_; }
+    // The attenuator's corners as absolute lines, ascending (set at prepare).
+    const LineCorners& lineCorners() const noexcept { return corners_; }
     // The band's core (for the tests; read-only).
     const Core& core() const noexcept { return core_; }
 
 private:
-    // The loop law D(l) and its slope (header); the gain stage's clip records a drive beyond the
-    // limiter table.
+    // The loop law D(l) and its slope (header): iterates under the limiter extension; evaluate()
+    // (the converged line) under the lab's clip, which records a drive beyond the limiter table.
     struct LoopLaw {
         Gain gain{};
         double baseline = 0.0, restLine = 0.0, weightInput = 0.0, weightOutput = 0.0, driveGain = 0.0, x = 0.0;
-        double evaluate(double line, double& u, double& y) noexcept {
+        double evaluate(double line, double& u, double& s, double& y) noexcept {
             u = gain.attenuatorFactor(baseline + (line - restLine)) * x;
-            y = gain.clip(gain.g0() * gain.makeupTrial(u));
+            s = gain.g0() * gain.makeupTrial(u);
+            y = gain.clip(s);
             return driveGain * (weightInput * x + weightOutput * y);
         }
         DriveSample operator()(double line) noexcept {
             const double vc = baseline + (line - restLine);
             const double u = gain.attenuatorFactor(vc) * x;
             const double s = gain.g0() * gain.makeupTrial(u);
-            const double y = gain.clip(s);
+            const double y = gain.clipIterate(s);
             const double slope = driveGain * weightOutput * gain.clipSlope(s) * gain.g0() * gain.makeupGain() * x *
                                  gain.attenuatorSlope(vc);
             return DriveSample{driveGain * (weightInput * x + weightOutput * y), slope};
@@ -278,6 +329,7 @@ private:
 
     Core core_{};
     LoopLaw law_{};
+    LineCorners corners_{};
     double baseline_ = 0.0;
     RealtimeLoopStats stats_{};
     DetectorSample sample_{};

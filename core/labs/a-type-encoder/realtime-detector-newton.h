@@ -19,11 +19,19 @@
 //     limited. The design adds it because the investigation's prototypes cycled without it; with
 //     this implementation the fixture bursts converge without it (Task 3's report), so Task 6 runs
 //     the stress set with and without it (RealtimeNewtonOptions::lineTrustRegion, a test switch);
+//   - corner snapping (operator, 2026-12-16, plan Task 6 amendment): the loop law's slope jumps
+//     where an attenuator FET pinches off (the caller's LineCorners, absolute lines), and Newton
+//     cycled across those corners. A line step (after the trust region) that would cross a corner
+//     is scaled whole to land on it (snapLineStep): when a step crosses both, on the lower (the
+//     corners are kept ascending; Qn01's is the lower in every band), the rule the investigation
+//     measured (0 failures over Task 6's set); landing on the nearer instead leaves 44.1 kHz band
+//     4's −30 dBV 20.48 kHz burst at the cap (measured). A start already on a corner (within
+//     kCornerArrivalV) may leave it. A snapped step counts as limited;
 //   - then each junction's proposal is limited on its own by the lab's limitJunctionStep, with the
 //     lab's constants (the rectifier's for d1 and d2, Qn09's for vbe), as detector-newton.h does;
 //   - before each solve the rows, the Jacobian and the junction residuals are checked finite: a
 //     non-finite entry (a NaN drive, a NaN string law) is nonFiniteIterate, not a singular pivot;
-//   - convergence: no step limited (trust region or junction), and every |Δ| (nodes and junctions,
+//   - convergence: no step limited (trust region, corner or junction), and every |Δ| (nodes and junctions,
 //     before limiting) under the step tolerance, 1e-7 V. The cap is 100 iterations. The outcome is
 //     returned by value: converged, iterationCap, singularPivot or nonFiniteIterate. There is no
 //     second method: a failure is reported, never retried another way (decision 7 at the caller);
@@ -57,15 +65,45 @@ struct RealtimeNewtonOptions {
 enum class RealtimeNewtonResult { converged, iterationCap, singularPivot, nonFiniteIterate };
 
 // One solve's outcome, by value: the result; the iterations taken (the failing one included); how
-// many were limited (trust region or junction); the zero pivot's row on a singular pivot (−1
-// otherwise); and the last iteration's largest |Δ| before limiting.
+// many were limited (trust region, corner snap or junction); the zero pivot's row on a singular
+// pivot (−1 otherwise); the last iteration's largest |Δ| before limiting; and how many iterations
+// were snapped to a corner.
 struct RealtimeNewtonOutcome {
     RealtimeNewtonResult result;
     int iterations;
     int limitedIterations;
     int pivotRow;
     double lastMaxStepV;
+    int snappedIterations = 0;
 };
+
+// The loop law's corners in the line (absolute volts, ascending; NaN for none, last): where the
+// attenuator's slope jumps (a FET's pinch-off).
+struct LineCorners {
+    std::array<double, 2> line{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+};
+
+// Within this of a corner the line is on it, and a step may leave it.
+inline constexpr double kCornerArrivalV = 1e-12;
+
+struct LineStepScale {
+    double scale;
+    bool snapped;
+};
+
+// The step scale after corner snapping: the line step scale·dl from l0, if it would cross a corner
+// (the start not on it), cut to land on it; of two crossed, the first in the corners' order, which
+// the caller keeps ascending (header).
+inline LineStepScale snapLineStep(double l0, double dl, double scale, const LineCorners& corners) noexcept {
+    const double l1 = l0 + scale * dl;
+    LineStepScale out{scale, false};
+    for (double lk : corners.line) {
+        if (!std::isfinite(lk) || !(std::fabs(l0 - lk) > kCornerArrivalV) || !((l0 - lk) * (l1 - lk) < 0.0)) continue;
+        out = LineStepScale{(lk - l0) / dl, true};
+        break;
+    }
+    return out;
+}
 
 // Below this a reversal of the line step is ordinary Newton convergence, not a cycle.
 inline constexpr double kReversalFloorV = 1e-3;
@@ -116,13 +154,15 @@ inline int solveFixedOrder6(std::array<double, 36>& a, std::array<double, 6>& b,
 }
 
 // Newton from x (overwritten with the last iterate) under this mode; drive(line) gives the drive
-// and its slope at an absolute line voltage (header).
+// and its slope at an absolute line voltage; corners are the drive law's corners in the line
+// (header).
 template <class DriveLaw>
 RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorElements& e, const StringTables& tables,
                                           StringTableStats& stats, const StepMode& mode, DriveLaw& drive,
-                                          RealtimeUnknowns& x, const RealtimeNewtonOptions& options) noexcept {
+                                          RealtimeUnknowns& x, const RealtimeNewtonOptions& options,
+                                          const LineCorners& corners = LineCorners{}) noexcept {
     using L = RealtimeLayout;
-    RealtimeNewtonOutcome out{RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0};
+    RealtimeNewtonOutcome out{RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0, 0};
     LineTrustRegion trust;
     const bool useTrustRegion = options.lineTrustRegion;
     const std::array<JunctionLimit, 3> limits{e.rectifierLimit, e.rectifierLimit, e.vbeLimit};
@@ -162,8 +202,11 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
         for (double v : dx) fold(v);
         for (double v : dd) fold(v);
         out.lastMaxStepV = maxStep;
-        const double scale = useTrustRegion ? trust.scaleFor(dx[L::line]) : 1.0;
-        bool limited = scale < 1.0;
+        const LineStepScale step = snapLineStep(x.node[L::line], dx[L::line],
+                                                useTrustRegion ? trust.scaleFor(dx[L::line]) : 1.0, corners);
+        const double scale = step.scale;
+        if (step.snapped) ++out.snappedIterations;
+        bool limited = scale < 1.0 || step.snapped;
         for (int i = 0; i < L::nodes; ++i) x.node[static_cast<std::size_t>(i)] += scale * dx[static_cast<std::size_t>(i)];
         for (int j = 0; j < L::junctions; ++j) {
             const double old = x.junction[static_cast<std::size_t>(j)];

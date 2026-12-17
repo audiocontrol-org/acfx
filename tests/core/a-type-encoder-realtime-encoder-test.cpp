@@ -8,10 +8,10 @@
 //     a -30 dBV 1 kHz sine for 2400 samples, ok, every tap finite; 32 kHz and a band set with no
 //     generated line configuration (1100) are refused, naming each; a prepare that throws leaves
 //     the encoder notPrepared;
-//   - decision 7 at the encoder: pin 10 at 1e4 V from sample 1 drives band 2's limiter beyond its
-//     table at sample 1 (band 1's first band-filter output stays inside its table: the lab
-//     encoder's test measured this, and the engine evaluates the same filters and, at the first
-//     iterate, the lab's first trial line), recorded by value; then every tap and control voltage
+//   - decision 7 at the encoder: pin 10 at 1e6 V from sample 1 converges band 2's limiter drive
+//     beyond its table at sample 1, recorded by value (judged on the converged drive, operator
+//     2026-12-16; band 1's converged drive stays inside, measured 1.5 V; at 1e4 V the first
+//     converged drive beyond is band 2's at sample 3, measured); then every tap and control voltage
 //     is NaN; the cap (1 iteration) on a 0.3 V sine records notConverged for some band by value,
 //     every output NaN after it;
 //   - process() refuses spans of unequal length: NaN taps, false, state untouched;
@@ -186,11 +186,11 @@ TEST_CASE("prepare refuses 32 kHz and a band set with no generated line configur
     CHECK(enc.compressor(3).status().ok());
 }
 
-TEST_CASE("decision 7 at the encoder: band 2's limiter beyond its table at 1e4 V, then every output is NaN") {
+TEST_CASE("decision 7 at the encoder: band 2's converged limiter drive beyond its table at 1e6 V, then every output is NaN") {
     lab::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     CHECK(std::isfinite(enc.processSample(0.0).pin4));
-    const lab::EncoderTaps first = enc.processSample(1e4);
+    const lab::EncoderTaps first = enc.processSample(1e6);
     const lab::SolveStatus& s = enc.status().first;
     CHECK(s.failure == lab::SolveFailure::limiterDriveBeyondTable);
     CHECK(s.band == 2);
@@ -199,7 +199,7 @@ TEST_CASE("decision 7 at the encoder: band 2's limiter beyond its table at 1e4 V
     CHECK(std::isnan(first.tp33));
     CHECK(std::isnan(first.pin8));
     CHECK(std::isnan(first.pin4));
-    checkAllNaN(enc, 1e4);
+    checkAllNaN(enc, 1e6);
     checkAllNaN(enc, 0.0);
     CHECK(enc.status().first.sampleIndex == 1);
 }

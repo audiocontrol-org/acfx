@@ -16,8 +16,9 @@
 //     in l, so an exact slope converges in two iterations (one step, one step under tolerance):
 //     every sample in the histogram's bin 2 (a wrong slope sign or factor takes more);
 //   - decision 7: the cap (2 iterations) on a loud first sample records notConverged by value
-//     (iterations 2, the input), NaN on every output, then solves nothing; a drive beyond the
-//     limiter table records limiterDriveBeyondTable with the drive; a core's singular pivot and
+//     (iterations 2, the input), NaN on every output, then solves nothing; a converged drive
+//     beyond the limiter table records limiterDriveBeyondTable with the drive (1e6 V; 10× the
+//     table's top drive at the input converges inside it, the iterates under the extension); a core's singular pivot and
 //     non-finite iterate map to their own failures by value (the pivot's column); a prepare that
 //     throws leaves the compressor notPrepared; a re-prepare clears a failure and the stats;
 //   - against the lab's BandCompressor on the 24 fixture bursts (48 kHz, each band at six levels):
@@ -41,6 +42,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -86,7 +88,12 @@ struct LinearGain {
     double attenuatorFactor(double controlV) const noexcept { return 1.0 - kappa * (controlV - baseline); }
     double attenuatorSlope(double) const noexcept { return -kappa; }
     double clip(double v) noexcept { return v; }
+    double clipIterate(double v) noexcept { return v; }
+    long extendedEvaluations() const noexcept { return 0; }
     double clipSlope(double) const noexcept { return 1.0; }
+    std::array<double, 2> attenuatorCornerControlVolts() const noexcept {
+        return {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+    }
     double g0() const noexcept { return 1.0; }
     double makeupTrial(double u) const noexcept { return u; }
     double makeupGain() const noexcept { return 1.0; }
@@ -110,7 +117,7 @@ struct LinearCore {
         options = o;
     }
     template <class Law>
-    lab::RealtimeNewtonOutcome solve(Law& law) noexcept {
+    lab::RealtimeNewtonOutcome solve(Law& law, const lab::LineCorners&) noexcept {
         if (forced) return {forcedResult, 7, 0, forcedResult == lab::RealtimeNewtonResult::singularPivot ? 3 : -1, 0.0};
         lab::RealtimeNewtonOutcome out{lab::RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0};
         double l = committed;
@@ -263,9 +270,13 @@ TEST_CASE("decision 7: a drive beyond the limiter table records it, NaN everywhe
     comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables());
     for (int n = 0; n < 10; ++n) CHECK(std::isfinite(comp.step(0.01)));
     const double top = sharedLimiterTables().band(kBand).drive.back();
-    CHECK(std::isnan(comp.step(10.0 * top)));
+    // 10·top converges inside the table (the extension steers the iterates; operator,
+    // 2026-12-16); 1e6 V converges beyond it (the corner-snapping test's construction).
+    CHECK(std::isfinite(comp.step(10.0 * top)));
+    CHECK(comp.stats().largestConvergedLimiterDrive <= top);
+    CHECK(std::isnan(comp.step(1e6)));
     CHECK(comp.status().failure == lab::SolveFailure::limiterDriveBeyondTable);
-    CHECK(comp.status().sampleIndex == 10);
+    CHECK(comp.status().sampleIndex == 11);
     CHECK(std::fabs(comp.status().value) > top);
     CHECK(std::isnan(comp.controlVolts()));
     CHECK(allNaN(comp.lastSample()));
