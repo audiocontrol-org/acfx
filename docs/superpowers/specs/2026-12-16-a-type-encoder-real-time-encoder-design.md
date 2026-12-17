@@ -156,6 +156,10 @@ input to the plan, not a deliverable.
     records `limiterDriveBeyondTable` within 4 samples at every rate (measured). The scratch scans are in
     `/tmp/claude-1000/s/999805154660/scratchpad/impl/` (`margin.cpp`, `edge2.cpp`).
   - These figures are for sines from silence. The caveats of "Not covered" below still apply to arbitrary waveforms.
+  - **Beyond the range any recorded failure is acceptable (operator, 2026-12-16).** Decision 7 records it by value
+    and every output is NaN after it, whatever its kind. Task 6's constructed case (stock, +80 dBV at the whole
+    encoder's edge frequency) records `limiterDriveBeyondTable` in its band set at every rate. Band 4 alone at
+    44.1 kHz on that input records `notConverged` at sample 4 (input 21.6 kV); this is accepted.
   - The sine derivation that follows is kept as the record of the first definition.
 - **Mapping digital full scale safely inside the range** belongs to the core effect's design (decision 7, scope).
 - **The derivation.**

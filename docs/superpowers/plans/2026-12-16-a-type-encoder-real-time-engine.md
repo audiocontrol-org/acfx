@@ -372,6 +372,18 @@ Some cases may be skipped by default if long; the default run stays under about 
     2.9 (−30 dBV 1 kHz: 29% at 48 kHz, 106% at 192 kHz). An iteration costs about 0.5 µs, with the step's own
     overhead.
 - [x] Commit the benchmark: "Test: the real-time engine's cost at four rates", with the figures in the body.
+- **Decision after the gate miss (operator, 2026-12-16): optimise, then re-gate.** The pass:
+  1. profile the engine's step with manual timers (perf is blocked): where its ~0.5 µs per iteration goes,
+     against the prototype's ~0.27 µs;
+  2. remove hot-path overhead without weakening decision 7;
+  3. build flags a shipping build can use: -O3, baseline x86-64 and x86-64-v3 (AVX2/FMA) measured separately,
+     not -march=native. FMA contraction is allowed for the engine (its bound is decision 2), and the lab's tests
+     keep -ffp-contract=off;
+  4. cut iterations on loud high-frequency material without changing fidelity (ε reported);
+  5. measure a real AVX2 four-band prototype on the actual engine, and report whether it is worth building
+     with runtime dispatch.
+  - Test-first where behaviour could change. Task 6's bound and every robustness expectation still hold, and the
+    whole Task 6 set is rerun once at the end. Then re-gate on a quiet machine (load checked) and stop.
 
 ### Task 8: Allocation and real-time safety
 
