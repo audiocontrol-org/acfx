@@ -529,6 +529,16 @@ Some cases may be skipped by default if long; the default run stays under about 
     levels (about 4 iterations per band-sample at onsets).
   - The ceilings are recorded in the benchmark's pin test ("the real-time ceiling holds"). Rerun for the AVX2
     dispatch, it measured the same four figures.
+
+**Task 7 outcome (operator, 2026-12-16).** The measured limits are accepted and recorded in design §4a.
+- The engine's default path is automatic: AVX2 where available, scalar otherwise.
+- 192 kHz is not real time on this CPU class, even with AVX2: worst block 129%, ceiling −28 dBV.
+- The scalar path (non-AVX2 machines, including ARM and Apple Silicon, which are unmeasured) is real time at 44.1
+  and 48 kHz only on this CPU.
+- The ceilings per rate and build are those in the table above, pinned by the ceiling test.
+- High-rate speed is a later step, informed by an Apple Silicon measurement when the operator can run one.
+- Next comes Task 8. A review of 410029b..1234626 (corner snapping, the optimisation pass, the wider tables, the AVX2
+  path) runs before Task 9's scoring.
 - **Result (2026-12-16).** The whole Task 6 set, rerun, gives the same fidelity and the same failures: ε 2.31e-8 and
   control ratio 1.85e-4. With the guard on, out-of-table evaluations fell from 455,625 to 33,005.
 - Re-gate: MISSED (load 1.1–1.4). Shares are mean / loudest / worst block (median, raw).
