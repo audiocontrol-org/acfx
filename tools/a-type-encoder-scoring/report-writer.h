@@ -33,6 +33,8 @@ struct ReportHeader {
     double cutoffC1 = 0, cutoffC2Stock = 0, cutoffC2Studio = 0;
     std::size_t sampleStep = 0;  // 0: every run; k: every k-th run (not a score)
     std::string solver;          // the solver tolerances and the WARM switch, as one line
+    // What was scored (the report's first line names it).
+    std::string subject = "Adopted model (C++ lab, core/labs/a-type-encoder)";
 };
 
 class ReportWriter {
@@ -72,7 +74,7 @@ public:
     }
 
     void header(const ReportHeader& h) {
-        line("Adopted model (C++ lab, core/labs/a-type-encoder) against C1-C6 (agreement checks, not fit residuals)");
+        line(h.subject + " against C1-C6 (agreement checks, not fit residuals)");
         line("No parameter was fitted or tuned to C1-C6.");
         line("C++ commit " + h.commit + "; generated headers: model fingerprint " + h.modelFingerprint +
              ", coefficient sha256 " + h.coefficientSha256 + ".");
