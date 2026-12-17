@@ -644,6 +644,30 @@ Some cases may be skipped by default if long; the default run stays under about 
   4. Re-verify: the neighbourhood scan (0 failures expected), the full Task 6 set, Task 8, a ≤ +15 dBV re-gate
      spot-check and the ceilings.
   5. Rerun Task 9 and compare cell by cell; stop on any verdict difference. Then Task 10.
+- **Result (2026-12-16).**
+  - The start rule: measured in scratch, not kept (design §4b, outcome): every trigger tried raised the mean
+    iterations by 3–9% on ordinary material, while the rescue alone removes every failure.
+  - The rescue: `realtime-joint-rescue.h`, in the compressor's `finishStep` (both paths). Tests in
+    `tests/core/a-type-encoder-realtime-rescue-test.cpp`: the joint Jacobian against finite differences, the string
+    recovery against the lab's string rows, the counter, decision 7 when both fail, seven representative onsets on
+    each path against the lab (default), and the 85 neighbourhood failures (skip-by-default; 56 s, both paths, all
+    within decision 2). The cap tests elsewhere now cap the rescue too, so both fail. Shown red first with the rescue
+    disabled.
+  - The neighbourhood scan (13,938 onsets): 0 failures on each path. Rescued samples: 85 scalar, 86 vector; rescue
+    iterations 1212 and 1231, at most 38 on one sample. Mean iterations unchanged (7.6253).
+  - Task 6's whole set, both paths: unchanged. ε 2.311e-8, control ratio 1.852e-4, 13 engine failures (all the
+    limiter beyond the input range), mean 3.361 iterations, at most 75; no sample reached the cap, so none was rescued.
+  - Task 8: the no-allocation test gains a third encoder per rate and path, the reduced solve capped at 1 so that the
+    rescue runs on every harder sample: 0 allocations, status ok, every tap finite.
+  - The ≤ +15 dBV re-gate spot-check (x86-64, AVX2 dispatch; load 1.2–1.4), mean / loudest / worst block:
+    44.1 kHz 10.2% / 21.4% / 42.2%; 48 kHz 10.8% / 22.3% / 45.4%; 96 kHz 18.7% / 43.6% / 79.9%; 192 kHz 33.1% / 73.5% /
+    133% (the known miss). Within noise of the re-gate's figures.
+  - The ceilings: the pin test passes for the three builds and paths. x86-64 scalar +36 / +32 / −38, x86-64-v3 scalar
+    +37 / +33 / −36 (192 kHz not pinned), AVX2 dispatch +42 / +39 / +38 / −28 (the cost run's own scan gave +41 /
+    +38 / +37 / −29, within the pin's 1 dB).
+  - The guaranteed worst sample grows by the rescue: a rescue iteration costs at most about 5.4 µs, so a rescue to
+    its cap of 200 with its start is about 1.0–1.1 ms per band. The guaranteed worst sample is now about 4.4 ms
+    in the tables and 10.6 ms with the out-of-range path at 44.1 and 48 kHz (it is a bound, reported, not gated).
 
 ### Task 10: README and hand-off
 
