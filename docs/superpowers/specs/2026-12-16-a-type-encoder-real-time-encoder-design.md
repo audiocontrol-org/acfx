@@ -133,8 +133,29 @@ input to the plan, not a deliverable.
     slope at the table's end, and strictly increasing;
   - a decision-7 failure is recorded only if the converged drive is beyond the table. Converged results within the
     table are unchanged;
-  - the engine's input range then follows the circuit, and is restated from measured converged drives (below, once
-    measured). The lab keeps its own behaviour: its loop's trials still fail beyond the table.
+  - the engine's input range then follows the circuit, and is restated from measured converged drives (below). The lab
+    keeps its own behaviour: its loop's trials still fail beyond the table.
+- **The input range restated (operator, 2026-12-16): at least +60 dBV, judged on the converged drive.** This was
+  measured with the engine as adopted (corner snapping, the current guard, the extension). The inputs were sines from
+  silence for 0.1 s at the octave points 20 Hz–20.48 kHz and each band's edge frequency (the table below), into each
+  band's compressor through the lab's own filters, at 44.1, 48, 96 and 192 kHz:
+  - from +10 to +60 dBV in 2 dB steps: no failure in any band at any rate. The largest converged |drive| is 155.6 V,
+    from band 4 at 44.1 kHz, 16.9 kHz, +60 dBV. That leaves a **margin of 4.6 dB** to the table's top, 264.75 V.
+    Elsewhere: band 4 at 48 kHz 147.2 V; band 2 87.2 V; band 3 at most 74.4 V; band 1 45.8 V;
+  - from +60 to +90 dBV in 1 dB steps, the first converged drive beyond the table:
+
+| Rate | Band 1 | Band 2 | Band 3 | Band 4 | Whole encoder |
+|---|---|---|---|---|---|
+| 44.1 kHz | +76 (20 Hz) | +70 (160 Hz) | +72 (16.9 kHz) | +65 (16.9 kHz) | +65 |
+| 48 kHz | +76 (20 Hz) | +70 (160 Hz) | +72 (20.48 kHz) | +66 (20.48 kHz) | +66 |
+| 96 kHz | +76 (20 Hz) | +70 (160 Hz) | +74 (27.0 kHz) | +72 (27.0 kHz) | +70 |
+| 192 kHz | +76 (20 Hz) | +70 (160 Hz) | +75 (10.2 kHz) | +74 (20.48 kHz) | +70 |
+
+  - Over both scans the most iterations in any sample were 75 (band 4, 48 kHz, at +60 dBV), under the cap of 100.
+  - Above the range a failure is recorded by value: for example, a +80 dBV sine at the whole encoder's edge frequency
+    records `limiterDriveBeyondTable` within 4 samples at every rate (measured). The scratch scans are in
+    `/tmp/claude-1000/s/999805154660/scratchpad/impl/` (`margin.cpp`, `edge2.cpp`).
+  - These figures are for sines from silence. The caveats of "Not covered" below still apply to arbitrary waveforms.
   - The sine derivation that follows is kept as the record of the first definition.
 - **Mapping digital full scale safely inside the range** belongs to the core effect's design (decision 7, scope).
 - **The derivation.**
