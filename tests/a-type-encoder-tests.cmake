@@ -87,6 +87,7 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-engine-mask-test.cpp
   # The core effect (core/effects/a-type-encoder/; plan 2026-12-17, Tasks 4-6).
   core/a-type-encoder-effect-test.cpp
+  core/a-type-encoder-effect-channels-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
