@@ -119,6 +119,39 @@ public:
         timing_ = 1.0;
         constants_ = vectorLaneConstants(lanes());
         status_ = EncoderStatus{SolveStatus{SolveFailure::none, 0, 0, 0, -1, ResidualCheck{}, 0.0}};
+        rest_.lowPass = lowPass_;
+        rest_.bandFilters = bandFilters_;
+        rest_.compressors = compressors_;
+        rest_.line = line_;
+        rest_.addition = addition_;
+        rest_.status = status_;
+    }
+
+    // The engine's state at the end of prepare (design §8: the failure handling's rest copy).
+    struct RestState {
+        GeneratedFilter lowPass{};
+        std::array<GeneratedFilter, 4> bandFilters{};
+        std::array<Compressor, 4> compressors{};
+        SummingStepper line{}, addition{};
+        EncoderStatus status{};
+    };
+    const RestState& restState() const noexcept { return rest_; }
+
+    // Copies the rest state back: no solve, no allocation. The hooks' settings carry over (band
+    // gains, Amount, the timing factor re-applied to the restored capacitors, the links).
+    void restoreRest() noexcept {
+        std::array<double, 4> links{};
+        for (std::size_t b = 0; b < 4; ++b) links[b] = compressors_[b].linkedControlVolts();
+        lowPass_ = rest_.lowPass;
+        bandFilters_ = rest_.bandFilters;
+        compressors_ = rest_.compressors;
+        line_ = rest_.line;
+        addition_ = rest_.addition;
+        status_ = rest_.status;
+        for (std::size_t b = 0; b < 4; ++b) {
+            compressors_[b].setTimingFactor(timing_);
+            compressors_[b].setLinkedControlVolts(links[b]);
+        }
     }
 
     EncoderTaps processSample(double pin10) noexcept {
@@ -280,6 +313,7 @@ private:
     int pin8Index_ = 0;
     int tp61Index_ = 0;
     EncoderStatus status_{};
+    RestState rest_{};
 };
 
 }  // namespace acfx::labs::a_type_encoder
