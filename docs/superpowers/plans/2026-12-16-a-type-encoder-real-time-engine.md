@@ -570,6 +570,14 @@ Some cases may be skipped by default if long; the default run stays under about 
   - a forced cap failure.
   - Zero allocations; outputs finite except after the forced failure, where every output is NaN.
 - [ ] Commit: "Test: the real-time engine allocates nothing".
+- **Result (2026-12-16).** The new test is `tests/core/a-type-encoder-realtime-no-allocation-test.cpp`, which
+  covers both paths (the vector path on this machine) at every generated rate (44.1, 48, 64, 96, 192 and 320 kHz).
+  - There are zero allocations.
+  - The engine's encoders end ok, with every output finite.
+  - The out-of-range string path (beyond ±700 V) ran 2326, 2468, 1457 and 3 times at 44.1, 48, 64 and 96 kHz. With
+    this input it did not run at 192 or 320 kHz.
+  - The encoder capped at one iteration fails notConverged at the +9.5 dBV onset. Every tap before that sample is
+    finite, and every tap from it on is NaN.
 
 ### Task 9: Scoring the engine
 
