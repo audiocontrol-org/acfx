@@ -239,6 +239,16 @@ public:
     }
     const StringTableStats& tableStats() const noexcept { return stats_; }
 
+    // For the four-lane solve (realtime-vector-newton.h): the band's elements, its step mode, the
+    // committed solution and the options read; the stats it counts into; and its final iterate
+    // set as this core's last solve.
+    const DetectorElements& elements() const noexcept { return e_; }
+    const StepMode& mode() const noexcept { return mode_; }
+    const RealtimeUnknowns& committed() const noexcept { return x_; }
+    const RealtimeNewtonOptions& options() const noexcept { return options_; }
+    StringTableStats& countingStats() noexcept { return stats_; }
+    void setSolved(const RealtimeUnknowns& trial) noexcept { trial_ = trial; }
+
 private:
     DetectorElements e_{};
     DetectorRest<DriveNode::splitter> rest_{};
@@ -300,10 +310,25 @@ public:
     }
 
     double step(double x) noexcept {
-        const double nan = std::numeric_limits<double>::quiet_NaN();
-        if (!status_.ok()) return nan;
+        if (!beginStep(x)) return std::numeric_limits<double>::quiet_NaN();
+        return finishStep(core_.solve(law_, corners_));
+    }
+
+    // step() in three parts, for the four-lane solve (realtime-vector-newton.h), which solves
+    // between them: beginStep(x) sets the loop's input and says whether the band runs (false after
+    // a failure); drive(line) is the loop law at an iterate; finishStep(outcome) takes the core's
+    // last solve (Core::setSolved) and does the rest of step(): decision 7, the commit, the stats.
+    bool beginStep(double x) noexcept {
+        if (!status_.ok()) return false;
         law_.x = x;
-        const RealtimeNewtonOutcome out = core_.solve(law_, corners_);
+        return true;
+    }
+    DriveSample drive(double line) noexcept { return law_(line); }
+    Core& mutableCore() noexcept { return core_; }
+
+    double finishStep(const RealtimeNewtonOutcome& out) noexcept {
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const double x = law_.x;
         stats_.outOfTableEvaluations = core_.tableStats().outOfRange;
         stats_.nonFiniteTableEvaluations = core_.tableStats().nonFinite;
         stats_.nonFiniteLawEvaluations = core_.tableStats().nonFiniteLaw;
