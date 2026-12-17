@@ -13,7 +13,8 @@
 //     sourceVolts (gain-stage.h), so at Vc = (Vp + sourceVolts)/gateScale, computed here from the
 //     generated constants; the gain stage's corners equal these to rounding (1e-12 V), and the lab's
 //     attenuator law has a slope discontinuity there (its one-sided slopes over 1e-6 V differ by
-//     more than 1e-2 /V wherever the other FET does not hide it: at least one corner per band). The
+//     more than 1e-2 /V at every corner of every band; review, 2026-12-16: measured, the smaller
+//     jump is 3.4 /V). The
 //     compressor's corner lines are the absolute lines restLine + (Vc − baselineControlV), sorted;
 //   - the snapping rule on constructed steps (snapLineStep): a line step from l0 that would cross a
 //     corner is scaled to land on it (of two crossed, the lower: the first of the ascending
@@ -118,16 +119,15 @@ TEST_CASE("the attenuator's corners: the FETs' pinch-off from the constants, whe
         const std::array<double, 2> got = gain.attenuatorCornerControlVolts();
         lab::GainStage labGain;
         labGain.prepare(band, 48000.0, sharedLimiterTables());
-        int kinks = 0;
         for (std::size_t i = 0; i < 2; ++i) {
+            CAPTURE(i);
             CHECK(std::fabs(got[i] - hand[i]) <= 1e-12);
             constexpr double h = 1e-6;
             const double left = (labGain.attenuatorFactor(hand[i]) - labGain.attenuatorFactor(hand[i] - h)) / h;
             const double right = (labGain.attenuatorFactor(hand[i] + h) - labGain.attenuatorFactor(hand[i])) / h;
             MESSAGE("band " << band << " corner " << i << ": Vc " << hand[i] << " V, slopes " << left << " | " << right << " /V");
-            if (std::fabs(right - left) > 1e-2) ++kinks;
+            CHECK(std::fabs(right - left) > 1e-2);
         }
-        CHECK(kinks >= 1);
         Engine comp;
         comp.prepare(band, 48000.0, sharedLimiterTables(), sharedStringTables());
         const double restLine =

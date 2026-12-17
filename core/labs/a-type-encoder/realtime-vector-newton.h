@@ -44,9 +44,10 @@ inline VectorLaneConstants vectorLaneConstants(const std::array<RealtimeLaneComp
     const DetectorElements* any = nullptr;
     for (RealtimeLaneCompressor* c : lanes)
         if (c != nullptr && any == nullptr) any = &c->core().elements();
-    const DetectorElements fallback = any == nullptr ? DetectorElements{} : *any;
+    const DetectorElements unusedLaneElements = any == nullptr ? DetectorElements{} : *any;
     std::array<const DetectorElements*, 4> bands{};
-    for (std::size_t k = 0; k < 4; ++k) bands[k] = lanes[k] != nullptr ? &lanes[k]->core().elements() : any != nullptr ? any : &fallback;
+    for (std::size_t k = 0; k < 4; ++k)
+        bands[k] = lanes[k] != nullptr ? &lanes[k]->core().elements() : any != nullptr ? any : &unusedLaneElements;
     return vectorLaneConstants(bands);
 }
 

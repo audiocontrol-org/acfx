@@ -17,6 +17,9 @@
 //     failures are reported by value, a failure other than the limiter's as a beyond-range finding
 //     (not asserted; the operator's call). With the guard off (the test-only switch, operator 2026-12-16)
 //     every failure is reported, not asserted;
+//   - a comparison is made wherever a reference exists and the engine ran ok (review, 2026-12-16:
+//     gated on that, not on a finite ε); a non-finite difference is a violation (ε unbounded), and
+//     a constructed NaN-injected mutant is shown to fail;
 //   - every lab failure is printed by value (group, band or band set, sample, kind) as a reference
 //     finding, and is not itself a test failure (plan Task 6, operator 2026-12-16).
 //   Per run: one line per band (statuses, reference, ε, control ratio, iterations, limited,
@@ -133,6 +136,11 @@ void tallyEngine(Summary& s, int k, const lab::SolveStatus& status, bool mustFai
     }
 }
 
+// The worse of two figures; a NaN is the worse (std::max would drop it).
+double worse(double a, double b) {
+    return std::isnan(b) || b > a ? b : a;
+}
+
 void report(const std::vector<cmp::GroupResult>& results, Summary& s) {
     for (const cmp::GroupResult& r : results) {
         const bool beyond = r.group.expectation == cmp::Expectation::beyondRangeFails;
@@ -147,19 +155,19 @@ void report(const std::vector<cmp::GroupResult>& results, Summary& s) {
             }
             if (!b.lab13Status.ok()) ++s.lab13Failures;
             if (b.reference == cmp::Reference::none) ++s.engineAlone;
-            if (std::isfinite(b.eps13)) {
+            if (b.labStatus.ok() && b.lab13Status.ok()) {  // both labs ran: compared (review: not on isfinite)
                 ++s.lab13Compared;
-                s.worstY13 = std::max(s.worstY13, b.eps13);
-                s.worstControl13 = std::max(s.worstControl13, b.control13);
+                s.worstY13 = worse(s.worstY13, b.eps13);
+                s.worstControl13 = worse(s.worstControl13, b.control13);
                 if (!(b.eps13 <= kBound) || !(b.control13 <= 1.0)) problem(s, where + ": the 1e-13 lab differs from the lab");
             }
             std::printf("%s: edge %+.2f dBV; ref %s", where.c_str(), b.edgeDbv, cmp::referenceName(b.reference));
             for (int k = 0; k < 2; ++k) {
                 const cmp::EngineBand& e = b.engine[static_cast<std::size_t>(k)];
                 tallyEngine(s, k, e.status, false, beyond, where);
-                if (std::isfinite(e.epsY)) {
-                    s.worstY = std::max(s.worstY, e.epsY);
-                    s.worstControl = std::max(s.worstControl, e.controlRatio);
+                if (b.reference != cmp::Reference::none && e.status.ok()) {  // a reference exists: compared
+                    s.worstY = worse(s.worstY, e.epsY);
+                    s.worstControl = worse(s.worstControl, e.controlRatio);
                     if (!(e.epsY <= kBound) || !(e.controlRatio <= 1.0)) problem(s, where + ": fidelity beyond decision 2's bound");
                 }
                 const std::size_t kk = static_cast<std::size_t>(k);
@@ -187,9 +195,9 @@ void report(const std::vector<cmp::GroupResult>& results, Summary& s) {
             if (!set.labStatus.ok())
                 std::printf("REFERENCE FINDING %s: lab encoder %s; lab 1e-13 %s\n", where.c_str(), statusText(set.labStatus.first).c_str(),
                             statusText(set.lab13Status.first).c_str());
-            if (std::isfinite(set.eps13[0])) {
+            if (set.labStatus.ok() && set.lab13Status.ok()) {
                 for (std::size_t c = 0; c < 3; ++c) {
-                    s.worstTap13[c] = std::max(s.worstTap13[c], set.eps13[c]);
+                    s.worstTap13[c] = worse(s.worstTap13[c], set.eps13[c]);
                     if (!(set.eps13[c] <= kBound)) problem(s, where + ": the 1e-13 lab's taps differ from the lab's");
                 }
             }
@@ -197,9 +205,9 @@ void report(const std::vector<cmp::GroupResult>& results, Summary& s) {
             for (int k = 0; k < 2; ++k) {
                 const cmp::EngineSet& e = set.engine[static_cast<std::size_t>(k)];
                 tallyEngine(s, k, e.status.first, beyond, false, where);
-                if (std::isfinite(e.eps[0])) {
+                if (set.reference != cmp::Reference::none && e.status.ok()) {
                     for (std::size_t c = 0; c < 3; ++c) {
-                        s.worstTap[c] = std::max(s.worstTap[c], e.eps[c]);
+                        s.worstTap[c] = worse(s.worstTap[c], e.eps[c]);
                         if (!(e.eps[c] <= kBound)) problem(s, where + ": tap fidelity beyond decision 2's bound");
                     }
                 }
@@ -256,6 +264,50 @@ void runAndCheck(const char* title, const std::vector<cmp::GroupResult>& results
 }  // namespace
 
 TEST_SUITE("a-type-encoder real-time fidelity") {
+
+TEST_CASE("a non-finite difference is a fidelity violation, not a skipped comparison (review, 2026-12-16)") {
+    const double nan = std::nan("");
+    // ε and the control ratio count a NaN or infinite difference, and a length mismatch, as unbounded.
+    CHECK_FALSE(cmp::epsilonOf({1.0, nan, 2.0}, {1.0, 1.0, 2.0}) <= kBound);
+    CHECK_FALSE(cmp::epsilonOf({1.0, 1.0}, {1.0, 1.0, 2.0}) <= kBound);
+    CHECK_FALSE(cmp::controlRatioOf(1, 48000.0, {0.0, nan}, {0.0, 0.01}, sharedLimiterTables()) <= 1.0);
+    // The mutant: an engine run that ended ok against a reference, with a NaN ε, must be a problem.
+    cmp::GroupResult r;
+    r.group.name = "NaN-injected mutant";
+    cmp::BandRun b;
+    b.band = 1;
+    b.labStatus = lab::SolveStatus{lab::SolveFailure::none, 1, 0, 0, -1, lab::ResidualCheck{}, 0.0};
+    b.lab13Status = b.labStatus;
+    b.reference = cmp::Reference::lab;
+    b.eps13 = 0.0;
+    b.control13 = 0.0;
+    for (cmp::EngineBand& e : b.engine) {
+        e.status = b.labStatus;
+        e.epsY = nan;
+        e.controlRatio = 0.0;
+    }
+    r.bands.push_back(b);
+    Summary s;
+    report({r}, s);
+    CHECK_FALSE(s.problems.empty());
+    // And a band set's taps.
+    cmp::GroupResult t;
+    t.group.name = "NaN-injected mutant set";
+    cmp::SetRun set;
+    set.on = cmp::kStock;
+    set.labStatus = lab::EncoderStatus{lab::SolveStatus{lab::SolveFailure::none, 0, 0, 0, -1, lab::ResidualCheck{}, 0.0}};
+    set.lab13Status = set.labStatus;
+    set.reference = cmp::Reference::lab;
+    set.eps13 = {0.0, 0.0, 0.0};
+    for (cmp::EngineSet& e : set.engine) {
+        e.status = set.labStatus;
+        e.eps = {0.0, nan, 0.0};
+    }
+    t.sets.push_back(set);
+    Summary st;
+    report({t}, st);
+    CHECK_FALSE(st.problems.empty());
+}
 
 // The fixture's bursts and step on one engine path.
 std::vector<cmp::GroupResult> fixtureResults(lab::RealtimeEnginePath path);

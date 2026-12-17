@@ -19,9 +19,10 @@
 //   - the real-time ceiling (operator, 2026-12-16, replacing the above-+15 dBV rule): the highest
 //     input level, in 1 dB steps, at which every 32-sample block stays ≤ 100% of its budget (median
 //     of 5), over sines at the octave points and the edge frequencies (edgeCases' frequencies),
-//     each an onset from silence (50 ms of silence, then 100 ms of the sine), stock. Searched from
-//     0 dBV: upward while a level passes (to +70 dBV), else downward until one does (to −40 dBV). A
-//     level passes when every input's raw worst block is within budget, or, for an input whose raw
+//     each an onset from silence (50 ms of silence, then 100 ms of the sine), stock. Every level
+//     from −40 to +70 dBV is scanned (review, 2026-12-16); the ceiling is the highest level from
+//     which every lower level passes, and levels above it that pass again are reported. When −40
+//     dBV itself fails the ceiling is at or below the floor and is not pinned. A level passes when every input's raw worst block is within budget, or, for an input whose raw
 //     worst is not, its 5-repeat median worst block is;
 //   - the engine path from ACFX_REALTIME_ENGINE_PATH: scalar (the default), vector or automatic
 //     (the AVX2 dispatch); the build from the target (ACFX_REALTIME_BUILD);
@@ -47,7 +48,9 @@
 //   44.1 and 48 kHz the mean and the loudest case each ≤ 50% and the worst block ≤ 50% of its
 //   budget; at 96 and 192 kHz each < 100% and the worst block ≤ 100%. The ceiling is reported,
 //   and pinned by its own test ("the real-time ceiling holds", skipped by default): the measured
-//   ceiling is not lower than the recorded figure for the build, path and rate minus 1 dB. The
+//   ceiling is not lower than the recorded figure for the build, path and rate minus 1 dB (a
+//   figure at or below the floor is not pinned); the test refuses to judge when the one-minute
+//   load is above 1.5 or unreadable. The
 //   guaranteed worst sample is reported, not gated (its per-iteration cost is the scalar path's).
 // Skipped by default: -tc="*real-time engine's cost*" --no-skip. It is built into the shipping-flag
 //   measurement targets (tests/a-type-encoder-tests.cmake): acfx_a_type_encoder_realtime_x86_64
@@ -69,6 +72,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -250,6 +254,8 @@ struct Ceiling {
     double levelDbv = 0.0;
     std::string failingInput;   // the first input over budget at the level above the ceiling
     double failingShare = 0.0;  // its worst block median's share of the budget
+    int passingAbove = 0;       // levels above the first failing one that pass again
+    double highestPassingAbove = 0.0;
 };
 
 // Whether every block of every onset input at this level stays within budget (header); the first
@@ -271,38 +277,73 @@ bool levelPasses(double rate, double levelDbv, std::string& failing, double& sha
     return true;
 }
 
-// The ceiling (header); the failing input is the one at the level just above it ("none" if the
-// search reached +70 dBV).
+// The search's floor and top (dBV), and the highest load the pin test judges at.
+constexpr double kCeilingFloorDbv = -40.0, kCeilingTopDbv = 70.0, kMaxJudgingLoad = 1.5;
+
+// The ceiling (header): every level from the floor to the top scanned in 1 dB steps; the ceiling is
+// the highest level from which every lower level passes (−inf when the floor itself fails: at or
+// below the floor, not pinned); the failing input is the first level's over it ("none" if every
+// level passes). Levels above the ceiling that pass again are counted and the highest reported.
 Ceiling measureCeiling(double rate) {
-    std::string failing = "none";
-    double share = 0.0, level = 0.0;
-    if (levelPasses(rate, level, failing, share)) {
-        while (level < 70.0 && levelPasses(rate, level + 1.0, failing, share)) level += 1.0;
-    } else {
-        while (level > -40.0) {
-            level -= 1.0;
-            std::string f;
-            double sh = 0.0;
-            if (levelPasses(rate, level, f, sh)) break;
-            failing = f;
-            share = sh;
+    Ceiling c{-std::numeric_limits<double>::infinity(), "none", 0.0};
+    bool unbroken = true;
+    for (double level = kCeilingFloorDbv; level <= kCeilingTopDbv; level += 1.0) {
+        std::string failing;
+        double share = 0.0;
+        const bool passes = levelPasses(rate, level, failing, share);
+        if (passes && unbroken) c.levelDbv = level;
+        if (passes && !unbroken) {
+            ++c.passingAbove;
+            c.highestPassingAbove = level;
+        }
+        if (!passes && unbroken) {
+            unbroken = false;
+            c.failingInput = failing;
+            c.failingShare = share;
         }
     }
-    return Ceiling{level, failing, share};
+    return c;
+}
+
+// The one-minute load average (Linux /proc/loadavg; NaN where it cannot be read).
+double loadAverage() {
+    std::FILE* f = std::fopen("/proc/loadavg", "r");
+    if (f == nullptr) return std::numeric_limits<double>::quiet_NaN();
+    double load = std::numeric_limits<double>::quiet_NaN();
+    if (std::fscanf(f, "%lf", &load) != 1) load = std::numeric_limits<double>::quiet_NaN();
+    std::fclose(f);
+    return load;
+}
+
+std::string ceilingText(const Ceiling& c) {
+    char t[160];
+    if (std::isinf(c.levelDbv)) {
+        std::snprintf(t, sizeof t, "at or below the floor (%+.0f dBV fails), not pinned", kCeilingFloorDbv);
+    } else {
+        std::snprintf(t, sizeof t, "%+.0f dBV", c.levelDbv);
+    }
+    std::string out = t;
+    if (c.passingAbove > 0) {
+        std::snprintf(t, sizeof t, "; %d level(s) above it pass again, the highest %+.0f dBV", c.passingAbove, c.highestPassingAbove);
+        out += t;
+    }
+    return out;
 }
 
 // The recorded ceilings (dBV) per build, path and rate (44.1, 48, 96, 192 kHz): the re-gate's
-// measurements (plan Task 7, 2026-12-16; AMD Ryzen 3 3100, load 1.3-1.8 from other tenants).
-// −40 is the search's floor: the ceiling there is at or below it.
+// measurements (plan Task 7, 2026-12-16; AMD Ryzen 3 3100; re-measured after the review with the
+// whole-range scan, load 1.1-1.6).
+// −inf: at or below the search's floor (−40 dBV fails there), not pinned.
 struct RecordedCeiling {
     const char* build;
     const char* path;
     std::array<double, 4> dbv;
 };
+constexpr double kBelowFloor = -std::numeric_limits<double>::infinity();
 constexpr std::array<RecordedCeiling, 3> kRecordedCeilings{{
-    {"x86_64", "scalar", {36.0, 32.0, -37.0, -40.0}},
-    {"x86_64_v3", "scalar", {37.0, 33.0, -36.0, -40.0}},
-    {"x86_64", "automatic (vector)", {41.0, 38.0, 38.0, -28.0}},
+    {"x86_64", "scalar", {36.0, 32.0, -38.0, kBelowFloor}},
+    {"x86_64_v3", "scalar", {37.0, 33.0, -36.0, kBelowFloor}},
+    {"x86_64", "automatic (vector)", {41.0, 38.0, 37.0, -27.0}},
 }};
 
 }  // namespace
@@ -314,11 +355,18 @@ TEST_CASE("the real-time ceiling holds" * doctest::skip()) {
     for (const RecordedCeiling& r : kRecordedCeilings)
         if (std::string(r.build) == buildName() && std::string(r.path) == pathName()) recorded = &r;
     REQUIRE_MESSAGE(recorded != nullptr, "no recorded ceiling for build " << buildName() << ", path " << pathName());
+    const double load = loadAverage();
+    REQUIRE_MESSAGE(load <= kMaxJudgingLoad, "the one-minute load is " << load << " (above " << kMaxJudgingLoad
+                                                                     << ", or unreadable): the ceiling is not judged on a busy machine");
     for (std::size_t i = 0; i < cmp::kComparisonRatesHz.size(); ++i) {
         const double rate = cmp::kComparisonRatesHz[i];
         CAPTURE(rate);
+        if (std::isinf(recorded->dbv[i])) {
+            std::printf("%.1f kHz: recorded at or below the floor: not pinned\n", rate / 1000.0);
+            continue;
+        }
         const Ceiling c = measureCeiling(rate);
-        std::printf("%.1f kHz: ceiling %+.0f dBV (recorded %+.0f dBV)\n", rate / 1000.0, c.levelDbv, recorded->dbv[i]);
+        std::printf("%.1f kHz: ceiling %s (recorded %+.0f dBV)\n", rate / 1000.0, ceilingText(c).c_str(), recorded->dbv[i]);
         CHECK(c.levelDbv >= recorded->dbv[i] - 1.0);
     }
 }
@@ -404,8 +452,8 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
         std::printf("up to +15 dBV: worst 32-sample block: median of 5 %.0f ns = %.1f%% of its budget; raw maximum %.0f ns = %.1f%%\n",
                     worstBlock, 100.0 * blockShare, rawBlock, 100.0 * rawBlock / (kBlock * periodNs));
         const Ceiling ceiling = measureCeiling(rate);
-        std::printf("real-time ceiling (%s, %s path): %+.0f dBV; the first level over it fails on %s at %.1f%% of its budget\n",
-                    buildName(), pathName(), ceiling.levelDbv, ceiling.failingInput.c_str(), 100.0 * ceiling.failingShare);
+        std::printf("real-time ceiling (%s, %s path): %s; the first level over it fails on %s at %.1f%% of its budget\n",
+                    buildName(), pathName(), ceilingText(ceiling).c_str(), ceiling.failingInput.c_str(), 100.0 * ceiling.failingShare);
         std::printf("worst iteration in the tables %.0f ns (%d samples of >= 10 iterations); with three exact strings %.0f ns; "
                     "rest of the encoder %.0f ns/sample\n",
                     worstIteration, samplesUsed, worstIteration + exactSum, restNs);

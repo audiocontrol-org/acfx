@@ -163,17 +163,18 @@ The lanes are the four bands, solved in lockstep per sample.
 
 These were measured on one CPU, an AMD Ryzen 3 3100 (Zen 2), with load 1.3–1.8 from other tenants.
 - **192 kHz is not real time on this CPU class, even with AVX2.** The worst block is 129% of its budget, and the
-  real-time ceiling is −28 dBV.
+  real-time ceiling is −27 dBV.
 - **With AVX2 at 44.1, 48 and 96 kHz,** every ≤ +15 dBV target is met. Worst blocks are 44.9%, 43.7% and 79.9%.
 - **The scalar path** is the path on machines without AVX2, including ARM and Apple Silicon, where it has not been
   measured. On this CPU it is real time at 44.1 and 48 kHz only.
   - Even there it misses the 50% worst-block budget: 76.9–87.1%.
   - At 96 and 192 kHz its worst blocks exceed their budgets.
 - **The real-time ceilings,** in dBV at 44.1 / 48 / 96 / 192 kHz. They are pinned by the benchmark's ceiling test;
-  "≤ −40" is the search floor.
-  - x86-64 scalar: +36 / +32 / −37 / ≤ −40.
-  - x86-64-v3 scalar: +37 / +33 / −36 / ≤ −40.
-  - x86-64 with AVX2 dispatch: +41 / +38 / +38 / −28.
+  "below −40" is under the search floor and is not pinned.
+  - x86-64 scalar: +36 / +32 / −38 / below −40 (not pinned).
+  - x86-64-v3 scalar: +37 / +33 / −36 / below −40 (not pinned).
+  - x86-64 with AVX2 dispatch: +41 / +38 / +37 / −27.
+  - Re-measured after the review (2026-12-16) by a whole-range scan on a quieter machine (load 1.1–1.6).
 - The core effect must map digital full scale below the ceiling of the path and rate it runs at, with margin.
 - High-rate speed is a later step, informed by an Apple Silicon measurement when the operator can run one.
 
@@ -210,6 +211,8 @@ These were measured on one CPU, an AMD Ryzen 3 3100 (Zen 2), with load 1.3–1.8
   - from +10 to +60 dBV in 2 dB steps: no failure in any band at any rate. The largest converged |drive| is 155.6 V,
     from band 4 at 44.1 kHz, 16.9 kHz, +60 dBV. That leaves a **margin of 4.6 dB** to the table's top, 264.75 V.
     Elsewhere: band 4 at 48 kHz 147.2 V; band 2 87.2 V; band 3 at most 74.4 V; band 1 45.8 V;
+  - (review, 2026-12-16) in Task 6's 48 kHz edge cases the largest converged drive is 246.5 V, 0.6 dB under the
+    table's top;
   - from +60 to +90 dBV in 1 dB steps, the first converged drive beyond the table:
 
 | Rate | Band 1 | Band 2 | Band 3 | Band 4 | Whole encoder |

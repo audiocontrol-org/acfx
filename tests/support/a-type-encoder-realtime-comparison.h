@@ -104,11 +104,17 @@ struct GroupResult {
     std::vector<SetRun> sets;
 };
 
+// ε (header); a non-finite difference or a length mismatch is unbounded (+inf), never skipped
+// (review, 2026-12-16: std::max drops a NaN).
 inline double epsilonOf(const std::vector<double>& a, const std::vector<double>& ref) {
+    const double inf = std::numeric_limits<double>::infinity();
+    if (a.size() != ref.size()) return inf;
     double peak = 0.0, worst = 0.0;
     for (std::size_t n = 0; n < ref.size(); ++n) {
+        const double d = std::fabs(a[n] - ref[n]);
+        if (!std::isfinite(d)) return inf;
         peak = std::max(peak, std::fabs(ref[n]));
-        worst = std::max(worst, std::fabs(a[n] - ref[n]));
+        worst = std::max(worst, d);
     }
     if (peak == 0.0) return worst == 0.0 ? 0.0 : std::numeric_limits<double>::infinity();
     return worst / peak;
@@ -116,14 +122,18 @@ inline double epsilonOf(const std::vector<double>& a, const std::vector<double>&
 
 inline double controlRatioOf(int band, double rateHz, const std::vector<double>& a, const std::vector<double>& ref,
                              const lab::LimiterTables& tables) {
+    const double inf = std::numeric_limits<double>::infinity();
+    if (a.size() != ref.size()) return inf;
     lab::GainStage g;
     g.prepare(band, rateHz, tables);
     double slope = 0.0, worst = 0.0;
     for (std::size_t n = 0; n < ref.size(); ++n) {
         const double d = 1e-6;
+        const double diff = std::fabs(a[n] - ref[n]);
+        if (!std::isfinite(diff)) return inf;  // unbounded, never skipped (as epsilonOf)
         slope = std::max(slope, std::fabs(20.0 * std::log10(g.attenuatorFactor(ref[n] + d)) -
                                           20.0 * std::log10(g.attenuatorFactor(ref[n] - d))) / (2.0 * d));
-        worst = std::max(worst, std::fabs(a[n] - ref[n]));
+        worst = std::max(worst, diff);
     }
     return slope > 0.0 ? worst / (0.01 / slope) : 0.0;
 }
@@ -148,7 +158,8 @@ inline Trace runLabBand(int band, double rateHz, const std::vector<double>& x, c
 inline double stepEngine(lab::RealtimeBandCompressor<>& comp, int band, double v, lab::RealtimeEnginePath path,
                          const lab::VectorLaneConstants& constants, const lab::StringTables& strings) {
 #if ACFX_A_TYPE_ENCODER_VECTOR_PATH
-    if (path != lab::RealtimeEnginePath::scalar) {
+    // As the engine's own dispatch: vector, or automatic where the vector path is available.
+    if (path != lab::RealtimeEnginePath::scalar && lab::vectorPathAvailable()) {
         std::array<lab::RealtimeLaneCompressor*, 4> lanes{};
         lanes[static_cast<std::size_t>(band - 1)] = &comp;
         std::array<double, 4> xs{}, ys{};

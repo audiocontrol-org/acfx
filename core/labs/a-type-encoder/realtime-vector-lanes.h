@@ -6,8 +6,10 @@
 // design docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md §4a).
 //
 // Models:
-//   - Where it exists: x86 (32- or 64-bit) with GCC or Clang (ACFX_A_TYPE_ENCODER_VECTOR_PATH 1).
-//     Elsewhere (MSVC, ARM, ...) the region below is absent, vectorPathAvailable() is false and the
+//   - Where it exists: x86 (32- or 64-bit) with GCC or Clang, not clang-cl (_MSC_VER: its
+//     builtins and pragmas differ) (ACFX_A_TYPE_ENCODER_VECTOR_PATH 1). The Clang branch of the
+//     region's pragmas is not compiled on this repository's machines (GCC); it is untested here.
+//     Elsewhere (MSVC, clang-cl, ARM, ...) the region below is absent, vectorPathAvailable() is false and the
 //     engine runs its scalar path; nothing here is referenced.
 //   - The region: every function defined between the target pragmas (GCC's push_options and
 //     target("avx2,fma"); Clang's attribute push with target("avx2,fma")) is compiled for AVX2 and
@@ -35,7 +37,7 @@
 //   std::log, realtime-vector-newton.h); AVX-512; ARM NEON.
 // Reference: the scalar path, realtime-detector-newton.h.
 
-#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
+#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__)) && !defined(_MSC_VER)
 #define ACFX_A_TYPE_ENCODER_VECTOR_PATH 1
 #include <immintrin.h>
 #else

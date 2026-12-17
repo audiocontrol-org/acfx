@@ -447,8 +447,9 @@ Some cases may be skipped by default if long; the default run stays under about 
      with runtime dispatch.
   - Test-first where behaviour could change. Task 6's bound and every robustness expectation still hold, and the
     whole Task 6 set is rerun once at the end. Then re-gate on a quiet machine (load checked) and stop.
-  - **Result of the pass (2026-12-16).** Every change kept the engine bit for bit, so fidelity and robustness are
-    unchanged. The whole Task 6 set, rerun, gives the same summary: ε 2.31e-8, control ratio 1.85e-4, and the same
+  - **Result of the pass (2026-12-16).** Every change kept the engine bit for bit under the lab's build flags
+    (-ffp-contract=off), so fidelity and robustness are unchanged. (Review, 2026-12-16: the shipping -O3 x86-64-v3
+    build contracts to FMA, which changes iteration counts in places; its fidelity is unaffected.) The whole Task 6 set, rerun, gives the same summary: ε 2.31e-8, control ratio 1.85e-4, and the same
     failures.
     - The changes: the structured 6×6 elimination, the finiteness probes and the warm limiter search. Together they
       take an iteration from about 0.51 to 0.34 µs at -O3. Shipping builds: baseline -O3, and -O3 x86-64-v3 with
@@ -532,7 +533,7 @@ Some cases may be skipped by default if long; the default run stays under about 
 
 **Task 7 outcome (operator, 2026-12-16).** The measured limits are accepted and recorded in design §4a.
 - The engine's default path is automatic: AVX2 where available, scalar otherwise.
-- 192 kHz is not real time on this CPU class, even with AVX2: worst block 129%, ceiling −28 dBV.
+- 192 kHz is not real time on this CPU class, even with AVX2: worst block 129%, ceiling −27 dBV (re-measured after the review).
 - The scalar path (non-AVX2 machines, including ARM and Apple Silicon, which are unmeasured) is real time at 44.1
   and 48 kHz only on this CPU.
 - The ceilings per rate and build are those in the table above, pinned by the ceiling test.
@@ -541,7 +542,9 @@ Some cases may be skipped by default if long; the default run stays under about 
   path) runs before Task 9's scoring.
 - **Result (2026-12-16).** The whole Task 6 set, rerun, gives the same fidelity and the same failures: ε 2.31e-8 and
   control ratio 1.85e-4. With the guard on, out-of-table evaluations fell from 455,625 to 33,005.
-- Re-gate: MISSED (load 1.1–1.4). Shares are mean / loudest / worst block (median, raw).
+- Re-gate: MISSED (load 1.1–1.4). Shares are mean / loudest / worst block (median, raw). This re-gate, and its
+  above-+15 dBV class, are superseded: the real-time ceiling replaced that class, and the AVX2 re-gate below replaced
+  this table. It is kept as the record of that step.
 
 | Rate | Build | ≤ +15 dBV: mean | loudest | worst block | > +15 dBV: loudest | worst block (≤ 100% rule) |
 |---|---|---|---|---|---|---|
