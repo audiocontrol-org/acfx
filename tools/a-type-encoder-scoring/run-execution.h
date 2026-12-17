@@ -23,7 +23,8 @@
 //   engine's RealtimeEncoder at its own options and default path (automatic: AVX2 where
 //   available), each worker's own, against the process's one StringTables as well; the runs and
 //   the rules are the same for both. The loop diagnostic reads the lab's loop evaluations or the
-//   engine's Newton iterations per band-sample.
+//   engine's Newton iterations per band-sample. The engine's rescued samples (its design §4b) are
+//   tallied per context (tallyRescues) for the report's header.
 // Omits: the schedule (run-pool.h); the report (report-checks.h).
 // Reference: tools/a-type-encoder-research/src/settled-run.ts, plausibility-c6.ts.
 
@@ -38,6 +39,7 @@
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <numbers>
@@ -100,8 +102,25 @@ struct WorkerContext {
         if (strings == nullptr || !strings->built()) {
             throw std::logic_error("worker context: the real-time engine's string tables are not built");
         }
+        tallyRescues();
         realtime->prepare(sampleRateHz, bandsOn, *tables, *strings);
+        realtimeBandsOn = bandsOn;
+        realtimeRan = true;
     }
+
+    // The real-time engine's rescued samples (design §4b) over this context's runs: the last run's
+    // counted when the next is prepared, or here at the end.
+    std::int64_t rescuedSamples = 0;
+    void tallyRescues() {
+        if (!realtimeRan) return;
+        for (int b = 1; b <= 4; ++b)
+            if (realtimeBandsOn[static_cast<std::size_t>(b - 1)]) rescuedSamples += realtime->compressor(b).stats().rescues;
+        realtimeRan = false;
+    }
+
+private:
+    BandsOnArray realtimeBandsOn{};
+    bool realtimeRan = false;
 };
 
 inline void requireOk(const WorkerContext& ctx) { requireOkStatus(ctx.status()); }

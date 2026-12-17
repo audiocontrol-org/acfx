@@ -125,7 +125,7 @@ sc::EngineKind engineOf(const Args& args) {
     throw std::invalid_argument("--engine must be lab or realtime, not " + e);
 }
 
-std::string solverLine(sc::EngineKind engine) {
+std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0) {
     const auto& t = acfx::labs::a_type_encoder::kReferenceSolverTolerances;
     if (engine == sc::EngineKind::realtime) {
         const acfx::labs::a_type_encoder::RealtimeNewtonOptions o;
@@ -133,7 +133,9 @@ std::string solverLine(sc::EngineKind engine) {
                (acfx::labs::a_type_encoder::vectorPathAvailable() ? "automatic: AVX2 four-band" : "automatic: scalar") +
                "); Newton step tolerance " + sc::shortNumber(o.stepToleranceV) + " V, at most " +
                std::to_string(o.maxIterations) + " iterations, line trust region " + (o.lineTrustRegion ? "on" : "off") +
-               "; string tables two-resolution to 700 V.";
+               "; string tables two-resolution to 700 V; the rescue (the full joint system, design §4b) at most " +
+               std::to_string(o.rescueMaxIterations) + " iterations, " + std::to_string(rescuedSamples) +
+               " samples rescued over the scoring.";
     }
     return std::string("Engine: lab. Solver: WARM ") + (t.warmStartLaterTrials ? "on" : "off") + " (warmStartLaterTrials = " +
            (t.warmStartLaterTrials ? "true" : "false") + "); loop tolerance " + sc::shortNumber(t.loopToleranceV) +
@@ -302,12 +304,18 @@ int runScoring(const Args& args) {
         [&](sc::WorkerContext* ctx, std::size_t i) { return sc::loopDiagnostic(*ctx, kLoopLevels[i]); },
         [&](std::size_t i) { return "loop diagnostic at " + sc::shortNumber(kLoopLevels[i]) + " dBV"; });
 
+    std::int64_t rescuedSamples = 0;
+    for (auto& slot : slots) {
+        if (!slot) continue;
+        slot->tallyRescues();
+        rescuedSamples += slot->rescuedSamples;
+    }
     sc::ReportWriter w;
     sc::ReportHeader h{provenance, generatedStamp(true), generatedStamp(false),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::pin10ToPin4, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {false, false, true, true}, in.limits48k),
-                       sampleStep, solverLine(s.engine)};
+                       sampleStep, solverLine(s.engine, rescuedSamples)};
     w.header(h);
     const std::vector<sc::CurveCheck> c1 = sc::checkC1(in);
     w.check(c1[0], true, true);  // magnitude: the agreement-only count is the verdict
