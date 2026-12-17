@@ -11,11 +11,11 @@
 //   network leaves it out, its input unconnected in the band set's generated line configuration);
 //   the line network stepped with g_n·y_n (the band output gain, design §4.2: after the detector
 //   tap, so the band's loop never sees it; 1 by default, bit for bit the engine without it); the
-//   addition network stepped
-//   with the line voltage; tp33 = v33, pin 8 = the addition network's pin8 node, pin 4 =
-//   outputSumGain·(v33 + outputSumRecordScale·tp61). The filters (GeneratedFilter, encoder.h), the
-//   summing networks (SummingStepper, summing-networks.h), the taps and the status are the lab's own
-//   types, reused; the compressors are RealtimeBandCompressor (realtime-band-compressor.h).
+//   addition network stepped with the line voltage; tp33 = v33, pin 8 = the addition network's
+//   pin8 node, pin 4 = outputSumGain·(v33 + outputSumRecordScale·a·tp61), a the Amount (1 by
+//   default). The filters (GeneratedFilter, encoder.h), the summing networks (SummingStepper,
+//   summing-networks.h), the taps and the status are the lab's own types, reused; the compressors
+//   are RealtimeBandCompressor (realtime-band-compressor.h).
 //   prepare() looks the rate up in the generated filter and summing tables (44.1, 48, 64, 88.2, 96,
 //   176.4, 192 and 320 kHz) and the band set in the generated line configurations (all 16), as the
 //   lab's does.
@@ -115,6 +115,7 @@ public:
         pin8Index_ = summing->addition.pin8;
         tp61Index_ = summing->addition.tp61;
         bandGains_.fill(1.0);
+        amount_ = 1.0;
         constants_ = vectorLaneConstants(lanes());
         status_ = EncoderStatus{SolveStatus{SolveFailure::none, 0, 0, 0, -1, ResidualCheck{}, 0.0}};
     }
@@ -161,6 +162,15 @@ public:
     double bandOutputGain(int band) const noexcept {
         return band < 1 || band > 4 ? std::numeric_limits<double>::quiet_NaN() : bandGains_[static_cast<std::size_t>(band - 1)];
     }
+
+    // Amount: the factor on the tp61 term of pin 4 (design §4.2), in [0, 1]. The detectors read the
+    // compressors' outputs before it, so it never changes a control voltage.
+    [[nodiscard]] bool setAmount(double amount) noexcept {
+        if (!(amount >= 0.0 && amount <= 1.0)) return false;
+        amount_ = amount;
+        return true;
+    }
+    double amount() const noexcept { return amount_; }
 
     // Whether prepare chose the vector path.
     bool vectorPath() const noexcept { return useVector_; }
@@ -213,7 +223,9 @@ private:
         line_.step(ys.data());
         const double lineIn = line_.voltage(lineIndex_);
         addition_.step(&lineIn);
-        const double tp61 = addition_.voltage(tp61Index_);
+        // Amount (design §4.2) on the tp61 term; applied to tp61 itself, so that at 1 the pin 4
+        // expression is the engine's own, contracted or not.
+        const double tp61 = amount_ * addition_.voltage(tp61Index_);
         return EncoderTaps{v33, addition_.voltage(pin8Index_),
                            generated::kOutputSumGain * (v33 + generated::kOutputSumRecordScale * tp61)};
     }
@@ -227,6 +239,7 @@ private:
 
     std::array<bool, 4> bandsOn_{};
     std::array<double, 4> bandGains_{1.0, 1.0, 1.0, 1.0};
+    double amount_ = 1.0;
     bool useVector_ = false;
     const StringTables* strings_ = nullptr;
     VectorLaneConstants constants_{};

@@ -14,7 +14,10 @@
 //   - band output gain g_n (design §4.2): scales y_n into the summing line after the detector tap.
 //     At 0.5 on band 2 the control voltages are those of g = 1, bit for bit, and pin 8 equals a hand
 //     computation: the generated line and addition networks (SummingStepper, the stock line
-//     configuration) driven with the compressors' outputs, y_2 halved, to 1e-12 of the run's peak.
+//     configuration) driven with the compressors' outputs, y_2 halved, to 1e-12 of the run's peak;
+//   - Amount a (design §4.2): multiplies the tp61 term of pin 4. At 0, pin 4 is
+//     kOutputSumGain·tp33 exactly; at 0 and 0.5 the control voltages are those of a = 1, bit for
+//     bit; out of [0, 1] or not finite it is refused.
 // Omits: the effect around the engine (Task 4 onwards).
 
 #include <doctest/doctest.h>
@@ -77,6 +80,7 @@ bool sameTrace(const std::vector<double>& a, const std::vector<double>& b) {
 // Every hook set explicitly to its reference position.
 void setReferencePositions(lab::RealtimeEncoder& enc) {
     for (int b = 1; b <= 4; ++b) REQUIRE(enc.setBandOutputGain(b, 1.0));
+    REQUIRE(enc.setAmount(1.0));
 }
 
 const gen::RateSummingTables& summingAt(double rate) {
@@ -183,6 +187,44 @@ TEST_CASE("band output gain 0.5: control voltages unchanged, pin 8 the line netw
         MESSAGE("band gain 0.5: worst |pin 8 - hand| " << worst << " V, peak " << peak << " V");
         CHECK(peak > 0.0);
         CHECK(worst <= 1e-12 * peak);
+    }
+}
+
+TEST_CASE("Amount refuses a value outside 0-1 or not finite") {
+    lab::RealtimeEncoder enc;
+    enc.prepare(48000.0, base::kStock, base::liveLimiterTables(), base::liveStringTables());
+    CHECK(enc.amount() == 1.0);
+    CHECK_FALSE(enc.setAmount(-0.01));
+    CHECK_FALSE(enc.setAmount(1.01));
+    CHECK_FALSE(enc.setAmount(std::nan("")));
+    CHECK(enc.amount() == 1.0);
+    CHECK(enc.setAmount(0.0));
+    CHECK(enc.amount() == 0.0);
+}
+
+TEST_CASE("Amount 0: pin 4 is the direct branch alone; the control voltages do not depend on Amount") {
+    for (bool vector : paths()) {
+        CAPTURE(vector);
+        constexpr double rate = 48000.0;
+        const std::vector<double> x = base::renderInput(base::BaselineInput::c3Ramp, rate);
+        const base::EngineRun full = base::runLive(rate, kStudioTrick, vector, x);
+        const base::EngineRun none =
+            base::runLive(rate, kStudioTrick, vector, x, [](lab::RealtimeEncoder& e) { REQUIRE(e.setAmount(0.0)); });
+        const base::EngineRun half =
+            base::runLive(rate, kStudioTrick, vector, x, [](lab::RealtimeEncoder& e) { REQUIRE(e.setAmount(0.5)); });
+        REQUIRE(none.failure == 0);
+        bool direct = true, differs = false;
+        for (std::size_t n = 0; n < x.size(); ++n) {
+            direct = direct && sameBits(none.taps[2][n], gen::kOutputSumGain * none.taps[0][n]);
+            differs = differs || !sameBits(half.taps[2][n], full.taps[2][n]);
+        }
+        CHECK(direct);
+        CHECK(differs);
+        for (std::size_t b = 0; b < 4; ++b) {
+            CAPTURE(b + 1);
+            CHECK(sameTrace(none.controlVolts[b], full.controlVolts[b]));
+            CHECK(sameTrace(half.controlVolts[b], full.controlVolts[b]));
+        }
     }
 }
 
