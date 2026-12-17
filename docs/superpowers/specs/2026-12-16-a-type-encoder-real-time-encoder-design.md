@@ -85,6 +85,23 @@ input to the plan, not a deliverable.
   the allowed line step becomes ½·|proposed step|, otherwise the allowance doubles (review, 2026-12-16). Without it the
   investigation's prototypes cycled (R6 above); the implemented engine converges on the fixture bursts without it, so
   plan Task 6 runs every case with and without it, and keeping it is the operator's call on that data.
+  - **Kept (operator, 2026-12-16)**, as implemented: allowed = ½·|proposed step| on a reversal. Task 6's first run
+    found 47 failures without it, including a fixture burst.
+- **Corner snapping (operator, 2026-12-16, after the robustness investigation).** The loop law's slope jumps where
+  an attenuator FET pinches off: 1 − Vgs/Vp = 0, at Vc = (Vp + sourceVolts)/gateScale per FET. For bands 3 and 4 the
+  slope jumps from 0 to about −3.5 /V at the first corner, and to about −22 /V at the second. Newton cycled across
+  these corners, and the trust region damps such a cycle without contracting it.
+  - The corners are computed once at prepare from the band's constants, as absolute lines, ascending.
+  - A line step (after the trust region) that would cross a corner is scaled whole to land on it. Of two crossed
+    corners it lands on the lower, Qn01's in every band. That is the rule the investigation measured; landing on the
+    nearer instead leaves one case at the cap (44.1 kHz band 4, −30 dBV 20.48 kHz, measured). A start on a corner
+    (within 1e-12 V) may leave it. A snapped step counts as limited, so it is never the converging step.
+  - The investigation, over Task 6's whole set at four rates with the extension of §5a: 0 failures, against 3 for the
+    trust region alone, with fidelity unchanged (ε 2.31e-8, control ratio 1.85e-4) and mean iterations 3.39. The
+    candidates it rejected: the guard halving the allowance (20 failures), Armijo backtracking on a scaled residual
+    merit (48), Levenberg–Marquardt (184), a line predictor (20 to 841), and step-splitting, which removed the
+    failures but broke decision 2 (ε 0.22 to 0.42), since a sub-stepped trapezoidal step is a different
+    discretisation. The scratch record is in `/tmp/claude-1000/s/999805154660/scratchpad/robust/`.
 - **Convergence:** a step tolerance of 1e-7 V. The investigation found the fidelity unchanged between 1e-7 and 1e-10,
   at 3.76 against 4.47 iterations. The cap is 100 iterations, against an observed maximum of 25.
   - Hitting the cap is a failure under plan A's decision 7: recorded by value, with quiet NaN on every output.

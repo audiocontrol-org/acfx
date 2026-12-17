@@ -304,6 +304,21 @@ Some cases may be skipped by default if long; the default run stays under about 
        For each the report gives failures, mean and max iterations, worst-32-block iterations, fidelity against the
        lab (ε, control ratio) and cost per iteration. Then a table and a recommendation, and a stop for the
        operator's choice. Task 6 resumes after it.
+  - **Decision after the investigation (operator, 2026-12-16).** Adopted:
+    - corner snapping on the attenuator's pinch-off corners (design §4), with the current guard
+      (allowed = ½·|proposed| on a reversal, as implemented) and the limiter extension (design §5a);
+    - step-splitting is rejected (decision 2: ε 0.22–0.42).
+    - Design §5a's input range is restated as "at least +60 dBV, converged drive", with the largest converged
+      |drive| measured as the margin.
+    - Implemented test-first (`tests/core/a-type-encoder-realtime-corner-snapping-test.cpp`): the −30 dBV
+      20.48 kHz case at every rate, stock, studio, band 3 and band 4; the corner lines against a hand computation;
+      the extension's continuity and monotonicity; a constructed converged drive beyond the table (1e6 V) recorded
+      under decision 7; snapping on a constructed crossing.
+    - The set's edge cases change: the edge-beyond case now runs (the extension steers its iterates, and its
+      converged drive stays inside the table). The edge's failure case is the constructed converged drive beyond the
+      table.
+    - Task 7's guaranteed worst sample includes corner snapping (its cost per iteration is in the measured
+      per-iteration cost; a snapped iteration is an ordinary iteration under the cap).
 - [ ] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
 
 ### Task 7: The real-time benchmark and gate
