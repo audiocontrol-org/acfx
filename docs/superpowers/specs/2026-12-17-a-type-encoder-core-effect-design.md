@@ -123,9 +123,10 @@ rounding away from it.
 
 ### 4.3 Reference indicator
 
-The effect computes a `reference` status: true only when the latched configuration has every advanced control,
-Amount, Input, Output and stereo link at its reference position, and a band combination whose class is
-hardware-reference (§6b, record §5a).
+The effect computes a `reference` status: true only when the latched configuration has every control with a
+reference position in §4.1's column at it (every advanced control, Input, Output, Reference at −18 dBFS RMS, Amount,
+Stereo link independent and Bypass off), a band combination whose class is hardware-reference (§6b, record §5a), and
+nothing ramping or crossfading. In mono the Stereo link setting is ignored (operator, 2026-12-17).
 - Today only all-on is hardware-reference: the studio trick is Estimated.
 - The CLI prints the status; the UI shows it in Milestone 3.
 
@@ -220,12 +221,17 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 - The effect checks the engine's status once per block, and per sample only through the NaN the engine already
   returns.
 - On failure:
-  - the rest of the block for that channel is written as zero;
+  - the rest of the block for that channel has its wet part silenced: its output is (1 − wet)·x. Not bypassed, that is
+    zero; with Bypass fully on it is the dry input exactly, whatever the engine does; during the bypass crossfade the
+    dry part continues (operator, 2026-12-17). The failure is flagged, counted and restored in every case;
   - the `SolveStatus` is copied into a sticky flag;
   - the failure counter is incremented.
 - At the next block the channel's engine is restored from a rest state computed at `prepare`: a copy, with no solve
   and no allocation.
 - Linked mode resets both channels together.
+- The flag's `SolveStatus.sampleIndex` counts from that channel's last restore (or `prepare`).
+- A block whose channel count differs from the prepared one is a precondition failure: nothing runs, the block is
+  written as silence, and the status records it (a sticky flag, cleared with the failure flag, and a counter).
 - Tests force failures, through a test-only options hook as the engine's cap tests already do, and check:
   - silence;
   - the flag and the counter;
