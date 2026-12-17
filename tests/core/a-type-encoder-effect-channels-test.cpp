@@ -18,6 +18,15 @@
 //     of the block; the flag holds the engine's SolveStatus and the channel; at the next block the
 //     channel is restored (one reset per failed channel) and runs; no output sample is ever NaN or
 //     infinite; linked, both channels are restored; clearFailure clears the flag;
+//   - linked, only one channel failing (the left driven hard, the right silent): at the next block
+//     both are restored (failures 1, resets 2), and the next block's output equals a freshly
+//     prepared linked effect's on the same input, bit for bit (review I2);
+//   - the timing factor reaches the engine at the block boundary: Detector timing set to 2× before
+//     the second block gives the output of a bare engine with setTimingFactor(2) at that sample, bit
+//     for bit (review I3);
+//   - a failure while bypassed (operator, 2026-12-17): with bypass fully on, the output is the dry
+//     input bit for bit whatever the engine does, and the failure is still flagged, counted and
+//     restored;
 //   - float I/O and subnormals: a-type-encoder-effect-subnormal-test.cpp.
 // Omits: presets (Task 5); transitions' clicks and allocation (Task 6).
 
@@ -148,7 +157,7 @@ TEST_CASE("a forced failure: silence to the block's end, the flag, a restore at 
         if (linked) setPlain(fx, acfx::kATypeStereoLink, 1.0f);
         std::vector<float> l = sine(0.9, 5000.0, 256), r = sine(0.001, 1000.0, 256);
         runStereo(fx, l, r, 256);
-        const ATypeEncoderEffect::Status& s = fx.status();
+        const ATypeEncoderEffect::Status s = fx.status();  // a copy: the status changes with the next block
         REQUIRE(s.failed);
         CHECK(s.failures >= 1);
         CHECK(s.failure.failure == eng::SolveFailure::notConverged);
@@ -175,6 +184,80 @@ TEST_CASE("a forced failure: silence to the block's end, the flag, a restore at 
         CHECK_FALSE(fx.status().failed);
         for (std::size_t n = 0; n < l2.size(); ++n) CHECK((std::isfinite(l2[n]) && std::isfinite(r2[n])));
     }
+}
+
+TEST_CASE("linked, one channel failing: both channels restored at the next block, as freshly prepared") {
+    eng::RealtimeNewtonOptions cap;
+    cap.maxIterations = 1;
+    cap.rescueMaxIterations = 1;
+    const auto make = [&](ATypeEncoderEffect& e) {
+        e.setEngineOptions(cap);
+        e.setEnginePath(ATypeEncoderEffect::EnginePath::scalar);
+        setPlain(e, acfx::kATypeStereoLink, 1.0f);
+        e.prepare(acfx::ProcessContext{kRate, 256, 2});
+    };
+    ATypeEncoderEffect fx, fresh;
+    make(fx);
+    make(fresh);
+    std::vector<float> l = sine(0.9, 5000.0, 256), r(256, 0.0f);
+    runStereo(fx, l, r, 256);
+    REQUIRE(fx.status().failed);
+    REQUIRE(fx.status().failures == 1);
+    CHECK(fx.status().failedChannel == 0);
+    std::vector<float> l2 = sine(0.001, 1000.0, 256), r2 = sine(0.002, 3000.0, 256);
+    std::vector<float> l3 = l2, r3 = r2;
+    runStereo(fx, l2, r2, 256);
+    runStereo(fresh, l3, r3, 256);
+    CHECK(fx.status().resets == 2);
+    bool same = true;
+    for (std::size_t n = 0; n < l2.size(); ++n) same = same && sameBits(l2[n], l3[n]) && sameBits(r2[n], r3[n]);
+    CHECK(same);
+}
+
+TEST_CASE("the timing factor reaches the engine at the block boundary") {
+    ATypeEncoderEffect fx;
+    fx.setEnginePath(ATypeEncoderEffect::EnginePath::scalar);
+    fx.prepare(acfx::ProcessContext{kRate, 512, 1});
+    const double k = fx.voltsPerUnit();
+    std::vector<float> x = sine(0.3, 1000.0, 4096);
+    const std::vector<float> in = x;
+    for (std::size_t at = 0; at < x.size(); at += 512) {
+        if (at == 512) setPlain(fx, acfx::kATypeTiming, 2.0f);
+        float* ch = x.data() + at;
+        acfx::AudioBlock io(&ch, 1, 512);
+        fx.process(io);
+    }
+    REQUIRE(fx.configuration().timing == 2.0);
+    eng::RealtimeEncoder bare;
+    bare.prepare(kRate, {false, false, true, true}, base::liveLimiterTables(), base::liveStringTables(), eng::RealtimeNewtonOptions{},
+                 eng::RealtimeEnginePath::scalar);
+    std::size_t first = in.size();
+    for (std::size_t n = 0; n < in.size(); ++n) {
+        if (n == 512) REQUIRE(bare.setTimingFactor(2.0));
+        const float want = static_cast<float>(bare.processSample(static_cast<double>(in[n]) * k).pin4 / k);
+        if (first == in.size() && !sameBits(x[n], want)) first = n;
+    }
+    CHECK_MESSAGE(first == in.size(), "first difference at sample " << first);
+}
+
+TEST_CASE("a failure while bypassed: the dry input out, the failure flagged, counted and restored") {
+    ATypeEncoderEffect fx;
+    eng::RealtimeNewtonOptions cap;
+    cap.maxIterations = 1;
+    cap.rescueMaxIterations = 1;
+    fx.setEngineOptions(cap);
+    fx.setEnginePath(ATypeEncoderEffect::EnginePath::scalar);
+    setPlain(fx, acfx::kATypeBypass, 1.0f);
+    fx.prepare(acfx::ProcessContext{kRate, 256, 1});
+    std::vector<float> x = sine(0.9, 5000.0, 1024);
+    const std::vector<float> in = x;
+    runMono(fx, x, 256);
+    CHECK(fx.status().failed);
+    CHECK(fx.status().failures >= 1);
+    CHECK(fx.status().resets >= 1);
+    bool dry = true;
+    for (std::size_t n = 0; n < x.size(); ++n) dry = dry && sameBits(x[n], in[n]);
+    CHECK(dry);
 }
 
 }  // TEST_SUITE

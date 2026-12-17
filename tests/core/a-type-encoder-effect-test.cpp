@@ -20,6 +20,15 @@
 //   - status: at the defaults (the studio trick, Estimated) reference is false; with all four bands
 //     on it is false while the mask crossfades and true after; the real-time warning is
 //     "unmeasured" on a build with no pinned ceiling (this test build), never a pass.
+//   - review fixes (2026-12-17): snapping (a value within 1e-5 of its range of its reference
+//     position is that position, 0.5e-5 snaps, 2e-5 does not); the warning's margin at its boundary
+//     (FS = C − 6 dB is within, the next double above warns, a NaN ceiling is unmeasured); every
+//     value sanitized (NaN → the default, out of range → clamped), so the configuration is what the
+//     engine runs (its Amount and timing read back equal) and no NaN comes out; a ramp in flight
+//     stays linear while another parameter is written every block; in mono the Stereo link
+//     setting does not affect the reference indicator; a block whose channel count differs from
+//     the prepared one is silent and flagged, and the next matching block runs; a value written
+//     before prepare is the prepared configuration, one written after it latches at the first block.
 // Omits: stereo, link and failure (a-type-encoder-effect-channels-test.cpp); presets (Task 5).
 
 #include <doctest/doctest.h>
@@ -28,6 +37,7 @@
 #include "effects/a-type-encoder/a-type-encoder-effect.h"
 
 #include <array>
+#include <limits>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -141,7 +151,7 @@ TEST_CASE("a parameter changes nothing until the next process call latches it; n
     CHECK(fx.configuration().referenceDbfs == -18.0);
     CHECK(fx.configuration().timing == 1.0);
     CHECK(fx.configuration().inputGain == 1.0);
-    CHECK(fx.configuration().outputGain == 1.0);
+    CHECK(std::isfinite(fx.configuration().outputGain));  // a normalized NaN: whatever denormalize makes of it, in range
 }
 
 TEST_CASE("an Output gain change ramps linearly over 20 ms; the engine is untouched") {
@@ -202,6 +212,140 @@ TEST_CASE("status: reference only for all bands on at reference, not while cross
     std::vector<float> z = sine(-20.0, 1000.0, 2048);
     run(fx, z);
     CHECK_FALSE(fx.status().reference);
+}
+
+TEST_CASE("snapping: within 1e-5 of the range snaps to the reference position, 2e-5 does not") {
+    for (std::size_t p = 0; p < acfx::kATypeParamCount; ++p) {
+        const acfx::ParameterDescriptor& d = acfx::kATypeEncoderParams[p];
+        if (d.kind != acfx::ParamKind::continuous) continue;
+        CAPTURE(d.name);
+        const float ref = acfx::kATypeReferencePositions[p], range = d.max - d.min;
+        for (float sign : {-1.0f, 1.0f}) {
+            const float near = ref + sign * 0.5e-5f * range, far = ref + sign * 2e-5f * range;
+            if (near < d.min || near > d.max) continue;
+            CHECK(fx::snapToReference(p, near) == ref);
+            CHECK(fx::snapToReference(p, far) == far);
+        }
+    }
+}
+
+TEST_CASE("the real-time warning at its margin's boundary") {
+    const double c = 20.0, fsAtBoundary = c - fx::kRealtimeWarningMarginDb;
+    CHECK(fx::realtimeWarningFor(fsAtBoundary, c) == fx::RealtimeWarning::within);
+    CHECK(fx::realtimeWarningFor(std::nextafter(fsAtBoundary, 100.0), c) == fx::RealtimeWarning::warning);
+    CHECK(fx::realtimeWarningFor(fsAtBoundary, std::nan("")) == fx::RealtimeWarning::unmeasured);
+}
+
+TEST_CASE("every value is sanitized: NaN to its default, out of range clamped; no NaN out; config is what runs") {
+    ATypeEncoderEffect fx;
+    prepareMono(fx, 512);
+    fx::PlainValues v = fx::defaultValues();
+    v[acfx::kATypeInput] = std::nanf("");
+    v[acfx::kATypeOutput] = 100.0f;
+    v[acfx::kATypeReference] = -1000.0f;
+    v[acfx::kATypeAmount] = 500.0f;
+    v[acfx::kATypeTiming] = 0.0f;
+    v[acfx::kATypeBand3Gain] = std::nanf("");
+    v[acfx::kATypeBand4Gain] = -std::numeric_limits<float>::infinity();
+    fx.setPlainValues(v);
+    std::vector<float> x = sine(-20.0, 1000.0, 2048);
+    run(fx, x);
+    const ATypeEncoderEffect::Configuration& c = fx.configuration();
+    CHECK(c.inputGain == 1.0);
+    CHECK(c.outputGain == fx::decibelsToFactor(24.0));
+    CHECK(c.referenceDbfs == -30.0);
+    CHECK(c.amount == 1.0);
+    CHECK(c.timing == 0.25);
+    CHECK(c.bandGains[2] == 1.0);
+    CHECK(c.bandGains[3] == fx::decibelsToFactor(-12.0));
+    CHECK(fx.engine(0).amount() == c.amount);
+    CHECK(fx.engine(0).timingFactor() == c.timing);
+    bool finite = true;
+    for (float s : x) finite = finite && std::isfinite(s);
+    CHECK(finite);
+    fx.setParameter(acfx::ParamId{acfx::kATypeOutput}, std::nanf(""));
+    std::vector<float> y = sine(-20.0, 1000.0, 2048);
+    run(fx, y);
+    CHECK(std::isfinite(fx.configuration().outputGain));  // a normalized NaN: whatever denormalize makes of it, in range
+    for (float s : y) finite = finite && std::isfinite(s);
+    CHECK(finite);
+}
+
+TEST_CASE("a ramp in flight stays linear while another parameter is written every block") {
+    ATypeEncoderEffect plain, ramped;
+    prepareMono(plain, 64);
+    prepareMono(ramped, 64);
+    const auto runBlocks = [](ATypeEncoderEffect& e, std::vector<float>& x) {
+        for (std::size_t at = 0; at < x.size(); at += 64) {
+            setPlain(e, acfx::kATypeInput, 0.0f);  // the same value, written (and latched) every block
+            float* ch = x.data() + at;
+            acfx::AudioBlock io(&ch, 1, 64);
+            e.process(io);
+        }
+    };
+    std::vector<float> a = sine(-20.0, 1000.0, 2048), b = a;
+    runBlocks(plain, a);
+    runBlocks(ramped, b);
+    setPlain(ramped, acfx::kATypeOutput, -6.0f);
+    std::vector<float> c = sine(-20.0, 1000.0, 2048), d = c;
+    runBlocks(plain, c);
+    runBlocks(ramped, d);
+    const double g = std::pow(10.0, -6.0 / 20.0);
+    double peak = 0.0, worst = 0.0;
+    for (std::size_t n = 0; n < c.size(); ++n) {
+        const double j = static_cast<double>(n + 1);
+        const double factor = j < 960.0 ? 1.0 + (j / 960.0) * (g - 1.0) : g;
+        peak = std::fmax(peak, std::fabs(c[n]));
+        worst = std::fmax(worst, std::fabs(d[n] - c[n] * factor));
+    }
+    MESSAGE("Output ramp under per-block writes: worst difference " << worst << ", peak " << peak);
+    CHECK(worst <= 1e-6 * peak);
+}
+
+TEST_CASE("in mono the Stereo link setting does not affect the reference indicator") {
+    ATypeEncoderEffect fx;
+    fx::PlainValues v = fx::presetValues(fx::kPresets[0]);
+    v[acfx::kATypeStereoLink] = 1.0f;
+    fx.setPlainValues(v);
+    prepareMono(fx, 512);
+    CHECK(fx.status().reference);
+    ATypeEncoderEffect stereo;
+    stereo.setPlainValues(v);
+    stereo.prepare(acfx::ProcessContext{kRate, 512, 2});
+    CHECK_FALSE(stereo.status().reference);
+}
+
+TEST_CASE("a block with a channel count other than the prepared one is silent and flagged") {
+    ATypeEncoderEffect fx;
+    prepareMono(fx, 512);
+    std::vector<float> l = sine(-20.0, 1000.0, 512), r = l;
+    float* chans[2] = {l.data(), r.data()};
+    acfx::AudioBlock io(chans, 2, 512);
+    fx.process(io);
+    bool silent = true;
+    for (std::size_t n = 0; n < l.size(); ++n) silent = silent && l[n] == 0.0f && r[n] == 0.0f;
+    CHECK(silent);
+    CHECK(fx.status().channelMismatch);
+    CHECK(fx.status().mismatchedChannels == 2);
+    CHECK(fx.status().channelMismatches == 1);
+    std::vector<float> m = sine(-20.0, 1000.0, 512);
+    run(fx, m);
+    CHECK(std::fabs(m[100]) > 0.0f);
+    CHECK(fx.status().channelMismatch);  // sticky
+    fx.clearFailure();
+    CHECK_FALSE(fx.status().channelMismatch);
+    CHECK(fx.status().channelMismatches == 1);
+}
+
+TEST_CASE("prepare takes the committed set; a later value latches at the first block") {
+    ATypeEncoderEffect fx;
+    setPlain(fx, acfx::kATypeAmount, 40.0f);
+    prepareMono(fx, 512);
+    CHECK(fx.configuration().amount == doctest::Approx(0.4).epsilon(1e-6));
+    setPlain(fx, acfx::kATypeAmount, 70.0f);
+    std::vector<float> x(64, 0.0f);
+    run(fx, x);
+    CHECK(fx.configuration().amount == doctest::Approx(0.7).epsilon(1e-6));
 }
 
 }  // TEST_SUITE
