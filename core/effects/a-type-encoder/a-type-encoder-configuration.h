@@ -28,7 +28,8 @@
 //   - LinearRamp: a value moving linearly to its target over a fixed number of samples N (20 ms,
 //     design §6), restarting from where it is when the target changes: from v0, the j-th sample
 //     after the change is v0 + (j/N)·(target − v0), computed afresh each sample (no accumulated
-//     step), and exactly the target from j = N.
+//     step), and exactly the target from j = N. Asking again for the target it is already heading
+//     to (or at) changes nothing, so a latch of other parameters never bends a ramp in flight.
 // Omits: what the effect does with each value (a-type-encoder-effect.h).
 // Real-time: nothing here allocates, locks or throws.
 
@@ -180,7 +181,7 @@ public:
     }
     // Toward v over `samples` from the current value (no ramp when already there or samples < 1).
     void moveTo(double v, int samples) noexcept {
-        if (v == target_ && total_ == 0) return;
+        if (v == target_) return;
         target_ = v;
         if (samples < 1 || v == value_) {
             set(v);
