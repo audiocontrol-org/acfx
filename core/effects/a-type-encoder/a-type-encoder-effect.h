@@ -24,14 +24,17 @@
 //     first planned, it steps the quieter channel's control voltage, a click by Task 6's bound): with a running from 0
 //     to 1 (on) or 1 to 0 (off), the engine's link input is Vc_own,prev + a·(Vc_other − Vc_own,prev),
 //     exactly Vc_other at a = 1 (the R7 link, bit for bit), and no link at all once a reaches 0;
-//   - failure (§8): when a channel's engine records a decision-7 failure, that channel's output is
-//     0 for the rest of the block; the sticky flag keeps the first failure's SolveStatus and its
+//   - failure (§8): when a channel's engine records a decision-7 failure, that channel's wet output
+//     is silenced for the rest of the block (its output is (1 − wet)·x: 0 when not bypassed, the
+//     dry input exactly when bypass is fully on, operator 2026-12-17); the sticky flag keeps the first failure's SolveStatus and its
 //     channel; at the next block the channel's engine is restored from its rest copy (both
 //     channels when linked), counted as a reset; failures and rescues are counted;
 //   - status (a-type-encoder-status.h): the reference indicator, the real-time warning against
 //     the pinned ceiling of this build, rate and path, the flag and the counters.
 // Supported: 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz (design decision 4), 1 or 2 channels;
-//   prepare refuses anything else, naming what is supported.
+//   prepare refuses anything else, naming what is supported. A block whose channel count differs
+//   from the prepared one is a precondition failure: nothing runs, the block is silent, and the
+//   status's channelMismatch flag (sticky until clearFailure) and counter record it.
 // Presets (a-type-encoder-presets.h): applyPreset writes every parameter as one transaction.
 // Omits: metering and the editor (Milestone 3).
 // Real-time: prepare may throw and allocate (it builds the shared tables once per process);
@@ -130,7 +133,17 @@ public:
 
     void process(AudioBlock& io) noexcept {
         if (!prepared_) return;
-        const int chans = io.numChannels() < channels_ ? io.numChannels() : channels_;
+        if (io.numChannels() != channels_) {
+            // A precondition failure (M7): the block holds a channel count other than the one
+            // prepared. Nothing runs; every channel of the block is silent; the status says so.
+            for (int ch = 0; ch < io.numChannels(); ++ch)
+                for (int i = 0; i < io.numSamples(); ++i) io.channel(ch)[i] = 0.0f;
+            status_.channelMismatch = true;
+            status_.mismatchedChannels = io.numChannels();
+            ++status_.channelMismatches;
+            return;
+        }
+        const int chans = channels_;
         beginBlock();
         for (int i = 0; i < io.numSamples(); ++i) {
             const double gIn = inputGain_.next(), gOut = outputGain_.next(), k = k_.next(), wet = wet_.next();
@@ -144,7 +157,7 @@ public:
                 float* s = io.channel(ch) + i;
                 ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
                 if (c.failedThisBlock) {
-                    *s = 0.0f;
+                    *s = static_cast<float>(dryOnly(wet, static_cast<double>(*s)));
                     continue;
                 }
                 if (linkActive_) {
@@ -159,11 +172,11 @@ public:
                 c.taps = t;
                 if (!c.engine.status().ok()) {
                     fail(ch);
-                    *s = 0.0f;
+                    *s = static_cast<float>(dryOnly(wet, x));
                     continue;
                 }
                 const double processed = (t.pin4 / k) * gOut;
-                *s = static_cast<float>(wet == 1.0 ? processed : wet * processed + (1.0 - wet) * x);
+                *s = static_cast<float>(wet == 1.0 ? processed : wet == 0.0 ? x : wet * processed + (1.0 - wet) * x);
             }
             if (linkActive_) {
                 for (int ch = 0; ch < chans; ++ch) {
@@ -176,10 +189,13 @@ public:
     }
 
     const Status& status() const noexcept { return status_; }
+    // Clears the sticky failure flag and the channel-mismatch flag (the counters run on).
     void clearFailure() noexcept {
         status_.failed = false;
         status_.failedChannel = -1;
         status_.failure = a_type_encoder::SolveStatus{};
+        status_.channelMismatch = false;
+        status_.mismatchedChannels = 0;
     }
     const Configuration& configuration() const noexcept { return config_; }
     double sampleRate() const noexcept { return rate_; }
@@ -201,6 +217,10 @@ private:
         std::array<double, 4> lastVc{};
         a_type_encoder::EncoderTaps taps{};
     };
+
+    // A failed channel's output (design §8, operator 2026-12-17): the wet part silenced, the dry
+    // part kept, so with bypass fully on the output is exactly the dry input.
+    static double dryOnly(double wet, double x) noexcept { return wet == 0.0 ? x : (1.0 - wet) * x; }
 
     static const a_type_encoder::LimiterTables& sharedLimiterTables() {
         static const a_type_encoder::LimiterTables t = [] {
@@ -334,7 +354,8 @@ private:
             rescues += c.rescuesBefore + c.engine.rescues();
         }
         status_.rescues = rescues;
-        status_.reference = config_.referencePositions && !config_.linked && !config_.bypass &&
+        // In mono the Stereo link setting is ignored (operator, 2026-12-17).
+        status_.reference = config_.referencePositions && !(config_.linked && channels_ == 2) && !config_.bypass &&
                             hardwareReference(config_.bandsOn) && !ramping;
         status_.fullScaleDbv = a_type_encoder_effect::fullScaleDbv(config_.referenceDbfs, config_.inputDb);
         status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(rate_, status_.vectorPath);

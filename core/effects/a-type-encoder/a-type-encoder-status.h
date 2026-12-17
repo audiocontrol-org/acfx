@@ -11,8 +11,10 @@
 //   - the real-time warning (§5, R4, R5): FS = 20·log10(0.3) − R + G dBV at pin 10 against the
 //     pinned per-channel ceiling C of this build, rate and path: warning when FS > C − 6 dB, within
 //     otherwise, unmeasured when no ceiling is pinned;
-//   - the sticky failure flag (§8): the first failure's SolveStatus and its channel, until cleared
-//     or reset; counters of failures, resets (restores at a block boundary) and rescues.
+//   - the sticky failure flag (§8): the first failure's SolveStatus (its sampleIndex counted from
+//     that channel's last restore or prepare) and its channel, until cleared or reset; counters of
+//     failures, resets (restores at a block boundary) and rescues;
+//   - the channel-mismatch flag: a block with a channel count other than the prepared one.
 // Omits: how they are computed (a-type-encoder-effect.h).
 
 #include "primitives/a-type-encoder/solve-status.h"
@@ -39,8 +41,14 @@ struct EffectStatus {
     bool vectorPath = false;
     bool failed = false;
     int failedChannel = -1;
+    // The first failure's record; its sampleIndex counts from the channel's last restore (or
+    // prepare), not from the start of the stream.
     acfx::a_type_encoder::SolveStatus failure{};
     std::int64_t failures = 0, resets = 0, rescues = 0;
+    // A block whose channel count differed from the prepared one (sticky until clearFailure).
+    bool channelMismatch = false;
+    int mismatchedChannels = 0;
+    std::int64_t channelMismatches = 0;
 };
 
 }  // namespace acfx::a_type_encoder_effect

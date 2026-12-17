@@ -24,7 +24,8 @@
 //   - Configuration: the band mask, the Input, Output and band gains as linear factors, Amount as
 //     a factor (percent/100), the timing factor, link, Reference (dBFS) and bypass, from one set of
 //     plain values (sanitized, then snapped);
-//   - isReferencePosition: every control with a reference position at it (design §4.3);
+//   - referencePositions: every control with a reference position at it, the Stereo link aside
+//     (the effect judges it with the channel count, design §4.3);
 //   - LinearRamp: a value moving linearly to its target over a fixed number of samples N (20 ms,
 //     design §6), restarting from where it is when the target changes: from v0, the j-th sample
 //     after the change is v0 + (j/N)·(target − v0), computed afresh each sample (no accumulated
@@ -140,7 +141,9 @@ struct Configuration {
     std::array<double, 4> bandGains{1.0, 1.0, 1.0, 1.0};
     double referenceDbfs = -18.0, inputDb = 0.0;
     bool linked = false, bypass = false;
-    bool referencePositions = true;  // every control with a reference position at it
+    // Every control with a reference position at it, the Stereo link aside (its reference, off,
+    // matters only in stereo: the effect checks it with the channel count, design §4.3).
+    bool referencePositions = true;
 };
 
 // A plain value inside its descriptor's range; NaN becomes the descriptor's default.
@@ -168,7 +171,7 @@ inline Configuration configurationFrom(const PlainValues& raw) noexcept {
     c.bypass = v[kATypeBypass] >= 0.5f;
     c.referencePositions = true;
     for (std::size_t p = 0; p < v.size(); ++p)
-        if (hasReferencePosition(p) && v[p] != kATypeReferencePositions[p]) c.referencePositions = false;
+        if (hasReferencePosition(p) && p != kATypeStereoLink && v[p] != kATypeReferencePositions[p]) c.referencePositions = false;
     return c;
 }
 
