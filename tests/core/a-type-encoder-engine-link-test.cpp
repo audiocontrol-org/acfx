@@ -16,16 +16,24 @@
 //     constant, the make-up section, the limiter's clip) driven with the same input, to 1e-12 of
 //     the peak, in every band;
 //   - with the link crossing the control voltages (4 V on a C3 ramp, stock), the scalar and
-//     vector paths agree to 1e-12 (of each tap's peak; the control voltages absolutely, in V).
+//     vector paths agree to 1e-12 (of each tap's peak; the control voltages absolutely, in V);
+//   - the link's corner (review, 2026-12-17): snapLineStep lands on LineCorners::link when a step
+//     crosses it, after the FET corners (a step crossing both lands on the FET corner), and not
+//     from a start on it; with the link at 3.5 V on the C3 ramp the snapped iterations rise on both
+//     paths against the unlinked run; and held at the linked value the loop law's slope is 0
+//     (the attenuator is flat in the line), where the unlinked law's is not, matching a central
+//     difference of the drive either way.
 // Omits: the two-channel coupling itself and the lag (the effect, Task 4 onwards).
 
 #include <doctest/doctest.h>
 
 #include "primitives/a-type-encoder/gain-stage.h"
+#include "primitives/a-type-encoder/realtime-detector-newton.h"
 #include "support/a-type-encoder-engine-baseline.h"
 
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace {
@@ -39,6 +47,19 @@ constexpr double kPi = 3.14159265358979323846;
 
 void linkAll(lab::RealtimeEncoder& enc, double vc) {
     for (int b = 1; b <= 4; ++b) REQUIRE(enc.setLinkedControlVolts(b, vc));
+}
+
+// The C3 ramp's snapped iterations summed over the bands, linked at vc (NaN: unlinked).
+std::int64_t snappedOnRamp(bool vector, double vc) {
+    lab::RealtimeEncoder enc;
+    enc.prepare(kRate, base::kStock, base::liveLimiterTables(), base::liveStringTables(), lab::RealtimeNewtonOptions{},
+                vector ? lab::RealtimeEnginePath::vector : lab::RealtimeEnginePath::scalar);
+    linkAll(enc, vc);
+    for (double v : base::renderInput(base::BaselineInput::c3Ramp, kRate)) enc.processSample(v);
+    REQUIRE(enc.status().ok());
+    std::int64_t snapped = 0;
+    for (int b = 1; b <= 4; ++b) snapped += enc.compressor(b).stats().snappedIterations;
+    return snapped;
 }
 
 }  // namespace
@@ -144,6 +165,69 @@ TEST_CASE("with the link crossing the control voltages, scalar and vector agree 
             worstVc = std::fmax(worstVc, std::fabs(scalar.controlVolts[b][n] - vector.controlVolts[b][n]));
     MESSAGE("control voltages: worst |scalar - vector| " << worstVc << " V");
     CHECK(worstVc <= 1e-12);
+}
+
+TEST_CASE("snapLineStep lands on the link corner, after the FET corners") {
+    const double nan = std::nan("");
+    lab::LineCorners linkOnly{{nan, nan}};
+    linkOnly.link = 0.5;
+    lab::LineStepScale r = lab::snapLineStep(0.0, 1.0, 1.0, linkOnly);
+    CHECK(r.snapped);
+    CHECK(r.scale == 0.5);
+    r = lab::snapLineStep(1.0, -1.0, 1.0, linkOnly);
+    CHECK(r.snapped);
+    CHECK(r.scale == 0.5);
+    r = lab::snapLineStep(0.0, 0.4, 1.0, linkOnly);  // does not reach it
+    CHECK_FALSE(r.snapped);
+    r = lab::snapLineStep(0.5, 1.0, 1.0, linkOnly);  // starts on it
+    CHECK_FALSE(r.snapped);
+    lab::LineCorners both{{0.8, nan}};
+    both.link = 0.2;
+    r = lab::snapLineStep(0.0, 1.0, 1.0, both);  // crosses both: the FET corner first
+    CHECK(r.snapped);
+    CHECK(r.scale == 0.8);
+    r = lab::snapLineStep(0.0, 0.5, 1.0, both);  // crosses only the link
+    CHECK(r.snapped);
+    CHECK(r.scale == doctest::Approx(0.4).epsilon(1e-15));
+}
+
+TEST_CASE("the link corner is snapped on both paths: the C3 ramp's snapped iterations rise with the link") {
+    std::vector<bool> paths{false};
+    if (lab::vectorPathAvailable()) paths.push_back(true);
+    for (bool vector : paths) {
+        CAPTURE(vector);
+        const std::int64_t unlinked = snappedOnRamp(vector, std::nan(""));
+        const std::int64_t linked = snappedOnRamp(vector, 3.5);
+        MESSAGE((vector ? "vector" : "scalar") << ": snapped iterations " << unlinked << " unlinked, " << linked
+                                               << " linked at 3.5 V");
+        CHECK(linked > unlinked);
+    }
+}
+
+TEST_CASE("held at the linked value, the loop law's slope is 0; unlinked it is the drive's own slope") {
+    for (int band = 1; band <= 4; ++band) {
+        CAPTURE(band);
+        const double baseline = gen::kBandParameters[band - 1].baselineControlV;
+        lab::RealtimeBandCompressor<> comp;
+        comp.prepare(band, kRate, base::liveLimiterTables(), base::liveStringTables());
+        const double restLine = comp.core().restLine();
+        const double vcOwn = baseline + 1.0;  // above the FET corners (about baseline + 0.5 V): the attenuator acts
+        const double line = restLine + (vcOwn - baseline);
+        REQUIRE(comp.beginStep(0.5));
+        constexpr double h = 1e-6;
+        const auto centralDifference = [&]() { return (comp.drive(line + h).drive - comp.drive(line - h).drive) / (2.0 * h); };
+        const lab::DriveSample free = comp.drive(line);
+        const double freeDifference = centralDifference();
+        comp.setLinkedControlVolts(vcOwn + 0.5);
+        const lab::DriveSample held = comp.drive(line);
+        const double heldDifference = centralDifference();
+        MESSAGE("band " << band << ": slope unlinked " << free.slope << " (difference " << freeDifference << "), held "
+                        << held.slope << " (difference " << heldDifference << ")");
+        CHECK(free.slope != 0.0);
+        CHECK(free.slope == doctest::Approx(freeDifference).epsilon(1e-4));
+        CHECK(held.slope == 0.0);
+        CHECK(heldDifference == 0.0);
+    }
 }
 
 }  // TEST_SUITE
