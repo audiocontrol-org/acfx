@@ -19,6 +19,11 @@
 //     samples, pin 4's per-cycle envelope from 2 s to 6 s, afterDrive times, and preSettled and
 //     settled by settledWindows at 2 s and 6 s (plausibility-c6.ts runC6Step).
 //   Any EncoderStatus failure throws, naming the failure (the pool prefixes the run's name).
+//   The engine (real-time engine plan, Task 9): the lab's Encoder (the default) or the real-time
+//   engine's RealtimeEncoder at its own options and default path (automatic: AVX2 where
+//   available), each worker's own, against the process's one StringTables as well; the runs and
+//   the rules are the same for both. The loop diagnostic reads the lab's loop evaluations or the
+//   engine's Newton iterations per band-sample.
 // Omits: the schedule (run-pool.h); the report (report-checks.h).
 // Reference: tools/a-type-encoder-research/src/settled-run.ts, plausibility-c6.ts.
 
@@ -27,6 +32,7 @@
 #include "a-type-encoder-scoring/settling.h"
 #include "a-type-encoder-scoring/small-signal.h"
 #include "labs/a-type-encoder/encoder.h"
+#include "labs/a-type-encoder/realtime-encoder.h"
 
 #include <array>
 #include <cmath>
@@ -45,8 +51,12 @@ namespace acfx::tools::a_type_encoder_scoring {
 
 namespace lab = acfx::labs::a_type_encoder;
 
-inline void requireOk(const lab::Encoder& encoder) {
-    const lab::SolveStatus& s = encoder.status().first;
+enum class EngineKind { lab, realtime };
+
+inline const char* engineName(EngineKind e) { return e == EngineKind::lab ? "lab" : "realtime"; }
+
+inline void requireOkStatus(const lab::EncoderStatus& status) {
+    const lab::SolveStatus& s = status.first;
     if (!s.ok()) {
         throw std::runtime_error("encoder failure: " + std::string(lab::solveFailureName(s.failure)) + ", band " +
                                  std::to_string(s.band) + ", sample " + std::to_string(s.sampleIndex) +
@@ -55,9 +65,20 @@ inline void requireOk(const lab::Encoder& encoder) {
     }
 }
 
+struct WorkerContext;
+inline void requireOk(const WorkerContext& ctx);
+
 struct WorkerContext {
     const lab::LimiterTables* tables = nullptr;
+    const lab::StringTables* strings = nullptr;  // the real-time engine's
+    EngineKind engine = EngineKind::lab;
     std::unique_ptr<lab::Encoder> encoder = std::make_unique<lab::Encoder>();
+    std::unique_ptr<lab::RealtimeEncoder> realtime = std::make_unique<lab::RealtimeEncoder>();
+
+    lab::EncoderTaps processSample(double x) {
+        return engine == EngineKind::lab ? encoder->processSample(x) : realtime->processSample(x);
+    }
+    const lab::EncoderStatus& status() const { return engine == EngineKind::lab ? encoder->status() : realtime->status(); }
     std::map<double, BandLimitedWindowMeter> meters;  // 48 kHz, keyed by frequency
 
     BandLimitedWindowMeter& meter(double frequencyHz) {
@@ -72,9 +93,18 @@ struct WorkerContext {
         if (tables == nullptr || !tables->built()) {
             throw std::logic_error("worker context: the limiter tables are not built");
         }
-        encoder->prepare(sampleRateHz, bandsOn, *tables, lab::kReferenceSolverTolerances);
+        if (engine == EngineKind::lab) {
+            encoder->prepare(sampleRateHz, bandsOn, *tables, lab::kReferenceSolverTolerances);
+            return;
+        }
+        if (strings == nullptr || !strings->built()) {
+            throw std::logic_error("worker context: the real-time engine's string tables are not built");
+        }
+        realtime->prepare(sampleRateHz, bandsOn, *tables, *strings);
     }
 };
+
+inline void requireOk(const WorkerContext& ctx) { requireOkStatus(ctx.status()); }
 
 inline double testScalePeak(double levelDbv) { return std::sqrt(2.0) * std::pow(10.0, levelDbv / 20.0); }
 
@@ -115,9 +145,9 @@ inline SettledResult runSettled(WorkerContext& ctx, const BandsOnArray& bandsOn,
     auto renderTo = [&](std::size_t n) -> std::span<const double> {
         pin4.reserve(n);
         for (std::size_t i = pin4.size(); i < n; ++i) {
-            pin4.push_back(ctx.encoder->processSample(testSine(peak, frequencyHz, kScoringRateHz, i)).pin4);
+            pin4.push_back(ctx.processSample(testSine(peak, frequencyHz, kScoringRateHz, i)).pin4);
         }
-        requireOk(*ctx.encoder);
+        requireOk(ctx);
         return pin4;
     };
     const SettledLevel s = settleOverStops(ctx.meter(frequencyHz), renderTo);
@@ -132,13 +162,13 @@ inline SmallSignalLevel renderSmallSignalLevel(WorkerContext& ctx, const BandsOn
     auto renderTo = [&](std::size_t n) -> std::span<const double> {
         for (std::size_t i = pin4.size(); i < n; ++i) {
             const double x = testSine(peak, frequencyHz, kScoringRateHz, i);
-            const lab::EncoderTaps t = ctx.encoder->processSample(x);
+            const lab::EncoderTaps t = ctx.processSample(x);
             pin10.push_back(x);
             tp33.push_back(t.tp33);
             pin8.push_back(t.pin8);
             pin4.push_back(t.pin4);
         }
-        requireOk(*ctx.encoder);
+        requireOk(ctx);
         return pin4;
     };
     const SettledLevel s = settleOverStops(ctx.meter(frequencyHz), renderTo);
@@ -168,9 +198,9 @@ inline C6RunResult runC6Step(WorkerContext& ctx, const BandsOnArray& bandsOn, do
     const double a1 = testScalePeak(fromDbv), a2 = testScalePeak(toDbv);
     std::vector<double> pin4(n);
     for (std::size_t i = 0; i < n; ++i) {
-        pin4[i] = ctx.encoder->processSample(testSine(i < stepIndex ? a1 : a2, frequencyHz, sampleRateHz, i)).pin4;
+        pin4[i] = ctx.processSample(testSine(i < stepIndex ? a1 : a2, frequencyHz, sampleRateHz, i)).pin4;
     }
-    requireOk(*ctx.encoder);
+    requireOk(ctx);
     const CycleEnvelope env = perCycleEnvelope(pin4, sampleRateHz, frequencyHz, kC6StepSeconds, kC6StopSeconds);
     const WindowPair pre = settledWindows(pin4, sampleRateHz, frequencyHz, kC6StepSeconds);
     const WindowPair post = settledWindows(pin4, sampleRateHz, frequencyHz, kC6StopSeconds);
@@ -201,19 +231,26 @@ inline LoopDiagnostic loopDiagnostic(WorkerContext& ctx, double levelDbv) {
     ctx.prepare(kScoringRateHz, {true, true, true, true});
     const double peak = testScalePeak(levelDbv);
     for (std::size_t i = 0; i < static_cast<std::size_t>(kScoringRateHz); ++i) {
-        ctx.encoder->processSample(testSine(peak, 1000.0, kScoringRateHz, i));
+        ctx.processSample(testSine(peak, 1000.0, kScoringRateHz, i));
     }
-    requireOk(*ctx.encoder);
+    requireOk(ctx);
     LoopDiagnostic d{levelDbv, {}, {}};
     // Stock: every band is on, so every band's compressor was prepared and its stats are read.
     for (int b = 1; b <= 4; ++b) {
+        const std::size_t k = static_cast<std::size_t>(b - 1);
+        if (ctx.engine == EngineKind::realtime) {
+            const lab::RealtimeLoopStats& s = ctx.realtime->compressor(b).stats();
+            if (s.samples == 0) throw std::logic_error("loop diagnostic: band " + std::to_string(b) + " solved nothing");
+            d.maxEvaluations[k] = s.maxIterations;
+            d.meanEvaluations[k] = static_cast<double>(s.totalIterations) / static_cast<double>(s.samples);
+            continue;
+        }
         if (ctx.encoder->compressor(b).status().failure == lab::SolveFailure::notPrepared) {
             throw std::logic_error("loop diagnostic: band " + std::to_string(b) + " is off");
         }
         const lab::LoopStats& s = ctx.encoder->compressor(b).stats();
-        d.maxEvaluations[static_cast<std::size_t>(b - 1)] = s.maxEvaluations;
-        d.meanEvaluations[static_cast<std::size_t>(b - 1)] =
-            static_cast<double>(s.totalEvaluations) / static_cast<double>(s.samples);
+        d.maxEvaluations[k] = s.maxEvaluations;
+        d.meanEvaluations[k] = static_cast<double>(s.totalEvaluations) / static_cast<double>(s.samples);
     }
     return d;
 }

@@ -220,9 +220,11 @@ public:
         line();
     }
 
-    void loopSolve(const std::vector<LoopDiagnostic>& rows, double loopToleranceV) {
-        line("Loop solve (bracketed Illinois secant to " + shortNumber(loopToleranceV) +
-             " V): evaluations per sample, stock at 1 kHz, 1 s");
+    // title: the lab's loop solve (empty: the lab's own line) or the engine's.
+    void loopSolve(const std::vector<LoopDiagnostic>& rows, double loopToleranceV, const std::string& title = "") {
+        line(title.empty() ? "Loop solve (bracketed Illinois secant to " + shortNumber(loopToleranceV) +
+                                 " V): evaluations per sample, stock at 1 kHz, 1 s"
+                           : title);
         for (const LoopDiagnostic& d : rows) {
             std::string s = "  " + shortNumber(d.levelDbv) + " dBV:";
             for (int b = 0; b < 4; ++b) {

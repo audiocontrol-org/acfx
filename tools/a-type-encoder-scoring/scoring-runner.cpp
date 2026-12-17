@@ -2,7 +2,7 @@
 // (host-side tool, not core code; not registered with ctest).
 //
 // Models: plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, Tasks 2 and 3:
-//   acfx_a_type_encoder_scoring --jobs N --output <path> [--sample K]
+//   acfx_a_type_encoder_scoring --jobs N --output <path> [--sample K] [--engine lab|realtime]
 //     every run of run-list.h (or every K-th, for the determinism check) on N workers, longest
 //     first; then the all-off renders C2 needs at levels the all-off jobs did not reach, and the
 //     loop-solve diagnostic; the report (report-writer.h) written to <path>;
@@ -24,6 +24,9 @@
 //   takes them again and opens its output before any worker starts, and refuses to run if they
 //   differ from the stamp. The report's header states WARM and the solver tolerances. For C1's
 //   magnitude and C3's gain the verdict is the agreement-only count (stock and studio trick).
+//   --engine (real-time engine plan, Task 9): lab (the default) or realtime (RealtimeEncoder at its
+//   own options and default path; its string tables built once before the pool, beside the
+//   limiter tables); for --jobs and --benchmark. The report header's solver line names the engine.
 // Omits: the gate's decision (Task 3, Step 3: the operator's, from the printed projection).
 // Reference: tools/a-type-encoder-research/scripts/plausibility.ts.
 
@@ -68,7 +71,7 @@ struct Args {
 
 Args parse(int argc, char** argv) {
     Args a;
-    const std::set<std::string> valued{"--jobs", "--output", "--sample", "--efficiency"};
+    const std::set<std::string> valued{"--jobs", "--output", "--sample", "--efficiency", "--engine"};
     const std::set<std::string> bare{"--benchmark", "--speedup"};
     for (int i = 1; i < argc; ++i) {
         const std::string k = argv[i];
@@ -114,9 +117,25 @@ std::string provenanceLine() {
     return dirty.empty() ? head : head + " (with uncommitted changes under " + bp::kPaths + ")";
 }
 
-std::string solverLine() {
+sc::EngineKind engineOf(const Args& args) {
+    if (!args.has("--engine")) return sc::EngineKind::lab;
+    const std::string e = args.required("--engine");
+    if (e == "lab") return sc::EngineKind::lab;
+    if (e == "realtime") return sc::EngineKind::realtime;
+    throw std::invalid_argument("--engine must be lab or realtime, not " + e);
+}
+
+std::string solverLine(sc::EngineKind engine) {
     const auto& t = acfx::labs::a_type_encoder::kReferenceSolverTolerances;
-    return std::string("Solver: WARM ") + (t.warmStartLaterTrials ? "on" : "off") + " (warmStartLaterTrials = " +
+    if (engine == sc::EngineKind::realtime) {
+        const acfx::labs::a_type_encoder::RealtimeNewtonOptions o;
+        return std::string("Engine: realtime (RealtimeEncoder, path ") +
+               (acfx::labs::a_type_encoder::vectorPathAvailable() ? "automatic: AVX2 four-band" : "automatic: scalar") +
+               "); Newton step tolerance " + sc::shortNumber(o.stepToleranceV) + " V, at most " +
+               std::to_string(o.maxIterations) + " iterations, line trust region " + (o.lineTrustRegion ? "on" : "off") +
+               "; string tables two-resolution to 700 V.";
+    }
+    return std::string("Engine: lab. Solver: WARM ") + (t.warmStartLaterTrials ? "on" : "off") + " (warmStartLaterTrials = " +
            (t.warmStartLaterTrials ? "true" : "false") + "); loop tolerance " + sc::shortNumber(t.loopToleranceV) +
            " V, at most " + std::to_string(t.loopMaxEvaluations) + " evaluations; detector Newton step tolerance " +
            sc::shortNumber(t.newtonStepToleranceV) + " V, at most " + std::to_string(t.newtonMaxIterations) +
@@ -159,8 +178,10 @@ std::set<double> meterFrequencies(const std::vector<sc::Run>& runs) {
 }
 
 struct Setup {
+    sc::EngineKind engine = sc::EngineKind::lab;
     sc::ScoringInputs inputs;
     acfx::labs::a_type_encoder::LimiterTables tables;
+    acfx::labs::a_type_encoder::StringTables strings;
     double tablesSeconds = 0;
     std::set<double> frequencies;
 };
@@ -175,14 +196,18 @@ void prepareSetup(Setup& s) {
     s.inputs.limits48k = limits48k();
     const Clock::time_point t0 = Clock::now();
     s.tables.build();
+    if (s.engine == sc::EngineKind::realtime) s.strings.build();
     s.tablesSeconds = since(t0);
     s.frequencies = meterFrequencies(s.inputs.runs);
-    std::fprintf(stderr, "%zu runs; limiter tables built in %.3f s\n", s.inputs.runs.size(), s.tablesSeconds);
+    std::fprintf(stderr, "%zu runs; engine %s; tables built in %.3f s\n", s.inputs.runs.size(), sc::engineName(s.engine),
+                 s.tablesSeconds);
 }
 
 sc::WorkerContext makeContext(const Setup& s, double* warmSeconds = nullptr) {
     sc::WorkerContext ctx;
     ctx.tables = &s.tables;
+    ctx.strings = &s.strings;
+    ctx.engine = s.engine;
     const double w = warmMeters(ctx, s.frequencies);
     if (warmSeconds != nullptr) *warmSeconds = w;
     return ctx;
@@ -211,6 +236,7 @@ int runScoring(const Args& args) {
     std::ofstream out(output);
     if (!out) throw std::runtime_error("cannot write " + output);
     Setup s;
+    s.engine = engineOf(args);
     prepareSetup(s);
     sc::ScoringInputs& in = s.inputs;
     // One context per worker, built and warmed on its thread in the first phase, reused after.
@@ -281,7 +307,7 @@ int runScoring(const Args& args) {
                        sc::bandLimitCutoffHz(sc::MeasuredPath::pin10ToPin4, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {false, false, true, true}, in.limits48k),
-                       sampleStep, solverLine()};
+                       sampleStep, solverLine(s.engine)};
     w.header(h);
     const std::vector<sc::CurveCheck> c1 = sc::checkC1(in);
     w.check(c1[0], true, true);  // magnitude: the agreement-only count is the verdict
@@ -297,7 +323,10 @@ int runScoring(const Args& args) {
     w.c6(sc::checkC6(in, false));
     std::vector<sc::LoopDiagnostic> loopRows;
     for (const auto& l : loops) loopRows.push_back(*l);
-    w.loopSolve(loopRows, acfx::labs::a_type_encoder::kReferenceSolverTolerances.loopToleranceV);
+    w.loopSolve(loopRows, acfx::labs::a_type_encoder::kReferenceSolverTolerances.loopToleranceV,
+                s.engine == sc::EngineKind::realtime
+                    ? "Joint solve (the real-time engine's Newton, line and detector together): iterations per sample, stock at 1 kHz, 1 s"
+                    : "");
     w.summary();
     char last[160];
     std::snprintf(last, sizeof last, "Jobs %zu; limiter tables built in %.3f s; run time %.0f s.", jobs, s.tablesSeconds,
@@ -359,6 +388,7 @@ int runBenchmark(const Args& args) {
     const double efficiency = std::stod(args.required("--efficiency"));
     if (!(efficiency > 0 && efficiency <= 1)) throw std::invalid_argument("--efficiency must lie in (0, 1]");
     Setup s;
+    s.engine = engineOf(args);
     prepareSetup(s);
     const std::vector<sc::Run>& runs = s.inputs.runs;
     std::printf("Benchmark (decision 5 (a)); load average %s\n", loadAverage().c_str());
