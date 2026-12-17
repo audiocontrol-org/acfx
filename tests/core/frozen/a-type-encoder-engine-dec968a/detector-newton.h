@@ -23,7 +23,7 @@
 // Real-time: no allocation, no locks, no exceptions.
 
 #include "core/frozen/a-type-encoder-engine-dec968a/detector-system.h"
-#include "primitives/circuit/models/junction-limit.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/circuit-junction-limit.h"
 
 #include <array>
 #include <cmath>

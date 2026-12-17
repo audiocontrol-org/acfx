@@ -51,7 +51,7 @@
 //   primitives/circuit/models/junction-limit.h.
 
 #include "core/frozen/a-type-encoder-engine-dec968a/realtime-detector-system.h"
-#include "primitives/circuit/models/junction-limit.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/circuit-junction-limit.h"
 
 #include <array>
 #include <cmath>

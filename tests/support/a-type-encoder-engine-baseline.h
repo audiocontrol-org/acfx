@@ -8,6 +8,9 @@
 //   headers (tests/core/frozen/a-type-encoder-engine-dec968a/, namespace
 //   acfx::frozen::a_type_encoder_engine_dec968a), run beside the live engine on one machine; no
 //   stored bytes or hashes (the repo's platform-ulp note: libm and FMA differ across machines).
+//   The copy includes the shared headers the engine reads too (dsp/span.h and the circuit models
+//   diode, forward-active BJT, junction limit and node, as dsp-span.h and circuit-*.h; review,
+//   2026-12-17), so a change to a junction law is caught.
 //   - the inputs, each at the rate it runs at (pin 10, volts):
 //     - the C3 ramp: a 1 kHz sine whose level rises linearly in dB from −60 to +15 dBV RMS over
 //       0.4 s (the static curve's whole range);

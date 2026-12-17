@@ -24,7 +24,7 @@
 //   accessors allocate, lock and throw nothing, except compressor(band), which is not for the audio
 //   path and throws for a band outside 1-4. process() requires equal span lengths (below).
 
-#include "dsp/span.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/dsp-span.h"
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-card-parameters.h"
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-filter-tables.h"
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-summing-tables.h"

@@ -38,7 +38,7 @@
 //   process() takes a block of any length and requires equal span lengths, as the lab's.
 // Reference: encoder.h.
 
-#include "dsp/span.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/dsp-span.h"
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-card-parameters.h"
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-filter-tables.h"
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-summing-tables.h"

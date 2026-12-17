@@ -32,10 +32,10 @@
 // detectorElementsForBand runs at prepare time and throws for a band outside 1-4.
 
 #include "core/frozen/a-type-encoder-engine-dec968a/a-type-encoder-card-parameters.h"
-#include "primitives/circuit/models/diode.h"
-#include "primitives/circuit/models/forward-active-bjt.h"
-#include "primitives/circuit/models/junction-limit.h"
-#include "primitives/circuit/node.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/circuit-diode.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/circuit-forward-active-bjt.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/circuit-junction-limit.h"
+#include "core/frozen/a-type-encoder-engine-dec968a/circuit-node.h"
 
 #include <cmath>
 #include <limits>
