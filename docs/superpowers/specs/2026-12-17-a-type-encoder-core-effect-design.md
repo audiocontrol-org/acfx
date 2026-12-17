@@ -159,6 +159,22 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 | 96 kHz, AVX2 / scalar | +37 / −38 dBV | +7.54 | within / **warning** |
 | 192 kHz, any path | −27 dBV | +7.54 | **warning** |
 
+**Measured, 2026-12-17** (AMD Ryzen 3 3100, `a-type-encoder-ceilings.h`; recorded for the operator, the table above
+unchanged). Ceilings in dBV, scalar / AVX2; "floor": −40 dBV itself fails.
+
+| Rate | x86_64 | x86_64_v3 |
+|---|---|---|
+| 44.1 kHz | +36 / +41 | +37 / +41 |
+| 48 kHz | +32 / +38 | +33 / +38 |
+| 64 kHz | −40 / +34 | −31* / +34 |
+| 88.2 kHz | −38 / +37 | −37 / +36 |
+| 96 kHz | −39 / +37 | −36 / −5* |
+| 176.4 kHz | floor / −28 | floor / −29* |
+| 192 kHz | floor / −28 | floor / −29 |
+
+\* Not monotonic: levels above the pinned ceiling passed again (re-runs gave −29, +37 and −28). Pinned as the
+search found them; their treatment is the operator's call.
+
 - **The ceilings are per channel.** In stereo two channels run, so the worst block of a stereo instance can be about
   twice one channel's. The warning uses the per-channel ceiling, and the docs state the stereo cost. Decided (R5).
 - **Where the ceilings live.** They are a measured, per-build table, `a-type-encoder-ceilings.h`, written by the

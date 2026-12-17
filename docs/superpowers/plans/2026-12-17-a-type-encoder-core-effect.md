@@ -75,31 +75,31 @@ recommendation on R1–R7. This plan implements all of it. "Design §n" below me
 
 ### Task 0: Baseline
 
-- [ ] Record the HEAD commit and a full ctest run (only the three known failures).
-- [ ] Record the engine's pin-4 hash fixture: one C3 ramp, one noise run and one C6 step at each existing rate, on both
+- [x] Record the HEAD commit and a full ctest run (only the three known failures).
+- [x] Record the engine's pin-4 hash fixture: one C3 ramp, one noise run and one C6 step at each existing rate, on both
   paths. Store it as a frozen side-by-side copy, not as stored hashes (memory: platform-ulp goldens). It is the
   bit-identity reference for Tasks 1, 3 and 4.
 
 ### Task 1: Promote the engine to `core/primitives/a-type-encoder/` (R1)
 
-- [ ] Move the engine's headers there: `realtime-*.h`, `string-tables.h`, and the pieces the engine shares with the
+- [x] Move the engine's headers there: `realtime-*.h`, `string-tables.h`, and the pieces the engine shares with the
   lab (generated filter and summing tables, card parameters, gain stage, limiter tables, summing networks, the
   detector law headers the engine reuses). Use `git mv` so history follows.
-- [ ] The lab headers include the shared pieces from their new location. Only include paths change.
-- [ ] Update the tests, tools, the scoring runner and the README paths.
-- [ ] `core/primitives/` must not include `core/labs/`. Check with grep.
-- [ ] **Test:** full ctest is unchanged. The lab's bit-identity tests and the engine fidelity suite pass, and the
+- [x] The lab headers include the shared pieces from their new location. Only include paths change.
+- [x] Update the tests, tools, the scoring runner and the README paths.
+- [x] `core/primitives/` must not include `core/labs/`. Check with grep.
+- [x] **Test:** full ctest is unchanged. The lab's bit-identity tests and the engine fidelity suite pass, and the
   Task 0 fixture is bit-identical.
-- [ ] Commit: "Primitives: the real-time A-type encoder engine promoted from the lab".
+- [x] Commit: "Primitives: the real-time A-type encoder engine promoted from the lab".
 
 ### Task 2: Tables at 88.2 and 176.4 kHz, and all 16 band combinations
 
-- [ ] **Generator:** add 88200 and 176400 Hz to the rate list. Extend `LINE_CONFIGURATIONS` to all 16 masks, under the
+- [x] **Generator:** add 88200 and 176400 Hz to the rate list. Extend `LINE_CONFIGURATIONS` to all 16 masks, under the
   band-off rule (Rn09 removed, the summing-node rise kept). Each configuration carries its class: all-on is the
   baseline, the studio trick and the rest are Estimated.
-- [ ] Generate one header per rate and re-stamp the provenance (stamps only). The lab's `prepare()` rate lookup gains
+- [x] Generate one header per rate and re-stamp the provenance (stamps only). The lab's `prepare()` rate lookup gains
   the two rates.
-- [ ] **Tests:**
+- [x] **Tests:**
   - The fit-band filter check at 88.2 and 176.4 kHz, with the existing bound.
     - Any band that exceeds it is a **stop**: report it to the operator, who decides whether it becomes a pinned known
       limit like 44.1 kHz band 1.
@@ -107,23 +107,23 @@ recommendation on R1–R7. This plan implements all of it. "Design §n" below me
     to the generator's existing tolerance.
   - Each of the 16 masks prepares and runs at every rate, on both paths.
   - The 7 old configurations are bit-identical to Task 0.
-- [ ] Commit and push.
+- [x] Commit and push.
 
 ### Task 3: Engine hooks
 
 Add to `RealtimeEncoder`, each defaulting to its reference position, all noexcept on the per-sample path:
 
-- [ ] **All four compressors run** (R6). An off band's compressor is prepared and stepped, and only the summing line
+- [x] **All four compressors run** (R6). An off band's compressor is prepared and stepped, and only the summing line
   leaves it out.
   - **Test:** pin 4 at the 7 old masks is bit-identical to Task 0. An off band's compressor state matches a run in which
     it is on, sample for sample.
-- [ ] **Band output gain** `g_n` scales `y_n` into the summing line, after the detector tap (design §4.2).
+- [x] **Band output gain** `g_n` scales `y_n` into the summing line, after the detector tap (design §4.2).
   - **Tests:** at 1.0, bit-identical. At 0.5, the band's control voltage is unchanged (exact), and pin 8 equals a hand
     computation through the line network, to 1e-12 relative.
-- [ ] **Amount** `a` multiplies the `tp61` term of pin 4 (design §4.2).
+- [x] **Amount** `a` multiplies the `tp61` term of pin 4 (design §4.2).
   - **Tests:** at 1.0, bit-identical. At 0, pin 4 equals `kOutputSumGain · tp33`, exactly. The control voltages do not
     depend on `a` (exact).
-- [ ] **Timing factor** `t` scales the detector's smoothing capacitors.
+- [x] **Timing factor** `t` scales the detector's smoothing capacitors.
   - Name the capacitors from `docs/a-type-encoder/research/detector.md` in the code: the ones that set the attack and
     release time constants, not the signal coupling capacitors. If which ones those are is unclear, **stop and ask the
     operator**.
@@ -138,7 +138,7 @@ Add to `RealtimeEncoder`, each defaulting to its reference position, all noexcep
         the shift from 1× is c·(1 − 1/t²) (band 3 at −30 dBV fits c = 2.4e-6 to 2% over 0.25×–4×), not a change
         of the static curve.
     - C6's t90 scales by roughly `t`. This is a report, not a gate.
-- [ ] **Linked control voltage.** An optional per-band external `Vc_other` (NaN when unlinked). The attenuator takes
+- [x] **Linked control voltage.** An optional per-band external `Vc_other` (NaN when unlinked). The attenuator takes
   `max(Vc_own, Vc_other)` (design §7), on the scalar and vector paths, with the corner handled by the existing
   snapping.
   - **Tests:**
@@ -146,27 +146,27 @@ Add to `RealtimeEncoder`, each defaulting to its reference position, all noexcep
     - a constant `Vc_other` below the band's control voltage changes nothing;
     - a constant above it drives the attenuator at that value, checked against the lab's attenuator law at that `Vc`;
     - scalar and vector agree to 1e-12.
-- [ ] **Rest snapshot.** `restState()` is captured at the end of `prepare`. `restoreRest()` copies it back with no
+- [x] **Rest snapshot.** `restState()` is captured at the end of `prepare`. `restoreRest()` copies it back with no
   solve.
   - **Test:** after a forced failure and a restore, the output equals a freshly prepared engine's, bit for bit.
-- [ ] Re-run the Task 8 allocation test (engine) with every hook moved off its reference position.
-- [ ] Commit and push, one commit per hook.
+- [x] Re-run the Task 8 allocation test (engine) with every hook moved off its reference position.
+- [x] Commit and push, one commit per hook.
 
 ### Task 4: The effect
 
 Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, `-calibration.h`, `-status.h`,
 `-presets.h` and `-effect.h` (design §3).
 
-- [ ] **Parameters:** the design §4.1 table, verbatim, as `ParameterDescriptor`s with `static_assert` validity.
+- [x] **Parameters:** the design §4.1 table, verbatim, as `ParameterDescriptor`s with `static_assert` validity.
   Detector timing uses log skew.
   - **Operator amendment, 2026-12-17:** a continuous value within 1e-5 of its range of its reference position is
     that position (a host's normalized default, as float, lands a rounding away from it). Design §4.1.
-- [ ] **Calibration:**
+- [x] **Calibration:**
   - k(L_ref) from design §5, in double;
   - FS = −10.46 − R + G dBV;
   - the inverse mapping on output (R3).
   - **Test:** a −18 dBFS RMS 850 Hz sine at the defaults reaches pin 10 at 300 mV RMS, within 1e-9 relative.
-- [ ] **Configuration latch:**
+- [x] **Configuration latch:**
   - pending values are written by `setParameter`;
   - one `Configuration` is built at the start of `process`;
   - ramps of 20 ms for the gains and k;
@@ -177,23 +177,23 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
     stepped the quieter channel's control voltage, a click by Task 6's bound (6.1×; 5.0× on a preset recall that
     unlinks). During the crossfade the engine's link input is Vc_own,prev + a·(Vc_other − Vc_own,prev), a running
     0 to 1 or 1 to 0; at a = 1 it is the R7 link exactly. Design §6, §7.
-- [ ] **Channels:** one engine per channel, mono or stereo; more channels fails `prepare`. In linked mode, each
+- [x] **Channels:** one engine per channel, mono or stereo; more channels fails `prepare`. In linked mode, each
   channel's `Vc_other` is the other channel's committed control voltage from the previous sample (R7).
-- [ ] **Status:**
+- [x] **Status:**
   - the reference indicator (design §4.3; operator amendment 2026-12-17: Reference at −18 dBFS and Bypass off are
     required, as §4.1's reference column says, and in mono the Stereo link setting is ignored);
   - the real-time warning (design §5, M = 6 dB, against the per-channel ceiling, R4/R5; "unmeasured" where no ceiling
     is pinned);
   - the sticky failure flag with its `SolveStatus`;
   - counters for failures, resets and rescues.
-- [ ] **Failure handling** (design §8):
+- [x] **Failure handling** (design §8):
   - the rest of the block is zero for that channel;
   - the channel is restored at the next block (both channels when linked);
   - the flag can be cleared through an explicit call.
   - **Operator amendment, 2026-12-17:** a failed channel's wet part is silenced, its dry part kept, so with Bypass
     fully on the output is the dry input exactly; the failure is still flagged, counted and restored. A block with a
     channel count other than the prepared one is silent and flagged. Design §8.
-- [ ] **Float I/O:** float in, double through the engine, float out. Denormals cannot arise in the engine's double
+- [x] **Float I/O:** float in, double through the engine, float out. Denormals cannot arise in the engine's double
   state at rest. Assert this in a test with a long silence after a loud burst.
   - **Operator amendment, 2026-12-17:** they did arise (the band filters and make-up sections decay into
     subnormals: bands 3 and 4 after about 11 s of silence at 48 kHz, band 1 after about 25 s). The engine now flushes
@@ -202,52 +202,52 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
     arises (the Task 0 baseline and the effect's bit-identity tests pass unchanged). The test is a gate: no subnormal in
     any engine state, tap or output after the burst and 30 s of silence, at every rate the effect supports, on both
     paths. The flush's cost is reported with Task 7.
-- [ ] Commit and push, in pieces.
+- [x] Commit and push, in pieces.
 
 ### Task 5: Presets and the reference indicator
 
-- [ ] The four presets of design §9. Each sets every parameter, and their labels carry their class. The default is
+- [x] The four presets of design §9. Each sets every parameter, and their labels carry their class. The default is
   "Studio trick (estimated)".
-- [ ] **Tests:**
+- [x] **Tests:**
   - each preset recalls as one configuration, with no partial-latch block;
   - the reference indicator is true only for "Original encoder" at reference positions, and false while any ramp runs;
   - automation sweeps of the band switches, timing and link.
-- [ ] Commit and push.
+- [x] Commit and push.
 
 ### Task 6: Effect verification
 
-- [ ] **Bit-identity:** at reference positions, unlinked and with nothing ramping, the effect's output equals
+- [x] **Bit-identity:** at reference positions, unlinked and with nothing ramping, the effect's output equals
   `float(pin4 / k)` from the bare engine on the Task 0 inputs, at every rate (7), on both paths.
-- [ ] **C1–C6 through the effect:** add `--engine effect` to the scoring runner (reference positions, stock and studio
+- [x] **C1–C6 through the effect:** add `--engine effect` to the scoring runner (reference positions, stock and studio
   trick). The full scored run must give every verdict equal to `adopted-model-scores.txt`; any difference is a
   **stop**. Expected run time is about 70 s.
   - **Operator amendment, 2026-12-17:** the runner gains `--engine effect`. The effect does not run at 320 kHz, so
     through the effect the C6 set at 64 samples per cycle is compared at 1 kHz only; the 5 kHz cells at 320 kHz stay
     covered by the engine's own scoring run (`realtime-engine-scores.txt`, verdicts equal to the lab's). Result:
     `effect-scores.txt`, no cell's verdict different from the lab's.
-- [ ] **Block-size independence:** block sizes 1, 32, 512 and 4096 give identical output on the C3 ramp, the eight C6
+- [x] **Block-size independence:** block sizes 1, 32, 512 and 4096 give identical output on the C3 ramp, the eight C6
   steps and 10 s of −20 dBV noise, at 44.1 and 96 kHz.
-- [ ] **No clicks (bound approved by the operator with this plan, 2026-12-17).**
+- [x] **No clicks (bound approved by the operator with this plan, 2026-12-17).**
   - For each transition (gain, Reference, mask, timing, link, bypass, preset recall), on a 1 kHz −20 dBV sine and on
     noise: the largest |second difference| of the output during the transition window, plus 20 ms after it, must not
     exceed 2× the larger of the same measure over the 20 ms before and the 20 ms after the window.
   - A step in the output with no ramp breaks this by orders of magnitude, so the test separates a click from a ramp.
-- [ ] **Allocation:** 0 allocations through `process` for every rate, mono and stereo, linked and not, across every
+- [x] **Allocation:** 0 allocations through `process` for every rate, mono and stereo, linked and not, across every
   transition, a forced failure and its reset (engine Task 8's sentinel).
-- [ ] **NaN:** forced failures in every position of a block; the output never holds a NaN or infinity.
-- [ ] Commit and push.
+- [x] **NaN:** forced failures in every position of a block; the output never holds a NaN or infinity.
+- [x] Commit and push.
 
 ### Task 7: Ceilings for the effect
 
-- [ ] The benchmark's ceiling run writes `core/primitives/a-type-encoder/a-type-encoder-ceilings.h`: per rate (7), per
+- [x] The benchmark's ceiling run writes `core/primitives/a-type-encoder/a-type-encoder-ceilings.h`: per rate (7), per
   path, per build, with the build stamp.
-- [ ] The pin test checks the table against a fresh measurement (skip by default), as the ceiling test does now.
-- [ ] Measure and pin 88.2 and 176.4 kHz, and re-measure the rest.
-- [ ] **Cost:** the effect's overhead over the bare engine, mean per sample at 48 kHz on both paths. Report it against
+- [x] The pin test checks the table against a fresh measurement (skip by default), as the ceiling test does now.
+- [x] Measure and pin 88.2 and 176.4 kHz, and re-measure the rest.
+- [x] **Cost:** the effect's overhead over the bare engine, mean per sample at 48 kHz on both paths. Report it against
   the design's target (under 5% of the engine's mean); exceeding the target is reported, not a stop.
   - Also report a stereo instance's worst block, against one channel's (R5).
-- [ ] **Test:** the warning's state at the design §5 table's rows, using the pinned table.
-- [ ] Commit and push.
+- [x] **Test:** the warning's state at the design §5 table's rows, using the pinned table.
+- [x] Commit and push.
 
 ### Task 8: The `atype` CLI
 
