@@ -9,7 +9,9 @@
 //     of the stock engine stays within its budget, median of 5) at each rate the effect supports,
 //     written into core/primitives/a-type-encoder/a-type-encoder-ceilings.h as this build's and
 //     path's rows (every other row kept), with the machine, the load and the date in the row's
-//     comment. Refused when the one-minute load is above 1.5;
+//     comment. Refused when the one-minute load is above 1.5. ACFX_CEILING_RATES (comma-separated
+//     rates in Hz) limits a run to those rates, so a build and path can be measured rate by rate
+//     (the other rows of that build and path are kept);
 //   - "the effect's ceilings hold": a fresh measurement per rate is not lower than the pinned row
 //     minus 1 dB (as the engine's ceiling test); a row at or below the floor is not judged;
 //   - "the effect's cost": at 48 kHz, mean time per sample of the effect (mono, defaults, blocks of
@@ -30,6 +32,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <limits>
@@ -59,6 +62,25 @@ std::string cpuName() {
     while (std::getline(in, line))
         if (line.rfind("model name", 0) == 0) return line.substr(line.find(':') + 2);
     return "unknown CPU";
+}
+
+// The rates to measure: ACFX_CEILING_RATES (comma-separated Hz), or every supported rate.
+std::vector<double> ratesToMeasure() {
+    const char* env = std::getenv("ACFX_CEILING_RATES");
+    std::vector<double> out;
+    if (env == nullptr) {
+        out.assign(ATypeEncoderEffect::kSupportedRatesHz.begin(), ATypeEncoderEffect::kSupportedRatesHz.end());
+        return out;
+    }
+    std::stringstream in(env);
+    for (std::string item; std::getline(in, item, ',');) {
+        const double r = std::stod(item);
+        bool supported = false;
+        for (double s : ATypeEncoderEffect::kSupportedRatesHz) supported = supported || s == r;
+        REQUIRE_MESSAGE(supported, "ACFX_CEILING_RATES: " << item << " Hz is not a supported rate");
+        out.push_back(r);
+    }
+    return out;
 }
 
 bool measuredVectorPath() {
@@ -145,14 +167,21 @@ TEST_CASE("write the effect's ceilings" * doctest::skip()) {
     char date[16];
     std::strftime(date, sizeof date, "%Y-%m-%d", std::localtime(&now));
     std::vector<std::string> rows;
-    for (double rate : ATypeEncoderEffect::kSupportedRatesHz) {
+    const std::vector<double> rates = ratesToMeasure();
+    std::vector<std::string> rateKeys;
+    for (double rate : rates) {
+        const Clock::time_point t0 = Clock::now();
         const Ceiling c = measureCeiling(rate);
+        std::printf("  (%.0f s)\n", nsSince(t0) * 1e-9);
         std::printf("%s %s %.1f kHz: %s\n", buildName(), vector ? "vector" : "scalar", rate / 1000.0, ceilingText(c).c_str());
         std::fflush(stdout);
         char row[256];
         std::snprintf(row, sizeof row, "    {\"%s\", %.1f, %s, %s},  // %s, load %.2f, %s", buildName(), rate, vector ? "true" : "false",
                       dbvText(c.levelDbv).c_str(), cpuName().c_str(), load, date);
         rows.emplace_back(row);
+        char key[64];
+        std::snprintf(key, sizeof key, ", %.1f, %s, ", rate, vector ? "true" : "false");
+        rateKeys.emplace_back(key);
     }
     // Rewrite the table: this build's and path's rows replaced, the others kept, in build, path,
     // rate order.
@@ -168,10 +197,11 @@ TEST_CASE("write the effect's ceilings" * doctest::skip()) {
     std::vector<std::string> kept;
     std::istringstream body(text.substr(a + open.size(), b - a - open.size()));
     const std::string mine = std::string("    {\"") + buildName() + "\", ";
-    const std::string myPath = vector ? ", true, " : ", false, ";
     for (std::string line; std::getline(body, line);) {
         if (line.rfind("    {\"", 0) != 0) continue;
-        if (line.rfind(mine, 0) == 0 && line.find(myPath) != std::string::npos) continue;
+        bool replaced = false;
+        for (const std::string& k : rateKeys) replaced = replaced || line.find(k) != std::string::npos;
+        if (line.rfind(mine, 0) == 0 && replaced) continue;
         kept.push_back(line);
     }
     for (const std::string& r : rows) kept.push_back(r);
