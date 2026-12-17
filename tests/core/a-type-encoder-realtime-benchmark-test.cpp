@@ -35,7 +35,9 @@
 // Gate (decisions 1, 4 and 6): at 44.1 and 48 kHz the mean and the loudest case each ≤ 50% and the
 //   worst block ≤ 50% of its budget; at 96 and 192 kHz each < 100% and the worst block ≤ 100%. The
 //   guaranteed worst sample is reported, not gated.
-// Skipped by default: -tc="*real-time engine's cost*" --no-skip.
+// Skipped by default: -tc="*real-time engine's cost*" --no-skip. It is built into the shipping-flag
+//   measurement targets (tests/a-type-encoder-tests.cmake): acfx_a_type_encoder_realtime_x86_64
+//   (-O3, baseline) and acfx_a_type_encoder_realtime_x86_64_v3 (-O3 -march=x86-64-v3, FMA).
 // Omits: the lab's cost (a-type-encoder-cost-benchmark-test.cpp); SIMD (decision 4's estimate is
 //   the design's).
 // Reference: core/labs/a-type-encoder/realtime-encoder.h, string-tables.h.

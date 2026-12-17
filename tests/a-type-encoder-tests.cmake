@@ -60,9 +60,6 @@ add_executable(acfx_a_type_encoder_tests
   # Task 6: the engine against the exact lab (the whole comparison set skipped by default;
   # -tc="*whole comparison set*" --no-skip).
   core/a-type-encoder-realtime-fidelity-test.cpp
-  # Task 7: the real-time engine's cost and gate (skipped by default;
-  # -tc="*real-time engine's cost*" --no-skip).
-  core/a-type-encoder-realtime-benchmark-test.cpp
   # Task 7's optimisation pass (operator, 2026-12-16): each faster path equals the one it replaces.
   core/a-type-encoder-realtime-hot-path-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
@@ -103,3 +100,36 @@ if(EXISTS "${_doctest_module}")
 else()
   add_test(NAME acfx_a_type_encoder_tests COMMAND acfx_a_type_encoder_tests)
 endif()
+
+# The real-time engine under shipping flags (plan docs/superpowers/plans/
+# 2026-12-16-a-type-encoder-real-time-engine.md, Task 7's optimisation pass, operator 2026-12-16):
+# two measurement builds, run on purpose and not registered with ctest (the v3 build needs AVX2
+# and FMA at run time). Each carries Task 7's benchmark and Task 6's fidelity test, so decision 2
+# is checked under the flags that are measured:
+#   acfx_a_type_encoder_realtime_x86_64     -O3, the x86-64 baseline (SSE2), contraction on;
+#   acfx_a_type_encoder_realtime_x86_64_v3  -O3 -march=x86-64-v3 (AVX2, FMA, BMI2), contraction
+#                                           on, so the compiler fuses multiply-adds.
+# The engine's bound is decision 2, not bit-identity, so it may contract; the lab's own tests
+# (acfx_a_type_encoder_tests) keep -ffp-contract=off. In these builds the lab, used only as the
+# fidelity reference and to derive the edges, is compiled with the same flags (a rounding-level
+# change to the reference, far below decision 2's bound). -march=native is never used: a shipping
+# binary targets the baseline, with the v3 path chosen at run time.
+foreach(_variant x86_64 x86_64_v3)
+  set(_target acfx_a_type_encoder_realtime_${_variant})
+  add_executable(${_target}
+    core/test-main.cpp
+    support/allocation-sentinel.cpp
+    core/a-type-encoder-realtime-benchmark-test.cpp
+    core/a-type-encoder-realtime-fidelity-test.cpp)
+  target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_link_libraries(${_target} PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
+  target_compile_features(${_target} PRIVATE cxx_std_20)
+  target_compile_options(${_target} PRIVATE -O3 -ffp-contract=fast)
+  if(_variant STREQUAL "x86_64_v3")
+    target_compile_options(${_target} PRIVATE -march=x86-64-v3)
+  endif()
+  target_compile_definitions(${_target} PRIVATE
+    "ACFX_A_TYPE_ENCODER_FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/a-type-encoder/adopted-model-reference\""
+    "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/a-type-encoder/reference\""
+    "ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR=\"${CMAKE_SOURCE_DIR}/docs/a-type-encoder/research/data\"")
+endforeach()
