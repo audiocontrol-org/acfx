@@ -180,7 +180,8 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
 - [ ] **Channels:** one engine per channel, mono or stereo; more channels fails `prepare`. In linked mode, each
   channel's `Vc_other` is the other channel's committed control voltage from the previous sample (R7).
 - [ ] **Status:**
-  - the reference indicator (design §4.3);
+  - the reference indicator (design §4.3; operator amendment 2026-12-17: Reference at −18 dBFS and Bypass off are
+    required, as §4.1's reference column says, and in mono the Stereo link setting is ignored);
   - the real-time warning (design §5, M = 6 dB, against the per-channel ceiling, R4/R5; "unmeasured" where no ceiling
     is pinned);
   - the sticky failure flag with its `SolveStatus`;
@@ -189,6 +190,9 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - the rest of the block is zero for that channel;
   - the channel is restored at the next block (both channels when linked);
   - the flag can be cleared through an explicit call.
+  - **Operator amendment, 2026-12-17:** a failed channel's wet part is silenced, its dry part kept, so with Bypass
+    fully on the output is the dry input exactly; the failure is still flagged, counted and restored. A block with a
+    channel count other than the prepared one is silent and flagged. Design §8.
 - [ ] **Float I/O:** float in, double through the engine, float out. Denormals cannot arise in the engine's double
   state at rest. Assert this in a test with a long silence after a loud burst.
   - **Operator amendment, 2026-12-17:** they did arise (the band filters and make-up sections decay into

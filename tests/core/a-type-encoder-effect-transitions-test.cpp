@@ -13,7 +13,10 @@
 //     Output 0 to −6 dB, band 3 correction gain 0 to +6 dB, Amount 100 to 50 %, Reference −18 to
 //     −24 dBFS, the band set studio trick to all four, timing 1× to 4×, link off to on (the right
 //     channel 20 dB below the left, so the link acts), bypass off to on, and a preset recall
-//     (Presence, from Input +6 dB, Amount 50 %, timing 2×, linked);
+//     (Presence, from Input +6 dB, Amount 50 %, timing 2×, linked); and the reverse directions the
+//     review ran: link on to off, bypass on to off, timing 4× to 0.25× and 1× to 0.25×, the band set
+//     all four to the studio trick and the studio trick to none, Reference −18 to −30 dBFS, Input
+//     +24 to −24 dB, and recalling Original encoder from linked;
 //   - allocation (engine Task 8's sentinel): 0 heap allocations through setParameter, preset
 //     recalls and process at every supported rate, mono and stereo, linked and not, across every
 //     transition above, and, on an instance with a forced failure (a cap of 1 iteration and 1
@@ -80,6 +83,30 @@ std::vector<Transition> transitions() {
              setPlain(e, acfx::kATypeStereoLink, 1.0f);
          },
          [](ATypeEncoderEffect& e) { e.applyPreset(fx::kPresets[2]); }},
+        // The reverse directions (review 2026-12-17).
+        {"link on to off", one(acfx::kATypeStereoLink, 1.0f), one(acfx::kATypeStereoLink, 0.0f)},
+        {"bypass on to off", one(acfx::kATypeBypass, 1.0f), one(acfx::kATypeBypass, 0.0f)},
+        {"timing 4x to 0.25x", one(acfx::kATypeTiming, 4.0f), one(acfx::kATypeTiming, 0.25f)},
+        {"timing 1x to 0.25x", none, one(acfx::kATypeTiming, 0.25f)},
+        {"band set all four to studio trick",
+         [](ATypeEncoderEffect& e) {
+             setPlain(e, acfx::kATypeBand1, 1.0f);
+             setPlain(e, acfx::kATypeBand2, 1.0f);
+         },
+         [](ATypeEncoderEffect& e) {
+             setPlain(e, acfx::kATypeBand1, 0.0f);
+             setPlain(e, acfx::kATypeBand2, 0.0f);
+         }},
+        {"band set studio trick to none",
+         none,
+         [](ATypeEncoderEffect& e) {
+             setPlain(e, acfx::kATypeBand3, 0.0f);
+             setPlain(e, acfx::kATypeBand4, 0.0f);
+         }},
+        {"Reference -18 to -30 dBFS", none, one(acfx::kATypeReference, -30.0f)},
+        {"Input +24 to -24 dB", one(acfx::kATypeInput, 24.0f), one(acfx::kATypeInput, -24.0f)},
+        {"preset recall: Original encoder, from linked", one(acfx::kATypeStereoLink, 1.0f),
+         [](ATypeEncoderEffect& e) { e.applyPreset(fx::kPresets[0]); }},
     };
 }
 

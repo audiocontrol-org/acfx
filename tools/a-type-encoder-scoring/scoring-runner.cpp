@@ -342,6 +342,10 @@ int runScoring(const Args& args) {
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {false, false, true, true}, in.limits48k),
                        sampleStep, solverLine(s.engine, rescuedSamples, leftOut)};
+    if (s.engine == sc::EngineKind::realtime)
+        h.subject = "Adopted model through the real-time engine (RealtimeEncoder, core/primitives/a-type-encoder)";
+    if (s.engine == sc::EngineKind::effect)
+        h.subject = "Adopted model through the core effect (ATypeEncoderEffect, core/effects/a-type-encoder)";
     w.header(h);
     const std::vector<sc::CurveCheck> c1 = sc::checkC1(in);
     w.check(c1[0], true, true);  // magnitude: the agreement-only count is the verdict

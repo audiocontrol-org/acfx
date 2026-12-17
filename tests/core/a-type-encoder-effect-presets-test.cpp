@@ -11,6 +11,9 @@
 //     Amount 100) and a set that differs from it in every parameter (bands off, every value off
 //     its reference position) as fast as it can, while the audio thread processes 1-sample blocks;
 //     every latched configuration is one of the two, never a mix (no partial-latch block);
+//     on x86 (TSO, stores seen in order) this checks the seqlock's logic, not its memory orders: a
+//     missing fence or a too-weak order cannot show here; those are argued in
+//     a-type-encoder-configuration.h and would need a weakly ordered machine (ARM) to test;
 //   - the reference indicator (§4.3) is true only for "Original encoder" at reference positions,
 //     not for the estimated presets, and false while any ramp or crossfade runs (each continuous
 //     control moved off and back);

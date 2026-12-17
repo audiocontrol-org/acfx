@@ -33,8 +33,11 @@ struct RealtimeCeiling {
 inline constexpr double kAtOrBelowFloor = -std::numeric_limits<double>::infinity();
 
 // clang-format off
-inline constexpr std::array<RealtimeCeiling, 0> kRealtimeCeilings{{
+inline constexpr std::array<RealtimeCeiling, 3> kRealtimeCeilings{{
 // BEGIN PINNED CEILINGS
+    {"x86_64", 44100.0, false, 36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 0.78, 2026-12-17
+    {"x86_64", 48000.0, false, 32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 0.68, 2026-12-17
+    {"x86_64", 64000.0, false, -40.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.04, 2026-12-17
 // END PINNED CEILINGS
 }};
 // clang-format on

@@ -7,21 +7,29 @@
 //
 // Models:
 //   - PendingParameters: one plain value per parameter (kATypeEncoderParams order), written by any
-//     thread, lock-free. A write is a transaction: begin (a writer count up), the values, commit
-//     (a generation up, the count down). The audio thread latches only a whole set: it reads the
-//     values when no writer is active, and keeps them only if no writer began and no transaction
-//     committed meanwhile (otherwise it tries again at the next block). A preset is one transaction,
-//     so no block ever runs a partial preset (record §6b).
+//     thread, lock-free, a seqlock. A write is a transaction: begin (the writer count up, then a
+//     release fence, so a reader that sees any of the values also sees the count), the values
+//     (relaxed), commit (the generation up, release; the count down, release). The audio thread
+//     latches only a whole set: it reads the count and the generation (acquire), the values
+//     (relaxed), then an acquire fence, then the count and the generation again; it keeps the set
+//     only if no writer was active and the generation is unchanged (otherwise it tries again at
+//     the next block). A preset is one transaction, so no block ever runs a partial preset (record
+//     §6b). snapshot() (prepare) retries the same read until it is consistent and marks that
+//     generation latched, so a commit after it is latched at the next block, never lost;
 //   - snapToReference: a continuous value within 1e-5 of its range of its reference position is
 //     that position (a host's normalized default, as float, lands a rounding away from it);
+//   - sanitize: each plain value inside its descriptor's range (clamped), and a NaN replaced by the
+//     descriptor's default, so no value set by a host or a caller can put a NaN out or leave the
+//     configuration disagreeing with what the engine runs;
 //   - Configuration: the band mask, the Input, Output and band gains as linear factors, Amount as
 //     a factor (percent/100), the timing factor, link, Reference (dBFS) and bypass, from one set of
-//     plain values;
+//     plain values (sanitized, then snapped);
 //   - isReferencePosition: every control with a reference position at it (design §4.3);
 //   - LinearRamp: a value moving linearly to its target over a fixed number of samples N (20 ms,
 //     design §6), restarting from where it is when the target changes: from v0, the j-th sample
 //     after the change is v0 + (j/N)·(target − v0), computed afresh each sample (no accumulated
-//     step), and exactly the target from j = N.
+//     step), and exactly the target from j = N. Asking again for the target it is already heading
+//     to (or at) changes nothing, so a latch of other parameters never bends a ramp in flight.
 // Omits: what the effect does with each value (a-type-encoder-effect.h).
 // Real-time: nothing here allocates, locks or throws.
 
@@ -57,41 +65,55 @@ public:
 
     // One parameter, as its own transaction.
     void write(std::size_t p, float plain) noexcept {
-        writers_.fetch_add(1, std::memory_order_acq_rel);
+        begin();
         bits_[p].store(toBits(plain), std::memory_order_relaxed);
-        generation_.fetch_add(1, std::memory_order_release);
-        writers_.fetch_sub(1, std::memory_order_release);
+        commit();
     }
     // Every parameter, as one transaction (a preset recall).
     void writeAll(const PlainValues& v) noexcept {
-        writers_.fetch_add(1, std::memory_order_acq_rel);
+        begin();
         for (std::size_t p = 0; p < v.size(); ++p) bits_[p].store(toBits(v[p]), std::memory_order_relaxed);
-        generation_.fetch_add(1, std::memory_order_release);
-        writers_.fetch_sub(1, std::memory_order_release);
+        commit();
     }
     // The audio thread: true, with the whole set in `out`, when something was committed since the
     // last latch and no transaction overlapped the read.
     bool latch(PlainValues& out) noexcept {
-        if (writers_.load(std::memory_order_acquire) != 0) return false;
-        const std::uint64_t g = generation_.load(std::memory_order_acquire);
-        if (g == latched_) return false;
         PlainValues v{};
-        for (std::size_t p = 0; p < v.size(); ++p) v[p] = fromBits(bits_[p].load(std::memory_order_relaxed));
-        std::atomic_thread_fence(std::memory_order_acquire);
-        if (writers_.load(std::memory_order_relaxed) != 0 || generation_.load(std::memory_order_relaxed) != g) return false;
+        std::uint64_t g = 0;
+        if (!tryRead(v, g) || g == latched_) return false;
         latched_ = g;
         out = v;
         return true;
     }
-    // The last committed set, whatever was latched (prepare reads it).
-    PlainValues current() const noexcept {
+    // A consistent set (retried until no transaction overlaps the read), its generation marked
+    // latched (prepare; not real-time).
+    PlainValues snapshot() noexcept {
         PlainValues v{};
-        for (std::size_t p = 0; p < v.size(); ++p) v[p] = fromBits(bits_[p].load(std::memory_order_acquire));
+        std::uint64_t g = 0;
+        while (!tryRead(v, g)) {
+        }
+        latched_ = g;
         return v;
     }
-    void markLatched() noexcept { latched_ = generation_.load(std::memory_order_acquire); }
 
 private:
+    void begin() noexcept {
+        writers_.fetch_add(1, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+    }
+    void commit() noexcept {
+        generation_.fetch_add(1, std::memory_order_release);
+        writers_.fetch_sub(1, std::memory_order_release);
+    }
+    // One read of the whole set; false when a transaction was active or committed during it.
+    bool tryRead(PlainValues& v, std::uint64_t& g) const noexcept {
+        if (writers_.load(std::memory_order_acquire) != 0) return false;
+        g = generation_.load(std::memory_order_acquire);
+        for (std::size_t p = 0; p < v.size(); ++p) v[p] = fromBits(bits_[p].load(std::memory_order_relaxed));
+        std::atomic_thread_fence(std::memory_order_acquire);
+        if (writers_.load(std::memory_order_acquire) != 0) return false;
+        return generation_.load(std::memory_order_acquire) == g;
+    }
     void store(const PlainValues& v) noexcept {
         for (std::size_t p = 0; p < v.size(); ++p) bits_[p].store(toBits(v[p]), std::memory_order_relaxed);
     }
@@ -121,9 +143,16 @@ struct Configuration {
     bool referencePositions = true;  // every control with a reference position at it
 };
 
+// A plain value inside its descriptor's range; NaN becomes the descriptor's default.
+inline float sanitize(std::size_t p, float plain) noexcept {
+    const ParameterDescriptor& d = kATypeEncoderParams[p];
+    if (std::isnan(plain)) return d.defaultValue;
+    return plain < d.min ? d.min : plain > d.max ? d.max : plain;
+}
+
 inline Configuration configurationFrom(const PlainValues& raw) noexcept {
     PlainValues v{};
-    for (std::size_t p = 0; p < v.size(); ++p) v[p] = snapToReference(p, raw[p]);
+    for (std::size_t p = 0; p < v.size(); ++p) v[p] = snapToReference(p, sanitize(p, raw[p]));
     Configuration c;
     for (std::size_t b = 0; b < 4; ++b) {
         c.bandsOn[b] = v[kATypeBand1 + b] >= 0.5f;
@@ -152,7 +181,7 @@ public:
     }
     // Toward v over `samples` from the current value (no ramp when already there or samples < 1).
     void moveTo(double v, int samples) noexcept {
-        if (v == target_ && total_ == 0) return;
+        if (v == target_) return;
         target_ = v;
         if (samples < 1 || v == value_) {
             set(v);
