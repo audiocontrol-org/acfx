@@ -145,6 +145,7 @@ public:
                 }
                 const double x = static_cast<double>(*s);
                 const a_type_encoder::EncoderTaps t = c.engine.processSample((x * gIn) * k);
+                c.taps = t;
                 if (!c.engine.status().ok()) {
                     fail(ch);
                     *s = 0.0f;
@@ -174,6 +175,9 @@ public:
     int channels() const noexcept { return channels_; }
     // A channel's engine (0 or 1, as prepared), for the tests and the CLI's metadata.
     const Engine& engine(int ch) const noexcept { return channels_state_[static_cast<std::size_t>(ch)].engine; }
+    // A channel's engine taps (volts) at its last processed sample, for metering and the scoring
+    // tool's small-signal fits.
+    const a_type_encoder::EncoderTaps& lastTaps(int ch) const noexcept { return channels_state_[static_cast<std::size_t>(ch)].taps; }
     // The volts-per-unit factor k now (ramping or not).
     double voltsPerUnit() const noexcept { return k_.value(); }
 
@@ -184,6 +188,7 @@ private:
         bool restorePending = false;
         std::int64_t rescuesBefore = 0;  // rescues of the engine before its last restore
         std::array<double, 4> lastVc{};
+        a_type_encoder::EncoderTaps taps{};
     };
 
     static const a_type_encoder::LimiterTables& sharedLimiterTables() {

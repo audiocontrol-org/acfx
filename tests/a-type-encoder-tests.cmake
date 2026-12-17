@@ -89,6 +89,7 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-effect-test.cpp
   core/a-type-encoder-effect-channels-test.cpp
   core/a-type-encoder-effect-presets-test.cpp
+  core/a-type-encoder-effect-verification-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
