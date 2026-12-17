@@ -384,6 +384,35 @@ Some cases may be skipped by default if long; the default run stays under about 
      with runtime dispatch.
   - Test-first where behaviour could change. Task 6's bound and every robustness expectation still hold, and the
     whole Task 6 set is rerun once at the end. Then re-gate on a quiet machine (load checked) and stop.
+  - **Result of the pass (2026-12-16).** Every change kept the engine bit for bit, so fidelity and robustness are
+    unchanged. The whole Task 6 set, rerun, gives the same summary: ε 2.31e-8, control ratio 1.85e-4, and the same
+    failures.
+    - The changes: the structured 6×6 elimination, the finiteness probes and the warm limiter search. Together they
+      take an iteration from about 0.51 to 0.34 µs at -O3. Shipping builds: baseline -O3, and -O3 x86-64-v3 with
+      FMA, the latter about 5–10% faster.
+    - Not taken, as measured: reciprocal conductances (no measurable gain); a looser step tolerance (1e-6 V: −5%
+      iterations, fidelity unchanged, but outside the KCL-limit test's pin); a warm start for the exact string law
+      (no consistent gain).
+    - Re-gate: MISSED again (load average 1.4–2.0 from other tenants during it).
+
+| Rate | Build | Mean | Loudest | Worst block (median / raw) |
+|---|---|---|---|---|
+| 44.1 kHz | x86-64 | 22.4% | 49.0% | 157% / 185% |
+| 44.1 kHz | x86-64-v3 | 20.8% | 47.2% | 146% / 190% |
+| 48 kHz | x86-64 | 24.1% | 52.3% | 172% / 174% |
+| 48 kHz | x86-64-v3 | 22.3% | 50.4% | 179% / 184% |
+| 96 kHz | x86-64 | 41.9% | 92.0% | 181% / 323% |
+| 96 kHz | x86-64-v3 | 38.7% | 85.4% | 172% / 175% |
+| 192 kHz | x86-64 | 74.1% | 142.9% | 269% / 1043% |
+| 192 kHz | x86-64-v3 | 68.4% | 131.0% | 274% / 500% |
+
+    - The worst block is a +20 dBV 20.48 kHz onset from silence: 44 iterations per sample over four bands, and 276
+      out-of-table string evaluations at 1–3 µs each, which are about half its cost. With the string tables
+      widened to ±700 V (scratch), that block falls from 229% to 118% at 48 kHz (under load). The tables'
+      range is the operator's sizing rule (Task 2), so this is a question, not a change.
+    - A four-band AVX2 lockstep path: the measured lane occupancy is 0.71 overall and 0.67–0.71 in the worst
+      blocks. Estimated from the measured phase costs, it would give about 1.4× net, or about 1.9× with a vector
+      exp. This is an estimate; the working prototype was not built.
 
 ### Task 8: Allocation and real-time safety
 
