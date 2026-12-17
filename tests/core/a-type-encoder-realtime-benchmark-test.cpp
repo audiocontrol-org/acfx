@@ -26,8 +26,9 @@
 //     worst is not, its 5-repeat median worst block is;
 //   - the engine path from ACFX_REALTIME_ENGINE_PATH: scalar (the default), vector or automatic
 //     (the AVX2 dispatch); the build from the target (ACFX_REALTIME_BUILD);
-//   - the guaranteed worst single sample: 4 bands × the cap (100) × the worst per-iteration cost,
-//     plus the rest of the encoder:
+//   - the guaranteed worst single sample: 4 bands × (the cap (100) × the worst per-iteration cost +
+//     the rescue to its own cap (200) × its worst per-iteration cost + its start's three exact string
+//     recoveries; design §4b), plus the rest of the encoder:
 //     - the worst in-table iteration: each band's compressor alone on its input (the lab's own
 //       filters), on the bursts at +20 dBV and the +9.5 dBV 15 kHz burst (a subsample of the loud
 //       material: +15 dBV and +30 to +60 dBV omitted), 5 repeats of each step() timed, the median per sample ÷ its
@@ -41,6 +42,10 @@
 //       fine table's edge (40 V) to 1e4 V (beyond the coarse grids' 700 V it is the path taken), log-spaced, the median of 5 each, the worst per string; the
 //       worst iteration then adds all three strings' worst (three strings out of range in one
 //       iteration), stated beside the in-table cost;
+//     - the worst rescue iteration: each band alone on the same inputs with the reduced solve capped
+//       at 1 (so every sample needing more is rescued), 5 repeats, the median per sample ÷ its rescue
+//       iterations, the largest over samples of at least 3; the start's recovery is bounded by the
+//       three exact string laws' worst (above);
 //     - the rest of the encoder: the worst block median on silence (stock, 100 ms) ÷ 32 — the
 //       filters, the summing networks and four one-iteration solves (conservative);
 //   - the iteration totals over the timed inputs (mean and max per band-sample) for the record.
@@ -210,6 +215,41 @@ double worstIterationNs(int band, double rate, const std::vector<double>& pin10,
     double worst = 0.0;
     for (std::size_t n = 0; n < x.size(); ++n) {
         if (its[n] < 10) continue;
+        ++samplesUsed;
+        worst = std::max(worst, median(ns[n]) / its[n]);
+    }
+    return worst;
+}
+
+// The worst cost of one rescue iteration (header): the reduced solve capped at 1, so every sample that
+// needs more is rescued; the median of kRepeats per sample ÷ its rescue iterations, the largest over
+// samples of at least 3 (the capped reduced iteration and the start's recovery are in it: conservative).
+double worstRescueIterationNs(int band, double rate, const std::vector<double>& pin10, int& samplesUsed) {
+    const gen::RateFilterTables& r = cmp::filtersAt(rate);
+    lab::GeneratedFilter lowPass, bandFilter;
+    lowPass.prepare(r.inputLowPass);
+    bandFilter.prepare(r.bandFilter[band - 1]);
+    std::vector<double> x(pin10.size());
+    for (std::size_t n = 0; n < pin10.size(); ++n) x[n] = bandFilter.step(lowPass.step(pin10[n]));
+    lab::RealtimeNewtonOptions capped;
+    capped.maxIterations = 1;
+    std::vector<std::array<double, kRepeats>> ns(x.size());
+    std::vector<int> its(x.size());
+    for (int rep = 0; rep < kRepeats; ++rep) {
+        lab::RealtimeBandCompressor<> comp;
+        comp.prepare(band, rate, sharedLimiterTables(), sharedStringTables(), capped);
+        for (std::size_t n = 0; n < x.size(); ++n) {
+            const std::int64_t before = comp.stats().rescueIterations;
+            const Clock::time_point start = Clock::now();
+            comp.step(x[n]);
+            ns[n][static_cast<std::size_t>(rep)] = nsSince(start);
+            its[n] = static_cast<int>(comp.stats().rescueIterations - before);
+        }
+        REQUIRE(comp.status().ok());
+    }
+    double worst = 0.0;
+    for (std::size_t n = 0; n < x.size(); ++n) {
+        if (its[n] < 3) continue;
         ++samplesUsed;
         worst = std::max(worst, median(ns[n]) / its[n]);
     }
@@ -427,8 +467,8 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
             }
         }
         // The guaranteed worst sample.
-        double worstIteration = 0.0;
-        int samplesUsed = 0;
+        double worstIteration = 0.0, worstRescueIteration = 0.0;
+        int samplesUsed = 0, rescueSamplesUsed = 0;
         std::vector<cmp::Group> sampled = loud;
         for (double f : cmp::octavePoints(rate))
             sampled.push_back(cmp::Group{cmp::groupName("burst", rate, f, "+20 dBV"), rate, {{0.1, 20.0, f}, {0.05, std::nan(""), f}}, {cmp::kStock}});
@@ -436,12 +476,18 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
             const cmp::Segment s = cmp::loudest(g.segments);
             if (!(s.levelDbv == 9.5 || s.levelDbv == 20.0)) continue;
             const std::vector<double> pin10 = cmp::render(g.segments, rate);
-            for (int band = 1; band <= 4; ++band) worstIteration = std::max(worstIteration, worstIterationNs(band, rate, pin10, samplesUsed));
+            for (int band = 1; band <= 4; ++band) {
+                worstIteration = std::max(worstIteration, worstIterationNs(band, rate, pin10, samplesUsed));
+                worstRescueIteration = std::max(worstRescueIteration, worstRescueIterationNs(band, rate, pin10, rescueSamplesUsed));
+            }
         }
         const InputCost silence = timeEncoder(rate, std::vector<double>(static_cast<std::size_t>(std::lround(0.1 * rate)), 0.0));
         const double restNs = silence.worstBlockNs / static_cast<double>(kBlock);
-        const double guaranteedInTable = 4.0 * 100.0 * worstIteration + restNs;
-        const double guaranteed = 4.0 * 100.0 * (worstIteration + exactSum) + restNs;
+        // Per band: the reduced solve to its cap, then the rescue to its own (design §4b), its start's
+        // three exact string recoveries bounded by the exact laws' worst.
+        const double rescueNs = lab::kRealtimeRescueIterations * worstRescueIteration + exactSum;
+        const double guaranteedInTable = 4.0 * (100.0 * worstIteration + rescueNs) + restNs;
+        const double guaranteed = 4.0 * (100.0 * (worstIteration + exactSum) + rescueNs) + restNs;
         const double meanShare = toneNs / static_cast<double>(toneSamples) / periodNs;
         const double loudShare = loudestNs / periodNs;
         const double blockShare = worstBlock / (kBlock * periodNs);
@@ -457,6 +503,9 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
         std::printf("worst iteration in the tables %.0f ns (%d samples of >= 10 iterations); with three exact strings %.0f ns; "
                     "rest of the encoder %.0f ns/sample\n",
                     worstIteration, samplesUsed, worstIteration + exactSum, restNs);
+        std::printf("worst rescue iteration %.0f ns (%d samples of >= 3 rescue iterations); a rescue to its cap (%d) with its "
+                    "start %.1f us per band\n",
+                    worstRescueIteration, rescueSamplesUsed, lab::kRealtimeRescueIterations, rescueNs / 1000.0);
         std::printf("guaranteed worst sample: in the tables %.1f us = %.0f%% of a period; with the out-of-range path %.1f us = "
                     "%.0f%%\n",
                     guaranteedInTable / 1000.0, 100.0 * guaranteedInTable / periodNs, guaranteed / 1000.0, 100.0 * guaranteed / periodNs);

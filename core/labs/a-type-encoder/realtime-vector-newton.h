@@ -21,7 +21,8 @@
 //   - a lane that has converged or failed stops: its iterate and counts no longer change (the
 //     per-lane mask). The loop ends when no lane runs.
 //   realtimeVectorStep(lanes, x, y): each lane's beginStep, the solve, each lane's finishStep (the
-//   compressor's decision 7, commit and stats), lane by lane; a lane that is off (null) gives 0, a
+//   compressor's rescue of a lane at its cap, design §4b, in scalar code after vzeroupper; then
+//   decision 7, commit and stats), lane by lane; a lane that is off (null) gives 0, a
 //   lane that has failed gives quiet NaN, as its step() would.
 // Omits: rest mode (never solved in after prepare); the scalar path (realtime-detector-newton.h).
 // Real-time: no allocation, locks or exceptions. Called only after vectorPathAvailable() (the
