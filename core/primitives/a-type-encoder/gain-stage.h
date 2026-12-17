@@ -28,6 +28,7 @@
 //   LimiterTables it was prepared with by reference, so they must outlive it (decision 4(a): built
 //   once per process, shared read-only).
 
+#include "primitives/a-type-encoder/subnormal-flush.h"
 #include "primitives/a-type-encoder/a-type-encoder-card-parameters.h"
 #include "primitives/a-type-encoder/a-type-encoder-filter-tables.h"
 #include "primitives/a-type-encoder/limiter-tables.h"
@@ -130,6 +131,17 @@ public:
         const double out = b0_ * u + z1_;
         z1_ = b1_ * u - a1_ * out + z2_;
         z2_ = b2_ * u - a2_ * out;
+    }
+    // The make-up section's subnormal state to zero (subnormal-flush.h); the real-time engine's
+    // (the exact lab never calls it).
+    void flushSubnormalState() noexcept {
+        flushSubnormal(z1_);
+        flushSubnormal(z2_);
+    }
+    template <class F>
+    void visitState(F&& f) const {
+        f(z1_);
+        f(z2_);
     }
 
     // Decision 7: whether a drive beyond the limiter table was seen, and the first such drive.

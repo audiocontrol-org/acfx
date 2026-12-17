@@ -1,5 +1,5 @@
-// a-type-encoder-effect-channels-test.cpp: the A-type encoder effect's channels, stereo link,
-// failure handling and float I/O (core effect plan
+// a-type-encoder-effect-channels-test.cpp: the A-type encoder effect's channels, stereo link and
+// failure handling (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 4; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §7, §8, R7).
 //
@@ -18,13 +18,7 @@
 //     of the block; the flag holds the engine's SolveStatus and the channel; at the next block the
 //     channel is restored (one reset per failed channel) and runs; no output sample is ever NaN or
 //     infinite; linked, both channels are restored; clearFailure clears the flag;
-//   - float I/O: after a loud burst and 30 s of silence no output sample is subnormal. KNOWN LIMIT,
-//     PINNED FOR THE OPERATOR: the plan (Task 4) expects no subnormal in the engine's double state
-//     at rest, and that is not so. The compressors' outputs y (the band filters and make-up sections
-//     decaying toward zero with nothing driving them) reach subnormals, bands 3 and 4 after about 11
-//     s of silence and band 1 after about 25 s, while the detector nodes and control voltages stay
-//     normal. The test pins that they do (count above 0), so a remedy (flush-to-zero in the
-//     adapters, or a flush in the engine) shows here; which remedy is the operator's decision.
+//   - float I/O and subnormals: a-type-encoder-effect-subnormal-test.cpp.
 // Omits: presets (Task 5); transitions' clicks and allocation (Task 6).
 
 #include <doctest/doctest.h>
@@ -181,40 +175,6 @@ TEST_CASE("a forced failure: silence to the block's end, the flag, a restore at 
         CHECK_FALSE(fx.status().failed);
         for (std::size_t n = 0; n < l2.size(); ++n) CHECK((std::isfinite(l2[n]) && std::isfinite(r2[n])));
     }
-}
-
-TEST_CASE("float I/O: no subnormal anywhere after a loud burst and 30 s of silence") {
-    ATypeEncoderEffect fx;
-    fx.setEnginePath(ATypeEncoderEffect::EnginePath::scalar);
-    fx.prepare(acfx::ProcessContext{kRate, 4096, 1});
-    setPlain(fx, acfx::kATypeBand1, 1.0f);
-    setPlain(fx, acfx::kATypeBand2, 1.0f);
-    std::vector<float> burst = sine(0.9, 200.0, 24000);
-    runMono(fx, burst, 4096);
-    REQUIRE_FALSE(fx.status().failed);
-    std::size_t subnormalOut = 0, subnormalY = 0, subnormalDetector = 0;
-    const auto count = [](std::size_t& n, double v) { n += std::fpclassify(v) == FP_SUBNORMAL ? 1 : 0; };
-    for (int block = 0; block < static_cast<int>(30.0 * kRate) / 4096; ++block) {
-        std::vector<float> silence(4096, 0.0f);
-        runMono(fx, silence, 4096);
-        for (float v : silence) count(subnormalOut, v);
-        const eng::RealtimeEncoder& e = fx.engine(0);
-        for (int b = 1; b <= 4; ++b) {
-            count(subnormalY, e.compressor(b).output());
-            count(subnormalDetector, e.bandControlVolts(b));
-            const eng::DetectorSample& d = e.compressor(b).lastSample();
-            count(subnormalDetector, d.tp67);
-            count(subnormalDetector, d.tp66);
-            count(subnormalDetector, d.tp65);
-            count(subnormalDetector, d.line);
-        }
-    }
-    MESSAGE("30 s of silence after a burst, block ends: subnormal outputs " << subnormalOut << ", compressor outputs y "
-                                                                            << subnormalY << ", detector values " << subnormalDetector);
-    CHECK(subnormalOut == 0);
-    CHECK(subnormalDetector == 0);
-    CHECK(subnormalY > 0);  // the known limit, pinned (header)
-    CHECK_FALSE(fx.status().failed);
 }
 
 }  // TEST_SUITE

@@ -207,6 +207,30 @@ public:
         return y;
     }
 
+    // The band's state and last results with subnormal values set to zero (subnormal-flush.h):
+    // the detector, the make-up section, y and the detector sample. The engine calls it per
+    // sample; where no subnormal arises it changes nothing.
+    void flushSubnormalState() noexcept {
+        core_.flushSubnormalState();
+        law_.gain.flushSubnormalState();
+        flushSubnormal(output_);
+        flushSubnormal(sample_.tp67);
+        flushSubnormal(sample_.tp66);
+        flushSubnormal(sample_.tp65);
+        flushSubnormal(sample_.line);
+    }
+    // Every state value and last result, read-only (the tests' check of the flush).
+    template <class F>
+    void visitState(F&& f) const {
+        core_.visitState(f);
+        law_.gain.visitState(f);
+        f(output_);
+        f(sample_.tp67);
+        f(sample_.tp66);
+        f(sample_.tp65);
+        f(sample_.line);
+    }
+
     double controlVolts() const noexcept {
         return status_.ok() ? baseline_ + core_.line() : std::numeric_limits<double>::quiet_NaN();
     }

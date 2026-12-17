@@ -138,6 +138,11 @@ public:
     double makeupTrial(double u) const noexcept { return gain_.makeupTrial(u); }
     double makeupGain() const noexcept { return gain_.makeupTrial(1.0) - gain_.makeupTrial(0.0); }
     void makeupAccept(double u) noexcept { gain_.makeupAccept(u); }
+    void flushSubnormalState() noexcept { gain_.flushSubnormalState(); }
+    template <class F>
+    void visitState(F&& f) const {
+        gain_.visitState(f);
+    }
     bool limiterFailed() const noexcept { return gain_.limiterFailed(); }
     double failedDrive() const noexcept { return gain_.failedDrive(); }
 

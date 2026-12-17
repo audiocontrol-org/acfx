@@ -30,6 +30,9 @@
 // Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md): the first band
 //   failure is kept by value in status(); from that sample on nothing is solved and every tap,
 //   and every controlVolts(), is quiet NaN.
+// Subnormals (operator amendment 2026-12-17, subnormal-flush.h): after each sample every state
+//   value (filters, make-up sections, detectors, summing networks) and every tap below the
+//   smallest normal double is set to zero; wherever none arises the engine is bit for bit as before.
 // Omits: the lab's solver tolerances (the engine's are RealtimeNewtonOptions); the small-signal
 //   analysis. controlVolts() of a band that is off is quiet NaN, as the lab's; its compressor's own
 //   controlVolts() (compressor(band)) is its running state.
@@ -177,7 +180,7 @@ public:
                     return EncoderTaps{nan, nan, nan};
                 }
             }
-            return combine(v33, ys);
+            return flushAndCombine(v33, ys);
         }
 #endif
         for (std::size_t b = 0; b < 4; ++b) {
@@ -187,7 +190,7 @@ public:
                 return EncoderTaps{nan, nan, nan};
             }
         }
-        return combine(v33, ys);
+        return flushAndCombine(v33, ys);
     }
 
     // The engine's hooks for the core effect (plan 2026-12-17, Task 3). prepare() sets each to its
@@ -315,6 +318,17 @@ public:
     }
 
     const EncoderStatus& status() const noexcept { return status_; }
+    // Every state value of the engine, read-only: the filters, the four bands, the summing
+    // networks (the tests' check of the subnormal flush).
+    template <class F>
+    void visitState(F&& f) const {
+        lowPass_.visitState(f);
+        for (const GeneratedFilter& g : bandFilters_) g.visitState(f);
+        for (const Compressor& c : compressors_) c.visitState(f);
+        line_.visitState(f);
+        if (fadeTotal_ > 0) lineNext_.visitState(f);
+        addition_.visitState(f);
+    }
 
     // A band's compressor (band 1-4; throws std::out_of_range otherwise), for its stats and state.
     // Every band's compressor runs, an off band's included (R6). Not for the audio path.
@@ -327,6 +341,27 @@ public:
     }
 
 private:
+    // The subnormal flush (subnormal-flush.h; operator amendment 2026-12-17): every state value
+    // and every result below the smallest normal double becomes zero, so silence never leaves the
+    // engine running on subnormals; bit for bit unchanged wherever none arises.
+    EncoderTaps flushAndCombine(double v33, std::array<double, 4>& ys) noexcept {
+        lowPass_.flushSubnormalState();
+        flushSubnormal(v33);
+        for (std::size_t b = 0; b < 4; ++b) {
+            bandFilters_[b].flushSubnormalState();
+            compressors_[b].flushSubnormalState();
+            flushSubnormal(ys[b]);
+        }
+        EncoderTaps t = combine(v33, ys);
+        line_.flushSubnormalState();
+        if (fadeTotal_ > 0) lineNext_.flushSubnormalState();
+        addition_.flushSubnormalState();
+        flushSubnormal(t.tp33);
+        flushSubnormal(t.pin8);
+        flushSubnormal(t.pin4);
+        return t;
+    }
+
     // The summing networks and the taps from the bands' outputs.
     EncoderTaps combine(double v33, std::array<double, 4>& ys) noexcept {
         for (std::size_t b = 0; b < 4; ++b) ys[b] *= bandGains_[b];

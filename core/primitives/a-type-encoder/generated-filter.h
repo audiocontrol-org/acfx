@@ -13,6 +13,8 @@
 
 #include "primitives/a-type-encoder/a-type-encoder-filter-table-types.h"
 
+#include "primitives/a-type-encoder/subnormal-flush.h"
+
 #include <array>
 #include <cstddef>
 
@@ -35,6 +37,14 @@ public:
             z_[static_cast<std::size_t>(i - 1)] = f.b[i] * x - f.a[i] * y + z_[static_cast<std::size_t>(i)];
         }
         return y;
+    }
+
+    // The state's subnormal values to zero (subnormal-flush.h); the real-time engine's, per sample.
+    void flushSubnormalState() noexcept { flushSubnormals(z_); }
+    // Every state value, read-only (the tests' check of the flush).
+    template <class F>
+    void visitState(F&& f) const {
+        for (double v : z_) f(v);
     }
 
 private:

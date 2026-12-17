@@ -17,6 +17,8 @@
 
 #include "primitives/a-type-encoder/a-type-encoder-summing-tables.h"
 
+#include "primitives/a-type-encoder/subnormal-flush.h"
+
 #include <array>
 
 namespace acfx::a_type_encoder {
@@ -70,6 +72,20 @@ public:
 
     // The generated table prepared (for its node indices); prepare first.
     const generated::SummingTable& table() const noexcept { return *table_; }
+
+    // The state's subnormal values to zero (subnormal-flush.h); the real-time engine's, per sample.
+    void flushSubnormalState() noexcept {
+        flushSubnormals(voltages_);
+        flushSubnormals(vPrev_);
+        flushSubnormals(iPrev_);
+    }
+    // Every state value, read-only (the tests' check of the flush).
+    template <class F>
+    void visitState(F&& f) const {
+        for (double v : voltages_) f(v);
+        for (double v : vPrev_) f(v);
+        for (double v : iPrev_) f(v);
+    }
 
     // An unknown node's voltage after the last step (0 at rest).
     double voltage(int node) const noexcept {

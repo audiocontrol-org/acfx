@@ -18,6 +18,7 @@
 #include "primitives/a-type-encoder/realtime-detector-newton.h"
 #include "primitives/a-type-encoder/realtime-joint-rescue.h"
 #include "primitives/a-type-encoder/solve-status.h"
+#include "primitives/a-type-encoder/subnormal-flush.h"
 
 #include <cmath>
 #include <stdexcept>
@@ -100,6 +101,26 @@ public:
     const StepMode& mode() const noexcept { return mode_; }
     const RealtimeUnknowns& committed() const noexcept { return x_; }
     const RealtimeNewtonOptions& options() const noexcept { return options_; }
+    // The committed state's subnormal values to zero (subnormal-flush.h): the unknowns and the
+    // capacitors' companions (the trial is rebuilt from the committed state at each solve).
+    void flushSubnormalState() noexcept {
+        flushSubnormals(x_.node);
+        flushSubnormals(x_.junction);
+        for (Companion* c : {&mode_.c08, &mode_.c09, &mode_.c10, &mode_.c06}) {
+            flushSubnormal(c->v);
+            flushSubnormal(c->i);
+        }
+    }
+    // Every committed state value, read-only (the tests' check of the flush).
+    template <class F>
+    void visitState(F&& f) const {
+        for (double v : x_.node) f(v);
+        for (double v : x_.junction) f(v);
+        for (const Companion* c : {&mode_.c08, &mode_.c09, &mode_.c10, &mode_.c06}) {
+            f(c->v);
+            f(c->i);
+        }
+    }
     StringTableStats& countingStats() noexcept { return stats_; }
     void setSolved(const RealtimeUnknowns& trial) noexcept { trial_ = trial; }
 
