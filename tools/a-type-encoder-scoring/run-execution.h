@@ -25,6 +25,12 @@
 //   the rules are the same for both. The loop diagnostic reads the lab's loop evaluations or the
 //   engine's Newton iterations per band-sample. The engine's rescued samples (its design §4b) are
 //   tallied per context (tallyRescues) for the report's header.
+//   The effect (core effect plan, Task 6): ATypeEncoderEffect, one channel, every control at its
+//   reference position and the run's band set, prepared at the run's rate (the effect supports
+//   44.1 to 192 kHz; the runner leaves out the runs at other rates), fed 1-sample blocks: the
+//   input in volts becomes the effect's float input x/k (k = k(−18 dBFS), as a host would hand it
+//   over), pin 4 is the effect's float output times k, and tp33 and pin 8 are its engine's taps
+//   (the effect has no output for them). Any failure the effect flags throws, naming it.
 // Omits: the schedule (run-pool.h); the report (report-checks.h).
 // Reference: tools/a-type-encoder-research/src/settled-run.ts, plausibility-c6.ts.
 
@@ -32,6 +38,7 @@
 #include "a-type-encoder-scoring/run-list.h"
 #include "a-type-encoder-scoring/settling.h"
 #include "a-type-encoder-scoring/small-signal.h"
+#include "effects/a-type-encoder/a-type-encoder-effect.h"
 #include "labs/a-type-encoder/encoder.h"
 #include "primitives/a-type-encoder/realtime-encoder.h"
 
@@ -53,9 +60,18 @@ namespace acfx::tools::a_type_encoder_scoring {
 
 namespace lab = acfx::labs::a_type_encoder;
 
-enum class EngineKind { lab, realtime };
+enum class EngineKind { lab, realtime, effect };
 
-inline const char* engineName(EngineKind e) { return e == EngineKind::lab ? "lab" : "realtime"; }
+inline const char* engineName(EngineKind e) {
+    return e == EngineKind::lab ? "lab" : e == EngineKind::realtime ? "realtime" : "effect";
+}
+
+// Whether the effect runs at a rate (its supported list, design decision 4).
+inline bool effectSupportsRate(double sampleRateHz) {
+    for (double r : acfx::ATypeEncoderEffect::kSupportedRatesHz)
+        if (r == sampleRateHz) return true;
+    return false;
+}
 
 inline void requireOkStatus(const lab::EncoderStatus& status) {
     const lab::SolveStatus& s = status.first;
@@ -76,11 +92,24 @@ struct WorkerContext {
     EngineKind engine = EngineKind::lab;
     std::unique_ptr<lab::Encoder> encoder = std::make_unique<lab::Encoder>();
     std::unique_ptr<lab::RealtimeEncoder> realtime = std::make_unique<lab::RealtimeEncoder>();
+    std::unique_ptr<acfx::ATypeEncoderEffect> effect;
 
     lab::EncoderTaps processSample(double x) {
-        return engine == EngineKind::lab ? encoder->processSample(x) : realtime->processSample(x);
+        if (engine == EngineKind::lab) return encoder->processSample(x);
+        if (engine == EngineKind::realtime) return realtime->processSample(x);
+        const double k = effect->voltsPerUnit();
+        float sample = static_cast<float>(x / k);
+        float* ch = &sample;
+        acfx::AudioBlock io(&ch, 1, 1);
+        effect->process(io);
+        const lab::EncoderTaps& t = effect->lastTaps(0);
+        return {t.tp33, t.pin8, static_cast<double>(sample) * k};
     }
-    const lab::EncoderStatus& status() const { return engine == EngineKind::lab ? encoder->status() : realtime->status(); }
+    const lab::EncoderStatus& status() const {
+        if (engine == EngineKind::lab) return encoder->status();
+        if (engine == EngineKind::realtime) return realtime->status();
+        return effect->engine(0).status();
+    }
     std::map<double, BandLimitedWindowMeter> meters;  // 48 kHz, keyed by frequency
 
     BandLimitedWindowMeter& meter(double frequencyHz) {
@@ -99,6 +128,20 @@ struct WorkerContext {
             encoder->prepare(sampleRateHz, bandsOn, *tables, lab::kReferenceSolverTolerances);
             return;
         }
+        if (engine == EngineKind::effect) {
+            if (!effectSupportsRate(sampleRateHz)) {
+                throw std::invalid_argument("worker context: the effect does not run at " + shortNumber(sampleRateHz) +
+                                            " Hz (it supports 44.1 to 192 kHz); the runner should have left this run out");
+            }
+            tallyRescues();
+            effect = std::make_unique<acfx::ATypeEncoderEffect>();
+            acfx::a_type_encoder_effect::PlainValues v = acfx::a_type_encoder_effect::defaultValues();
+            for (std::size_t b = 0; b < 4; ++b) v[acfx::kATypeBand1 + b] = bandsOn[b] ? 1.0f : 0.0f;
+            effect->setPlainValues(v);
+            effect->prepare(acfx::ProcessContext{sampleRateHz, 1, 1});
+            realtimeRan = true;
+            return;
+        }
         if (strings == nullptr || !strings->built()) {
             throw std::logic_error("worker context: the real-time engine's string tables are not built");
         }
@@ -113,6 +156,11 @@ struct WorkerContext {
     std::int64_t rescuedSamples = 0;
     void tallyRescues() {
         if (!realtimeRan) return;
+        if (engine == EngineKind::effect) {
+            rescuedSamples += effect->status().rescues;
+            realtimeRan = false;
+            return;
+        }
         for (int b = 1; b <= 4; ++b)
             if (realtimeBandsOn[static_cast<std::size_t>(b - 1)]) rescuedSamples += realtime->compressor(b).stats().rescues;
         realtimeRan = false;
@@ -123,7 +171,14 @@ private:
     bool realtimeRan = false;
 };
 
-inline void requireOk(const WorkerContext& ctx) { requireOkStatus(ctx.status()); }
+inline void requireOk(const WorkerContext& ctx) {
+    if (ctx.engine == EngineKind::effect && ctx.effect->status().failed) {
+        const lab::SolveStatus& s = ctx.effect->status().failure;
+        throw std::runtime_error("effect failure (flagged; its engine restored since): " + std::string(lab::solveFailureName(s.failure)) +
+                                 ", band " + std::to_string(s.band) + ", sample " + std::to_string(s.sampleIndex));
+    }
+    requireOkStatus(ctx.status());
+}
 
 inline double testScalePeak(double levelDbv) { return std::sqrt(2.0) * std::pow(10.0, levelDbv / 20.0); }
 
@@ -257,8 +312,9 @@ inline LoopDiagnostic loopDiagnostic(WorkerContext& ctx, double levelDbv) {
     // Stock: every band is on, so every band's compressor was prepared and its stats are read.
     for (int b = 1; b <= 4; ++b) {
         const std::size_t k = static_cast<std::size_t>(b - 1);
-        if (ctx.engine == EngineKind::realtime) {
-            const lab::RealtimeLoopStats& s = ctx.realtime->compressor(b).stats();
+        if (ctx.engine != EngineKind::lab) {
+            const lab::RealtimeLoopStats& s =
+                (ctx.engine == EngineKind::realtime ? *ctx.realtime : ctx.effect->engine(0)).compressor(b).stats();
             if (s.samples == 0) throw std::logic_error("loop diagnostic: band " + std::to_string(b) + " solved nothing");
             d.maxEvaluations[k] = s.maxIterations;
             d.meanEvaluations[k] = static_cast<double>(s.totalIterations) / static_cast<double>(s.samples);

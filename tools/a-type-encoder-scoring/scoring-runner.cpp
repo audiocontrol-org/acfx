@@ -27,6 +27,10 @@
 //   --engine (real-time engine plan, Task 9): lab (the default) or realtime (RealtimeEncoder at its
 //   own options and default path; its string tables built once before the pool, beside the
 //   limiter tables); for --jobs and --benchmark. The report header's solver line names the engine.
+//   --engine effect (core effect plan, Task 6): the runs through ATypeEncoderEffect
+//   (run-execution.h); runs at rates the effect does not support (C6 at 64 samples per cycle for
+//   5 kHz, 320 kHz) are left out and counted in the header; their cells fall under the
+//   missing-result rule.
 // Omits: the gate's decision (Task 3, Step 3: the operator's, from the printed projection).
 // Reference: tools/a-type-encoder-research/scripts/plausibility.ts.
 
@@ -122,11 +126,24 @@ sc::EngineKind engineOf(const Args& args) {
     const std::string e = args.required("--engine");
     if (e == "lab") return sc::EngineKind::lab;
     if (e == "realtime") return sc::EngineKind::realtime;
-    throw std::invalid_argument("--engine must be lab or realtime, not " + e);
+    if (e == "effect") return sc::EngineKind::effect;
+    throw std::invalid_argument("--engine must be lab, realtime or effect, not " + e);
 }
 
-std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0) {
+std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0, std::size_t leftOut = 0) {
     const auto& t = acfx::a_type_encoder::kReferenceSolverTolerances;
+    if (engine == sc::EngineKind::effect) {
+        const acfx::a_type_encoder::RealtimeNewtonOptions o;
+        return std::string("Engine: effect (ATypeEncoderEffect, one channel, every control at its reference position, 1-sample blocks, "
+                           "engine path ") +
+               (acfx::a_type_encoder::vectorPathAvailable() ? "automatic: AVX2 four-band" : "automatic: scalar") +
+               "; input x/k as float, pin 4 = float output times k, tp33 and pin 8 from its engine's taps); Newton step tolerance " +
+               sc::shortNumber(o.stepToleranceV) + " V, at most " + std::to_string(o.maxIterations) + " iterations; " +
+               std::to_string(rescuedSamples) + (rescuedSamples == 1 ? " sample" : " samples") + " rescued over the scoring. " +
+               std::to_string(leftOut) +
+               " runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run; their cells fall under the "
+               "missing-result rule.";
+    }
     if (engine == sc::EngineKind::realtime) {
         const acfx::a_type_encoder::RealtimeNewtonOptions o;
         return std::string("Engine: realtime (RealtimeEncoder, path ") +
@@ -198,7 +215,7 @@ void prepareSetup(Setup& s) {
     s.inputs.limits48k = limits48k();
     const Clock::time_point t0 = Clock::now();
     s.tables.build();
-    if (s.engine == sc::EngineKind::realtime) s.strings.build();
+    if (s.engine != sc::EngineKind::lab) s.strings.build();
     s.tablesSeconds = since(t0);
     s.frequencies = meterFrequencies(s.inputs.runs);
     std::fprintf(stderr, "%zu runs; engine %s; tables built in %.3f s\n", s.inputs.runs.size(), sc::engineName(s.engine),
@@ -251,7 +268,14 @@ int runScoring(const Args& args) {
     };
     in.sample = sampleStep != 0;
     std::set<std::size_t> chosen;
-    for (std::size_t i : sc::everyKth(in.runs.size(), sampleStep == 0 ? 1 : sampleStep)) chosen.insert(i);
+    std::size_t leftOut = 0;
+    for (std::size_t i : sc::everyKth(in.runs.size(), sampleStep == 0 ? 1 : sampleStep)) {
+        if (s.engine == sc::EngineKind::effect && !sc::effectSupportsRate(in.runs[i].sampleRateHz)) {
+            ++leftOut;
+            continue;
+        }
+        chosen.insert(i);
+    }
     std::vector<std::size_t> order;
     for (std::size_t i : sc::longestFirstOrder(in.runs)) {
         if (chosen.count(i) != 0) order.push_back(i);
@@ -315,7 +339,7 @@ int runScoring(const Args& args) {
                        sc::bandLimitCutoffHz(sc::MeasuredPath::pin10ToPin4, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {true, true, true, true}, in.limits48k),
                        sc::bandLimitCutoffHz(sc::MeasuredPath::correctionTaps, {false, false, true, true}, in.limits48k),
-                       sampleStep, solverLine(s.engine, rescuedSamples)};
+                       sampleStep, solverLine(s.engine, rescuedSamples, leftOut)};
     w.header(h);
     const std::vector<sc::CurveCheck> c1 = sc::checkC1(in);
     w.check(c1[0], true, true);  // magnitude: the agreement-only count is the verdict
