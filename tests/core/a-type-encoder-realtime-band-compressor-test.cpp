@@ -89,6 +89,7 @@ struct LinearGain {
     double attenuatorSlope(double) const noexcept { return -kappa; }
     double clip(double v) noexcept { return v; }
     double clipIterate(double v) noexcept { return v; }
+    lab::ClipSample clipIterateWithSlope(double v) noexcept { return {v, 1.0}; }
     long extendedEvaluations() const noexcept { return 0; }
     double clipSlope(double) const noexcept { return 1.0; }
     std::array<double, 2> attenuatorCornerControlVolts() const noexcept {

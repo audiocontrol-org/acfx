@@ -8,7 +8,8 @@
 //   line inside it:
 //   - each iteration evaluates the drive law at the current line, then the rows and Jacobian, and
 //     solves J·Δ = −f by Gaussian elimination in the fixed natural order (no pivot search;
-//     solveFixedOrder6). The order's conditioning over loud bursts is a test (Task 3's
+//     solveDetectorJacobian6, solveFixedOrder6's operations on the Jacobian's structure only, the
+//     same result: the optimisation pass, operator 2026-12-16). The order's conditioning over loud bursts is a test (Task 3's
 //     conditioning test reports the growth factor, the condition estimate and the smallest pivot);
 //   - the junction steps follow by substitution: Δd1 = Δanode1 − Δp − f_d1, Δd2 = Δanode2 − Δp −
 //     f_d2, Δvbe = Δq − Δt − f_vbe;
@@ -153,6 +154,71 @@ inline int solveFixedOrder6(std::array<double, 36>& a, std::array<double, 6>& b,
     return -1;
 }
 
+// The same elimination as solveFixedOrder6, in the same order and with the same operations, on
+// the detector Jacobian's structure only (header): rows anode1 {a1, p, l}, anode2 {a2, p, l}, tp67
+// {a1, a2, p, q}, tp66 {p, q, t}, tp65 {q, t, l}, line {t, l}, with the fill of tp67 at l (from
+// the anodes), tp66 at l and tp65 at l. The operations solveFixedOrder6 adds on structural zeros
+// (x − m·0) leave every entry unchanged for finite entries, so the result is the same (to the sign
+// of an exact zero); the pivot checks are the same, in the same order. Returns the bad pivot's row
+// or −1.
+inline int solveDetectorJacobian6(std::array<double, 36>& a, std::array<double, 6>& b, std::array<double, 6>& x) noexcept {
+    const auto at = [&a](int r, int c) -> double& { return a[static_cast<std::size_t>(r * 6 + c)]; };
+    const auto bad = [](double pivot) { return !(pivot != 0.0) || !std::isfinite(pivot); };
+    if (bad(at(0, 0))) return 0;
+    double m = at(2, 0) * (1.0 / at(0, 0));
+    at(2, 2) -= m * at(0, 2);
+    at(2, 5) -= m * at(0, 5);
+    b[2] -= m * b[0];
+    if (bad(at(1, 1))) return 1;
+    m = at(2, 1) * (1.0 / at(1, 1));
+    at(2, 2) -= m * at(1, 2);
+    at(2, 5) -= m * at(1, 5);
+    b[2] -= m * b[1];
+    if (bad(at(2, 2))) return 2;
+    m = at(3, 2) * (1.0 / at(2, 2));
+    at(3, 3) -= m * at(2, 3);
+    at(3, 5) -= m * at(2, 5);
+    b[3] -= m * b[2];
+    if (bad(at(3, 3))) return 3;
+    m = at(4, 3) * (1.0 / at(3, 3));
+    at(4, 4) -= m * at(3, 4);
+    at(4, 5) -= m * at(3, 5);
+    b[4] -= m * b[3];
+    if (bad(at(4, 4))) return 4;
+    m = at(5, 4) * (1.0 / at(4, 4));
+    at(5, 5) -= m * at(4, 5);
+    b[5] -= m * b[4];
+    if (bad(at(5, 5))) return 5;
+    x[5] = b[5] / at(5, 5);
+    x[4] = (b[4] - at(4, 5) * x[5]) / at(4, 4);
+    double t = b[3];
+    t -= at(3, 4) * x[4];
+    t -= at(3, 5) * x[5];
+    x[3] = t / at(3, 3);
+    t = b[2];
+    t -= at(2, 3) * x[3];
+    t -= at(2, 5) * x[5];
+    x[2] = t / at(2, 2);
+    t = b[1];
+    t -= at(1, 2) * x[2];
+    t -= at(1, 5) * x[5];
+    x[1] = t / at(1, 1);
+    t = b[0];
+    t -= at(0, 2) * x[2];
+    t -= at(0, 5) * x[5];
+    x[0] = t / at(0, 0);
+    return -1;
+}
+
+// 0 if every value is finite, NaN otherwise (v·0 is 0 for a finite v, NaN for an infinite or NaN
+// one): one branch for a whole array.
+template <std::size_t N>
+inline double nonFiniteProbe(const std::array<double, N>& v) noexcept {
+    double probe = 0.0;
+    for (double e : v) probe += e * 0.0;
+    return probe;
+}
+
 // Newton from x (overwritten with the last iterate) under this mode; drive(line) gives the drive
 // and its slope at an absolute line voltage; corners are the drive law's corners in the line
 // (header).
@@ -173,18 +239,14 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
         out.iterations = it + 1;
         const DriveSample d = mode.rest ? DriveSample{0.0, 0.0} : drive(x.node[L::line]);
         evaluateRealtimeSystem(s, e, tables, stats, mode, d, x);
-        bool rowsFinite = true;
-        for (double v : s.f) rowsFinite = rowsFinite && std::isfinite(v);
-        for (double v : s.jac) rowsFinite = rowsFinite && std::isfinite(v);
-        for (double v : s.junctionResidual) rowsFinite = rowsFinite && std::isfinite(v);
-        if (!rowsFinite) {
+        if (nonFiniteProbe(s.f) + nonFiniteProbe(s.jac) + nonFiniteProbe(s.junctionResidual) != 0.0) {
             out.result = RealtimeNewtonResult::nonFiniteIterate;
             out.lastMaxStepV = std::numeric_limits<double>::quiet_NaN();
             return out;
         }
         a = s.jac;
         for (int i = 0; i < L::nodes; ++i) b[static_cast<std::size_t>(i)] = -s.f[static_cast<std::size_t>(i)];
-        const int bad = solveFixedOrder6(a, b, dx);
+        const int bad = solveDetectorJacobian6(a, b, dx);
         if (bad >= 0) {
             out.result = RealtimeNewtonResult::singularPivot;
             out.pivotRow = bad;
@@ -193,14 +255,11 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
         std::array<double, 3> dd{dx[L::anode1] - dx[L::tp67] - s.junctionResidual[L::d1],
                                  dx[L::anode2] - dx[L::tp67] - s.junctionResidual[L::d2],
                                  dx[L::tp66] - dx[L::tp65] - s.junctionResidual[L::vbe]};
-        // The largest |step|, NaN if any step is NaN (std::fmax would drop it).
+        // The largest |step|, NaN if any step is not finite.
         double maxStep = 0.0;
-        const auto fold = [&maxStep](double v) {
-            const double m = std::fabs(v);
-            if (std::isnan(m) || m > maxStep) maxStep = std::isnan(maxStep) ? maxStep : m;
-        };
-        for (double v : dx) fold(v);
-        for (double v : dd) fold(v);
+        for (double v : dx) maxStep = std::fabs(v) > maxStep ? std::fabs(v) : maxStep;
+        for (double v : dd) maxStep = std::fabs(v) > maxStep ? std::fabs(v) : maxStep;
+        if (nonFiniteProbe(dx) + nonFiniteProbe(dd) != 0.0) maxStep = std::numeric_limits<double>::quiet_NaN();
         out.lastMaxStepV = maxStep;
         const LineStepScale step = snapLineStep(x.node[L::line], dx[L::line],
                                                 useTrustRegion ? trust.scaleFor(dx[L::line]) : 1.0, corners);
@@ -216,10 +275,7 @@ RealtimeNewtonOutcome realtimeNewtonSolve(RealtimeSystem& s, const DetectorEleme
             x.junction[static_cast<std::size_t>(j)] = got;
         }
         if (limited) ++out.limitedIterations;
-        bool finite = true;
-        for (double v : x.node) finite = finite && std::isfinite(v);
-        for (double v : x.junction) finite = finite && std::isfinite(v);
-        if (!finite || !std::isfinite(maxStep)) {
+        if (nonFiniteProbe(x.node) + nonFiniteProbe(x.junction) != 0.0 || std::isnan(maxStep)) {
             out.result = RealtimeNewtonResult::nonFiniteIterate;
             return out;
         }

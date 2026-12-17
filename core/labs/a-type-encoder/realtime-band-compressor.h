@@ -72,8 +72,15 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace acfx::labs::a_type_encoder {
+
+// The limiter's value and slope at one drive.
+struct ClipSample {
+    double value;
+    double slope;
+};
 
 // The lab's GainStage with the slopes of its laws (header).
 class RealtimeGainStage {
@@ -89,6 +96,7 @@ public:
         const generated::BandParameters& p = generated::kBandParameters[band - 1];
         corners_ = {(p.pinchOffV + p.sourceVoltsQn01) / p.gateScaleQn01, (p.pinchOffV + p.sourceVoltsQn02) / p.gateScaleQn02};
         extendedEvaluations_ = 0;
+        segment_ = 0;
     }
     // The control voltages of the FETs' pinch-off (Qn01, Qn02); NaN before prepare.
     std::array<double, 2> attenuatorCornerControlVolts() const noexcept { return corners_; }
@@ -107,6 +115,48 @@ public:
         ++extendedEvaluations_;
         const double v = topNode_ + topSlope_ * (a - top_);
         return vth < 0.0 ? -v : v;
+    }
+    // clipIterate and clipSlope together, from one segment search that starts at the last call's
+    // segment (Newton's iterates move little; galloping, so a far jump costs O(log n)): the same
+    // segment the binary search finds (the largest k ≤ last − 1 with d[k] ≤ |s|), so the same
+    // values bit for bit.
+    ClipSample clipIterateWithSlope(double vth) noexcept {
+        if (table_ == nullptr || std::isnan(vth)) return ClipSample{std::numeric_limits<double>::quiet_NaN(), 0.0};
+        const double a = std::fabs(vth);
+        if (!(a <= top_)) {
+            ++extendedEvaluations_;
+            const double v = topNode_ + topSlope_ * (a - top_);
+            return ClipSample{vth < 0.0 ? -v : v, topSlope_};
+        }
+        const std::vector<double>& d = table_->drive;
+        const std::size_t last = d.size() - 1;
+        // A galloping search from the last segment brackets |s| (d[lo] ≤ |s|; d[hi] > |s| or hi the
+        // last node), then the binary search's own halving inside the bracket.
+        std::size_t lo = segment_, hi = segment_ + 1, step = 1;
+        if (d[lo] <= a) {
+            while (hi < last && d[hi] <= a) {
+                lo = hi;
+                step *= 2;
+                hi = lo + step < last ? lo + step : last;
+            }
+        } else {
+            hi = lo;
+            while (true) {
+                step *= 2;
+                lo = hi > step ? hi - step : 0;
+                if (lo == 0 || d[lo] <= a) break;
+                hi = lo;
+            }
+        }
+        while (hi - lo > 1) {
+            const std::size_t mid = (lo + hi) >> 1;
+            if (d[mid] <= a) lo = mid; else hi = mid;
+        }
+        const std::size_t k = lo;
+        segment_ = k;
+        const double d0 = d[k], d1 = d[k + 1], v0 = table_->node[k], v1 = table_->node[k + 1];
+        const double v = v0 + ((v1 - v0) * (a - d0)) / (d1 - d0);
+        return ClipSample{vth < 0.0 ? -v : v, (v1 - v0) / (d1 - d0)};
     }
     // Evaluations of clipIterate beyond the table since prepare.
     long extendedEvaluations() const noexcept { return extendedEvaluations_; }
@@ -137,6 +187,7 @@ private:
     double top_ = 0.0, topNode_ = 0.0, topSlope_ = 0.0;
     std::array<double, 2> corners_{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
     long extendedEvaluations_ = 0;
+    std::size_t segment_ = 0;
 };
 
 // The reduced detector as the compressor's core (header).
@@ -312,8 +363,9 @@ private:
             const double vc = baseline + (line - restLine);
             const double u = gain.attenuatorFactor(vc) * x;
             const double s = gain.g0() * gain.makeupTrial(u);
-            const double y = gain.clipIterate(s);
-            const double slope = driveGain * weightOutput * gain.clipSlope(s) * gain.g0() * gain.makeupGain() * x *
+            const ClipSample clip = gain.clipIterateWithSlope(s);
+            const double y = clip.value;
+            const double slope = driveGain * weightOutput * clip.slope * gain.g0() * gain.makeupGain() * x *
                                  gain.attenuatorSlope(vc);
             return DriveSample{driveGain * (weightInput * x + weightOutput * y), slope};
         }
