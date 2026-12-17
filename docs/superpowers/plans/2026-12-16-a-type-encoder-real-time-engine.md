@@ -610,6 +610,27 @@ Some cases may be skipped by default if long; the default run stays under about 
     71 levels: 1 of 1136 per path). The C4 grid and the small-signal levels (−80 and −90 dBV, six configurations, 31
     frequencies) do not fail (0 of 1364). Over 1 s from rest the C3 grid gives the same: that one run, on both paths.
   - Task 10 waits on the operator's decision.
+- **Diagnosis (operator: option 1, diagnose and fix; 2026-12-16): STOPPED again, no fix within the approved method.**
+  - Every scored run (2450), run directly with the engine on both paths, fails only this one input.
+  - A finer neighbourhood (9-20 kHz in 500 Hz steps, -40 to +10 dBV in 0.5 dB steps, stock and studio trick, 44.1,
+    48 and 96 kHz, 0.1 s from rest; 13,938 runs, scalar path) fails 85 runs: all notConverged, bands 2-4, all within
+    the first 50 samples of the onset, levels -37 to -2 dBV, 9.5-20 kHz (most at 19-20 kHz, and most at 44.1 kHz).
+  - The failing sample is where the full-wave rectifier hands conduction from one diode to the other between two
+    samples (band 2 at 15 kHz: d1 from -7.17 V to +0.43 V, d2 from +0.52 V to -2.15 V). Newton's first step from the
+    committed solution sends d1 the wrong way (proposed -50 V, held at the -15.3 V reverse floor) and the line +1.48 V
+    against a true change of +0.064 V. The solve then falls into a five-iteration limit cycle: a step down over both
+    corners snaps to the lower, a step up snaps to the upper, a step from there over the root (3.439 V), an
+    overshoot into the flat drive law (about 6.3 V), and a halved reversal. It is a true cycle: it does not converge
+    at caps of 200, 400, 1000 or 5000 iterations.
+  - Guard and limiting variants tried in scratch, each against the failing input and then the neighbourhood:
+    - a finite first line allowance: 0.25 V gives 76 failures, 0.1 V gives 63;
+    - an allowance that grows only after an unlimited step: still fails the input (the allowance freezes and the
+      solve crawls);
+    - the whole step scaled to the most-limited junction's ratio: fixes the input, 2107 failures in the neighbourhood;
+    - a trust region per junction: fails earlier (sample 4);
+    - the nearer corner on a double crossing: still fails the input.
+  - None fixes the family. A fix appears to need a change beyond R6x + snapping + guard + extension; the options go
+    to the operator.
 
 ### Task 10: README and hand-off
 
