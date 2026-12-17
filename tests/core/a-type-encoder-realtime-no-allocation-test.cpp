@@ -4,23 +4,27 @@
 // allocation or locks in any per-sample path).
 //
 // Models: on each engine path (scalar; the AVX2 four-band path where available, design §4a), at
-//   every generated rate (44.1, 48, 64, 96, 192 and 320 kHz), three stock encoders prepared outside
-//   the measured region: one with the engine's options; one with a cap of 1 Newton iteration and
-//   its rescue capped at 1 too (the forced cap failure, both failing); and one with the reduced
-//   solve capped at 1 and the rescue at its default, so that every sample that needs more than one
-//   reduced iteration is rescued (design §4b). Inside the region (the thread-local
-//   AllocationSentinel, reset just before) all three run the same input through process() in blocks of 32: 40 ms each of silence, a
-//   −60 dBV 1 kHz sine, a +9.5 dBV 5 kHz sine, the stress set's above-rail drive (+20 dBV at the
-//   rate's highest octave point), a +40 dBV burst at the same frequency (inside the input range,
-//   design §5a, and loud enough that the strings reach beyond the tables), then silence. The count
-//   is captured before any assertion. Then, per path:
+//   every generated rate (44.1, 48, 64, 88.2, 96, 176.4, 192 and 320 kHz), four stock encoders
+//   prepared outside the measured region: one with the engine's options; one with a cap of 1
+//   Newton iteration and its rescue capped at 1 too (the forced cap failure, both failing); one
+//   with the reduced solve capped at 1 and the rescue at its default, so that every sample that
+//   needs more than one reduced iteration is rescued (design §4b); and one with every hook off its
+//   reference position (core effect plan 2026-12-17, Task 3: band 2's output gain 0.5, Amount 0.7,
+//   timing 2, every band linked at 4 V), its setters called again inside the region, then
+//   restoreRest() after its run. Inside the region (the thread-local AllocationSentinel, reset
+//   just before) all four run the same input through process() in blocks of 32: 40 ms each of
+//   silence, a −60 dBV 1 kHz sine, a +9.5 dBV 5 kHz sine, the stress set's above-rail drive (+20
+//   dBV at the rate's highest octave point), a +40 dBV burst at the same frequency (inside the
+//   input range, design §5a, and loud enough that the strings reach beyond the tables), then
+//   silence. The count is captured before any assertion. Then, per path:
 //   - 0 allocations;
 //   - the engine's encoder: status ok, every tap and control voltage finite;
 //   - the out-of-range string path (the exact law beyond ±700 V) ran: its count, summed over the
 //     rates, is above 0 (printed per rate);
 //   - the capped encoder: notConverged (decision 7), every tap finite before the failure's sample
 //     and quiet NaN from it on;
-//   - the rescued encoder: status ok, every tap finite, its rescues counted (above 0).
+//   - the rescued encoder: status ok, every tap finite, its rescues counted (above 0);
+//   - the hooked encoder: status ok before the restore, every tap finite; ok after it.
 //   Without the vector path the vector half is skipped, saying so.
 // Omits: locks (the engine takes none; nothing here could observe one); timing (Task 7).
 // Reference: core/primitives/a-type-encoder/realtime-encoder.h, realtime-vector-newton.h.
@@ -44,14 +48,15 @@ namespace lab = acfx::labs::a_type_encoder;
 namespace cmp = acfx::test_support::a_type_encoder_comparison;
 using acfx::test::AllocationSentinel;
 
-constexpr std::array<double, 6> kRatesHz{44100.0, 48000.0, 64000.0, 96000.0, 192000.0, 320000.0};
+constexpr std::array<double, 8> kRatesHz{44100.0, 48000.0, 64000.0, 88200.0, 96000.0, 176400.0, 192000.0, 320000.0};
 constexpr std::size_t kBlock = 32;
 
 struct RateRun {
     double rate = 0.0;
     std::vector<double> pin10;
-    lab::RealtimeEncoder engine, capped, rescued;
-    std::array<std::vector<double>, 3> engineTaps, cappedTaps, rescuedTaps;
+    lab::RealtimeEncoder engine, capped, rescued, hooked;
+    std::array<std::vector<double>, 3> engineTaps, cappedTaps, rescuedTaps, hookedTaps;
+    bool hooksAccepted = true, hookedOk = false, restoredOk = false;
     std::array<double, 4> lastControl{};
     bool accepted = true;
 };
@@ -76,6 +81,13 @@ void runBlocks(lab::RealtimeEncoder& enc, const std::vector<double>& x, std::arr
     }
 }
 
+// Every hook off its reference position; whether each setter accepted.
+bool setHooksOffReference(lab::RealtimeEncoder& enc) noexcept {
+    bool ok = enc.setBandOutputGain(2, 0.5) && enc.setAmount(0.7) && enc.setTimingFactor(2.0);
+    for (int band = 1; band <= 4; ++band) ok = enc.setLinkedControlVolts(band, 4.0) && ok;
+    return ok;
+}
+
 void checkPath(lab::RealtimeEnginePath path, const char* name) {
     lab::LimiterTables limiter;
     limiter.build();
@@ -94,10 +106,13 @@ void checkPath(lab::RealtimeEnginePath path, const char* name) {
         r.engine.prepare(r.rate, cmp::kStock, limiter, strings, lab::RealtimeNewtonOptions{}, path);
         r.capped.prepare(r.rate, cmp::kStock, limiter, strings, cap, path);
         r.rescued.prepare(r.rate, cmp::kStock, limiter, strings, rescue, path);
+        r.hooked.prepare(r.rate, cmp::kStock, limiter, strings, lab::RealtimeNewtonOptions{}, path);
+        r.hooksAccepted = setHooksOffReference(r.hooked);
         for (std::size_t c = 0; c < 3; ++c) {
             r.engineTaps[c].assign(r.pin10.size(), 0.0);
             r.cappedTaps[c].assign(r.pin10.size(), 0.0);
             r.rescuedTaps[c].assign(r.pin10.size(), 0.0);
+            r.hookedTaps[c].assign(r.pin10.size(), 0.0);
         }
     }
 
@@ -106,6 +121,11 @@ void checkPath(lab::RealtimeEnginePath path, const char* name) {
         runBlocks(r.engine, r.pin10, r.engineTaps, r.accepted);
         runBlocks(r.capped, r.pin10, r.cappedTaps, r.accepted);
         runBlocks(r.rescued, r.pin10, r.rescuedTaps, r.accepted);
+        r.hooksAccepted = setHooksOffReference(r.hooked) && r.hooksAccepted;
+        runBlocks(r.hooked, r.pin10, r.hookedTaps, r.accepted);
+        r.hookedOk = r.hooked.status().ok();
+        r.hooked.restoreRest();
+        r.restoredOk = r.hooked.status().ok();
         for (int band = 1; band <= 4; ++band) r.lastControl[static_cast<std::size_t>(band - 1)] = r.engine.controlVolts(band);
     }
     const std::size_t allocations = AllocationSentinel::allocations();
@@ -148,6 +168,13 @@ void checkPath(lab::RealtimeEnginePath path, const char* name) {
         std::int64_t rescues = 0;
         for (int band = 1; band <= 4; ++band) rescues += r.rescued.compressor(band).stats().rescues;
         CHECK(rescues > 0);
+        CHECK(r.hooksAccepted);
+        CHECK(r.hookedOk);
+        CHECK(r.restoredOk);
+        std::size_t hookedNonFinite = 0;
+        for (const std::vector<double>& v : r.hookedTaps)
+            for (double s : v) hookedNonFinite += std::isfinite(s) ? 0 : 1;
+        CHECK(hookedNonFinite == 0);
         std::printf("%s path, %.1f kHz: the reduced solve capped at 1, %lld samples rescued\n", name, r.rate / 1000.0,
                     static_cast<long long>(rescues));
         std::printf("%s path, %.1f kHz: %zu samples, %ld out-of-range string evaluations; the capped encoder failed at "
