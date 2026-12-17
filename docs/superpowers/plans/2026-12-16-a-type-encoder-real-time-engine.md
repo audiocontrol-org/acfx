@@ -631,6 +631,19 @@ Some cases may be skipped by default if long; the default run stays under about 
     - the nearer corner on a double crossing: still fails the input.
   - None fixes the family. A fix appears to need a change beyond R6x + snapping + guard + extension; the options go
     to the operator.
+- **Amendment (operator, 2026-12-16): better start, then rescue** (design §4b).
+  1. The start rule, measured in scratch first on the neighbourhood scan and on Task 6's set; kept only if it reduces
+     failures without hurting fidelity, iterations or the ≤ +15 dBV targets.
+  2. The rescue for any remaining failure: on the cap, re-solve the sample from the committed state with the full
+     13-unknown joint system (the lab's equations, the line joined in as a column, exact laws, the same step), with its
+     own cap; a failure of both is decision 7's. Counted in the stats; no allocation; its bounded worst case added to
+     Task 7's guaranteed worst sample. The vector path drops a lane to the scalar rescue.
+  3. Test-first: every neighbourhood failure is a regression input (a compact representative set in the default run,
+     the full list skip-by-default); unit tests for the rescue (its Jacobian against finite differences, agreement
+     with the lab on rescued samples, the counter, decision 7 when both fail).
+  4. Re-verify: the neighbourhood scan (0 failures expected), the full Task 6 set, Task 8, a ≤ +15 dBV re-gate
+     spot-check and the ceilings.
+  5. Rerun Task 9 and compare cell by cell; stop on any verdict difference. Then Task 10.
 
 ### Task 10: README and hand-off
 

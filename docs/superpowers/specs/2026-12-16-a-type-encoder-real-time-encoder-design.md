@@ -126,7 +126,8 @@ input to the plan, not a deliverable.
 - **Convergence:** a step tolerance of 1e-7 V. The investigation found the fidelity unchanged between 1e-7 and 1e-10,
   at 3.76 against 4.47 iterations. The cap is 100 iterations, against an observed maximum of 25.
   - Hitting the cap is a failure under plan A's decision 7: recorded by value, with quiet NaN on every output.
-  - There is no second solver method.
+  - There is no second solver method. **Amended (operator, 2026-12-16, after Task 9's stop): one documented rescue,
+    §4b.**
 - **Real-time rules:** no allocation, locks or throws on the per-sample path. Block processing takes any length of
   host buffer.
 
@@ -177,6 +178,30 @@ These were measured on one CPU, an AMD Ryzen 3 3100 (Zen 2), with load 1.3–1.8
   - Re-measured after the review (2026-12-16) by a whole-range scan on a quieter machine (load 1.1–1.6).
 - The core effect must map digital full scale below the ceiling of the path and rate it runs at, with margin.
 - High-rate speed is a later step, informed by an Apple Silicon measurement when the operator can run one.
+
+## 4b. The start rule and the one rescue (operator, 2026-12-16, after Task 9's stop)
+
+Task 9's scored run stopped on an in-range failure: C3 stock 15 kHz −17 dBV, band 2, sample 8, at the cap. A finer
+neighbourhood (13,938 onsets from rest, 9–20 kHz, −40 to +10 dBV, 44.1/48/96 kHz) found 85 such failures. The cause:
+the full-wave rectifier hands conduction from one diode to the other between two samples, Newton's first step from
+the committed solution sends the off diode the wrong way, and the solve falls into a limit cycle across the corners
+(plan Task 9, diagnosis). The operator's decision: a better start, then a rescue.
+
+- **The start rule.** When a rectifier diode's conduction switches between samples (or the trigger the measurements
+  find), the reduced solve starts from a better guess of the junction states and the line. It is kept only if it
+  reduces failures without hurting fidelity, iterations or the ≤ +15 dBV targets (measured on the neighbourhood and
+  on Task 6's set).
+- **The rescue: the one exception to "no second solver method".** When the reduced solve reaches its cap on a
+  sample, that sample is re-solved from the committed state with the full 13-unknown joint system: the lab's
+  equations with the line joined in as a column, the exact junction and string laws, the same trapezoidal step and
+  discretisation (the investigation's `joint.h` is the prototype).
+  - It has its own cap. If it fails too, that is decision 7's failure, by value.
+  - Fidelity is unchanged, since the equations and the step are the same; on rescued samples the result must match
+    the lab within decision 2.
+  - Every rescue is counted in the stats. No allocation. Its worst-case cost is bounded and added to Task 7's
+    guaranteed worst sample.
+  - On the vector path a lane that reaches the cap drops to the scalar rescue for that sample (per lane, scalar code
+    after vzeroupper, as before).
 
 ## 5. Sample rates and generated data
 
