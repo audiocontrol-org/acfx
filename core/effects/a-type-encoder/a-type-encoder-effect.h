@@ -28,7 +28,8 @@
 //     the pinned ceiling of this build, rate and path, the flag and the counters.
 // Supported: 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz (design decision 4), 1 or 2 channels;
 //   prepare refuses anything else, naming what is supported.
-// Omits: metering and the editor (Milestone 3); presets (a-type-encoder-presets.h).
+// Presets (a-type-encoder-presets.h): applyPreset writes every parameter as one transaction.
+// Omits: metering and the editor (Milestone 3).
 // Real-time: prepare may throw and allocate (it builds the shared tables once per process);
 //   process, setParameter and the accessors allocate, lock and throw nothing.
 
@@ -39,6 +40,7 @@
 #include "effects/a-type-encoder/a-type-encoder-calibration.h"
 #include "effects/a-type-encoder/a-type-encoder-configuration.h"
 #include "effects/a-type-encoder/a-type-encoder-parameters.h"
+#include "effects/a-type-encoder/a-type-encoder-presets.h"
 #include "effects/a-type-encoder/a-type-encoder-status.h"
 #include "primitives/a-type-encoder/a-type-encoder-ceilings.h"
 #include "primitives/a-type-encoder/realtime-encoder.h"
@@ -118,6 +120,10 @@ public:
     }
     // Every parameter's plain value, as one transaction (a preset recall).
     void setPlainValues(const PlainValues& values) noexcept { pending_.writeAll(values); }
+    // A preset (a-type-encoder-presets.h), recalled as one configuration.
+    void applyPreset(const a_type_encoder_effect::Preset& preset) noexcept {
+        setPlainValues(a_type_encoder_effect::presetValues(preset));
+    }
 
     void process(AudioBlock& io) noexcept {
         if (!prepared_) return;
