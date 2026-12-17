@@ -20,8 +20,8 @@
 //   - the stereo link (§7, R7): each band of each channel takes max(Vc_own, Vc_other) where
 //     Vc_other is the other channel's committed control voltage of the previous sample (its
 //     running Vc, the band on or off); mono, or unlinked, runs each channel alone. A link change
-//     crossfades over 20 ms (off-plan: the plan latched it at the block boundary, which steps
-//     the quieter channel's control voltage, a click by Task 6's bound): with a running from 0
+//     crossfades over 20 ms (operator amendment 2026-12-17: latched at the block boundary, as
+//     first planned, it steps the quieter channel's control voltage, a click by Task 6's bound): with a running from 0
 //     to 1 (on) or 1 to 0 (off), the engine's link input is Vc_own,prev + a·(Vc_other − Vc_own,prev),
 //     exactly Vc_other at a = 1 (the R7 link, bit for bit), and no link at all once a reaches 0;
 //   - failure (§8): when a channel's engine records a decision-7 failure, that channel's output is

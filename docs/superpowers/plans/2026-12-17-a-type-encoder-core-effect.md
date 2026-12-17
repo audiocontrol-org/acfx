@@ -159,6 +159,8 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
 
 - [ ] **Parameters:** the design §4.1 table, verbatim, as `ParameterDescriptor`s with `static_assert` validity.
   Detector timing uses log skew.
+  - **Operator amendment, 2026-12-17:** a continuous value within 1e-5 of its range of its reference position is
+    that position (a host's normalized default, as float, lands a rounding away from it). Design §4.1.
 - [ ] **Calibration:**
   - k(L_ref) from design §5, in double;
   - FS = −10.46 − R + G dBV;
@@ -171,6 +173,10 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - a 20 ms crossfade between the old and new summing lines on a mask change;
   - a 20 ms dry/wet crossfade for bypass;
   - timing and link latch at the block boundary.
+  - **Operator amendment, 2026-12-17:** the link crossfades over 20 ms instead. Latched at the block boundary, it
+    stepped the quieter channel's control voltage, a click by Task 6's bound (6.1×; 5.0× on a preset recall that
+    unlinks). During the crossfade the engine's link input is Vc_own,prev + a·(Vc_other − Vc_own,prev), a running
+    0 to 1 or 1 to 0; at a = 1 it is the R7 link exactly. Design §6, §7.
 - [ ] **Channels:** one engine per channel, mono or stereo; more channels fails `prepare`. In linked mode, each
   channel's `Vc_other` is the other channel's committed control voltage from the previous sample (R7).
 - [ ] **Status:**
@@ -185,6 +191,13 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - the flag can be cleared through an explicit call.
 - [ ] **Float I/O:** float in, double through the engine, float out. Denormals cannot arise in the engine's double
   state at rest. Assert this in a test with a long silence after a loud burst.
+  - **Operator amendment, 2026-12-17:** they did arise (the band filters and make-up sections decay into
+    subnormals: bands 3 and 4 after about 11 s of silence at 48 kHz, band 1 after about 25 s). The engine now flushes
+    them: after each sample every state value and tap below the smallest normal double is set to zero
+    (`subnormal-flush.h`, portable, so every adapter and the CLI get it). It is bit-identical wherever no subnormal
+    arises (the Task 0 baseline and the effect's bit-identity tests pass unchanged). The test is a gate: no subnormal in
+    any engine state, tap or output after the burst and 30 s of silence, at every rate the effect supports, on both
+    paths. The flush's cost is reported with Task 7.
 - [ ] Commit and push, in pieces.
 
 ### Task 5: Presets and the reference indicator
@@ -204,6 +217,10 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
 - [ ] **C1–C6 through the effect:** add `--engine effect` to the scoring runner (reference positions, stock and studio
   trick). The full scored run must give every verdict equal to `adopted-model-scores.txt`; any difference is a
   **stop**. Expected run time is about 70 s.
+  - **Operator amendment, 2026-12-17:** the runner gains `--engine effect`. The effect does not run at 320 kHz, so
+    through the effect the C6 set at 64 samples per cycle is compared at 1 kHz only; the 5 kHz cells at 320 kHz stay
+    covered by the engine's own scoring run (`realtime-engine-scores.txt`, verdicts equal to the lab's). Result:
+    `effect-scores.txt`, no cell's verdict different from the lab's.
 - [ ] **Block-size independence:** block sizes 1, 32, 512 and 4096 give identical output on the C3 ramp, the eight C6
   steps and 10 s of −20 dBV noise, at 44.1 and 96 kHz.
 - [ ] **No clicks (bound approved by the operator with this plan, 2026-12-17).**

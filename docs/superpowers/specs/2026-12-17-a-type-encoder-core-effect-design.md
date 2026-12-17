@@ -104,6 +104,10 @@ One table drives the plugin and the CLI (record §6a). Every advanced control ha
 
 The ranges are decided (R2).
 
+**Reference positions under float automation** (operator, 2026-12-17): a continuous value within 1e-5 of its range of
+its reference position is taken as that position, since a host's normalized default, carried as a float, lands a
+rounding away from it.
+
 ### 4.2 Where Amount and correction gain act
 
 - **Amount** scales the correction's share of the output sum. The engine forms
@@ -181,7 +185,8 @@ FS = −10.46 − R + G dBV RMS at pin 10.
     measured on. Decided (R6).
 - **Detector timing.** A new factor changes the detectors' trapezoidal companion constants. Capacitor voltages carry
   over, and the change latches at the block boundary. A click test covers it.
-- **Stereo link on/off** latches at the block boundary; the control-voltage coupling starts or stops there.
+- **Stereo link on/off** crossfades over 20 ms (operator, 2026-12-17; first designed to latch at the block boundary,
+  which stepped the quieter channel's control voltage, a click). See §7.
 - **Bypass** crossfades from processed to dry over 20 ms. The engine keeps running, so returning is seamless.
 
 **Tests** (record §6b):
@@ -204,6 +209,9 @@ FS = −10.46 − R + G dBV RMS at pin 10.
   - Linked mode is non-reference, so its fidelity is internal correctness only. Independent mode is untouched,
     bit-identical.
   - Decided (R7).
+- **Switching the link** (operator, 2026-12-17). It crossfades over 20 ms. During the crossfade each band's linked input
+  is Vc_own,prev + a·(Vc_other − Vc_own,prev), with a running linearly from 0 to 1 (on) or 1 to 0 (off). At a = 1 it is
+  the linked law above exactly; once a reaches 0 the channels run alone.
 - **The vector path.** The lanes are bands, not channels, so the max enters each lane's attenuator law per channel.
   The design gives no cost estimate; the plan measures it.
 
@@ -276,6 +284,8 @@ FS = −10.46 − R + G dBV RMS at pin 10.
   noise and a C6 step.
 - **C1–C6 through the effect.** Engine mode of the scoring runner at the effect boundary, on the studio trick and
   stock at their reference positions: verdicts equal to the lab's. The run takes about 63 s.
+  - The effect does not run at 320 kHz, so the C6 set at 64 samples per cycle is compared at 1 kHz only through the
+    effect; the 5 kHz cells at 320 kHz are covered by the engine's own scoring run (operator, 2026-12-17).
 - **New tables.** The 88.2 and 176.4 kHz filter fit check, and a spot score at each.
 - **All 16 combinations.** Each one's summing table is checked against the TypeScript block model at those rates, and
   each runs, with its class reported.

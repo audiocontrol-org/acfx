@@ -141,8 +141,9 @@ std::string solverLine(sc::EngineKind engine, std::int64_t rescuedSamples = 0, s
                sc::shortNumber(o.stepToleranceV) + " V, at most " + std::to_string(o.maxIterations) + " iterations; " +
                std::to_string(rescuedSamples) + (rescuedSamples == 1 ? " sample" : " samples") + " rescued over the scoring. " +
                std::to_string(leftOut) +
-               " runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run; their C6 cells are left "
-               "out of the comparison (C6 at 64 samples per cycle covers 1 kHz only).";
+               " runs at rates the effect does not support (it runs 44.1 to 192 kHz) were not run, so C6 at 64 samples per "
+               "cycle is compared at 1 kHz only; the 5 kHz cells at 320 kHz are covered by the engine's own scoring run "
+               "(realtime-engine-scores.txt, verdicts equal to the lab's; operator, 2026-12-17).";
     }
     if (engine == sc::EngineKind::realtime) {
         const acfx::a_type_encoder::RealtimeNewtonOptions o;
