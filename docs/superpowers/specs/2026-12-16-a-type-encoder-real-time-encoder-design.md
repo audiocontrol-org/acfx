@@ -356,3 +356,27 @@ the committed solution sends the off diode the wrong way, and the solve falls in
   higher cost, which is counted.
 - **192 kHz:** see decision 4.
 - **Platform differences.** Scalar speed on Apple Silicon and Windows has not been measured.
+
+## 9. Outcome (2026-12-16)
+
+- **Built as designed, with the amendments above.** R6x with the trust region, corner snapping, the limiter
+  extension, two-resolution string tables, the AVX2 four-band path (default where available) and the one rescue
+  (§4b). The lab README's "Real-time engine" section is the user-facing summary.
+- **Fidelity (decision 2):** worst ε 2.311e-8 against 8.7e-4, worst control-voltage ratio 1.852e-4 against 1, over
+  plan Task 6's whole set at 44.1, 48, 96 and 192 kHz, on both paths. The rescue changes neither: it solves the same
+  equations at the same step, and it agrees with the lab within decision 2 on every rescued sample tested (the 85
+  neighbourhood onsets, both paths).
+- **Scores:** all 562 C1–C6 cells have the lab's verdicts and mismatch statuses, and equal printed values
+  (`docs/a-type-encoder/research/data/realtime-engine-scores.txt`); one sample rescued; 63 s against 468 s.
+- **Real time:** as recorded in §4a. With AVX2 the ≤ +15 dBV targets are met at 44.1, 48 and 96 kHz; 192 kHz is not
+  real time on this CPU class; the scalar path is real time at 44.1 and 48 kHz only. The ceilings are pinned. The
+  guaranteed worst sample, now including a rescue to its cap, is a bound far above a period (about 4.4 ms in the
+  tables at 44.1 and 48 kHz); the measured blocks are the real-time evidence.
+- **Robustness:** 0 failures inside the input range over the comparison, stress and scoring sets and a 13,938-onset
+  neighbourhood scan of the scored cells; the 85 neighbourhood onsets (the rectifier's conduction handover) and the
+  one scored sample are rescued. The start rule was measured and not kept (§4b).
+- **Allocation:** none, on both paths at every rate, including the out-of-range path, forced cap failures and forced
+  rescues.
+- **Next:** the core effect design (§7's first item): parameters, presets, the reference-level mapping below the
+  ceiling of the path and rate it runs at, float I/O and plugin hookup. High-rate speed waits on an Apple Silicon
+  measurement.

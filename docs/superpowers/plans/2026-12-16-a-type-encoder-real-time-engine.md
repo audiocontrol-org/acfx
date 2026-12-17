@@ -586,16 +586,16 @@ Some cases may be skipped by default if long; the default run stays under about 
 
 **Files:** plan B's runner (`tools/a-type-encoder-scoring/`): an engine mode only; the rules are unchanged.
 
-- [ ] Add `--engine realtime|lab`, defaulting to the lab.
+- [x] Add `--engine realtime|lab`, defaulting to the lab.
   - The report header names the engine.
   - A test checks that the lab mode's report is unchanged (determinism sample).
-- [ ] Benchmark first: with the engine, the run should be several times faster than 468 s. Then the scored run, at
+- [x] Benchmark first: with the engine, the run should be several times faster than 468 s. Then the scored run, at
   8 jobs on a clean committed tree.
-- [ ] **Compare with `adopted-model-scores.txt`, cell by cell:**
+- [x] **Compare with `adopted-model-scores.txt`, cell by cell:**
   - every C1–C6 cell's verdict and mismatch status must be equal;
   - report the largest numeric difference per criterion.
   - If any verdict differs, stop and report the cell, both values and the tolerance.
-- [ ] Commit the report as `docs/a-type-encoder/research/data/realtime-engine-scores.txt` with the comparison in the
+- [x] Commit the report as `docs/a-type-encoder/research/data/realtime-engine-scores.txt` with the comparison in the
   body: "Research: the real-time engine's C1-C6 scores, verdicts equal to the lab's".
 - **Result (2026-12-16): STOPPED.** The engine mode is in (5cab1d0).
   - In lab mode a `--sample 50` report is unchanged from the pre-change runner except the header line, which now
@@ -668,14 +668,18 @@ Some cases may be skipped by default if long; the default run stays under about 
   - The guaranteed worst sample grows by the rescue: a rescue iteration costs at most about 5.4 µs, so a rescue to
     its cap of 200 with its start is about 1.0–1.1 ms per band. The guaranteed worst sample is now about 4.4 ms
     in the tables and 10.6 ms with the out-of-range path at 44.1 and 48 kHz (it is a bound, reported, not gated).
+  - **Task 9 rerun (2026-12-16): done.** The runner's header names the rescue and counts the rescued samples (e43bd17).
+    The scored run (`--engine realtime --jobs 8`, clean tree, AVX2 path) took 63 s and rescued 1 sample. Against
+    `adopted-model-scores.txt`: 562 cells, 15 count lines and 11 summary lines compared; every verdict and mismatch
+    status equal; the largest difference in every criterion is 0 at the report's printed precision (4d98912).
 
 ### Task 10: README and hand-off
 
-- [ ] **The lab README** gains a "Real-time engine" section: the formulation, the tables and their range, measured
+- [x] **The lab README** gains a "Real-time engine" section: the formulation, the tables and their range, measured
   fidelity, measured cost at the four rates, the scores' equality, and the known limits (C2/C6 as the lab; the
   heuristic robustness and the guard set).
-- [ ] **The design record** gains the outcome.
-- [ ] **Hand-off to the operator:**
+- [x] **The design record** gains the outcome (§9).
+- [x] **Hand-off to the operator:**
   - the cost table;
   - fidelity, as ε and the control-voltage ratio;
   - robustness;

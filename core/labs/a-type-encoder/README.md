@@ -129,7 +129,97 @@ Read them in this order.
     48 kHz, every loop trial included, with a worst-case single-sample check. Meeting it needs a
     5–10× reformulation, designed as its own step after plan B, with this lab as its reference.
 - **Scores against the card (C1–C6).** Plan B produces these, in
-  `docs/a-type-encoder/research/data/adopted-model-scores.txt`. They are not yet run.
+  `docs/a-type-encoder/research/data/adopted-model-scores.txt`.
+
+## Real-time engine
+
+The real-time engine is a reformulation of the same model for real-time use. Its records are:
+- design: `docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md`;
+- plan: `docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md`.
+
+The lab stays its exact reference. Its headers are the `realtime-*.h` files and `string-tables.h`, and its entry
+point is `RealtimeEncoder` (`realtime-encoder.h`).
+
+- **The formulation (R6x, design §4).** It uses the lab's circuit and equations, with the same trapezoidal step at the
+  same rate and no oversampling.
+  - **Strings.** The pre-integrator, attack and release diode strings are tabulated one-port laws (cubic Hermite).
+  - **Unknowns.** The loop's control line is joined into the Newton system as an unknown, in place of the lab's outer
+    bracket. That leaves six node unknowns (anode 1, anode 2, tp67, tp66, tp65, the line), with the rectifier and
+    Qn09's junctions kept as state and limited by pnjlim.
+  - **Line step.** The line's step has a trust region (halved on a reversal) and snaps onto the attenuator FETs'
+    pinch-off corners.
+  - **Convergence.** The step tolerance is 1e-7 V, and the cap is 100 iterations.
+  - **The rescue (design §4b).** A sample whose reduced solve reaches the cap is solved again from the committed state
+    by the full 13-unknown joint system (`realtime-joint-rescue.h`). That system is the lab's equations with the line
+    as a column, the exact diode laws and the same step. Its cap is 200 iterations, and every rescue is counted in
+    the stats. If the rescue fails too, the sample is a decision-7 failure, recorded by value with NaN outputs.
+  - **Paths.** There are two paths: the scalar reference, and an AVX2 path that solves the four bands as lanes of one
+    vector step. The default is automatic: AVX2 where the CPU has it, chosen at prepare.
+  - **Real-time rules.** There is no allocation, lock or throw per sample.
+- **The tables and their range (design §5, §5a).** The string tables are built once per process and shared read-only.
+  - A fine table runs at 5 mV over ±40 V, and a coarse one at 0.5 V out to ±700 V.
+  - Beyond ±700 V the exact law runs (`seriesCurrent`), and each such evaluation is counted.
+  - The limiter keeps plan A's table. Beyond its end, Newton's intermediate iterates use a linear extension. A
+    converged drive beyond the table (|Vth| > 264.75 V) is `limiterDriveBeyondTable`.
+  - The measured input range is at least +60 dBV on sines, with 4.6 dB margin on the converged drive.
+  - The rates are those the generated headers have: 44.1, 48, 64, 96, 192 and 320 kHz.
+- **Fidelity against the lab (plan Task 6; decision 2's bound is 8.7e-4 × peak and a control ratio ≤ 1).** The
+  comparison set covers 44.1, 48, 96 and 192 kHz: 1984 band runs and 2836 band-set runs, with tone bursts, stress
+  drives, steps and toggles.
+  - The worst ε is 2.311e-8, against a bound of 8.7e-4. The worst control-voltage ratio is 1.852e-4, against 1.
+  - The two paths give the same figures. On the whole set no sample reaches the cap: the mean is 3.36 iterations per
+    band-sample, and the most on one sample is 75.
+  - The engine's 13 failures there are all beyond the limiter table, on inputs the lab also fails.
+- **Cost (plan Task 7's re-gate).** Measured on an AMD Ryzen 3 3100, one thread, with load 1.2–1.8 from other tenants.
+  The figures are the share of one core (mean, loudest case ≤ +15 dBV) and the worst 32-sample block's share of its
+  budget (median of 5).
+
+  | Rate | x86-64 scalar | x86-64-v3 scalar | x86-64, AVX2 dispatch (default) |
+  |---|---|---|---|
+  | 44.1 kHz | 22.7% / 45.3% / 87.1% | 20.6% / 40.6% / 76.9% | 10.2% / 21.4% / 42.2% |
+  | 48 kHz | 24.3% / 48.2% / 84.8% | 22.0% / 43.1% / 77.9% | 10.8% / 22.3% / 45.4% |
+  | 96 kHz | 42.5% / 95.0% / 144% | 38.7% / 85.1% / 131% | 18.7% / 43.6% / 79.9% |
+  | 192 kHz | 75.3% / 143% / 234% | 68.3% / 129% / 204% | 33.1% / 73.5% / 133% |
+
+  - **The ≤ +15 dBV targets.** The targets are ≤ 50% at 44.1 and 48 kHz, and a block ≤ 100% at 96 and 192 kHz. The
+    AVX2 dispatch meets them at 44.1, 48 and 96 kHz. **192 kHz is not real time on this CPU class**, and the scalar
+    path is real time at 44.1 and 48 kHz only.
+  - **Real-time ceilings.** These are the highest level at which every block stays ≤ 100%, in dBV at 44.1 / 48 / 96 /
+    192 kHz. A test that is skipped by default pins them.
+
+    | Build | 44.1 kHz | 48 kHz | 96 kHz | 192 kHz |
+    |---|---|---|---|---|
+    | x86-64 scalar | +36 | +32 | −38 | below −40 |
+    | x86-64-v3 scalar | +37 | +33 | −36 | below −40 |
+    | AVX2 dispatch | +41 | +38 | +37 | −27 |
+
+  - **The guaranteed worst single sample** is a bound, not a measurement. It is four bands at the cap plus a rescue to
+    its cap, which comes to about 4.4 ms in the tables and 10.6 ms with the out-of-range path at 44.1 and 48 kHz.
+  - Apple Silicon and Windows have not been measured.
+- **Scores (plan Task 9).** The scoring runner's `--engine realtime` mode scores the engine. In
+  `docs/a-type-encoder/research/data/realtime-engine-scores.txt`, all 562 C1–C6 cells have the same verdict and
+  mismatch status as the lab's `adopted-model-scores.txt`. Every printed value is equal at the report's precision.
+  One sample was rescued over the scoring, and the run took 63 s against the lab's 468 s.
+- **Known limits.**
+  - **C2 and C6.** The engine reproduces the lab, including its misses on C2 and C6 against the card.
+  - **Robustness is heuristic.** It rests on the trust region, corner snapping and per-junction limiting, and is
+    measured, not proven:
+    - the comparison and stress sets run with 0 failures inside the range;
+    - the rescue catches the rest. The one family found, onsets where the full-wave rectifier hands conduction from
+      one diode to the other, is rescued every time. That is 85 of 13,938 onsets in a neighbourhood scan of the
+      scored cells, plus one scored sample.
+  - **The guard set.** The out-of-range string path and the limiter extension steer only intermediate iterates.
+  - **Rescue cost.** A rescue costs about 5 µs an iteration, against about 0.6 µs for the reduced solve. One that
+    runs long can break a block's budget, although none has been seen to.
+  - **The worst-case bound.** It is far above a period at every rate: it is a bound, and the measured blocks are the
+    real-time evidence.
+- **Tests.** The engine's tests are the `a-type-encoder real-time*` suites in `acfx_a_type_encoder_tests`. The
+  benchmark and ceilings are in `acfx_a_type_encoder_realtime_x86_64` and `..._x86_64_v3`, and are skipped by default:
+
+  ```
+  ACFX_REALTIME_ENGINE_PATH=automatic ./build/test/tests/acfx_a_type_encoder_realtime_x86_64 -tc="*engine's cost*" --no-skip
+  ./build/test/acfx_a_type_encoder_scoring --engine realtime --jobs 8 --output /tmp/realtime-scores.txt
+  ```
 
 ## Running it
 
@@ -156,7 +246,8 @@ cmake --build --preset test --target acfx_a_type_encoder_tests -j 4
 ## Scope: what is intentionally not here
 
 - No effect, plugin target or UI; these follow in their own plans.
-- No real-time reformulation; that is a later step, described above.
+- The real-time reformulation is not in the lab itself: it is the real-time engine (its own section above), with
+  the lab as its reference.
 - None of the eleven other model variants; they stay in TypeScript as sensitivities.
 - No fitting: no parameter is tuned to C1–C6 or to the card's control voltage.
 - No rates beyond the generated 44.1, 48, 64, 96, 192 and 320 kHz. `prepare()` refuses any other
