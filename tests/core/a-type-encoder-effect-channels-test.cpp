@@ -9,7 +9,10 @@
 //     channel's committed control voltage of the previous sample. The hand run: two bare engines,
 //     per sample each one's links set from the other's running control voltages after the previous
 //     sample, then both processed; the effect's output equals float(pin 4 / k) of that run, bit for
-//     bit (L: a −10 dBV-equivalent 1 kHz sine, R: −40, so the link acts on R);
+//     bit (L: a −10 dBV-equivalent 1 kHz sine, R: −40, so the link acts on R). Linked from
+//     prepare, and switched on at the first block: then over the 20 ms crossfade (960 samples at
+//     48 kHz) the j-th sample's link input is Vc_own,prev + (j/960)·(Vc_other − Vc_own,prev), and
+//     Vc_other from j = 960;
 //   - failure (§8; forced through the engine options, a cap of 1 iteration and 1 rescue, as the
 //     engine's cap tests do): the failing channel's output is 0 from the failing sample to the end
 //     of the block; the flag holds the engine's SolveStatus and the channel; at the next block the
@@ -94,13 +97,16 @@ TEST_CASE("independent stereo: each channel is a mono effect, bit for bit") {
 }
 
 TEST_CASE("linked: the one-sample lag, exactly as the hand run with two engines") {
-    for (bool vector : {false, true}) {
+    for (bool vector : {false, true})
+    for (bool crossfade : {false, true}) {
         if (vector && !eng::vectorPathAvailable()) continue;
         CAPTURE(vector);
+        CAPTURE(crossfade);
         ATypeEncoderEffect fx;
         fx.setEnginePath(vector ? ATypeEncoderEffect::EnginePath::vector : ATypeEncoderEffect::EnginePath::scalar);
+        if (!crossfade) setPlain(fx, acfx::kATypeStereoLink, 1.0f);
         fx.prepare(acfx::ProcessContext{kRate, 512, 2});
-        setPlain(fx, acfx::kATypeStereoLink, 1.0f);
+        if (crossfade) setPlain(fx, acfx::kATypeStereoLink, 1.0f);
         const double k = fx.voltsPerUnit();
         const double lAmp = std::sqrt(2.0) * std::pow(10.0, -10.0 / 20.0) / k, rAmp = std::sqrt(2.0) * std::pow(10.0, -40.0 / 20.0) / k;
         std::vector<float> l = sine(lAmp, 1000.0, 9600), r = sine(rAmp, 1000.0, 9600);
@@ -117,8 +123,12 @@ TEST_CASE("linked: the one-sample lag, exactly as the hand run with two engines"
         bool same = true, linkActed = false;
         for (std::size_t n = 0; n < lIn.size(); ++n) {
             const float in[2] = {lIn[n], rIn[n]}, got[2] = {l[n], r[n]};
+            const double a = crossfade && n + 1 < 960 ? static_cast<double>(n + 1) / 960.0 : 1.0;
             for (std::size_t c = 0; c < 2; ++c) {
-                for (int b = 1; b <= 4; ++b) REQUIRE(e[c].setLinkedControlVolts(b, last[1 - c][static_cast<std::size_t>(b - 1)]));
+                for (std::size_t b = 0; b < 4; ++b) {
+                    const double v = a == 1.0 ? last[1 - c][b] : last[c][b] + a * (last[1 - c][b] - last[c][b]);
+                    REQUIRE(e[c].setLinkedControlVolts(static_cast<int>(b) + 1, v));
+                }
                 const eng::EncoderTaps t = e[c].processSample(static_cast<double>(in[c]) * k);
                 same = same && sameBits(got[c], static_cast<float>(t.pin4 / k));
             }

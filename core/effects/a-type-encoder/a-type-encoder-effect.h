@@ -15,11 +15,15 @@
 //     linearly over 20 ms (the engine sees each sample's value; no state is touched); a band-mask
 //     change crossfades the old and new summing lines over 20 ms in the engine (every compressor
 //     runs on, R6), a change arriving during a crossfade waiting for the next block; bypass
-//     crossfades processed to dry over 20 ms, the engine running on; the timing factor and the
-//     link latch at the block boundary;
+//     crossfades processed to dry over 20 ms, the engine running on; the timing factor latches
+//     at the block boundary; the link crossfades over 20 ms (below);
 //   - the stereo link (§7, R7): each band of each channel takes max(Vc_own, Vc_other) where
 //     Vc_other is the other channel's committed control voltage of the previous sample (its
-//     running Vc, the band on or off); mono, or unlinked, runs each channel alone;
+//     running Vc, the band on or off); mono, or unlinked, runs each channel alone. A link change
+//     crossfades over 20 ms (off-plan: the plan latched it at the block boundary, which steps
+//     the quieter channel's control voltage, a click by Task 6's bound): with a running from 0
+//     to 1 (on) or 1 to 0 (off), the engine's link input is Vc_own,prev + a·(Vc_other − Vc_own,prev),
+//     exactly Vc_other at a = 1 (the R7 link, bit for bit), and no link at all once a reaches 0;
 //   - failure (§8): when a channel's engine records a decision-7 failure, that channel's output is
 //     0 for the rest of the block; the sticky flag keeps the first failure's SolveStatus and its
 //     channel; at the next block the channel's engine is restored from its rest copy (both
@@ -132,6 +136,11 @@ public:
         for (int i = 0; i < io.numSamples(); ++i) {
             const double gIn = inputGain_.next(), gOut = outputGain_.next(), k = k_.next(), wet = wet_.next();
             pushRampedEngineValues();
+            double mix = 0.0;
+            if (linkActive_) {
+                mix = linkMix_.next();
+                if (mix == 0.0 && !linkMix_.ramping()) unlinkEngines();
+            }
             for (int ch = 0; ch < chans; ++ch) {
                 float* s = io.channel(ch) + i;
                 ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
@@ -141,7 +150,10 @@ public:
                 }
                 if (linkActive_) {
                     const ChannelState& other = channels_state_[static_cast<std::size_t>(1 - ch)];
-                    for (int b = 1; b <= 4; ++b) (void)c.engine.setLinkedControlVolts(b, other.lastVc[static_cast<std::size_t>(b - 1)]);
+                    for (std::size_t b = 0; b < 4; ++b) {
+                        const double v = mix == 1.0 ? other.lastVc[b] : c.lastVc[b] + mix * (other.lastVc[b] - c.lastVc[b]);
+                        (void)c.engine.setLinkedControlVolts(static_cast<int>(b) + 1, v);
+                    }
                 }
                 const double x = static_cast<double>(*s);
                 const a_type_encoder::EncoderTaps t = c.engine.processSample((x * gIn) * k);
@@ -223,7 +235,7 @@ private:
             (void)e.setTimingFactor(config_.timing);
             (void)e.setBandMask(config_.bandsOn, 0);
         }
-        setLink(config_.linked && channels_ == 2);
+        setLink(config_.linked && channels_ == 2, 0);
     }
 
     // The block boundary: restores after last block's failures, then the latch.
@@ -245,7 +257,7 @@ private:
             wet_.moveTo(config_.bypass ? 0.0 : 1.0, transitionSamples_);
             for (int ch = 0; ch < channels_; ++ch)
                 (void)channels_state_[static_cast<std::size_t>(ch)].engine.setTimingFactor(config_.timing);
-            setLink(config_.linked && channels_ == 2);
+            setLink(config_.linked && channels_ == 2, transitionSamples_);
         }
         // The mask, now or (while a crossfade runs) at a later block.
         for (int ch = 0; ch < channels_; ++ch) {
@@ -267,19 +279,27 @@ private:
         }
     }
 
-    void setLink(bool on) noexcept {
+    // The link toward on or off: at once (prepare, reset) or over the transition (a latch).
+    void setLink(bool on, int samples) noexcept {
         if (on && !linkActive_) {
             for (int ch = 0; ch < channels_; ++ch) {
                 ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
                 for (int b = 1; b <= 4; ++b) c.lastVc[static_cast<std::size_t>(b - 1)] = c.engine.bandControlVolts(b);
             }
+            linkActive_ = true;
         }
-        if (!on) {
-            for (int ch = 0; ch < channels_; ++ch)
-                for (int b = 1; b <= 4; ++b)
-                    (void)channels_state_[static_cast<std::size_t>(ch)].engine.setLinkedControlVolts(b, std::numeric_limits<double>::quiet_NaN());
+        if (samples > 0) {
+            linkMix_.moveTo(on ? 1.0 : 0.0, samples);
+        } else {
+            linkMix_.set(on ? 1.0 : 0.0);
         }
-        linkActive_ = on;
+        if (!on && !linkMix_.ramping()) unlinkEngines();
+    }
+    void unlinkEngines() noexcept {
+        for (int ch = 0; ch < channels_; ++ch)
+            for (int b = 1; b <= 4; ++b)
+                (void)channels_state_[static_cast<std::size_t>(ch)].engine.setLinkedControlVolts(b, std::numeric_limits<double>::quiet_NaN());
+        linkActive_ = false;
     }
 
     void fail(int ch) noexcept {
@@ -305,7 +325,8 @@ private:
     }
 
     void updateStatus() noexcept {
-        bool ramping = inputGain_.ramping() || outputGain_.ramping() || k_.ramping() || amount_.ramping() || wet_.ramping();
+        bool ramping = inputGain_.ramping() || outputGain_.ramping() || k_.ramping() || amount_.ramping() || wet_.ramping() ||
+                       linkMix_.ramping();
         for (const a_type_encoder_effect::LinearRamp& r : bandGains_) ramping = ramping || r.ramping();
         std::int64_t rescues = 0;
         for (int ch = 0; ch < channels_; ++ch) {
@@ -341,7 +362,7 @@ private:
     bool prepared_ = false;
     bool linkActive_ = false;
     std::array<ChannelState, 2> channels_state_{};
-    a_type_encoder_effect::LinearRamp inputGain_{}, outputGain_{}, k_{}, amount_{}, wet_{};
+    a_type_encoder_effect::LinearRamp inputGain_{}, outputGain_{}, k_{}, amount_{}, wet_{}, linkMix_{};
     std::array<a_type_encoder_effect::LinearRamp, 4> bandGains_{};
     Status status_{};
 };

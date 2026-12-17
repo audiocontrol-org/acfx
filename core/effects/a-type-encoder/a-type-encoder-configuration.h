@@ -18,9 +18,10 @@
 //     a factor (percent/100), the timing factor, link, Reference (dBFS) and bypass, from one set of
 //     plain values;
 //   - isReferencePosition: every control with a reference position at it (design §4.3);
-//   - LinearRamp: a value moving linearly to its target over a fixed number of samples (20 ms,
-//     design §6), restarting from where it is when the target changes; exactly the target when
-//     done.
+//   - LinearRamp: a value moving linearly to its target over a fixed number of samples N (20 ms,
+//     design §6), restarting from where it is when the target changes: from v0, the j-th sample
+//     after the change is v0 + (j/N)·(target − v0), computed afresh each sample (no accumulated
+//     step), and exactly the target from j = N.
 // Omits: what the effect does with each value (a-type-encoder-effect.h).
 // Real-time: nothing here allocates, locks or throws.
 
@@ -146,36 +147,39 @@ class LinearRamp {
 public:
     // Settled at v.
     void set(double v) noexcept {
-        value_ = target_ = v;
-        step_ = 0.0;
-        remaining_ = 0;
+        value_ = target_ = start_ = v;
+        total_ = done_ = 0;
     }
     // Toward v over `samples` from the current value (no ramp when already there or samples < 1).
     void moveTo(double v, int samples) noexcept {
-        if (v == target_ && remaining_ == 0) return;
+        if (v == target_ && total_ == 0) return;
         target_ = v;
         if (samples < 1 || v == value_) {
             set(v);
             return;
         }
-        step_ = (v - value_) / samples;
-        remaining_ = samples;
+        start_ = value_;
+        total_ = samples;
+        done_ = 0;
     }
     // The value for the next sample.
     double next() noexcept {
-        if (remaining_ > 0 && --remaining_ == 0) {
-            value_ = target_;
-        } else if (remaining_ > 0) {
-            value_ += step_;
+        if (total_ > 0) {
+            if (++done_ >= total_) {
+                value_ = target_;
+                total_ = done_ = 0;
+            } else {
+                value_ = start_ + (static_cast<double>(done_) / total_) * (target_ - start_);
+            }
         }
         return value_;
     }
     double value() const noexcept { return value_; }
-    bool ramping() const noexcept { return remaining_ > 0; }
+    bool ramping() const noexcept { return total_ > 0; }
 
 private:
-    double value_ = 0.0, target_ = 0.0, step_ = 0.0;
-    int remaining_ = 0;
+    double value_ = 0.0, target_ = 0.0, start_ = 0.0;
+    int total_ = 0, done_ = 0;
 };
 
 }  // namespace acfx::a_type_encoder_effect
