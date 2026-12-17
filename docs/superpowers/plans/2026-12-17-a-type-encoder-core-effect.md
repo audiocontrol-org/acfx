@@ -1,0 +1,274 @@
+# A-Type Encoder Core Effect, CLI and Plugin Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+Status: **draft for the operator's review, 2026-12-17.**
+
+**Goal:** Turn the real-time engine into a usable effect:
+- `acfx::Effect` in `core/effects/a-type-encoder/`, with the full parameter table, the presets, atomic configuration
+  changes, stereo link, the level mapping, the real-time warning and failure handling;
+- the `atype` CLI in `adapters/cli/`;
+- a plugin target through `acfx_add_effect_plugin`;
+- 88.2 and 176.4 kHz support and all 16 band combinations.
+
+**Spec:** `docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md`, approved 2026-12-17 with the
+recommendation on R1–R7. This plan implements all of it. "Design §n" below means that record.
+
+**Architecture:**
+- **The engine,** promoted to `core/primitives/a-type-encoder/` (R1), gains five hooks: band output gains into the
+  summing line, an Amount factor on the correction term, a detector timing factor, a linked control-voltage input, and
+  a rest-state snapshot. All four compressors run whatever the mask (R6).
+- **The effect** wraps one engine per channel:
+  - a latched `Configuration`, with ramps and crossfades (design §6);
+  - the calibration (design §5);
+  - status: the reference indicator, the real-time warning, the failure flag and counters.
+- **The CLI and the plugin** are thin adapters over the effect.
+
+**Tech Stack:**
+- C++20 for tests, the CLI and the plugin; the core headers compile as C++17.
+- CMake and doctest, with the allocation sentinel.
+- The TypeScript generator on Bun.
+- JUCE and clap-juce-extensions through the existing `desktop` preset.
+- dr_wav, pinned through CPM.
+
+## Global Constraints
+
+- **The CLAUDE.md commandments apply.**
+  - No AI attribution in commits.
+  - Commit and push per task. Pull and rebase before committing.
+  - Add files by explicit path.
+  - No hooks.
+  - Never touch the untracked `.design-cache.before-producer-key.json` or `warm.out`.
+- **The exact lab stays the reference.**
+  - Its behaviour does not change.
+  - Task 1 changes only include paths, and Task 2 changes only generated tables, adding rates and configurations.
+  - The lab's bit-identity, equivalence, floor and allocation tests stay green throughout.
+- **The engine at its reference positions stays bit-identical to itself before this plan,** at every existing rate on
+  both paths: gains 0 dB, Amount 100%, timing 1×, link off, mask unchanged.
+- **Real time.** No allocation, locks, I/O or throws in `process()` or on the per-sample path. `prepare` and `reset`
+  may throw and allocate.
+- **No fallbacks.**
+  - The only failure response is design §8 (mute, flag, reset).
+  - Unsupported rates, formats or channel counts are descriptive errors.
+- **Independent expectations.** No acceptance criterion is authored by the implementer of what it tests. The figures
+  here come from the design; any bound this plan proposes is the operator's to approve with the plan.
+- **Runs.**
+  - Target about 15 minutes or less, and benchmark first.
+  - Check `free -h`, the load and `pgrep -a cc1plus` before heavy work.
+  - The JUCE build is heavy: build only the A-type plugin target, with `-j4`.
+- **Files** ≤ 500 lines, each with a header comment, with descriptive names.
+- **Toolchain:** cmake and ninja from `/home/linuxbrew/.linuxbrew/bin`, Bun from `~/.bun/bin`.
+- **Known baseline failures:** the templated float golden, AR2+AR3 and FR-046a/b. Only these three may fail.
+
+## Review Focus
+
+1. **Bit-identity at reference positions,** through every hook and through the effect's mapping.
+2. **Atomic configuration and transitions** (design §6): no partial configuration ever processed; ramps and
+   crossfades as specified.
+3. **Stereo link** (design §7): the one-sample lag exactly as specified, on both paths, and independent mode
+   untouched.
+4. **Failure handling** (design §8): never a NaN out, and recovery at the next block.
+5. **New tables:** the same generator and checks; classes labelled.
+6. **Adapters stay thin:** no DSP in the CLI or the plugin.
+
+---
+
+### Task 0: Baseline
+
+- [ ] Record the HEAD commit and a full ctest run (only the three known failures).
+- [ ] Record the engine's pin-4 hash fixture: one C3 ramp, one noise run and one C6 step at each existing rate, on both
+  paths. Store it as a frozen side-by-side copy, not as stored hashes (memory: platform-ulp goldens). It is the
+  bit-identity reference for Tasks 1, 3 and 4.
+
+### Task 1: Promote the engine to `core/primitives/a-type-encoder/` (R1)
+
+- [ ] Move the engine's headers there: `realtime-*.h`, `string-tables.h`, and the pieces the engine shares with the
+  lab (generated filter and summing tables, card parameters, gain stage, limiter tables, summing networks, the
+  detector law headers the engine reuses). Use `git mv` so history follows.
+- [ ] The lab headers include the shared pieces from their new location. Only include paths change.
+- [ ] Update the tests, tools, the scoring runner and the README paths.
+- [ ] `core/primitives/` must not include `core/labs/`. Check with grep.
+- [ ] **Test:** full ctest is unchanged. The lab's bit-identity tests and the engine fidelity suite pass, and the
+  Task 0 fixture is bit-identical.
+- [ ] Commit: "Primitives: the real-time A-type encoder engine promoted from the lab".
+
+### Task 2: Tables at 88.2 and 176.4 kHz, and all 16 band combinations
+
+- [ ] **Generator:** add 88200 and 176400 Hz to the rate list. Extend `LINE_CONFIGURATIONS` to all 16 masks, under the
+  band-off rule (Rn09 removed, the summing-node rise kept). Each configuration carries its class: all-on is the
+  baseline, the studio trick and the rest are Estimated.
+- [ ] Generate one header per rate and re-stamp the provenance (stamps only). The lab's `prepare()` rate lookup gains
+  the two rates.
+- [ ] **Tests:**
+  - The fit-band filter check at 88.2 and 176.4 kHz, with the existing bound.
+    - Any band that exceeds it is a **stop**: report it to the operator, who decides whether it becomes a pinned known
+      limit like 44.1 kHz band 1.
+  - The 9 new line configurations against the TypeScript block model's summing weights at 48 kHz and one high rate,
+    to the generator's existing tolerance.
+  - Each of the 16 masks prepares and runs at every rate, on both paths.
+  - The 7 old configurations are bit-identical to Task 0.
+- [ ] Commit and push.
+
+### Task 3: Engine hooks
+
+Add to `RealtimeEncoder`, each defaulting to its reference position, all noexcept on the per-sample path:
+
+- [ ] **All four compressors run** (R6). An off band's compressor is prepared and stepped, and only the summing line
+  leaves it out.
+  - **Test:** pin 4 at the 7 old masks is bit-identical to Task 0. An off band's compressor state matches a run in which
+    it is on, sample for sample.
+- [ ] **Band output gain** `g_n` scales `y_n` into the summing line, after the detector tap (design §4.2).
+  - **Tests:** at 1.0, bit-identical. At 0.5, the band's control voltage is unchanged (exact), and pin 8 equals a hand
+    computation through the line network, to 1e-12 relative.
+- [ ] **Amount** `a` multiplies the `tp61` term of pin 4 (design §4.2).
+  - **Tests:** at 1.0, bit-identical. At 0, pin 4 equals `kOutputSumGain · tp33`, exactly. The control voltages do not
+    depend on `a` (exact).
+- [ ] **Timing factor** `t` scales the detector's smoothing capacitors.
+  - Name the capacitors from `docs/a-type-encoder/research/detector.md` in the code: the ones that set the attack and
+    release time constants, not the signal coupling capacitors. If which ones those are is unclear, **stop and ask the
+    operator**.
+  - Changing `t` between samples keeps the capacitor voltages.
+  - **Tests:**
+    - at 1.0, bit-identical;
+    - at 0.5 and 2×, the settled control voltage of a C3 sine (1 kHz, −30 and −10 dBV) matches the 1× value to 1e-6
+      relative (the static curve stays put, design decision 7);
+    - C6's t90 scales by roughly `t`. This is a report, not a gate.
+- [ ] **Linked control voltage.** An optional per-band external `Vc_other` (NaN when unlinked). The attenuator takes
+  `max(Vc_own, Vc_other)` (design §7), on the scalar and vector paths, with the corner handled by the existing
+  snapping.
+  - **Tests:**
+    - NaN gives bit-identity;
+    - a constant `Vc_other` below the band's control voltage changes nothing;
+    - a constant above it drives the attenuator at that value, checked against the lab's attenuator law at that `Vc`;
+    - scalar and vector agree to 1e-12.
+- [ ] **Rest snapshot.** `restState()` is captured at the end of `prepare`. `restoreRest()` copies it back with no
+  solve.
+  - **Test:** after a forced failure and a restore, the output equals a freshly prepared engine's, bit for bit.
+- [ ] Re-run the Task 8 allocation test (engine) with every hook moved off its reference position.
+- [ ] Commit and push, one commit per hook.
+
+### Task 4: The effect
+
+Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, `-calibration.h`, `-status.h`,
+`-presets.h` and `-effect.h` (design §3).
+
+- [ ] **Parameters:** the design §4.1 table, verbatim, as `ParameterDescriptor`s with `static_assert` validity.
+  Detector timing uses log skew.
+- [ ] **Calibration:**
+  - k(L_ref) from design §5, in double;
+  - FS = −10.46 − R + G dBV;
+  - the inverse mapping on output (R3).
+  - **Test:** a −18 dBFS RMS 850 Hz sine at the defaults reaches pin 10 at 300 mV RMS, within 1e-9 relative.
+- [ ] **Configuration latch:**
+  - pending values are written by `setParameter`;
+  - one `Configuration` is built at the start of `process`;
+  - ramps of 20 ms for the gains and k;
+  - a 20 ms crossfade between the old and new summing lines on a mask change;
+  - a 20 ms dry/wet crossfade for bypass;
+  - timing and link latch at the block boundary.
+- [ ] **Channels:** one engine per channel, mono or stereo; more channels fails `prepare`. In linked mode, each
+  channel's `Vc_other` is the other channel's committed control voltage from the previous sample (R7).
+- [ ] **Status:**
+  - the reference indicator (design §4.3);
+  - the real-time warning (design §5, M = 6 dB, against the per-channel ceiling, R4/R5; "unmeasured" where no ceiling
+    is pinned);
+  - the sticky failure flag with its `SolveStatus`;
+  - counters for failures, resets and rescues.
+- [ ] **Failure handling** (design §8):
+  - the rest of the block is zero for that channel;
+  - the channel is restored at the next block (both channels when linked);
+  - the flag can be cleared through an explicit call.
+- [ ] **Float I/O:** float in, double through the engine, float out. Denormals cannot arise in the engine's double
+  state at rest. Assert this in a test with a long silence after a loud burst.
+- [ ] Commit and push, in pieces.
+
+### Task 5: Presets and the reference indicator
+
+- [ ] The four presets of design §9. Each sets every parameter, and their labels carry their class. The default is
+  "Studio trick (estimated)".
+- [ ] **Tests:**
+  - each preset recalls as one configuration, with no partial-latch block;
+  - the reference indicator is true only for "Original encoder" at reference positions, and false while any ramp runs;
+  - automation sweeps of the band switches, timing and link.
+- [ ] Commit and push.
+
+### Task 6: Effect verification
+
+- [ ] **Bit-identity:** at reference positions, unlinked and with nothing ramping, the effect's output equals
+  `float(pin4 / k)` from the bare engine on the Task 0 inputs, at every rate (7), on both paths.
+- [ ] **C1–C6 through the effect:** add `--engine effect` to the scoring runner (reference positions, stock and studio
+  trick). The full scored run must give every verdict equal to `adopted-model-scores.txt`; any difference is a
+  **stop**. Expected run time is about 70 s.
+- [ ] **Block-size independence:** block sizes 1, 32, 512 and 4096 give identical output on the C3 ramp, the eight C6
+  steps and 10 s of −20 dBV noise, at 44.1 and 96 kHz.
+- [ ] **No clicks (proposed bound, for the operator to approve with this plan).**
+  - For each transition (gain, Reference, mask, timing, link, bypass, preset recall), on a 1 kHz −20 dBV sine and on
+    noise: the largest |second difference| of the output during the transition window, plus 20 ms after it, must not
+    exceed 2× the larger of the same measure over the 20 ms before and the 20 ms after the window.
+  - A step in the output with no ramp breaks this by orders of magnitude, so the test separates a click from a ramp.
+- [ ] **Allocation:** 0 allocations through `process` for every rate, mono and stereo, linked and not, across every
+  transition, a forced failure and its reset (engine Task 8's sentinel).
+- [ ] **NaN:** forced failures in every position of a block; the output never holds a NaN or infinity.
+- [ ] Commit and push.
+
+### Task 7: Ceilings for the effect
+
+- [ ] The benchmark's ceiling run writes `core/primitives/a-type-encoder/a-type-encoder-ceilings.h`: per rate (7), per
+  path, per build, with the build stamp.
+- [ ] The pin test checks the table against a fresh measurement (skip by default), as the ceiling test does now.
+- [ ] Measure and pin 88.2 and 176.4 kHz, and re-measure the rest.
+- [ ] **Cost:** the effect's overhead over the bare engine, mean per sample at 48 kHz on both paths. Report it against
+  the design's target (under 5% of the engine's mean); exceeding the target is reported, not a stop.
+  - Also report a stereo instance's worst block, against one channel's (R5).
+- [ ] **Test:** the warning's state at the design §5 table's rows, using the pinned table.
+- [ ] Commit and push.
+
+### Task 8: The `atype` CLI
+
+- [ ] New adapter `adapters/cli/`, with dr_wav pinned through CPM. Record its licence in the third-party licences
+  file.
+- [ ] The command line as in design §10, with every flag mapped through the parameter table, not parsed
+  independently.
+- [ ] **Formats:**
+  - read and write 16-, 24- and 32-bit integer and 32-bit float WAV, mono or stereo;
+  - other formats or channel counts are descriptive errors with a non-zero exit;
+  - the output format is the input's unless `--format` says otherwise.
+- [ ] **Metadata JSON:** the configuration, reference status, rate, path, ceiling and warning, counters, and build
+  stamps.
+- [ ] **Tests** (`tests/adapters/cli/`):
+  - a round trip in each format;
+  - the CLI output equals the effect's output on the same input, in 512-sample blocks;
+  - every error path;
+  - the metadata fields are present with their values;
+  - `--preset` and `--bands` match the parameter table.
+- [ ] Commit and push.
+
+### Task 9: The plugin target
+
+- [ ] Add an `acfx_add_effect_plugin` call to `adapters/plugin/CMakeLists.txt`:
+  - EFFECT_TYPE `acfx::ATypeEncoderEffect`;
+  - PRODUCT "acfx A-Type Encoder" (no "Dolby", record §3);
+  - a unique PLUGIN_CODE and CLAP_ID `org.acfx.a-type-encoder`;
+  - CLAP features audio-effect.
+  - Development builds use the harmonic-readout editor (record §7).
+- [ ] Build the target under the `desktop` preset on this machine (VST3 and CLAP; AU is macOS only). If JUCE cannot
+  build here, **stop and report**; do not work around it.
+- [ ] **Tests:**
+  - any existing plugin tests run for the new target;
+  - the parameter list the plugin exposes matches the table (names, ranges, defaults).
+- [ ] Commit and push.
+
+### Task 10: Docs and hand-off
+
+- [ ] `core/effects/a-type-encoder/README.md`:
+  - parameters and their reference positions;
+  - the mapping, with FS for the defaults;
+  - the ceilings table and the warning;
+  - stereo cost;
+  - the link law and its lag;
+  - failure handling;
+  - presets and classes;
+  - known limits (192 kHz, scalar 96 kHz, unmeasured platforms).
+- [ ] The design gets a §13 outcome; tick the plan.
+- [ ] A hand-off to the operator.
+- [ ] Commit and push.
