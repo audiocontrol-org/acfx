@@ -10,15 +10,20 @@
 //     suppressed), and the raw maximum is kept beside it;
 //   - the mean: the comparison set's tone bursts (a-type-encoder-comparison-set.h toneBursts:
 //     every frequency and level, 50 ms on and 25 ms off), stock: Σ block medians ÷ Σ samples;
-//   - the loudest case: the largest per-input mean among the +9.5 dBV 15 kHz tone burst and the
-//     above-rail bursts (loudStress at +15 and +20 dBV, octave points, 100 ms on, 50 ms off), stock;
-//   - the worst 32-sample block: the largest block median over all those inputs (and the raw
-//     maximum beside it);
+//   - two material classes (operator, 2026-12-16): up to +15 dBV (the card's top characterised
+//     level plus 5.5 dB), and above +15 dBV to the input range's edge;
+//   - up to +15 dBV: the loudest case, the largest per-input mean among the +9.5 dBV 15 kHz tone
+//     burst and the loud bursts at +9.5 and +15 dBV (loudStress, octave points, 100 ms on, 50 ms
+//     off), stock; the worst 32-sample block, the largest block median over the tone bursts and
+//     those (and the raw maximum beside it);
+//   - above +15 dBV: the loud bursts at +20 dBV and sines at +30, +40, +50 and +60 dBV at the octave
+//     points (100 ms on, 50 ms off; inside the range at every rate, design §5a): the loudest
+//     per-input mean and the worst block median (and the raw maximum), reported against 100%;
 //   - the guaranteed worst single sample: 4 bands × the cap (100) × the worst per-iteration cost,
 //     plus the rest of the encoder:
 //     - the worst in-table iteration: each band's compressor alone on its input (the lab's own
-//       filters), on the above-rail bursts at +20 dBV and the +9.5 dBV 15 kHz burst (a subsample of
-//       the loud set: +15 dBV omitted), 5 repeats of each step() timed, the median per sample ÷ its
+//       filters), on the bursts at +20 dBV and the +9.5 dBV 15 kHz burst (a subsample of the loud
+//       material: +15 dBV and +30 to +60 dBV omitted), 5 repeats of each step() timed, the median per sample ÷ its
 //       iterations, the largest over samples of at least 10 iterations (a step's own overhead,
 //       the law at the root, the commit and the make-up, is in it: conservative). It is the
 //       engine's whole iteration: the drive law, corner snapping, the trust region, the 6×6 solve,
@@ -26,15 +31,17 @@
 //     - the out-of-range string path (review, 2026-12-16): each string's exact law
 //       (exactStringLaw: a seriesCurrent solve of up to 500 iterations and, for the attack string,
 //       the junction-voltage recovery of up to 100) timed at 400 voltages per sign from the
-//       table's edge (40 V) to 1e4 V, log-spaced, the median of 5 each, the worst per string; the
+//       fine table's edge (40 V) to 1e4 V (beyond the coarse grids' 700 V it is the path taken), log-spaced, the median of 5 each, the worst per string; the
 //       worst iteration then adds all three strings' worst (three strings out of range in one
 //       iteration), stated beside the in-table cost;
 //     - the rest of the encoder: the worst block median on silence (stock, 100 ms) ÷ 32 — the
 //       filters, the summing networks and four one-iteration solves (conservative);
 //   - the iteration totals over the timed inputs (mean and max per band-sample) for the record.
-// Gate (decisions 1, 4 and 6): at 44.1 and 48 kHz the mean and the loudest case each ≤ 50% and the
-//   worst block ≤ 50% of its budget; at 96 and 192 kHz each < 100% and the worst block ≤ 100%. The
-//   guaranteed worst sample is reported, not gated.
+// Gate (decisions 1, 4 and 6, amended by the operator 2026-12-16): for material up to +15 dBV, at
+//   44.1 and 48 kHz the mean and the loudest case each ≤ 50% and the worst block ≤ 50% of its
+//   budget; at 96 and 192 kHz each < 100% and the worst block ≤ 100%. Above +15 dBV, at every
+//   rate, every block ≤ 100% of its budget (real time). The guaranteed worst sample is reported,
+//   not gated.
 // Skipped by default: -tc="*real-time engine's cost*" --no-skip. It is built into the shipping-flag
 //   measurement targets (tests/a-type-encoder-tests.cmake): acfx_a_type_encoder_realtime_x86_64
 //   (-O3, baseline) and acfx_a_type_encoder_realtime_x86_64_v3 (-O3 -march=x86-64-v3, FMA).
@@ -58,6 +65,9 @@
 #include <vector>
 
 namespace {
+
+// The card's top characterised level plus 5.5 dB: the material class boundary (operator, 2026-12-16).
+constexpr double kCardTopPlusDbv = 15.0;
 
 namespace lab = acfx::labs::a_type_encoder;
 namespace gen = acfx::labs::a_type_encoder::generated;
@@ -235,14 +245,22 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
             toneSamples += c.samples;
             tally(c);
         }
-        // The loudest case: the +9.5 dBV 15 kHz burst and the above-rail bursts.
-        std::vector<cmp::Group> loud;
+        // Material up to +15 dBV: the loudest case among the +9.5 dBV 15 kHz burst and the loud
+        // bursts at +9.5 and +15 dBV. Above +15 dBV to the input range's edge: the loud bursts at
+        // +20 dBV and sines at +30 to +60 dBV (inside the range at every rate, design §5a).
+        std::vector<cmp::Group> loud, above;
         for (const cmp::Group& g : cmp::toneBursts(rate)) {
             const cmp::Segment s = cmp::loudest(g.segments);
             if (s.frequencyHz == 15000.0 && s.levelDbv == 9.5) loud.push_back(g);
         }
         for (const cmp::Group& g : cmp::loudStress(rate)) {
-            if (cmp::loudest(g.segments).levelDbv > 9.5) loud.push_back(g);
+            (cmp::loudest(g.segments).levelDbv <= kCardTopPlusDbv ? loud : above).push_back(g);
+        }
+        for (double f : cmp::octavePoints(rate)) {
+            for (double level : {30.0, 40.0, 50.0, 60.0}) {
+                above.push_back(cmp::Group{cmp::groupName("above", rate, f, cmp::levelName(level)), rate,
+                                           {{0.1, level, f}, {0.05, std::nan(""), f}}, {cmp::kStock}});
+            }
         }
         double loudestNs = 0.0;
         std::string loudestName;
@@ -255,10 +273,29 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
                 loudestName = g.name;
             }
         }
+        double aboveNs = 0.0, aboveBlock = 0.0, aboveRaw = 0.0;
+        std::string aboveName, aboveBlockName;
+        bool aboveOk = true;
+        for (const cmp::Group& g : above) {
+            const InputCost c = timeEncoder(rate, cmp::render(g.segments, rate));
+            aboveOk = aboveOk && c.ok;
+            const double perSample = c.totalNs / static_cast<double>(c.samples);
+            if (perSample > aboveNs) {
+                aboveNs = perSample;
+                aboveName = g.name;
+            }
+            if (c.worstBlockNs > aboveBlock) {
+                aboveBlock = c.worstBlockNs;
+                aboveBlockName = g.name;
+            }
+            aboveRaw = std::max(aboveRaw, c.rawMaxBlockNs);
+        }
         // The guaranteed worst sample.
         double worstIteration = 0.0;
         int samplesUsed = 0;
-        for (const cmp::Group& g : loud) {
+        std::vector<cmp::Group> sampled = loud;
+        for (const cmp::Group& g : above) sampled.push_back(g);
+        for (const cmp::Group& g : sampled) {
             const cmp::Segment s = cmp::loudest(g.segments);
             if (!(s.levelDbv == 9.5 || s.levelDbv == 20.0)) continue;
             const std::vector<double> pin10 = cmp::render(g.segments, rate);
@@ -274,9 +311,14 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
         std::printf("\n== %.1f kHz (period %.0f ns, block budget %.0f ns) ==\n", rate / 1000.0, periodNs, kBlock * periodNs);
         std::printf("mean over the tone bursts: %.0f ns/sample = %.1f%% of a core\n", toneNs / static_cast<double>(toneSamples),
                     100.0 * meanShare);
-        std::printf("loudest case (%s): %.0f ns/sample = %.1f%%\n", loudestName.c_str(), loudestNs, 100.0 * loudShare);
-        std::printf("worst 32-sample block: median of 5 %.0f ns = %.1f%% of its budget; raw maximum %.0f ns = %.1f%%\n", worstBlock,
-                    100.0 * blockShare, rawBlock, 100.0 * rawBlock / (kBlock * periodNs));
+        std::printf("up to +15 dBV: loudest case (%s): %.0f ns/sample = %.1f%%\n", loudestName.c_str(), loudestNs, 100.0 * loudShare);
+        std::printf("up to +15 dBV: worst 32-sample block: median of 5 %.0f ns = %.1f%% of its budget; raw maximum %.0f ns = %.1f%%\n",
+                    worstBlock, 100.0 * blockShare, rawBlock, 100.0 * rawBlock / (kBlock * periodNs));
+        const double aboveShare = aboveNs / periodNs, aboveBlockShare = aboveBlock / (kBlock * periodNs);
+        std::printf("above +15 dBV to the edge: loudest (%s) %.0f ns/sample = %.1f%%; worst block (%s) median of 5 %.0f ns = "
+                    "%.1f%% of its budget; raw maximum %.1f%%; every run ok: %s\n",
+                    aboveName.c_str(), aboveNs, 100.0 * aboveShare, aboveBlockName.c_str(), aboveBlock, 100.0 * aboveBlockShare,
+                    100.0 * aboveRaw / (kBlock * periodNs), aboveOk ? "yes" : "no");
         std::printf("worst iteration in the tables %.0f ns (%d samples of >= 10 iterations); with three exact strings %.0f ns; "
                     "rest of the encoder %.0f ns/sample\n",
                     worstIteration, samplesUsed, worstIteration + exactSum, restNs);
@@ -287,6 +329,9 @@ TEST_CASE("the real-time engine's cost at 44.1, 48, 96 and 192 kHz" * doctest::s
                     bandSamples > 0 ? static_cast<double>(iterations) / static_cast<double>(bandSamples) : 0.0, maxIterations,
                     allOk ? "yes" : "no");
         CHECK(allOk);
+        CHECK(aboveOk);
+        // Above +15 dBV: real time, every block within its budget (operator, 2026-12-16).
+        CHECK(aboveBlockShare <= 1.0);
         const bool base = rate < 50000.0;
         if (base) {
             CHECK(meanShare <= 0.5);
