@@ -354,6 +354,37 @@ Some cases may be skipped by default if long; the default run stays under about 
       1576 for a band set.
 - [x] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
 
+### Task: The AVX2 four-band path (operator, 2026-12-16; before Task 7's re-gate)
+
+**Files:**
+- `core/labs/a-type-encoder/realtime-vector-lanes.h`: the lanes abstraction, the vector exp and the CPU query.
+- `core/labs/a-type-encoder/realtime-vector-newton.h`: the four-lane Newton solve.
+- Changes to `realtime-band-compressor.h` (the step split into begin, solve and finish, so the vector solve shares
+  the compressor's prepare, decision 7 and stats) and to `realtime-encoder.h` (the engine path, chosen at
+  prepare).
+- Tests:
+  - `tests/core/a-type-encoder-realtime-vector-lanes-test.cpp`;
+  - `tests/core/a-type-encoder-realtime-vector-path-test.cpp`;
+  - the harness's engine-path switch, which drives Task 6's sets.
+
+- [ ] **Lanes.** The lanes are the four bands, in lockstep per sample.
+  - Each lane has its own convergence mask: a converged or failed lane stops changing.
+  - Each lane has its own corner snapping, guard, junction limiting and decision-7 record by value.
+  - The scalar path stays the default and the reference for other machines.
+- [ ] **Vector exp.** Write the engine's own vector exp, with an accuracy test over the full argument range used,
+  against std::exp. Justify its bound against decision 2.
+  - The log is only in the junction limiter's rare large-step branch, evaluated per lane by std::log, so no vector
+    log is needed.
+- [ ] **Dispatch.** Choose the path at prepare on AVX2 and FMA, never per sample.
+  - The code compiles on GCC and Clang under a target pragma region.
+  - On MSVC and on ARM the region is absent and the scalar path runs (design §4a).
+- [ ] **Tests:**
+  - vector ≡ scalar within decision 2's bound on Task 6's default set, and against the lab as Task 6 does;
+  - decision 7 per lane;
+  - no allocation (Task 8's sentinel);
+  - on machines without AVX2 the vector tests skip, saying so.
+- [ ] Rerun the whole Task 6 set once for the vector path.
+
 ### Task 7: The real-time benchmark and gate
 
 **Files:** `tests/core/a-type-encoder-realtime-benchmark-test.cpp`, skipped by default.
@@ -448,6 +479,19 @@ Some cases may be skipped by default if long; the default run stays under about 
     (100 ms on, 50 ms off). These are inside the input range at every rate (design §5a).
 - AVX2 is decided after this re-gate. It is not built now.
 - Then the whole Task 6 set is rerun, and Task 7 is re-gated on a quiet machine with both shipping builds.
+
+**Amendment (operator, 2026-12-16, after the second re-gate): the real-time ceiling and the AVX2 path.**
+- A real-time ceiling replaces the above-+15 dBV rule (design decision 6). For each rate and build, the benchmark
+  measures the highest input level, in 1 dB steps, at which every 32-sample block stays ≤ 100% of its budget
+  (median of 5).
+  - The inputs are sines at the octave points and the edge frequencies, each an onset from silence.
+  - The ceiling is reported and pinned by a skip-by-default test: the measured ceiling must not be lower than the
+    recorded figure minus 1 dB.
+  - Above the ceiling the engine stays correct, but not real time.
+- The ≤ +15 dBV targets stand.
+- The AVX2 four-band path is built first (the task before this one).
+- Then re-gate both classes: the ≤ +15 dBV targets per rate for the scalar baseline, scalar v3 and AVX2 dispatch
+  builds, plus the measured ceiling per rate and build.
 - **Result (2026-12-16).** The whole Task 6 set, rerun, gives the same fidelity and the same failures: ε 2.31e-8 and
   control ratio 1.85e-4. With the guard on, out-of-table evaluations fell from 455,625 to 33,005.
 - Re-gate: MISSED (load 1.1–1.4). Shares are mean / loudest / worst block (median, raw).

@@ -44,6 +44,16 @@ reformulation. This design is that reformulation. The lab stays unchanged as its
      of its budget.
    - The mean and loudest-case targets keep their shares. "Loudest case" means the loudest material up to +15 dBV.
    - Above-+15 dBV extremes are reported separately against the 100% rule.
+   - Amended again by the operator (2026-12-16, after the second re-gate): a **real-time ceiling** replaces the
+     above-+15 dBV rule. For each rate and build, the benchmark measures the highest input level at which every
+     32-sample block stays ≤ 100% of its budget (median of 5).
+     - The inputs are sines at the octave points and the edge frequencies, each an onset from silence, in 1 dB
+       steps.
+     - The ceiling is reported and pinned by a skip-by-default test. The test checks that the measured ceiling is
+       not lower than the recorded figure minus 1 dB.
+     - Above the ceiling the engine stays correct (Task 6's robustness), just not real time.
+     - The core effect must map digital full scale below the ceiling, with margin.
+     - The ≤ +15 dBV targets stand unchanged.
 7. **Scope:** the engine only, in the lab. The core effect (parameters, presets, reference-level mapping, plugin
    hookup) is its own design next, with this engine as its input.
 
@@ -119,6 +129,32 @@ input to the plan, not a deliverable.
   - There is no second solver method.
 - **Real-time rules:** no allocation, locks or throws on the per-sample path. Block processing takes any length of
   host buffer.
+
+## 4a. The AVX2 four-band path (operator, 2026-12-16)
+
+The lanes are the four bands, solved in lockstep per sample.
+- Each lane has its own convergence mask: a converged or failed lane stops changing.
+- Each lane has its own corner snapping, trust region, junction limiting and decision-7 failure record, kept by
+  value.
+- The scalar path stays the reference, and it is the path on every other machine.
+- The engine has its own vector exp; glibc's libmvec is Linux-only.
+  - Its accuracy is tested over the full argument range used, against std::exp.
+  - Its bound is justified against decision 2.
+  - The log appears only in the junction limiter's rare large-step branch, which is evaluated per lane by
+    std::log, so no vector log is needed.
+- Dispatch runs at prepare on the CPU's features (AVX2 and FMA), never per sample.
+- Platform independence:
+  - The vector code is compiled only for x86 with GCC or Clang. It sits in a header region under
+    `#pragma GCC target("avx2,fma")` (Clang: `#pragma clang attribute`), so only the functions defined there use
+    AVX2, and inline functions shared with the scalar path are never compiled for AVX2.
+  - On MSVC and on ARM the region is absent. The availability query returns false, the scalar path runs, and a
+    request for the vector path is refused at prepare with a stated reason.
+  - The lab's -ffp-contract=off targets are unaffected: the vector code uses explicit FMA.
+- Verification:
+  - vector against scalar within decision 2's bound on Task 6's default set, and against the lab as Task 6 does;
+  - decision 7 per lane;
+  - no allocation, checked by Task 8's sentinel;
+  - on machines without AVX2 the vector tests skip, saying so.
 
 ## 5. Sample rates and generated data
 
