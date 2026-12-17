@@ -1,0 +1,226 @@
+// a-type-encoder-effect-benchmark-test.cpp: the A-type encoder effect's ceilings and cost (core
+// effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 7; design
+// docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5, R4, R5).
+//
+// Models, run on purpose in the shipping-flag measurement targets (tests/a-type-encoder-tests.cmake;
+// each skipped by default, -tc=<name> --no-skip, ACFX_REALTIME_ENGINE_PATH = scalar or vector):
+//   - "write the effect's ceilings": the engine's real-time ceiling (measureCeiling,
+//     a-type-encoder-realtime-benchmark-support.h: the highest level at which every 32-sample block
+//     of the stock engine stays within its budget, median of 5) at each rate the effect supports,
+//     written into core/primitives/a-type-encoder/a-type-encoder-ceilings.h as this build's and
+//     path's rows (every other row kept), with the machine, the load and the date in the row's
+//     comment. Refused when the one-minute load is above 1.5;
+//   - "the effect's ceilings hold": a fresh measurement per rate is not lower than the pinned row
+//     minus 1 dB (as the engine's ceiling test); a row at or below the floor is not judged;
+//   - "the effect's cost": at 48 kHz, mean time per sample of the effect (mono, defaults, blocks of
+//     32 and of 512) against the bare engine's (process() in blocks of 32) on the same 10 s input
+//     (a 1 kHz sine ramp from −40 to +10 dBV, then −20 dBV noise), median of 5 runs; the overhead
+//     is reported against the design's target (under 5% of the engine's mean; a report, not a
+//     gate). Also a stereo instance's worst 32-sample block against a mono one's (R5).
+// Omits: the warning's state at the design §5 rows (a-type-encoder-effect-ceilings-test.cpp, in
+//   the regular tests, from the pinned table).
+
+#include <doctest/doctest.h>
+
+#include "core/a-type-encoder-realtime-benchmark-support.h"
+#include "effects/a-type-encoder/a-type-encoder-effect.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <ctime>
+#include <fstream>
+#include <limits>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+using namespace acfx::test_support::a_type_encoder_realtime_benchmark;
+using acfx::ATypeEncoderEffect;
+
+constexpr double kMaxLoad = 1.5;
+
+double loadAverage() {
+    std::FILE* f = std::fopen("/proc/loadavg", "r");
+    if (f == nullptr) return std::numeric_limits<double>::quiet_NaN();
+    double load = std::numeric_limits<double>::quiet_NaN();
+    if (std::fscanf(f, "%lf", &load) != 1) load = std::numeric_limits<double>::quiet_NaN();
+    std::fclose(f);
+    return load;
+}
+
+std::string cpuName() {
+    std::ifstream in("/proc/cpuinfo");
+    std::string line;
+    while (std::getline(in, line))
+        if (line.rfind("model name", 0) == 0) return line.substr(line.find(':') + 2);
+    return "unknown CPU";
+}
+
+bool measuredVectorPath() {
+    const lab::RealtimeEnginePath p = enginePath();
+    REQUIRE_MESSAGE(p != lab::RealtimeEnginePath::automatic, "set ACFX_REALTIME_ENGINE_PATH to scalar or vector");
+    if (p == lab::RealtimeEnginePath::vector) REQUIRE(lab::vectorPathAvailable());
+    return p == lab::RealtimeEnginePath::vector;
+}
+
+const char* ceilingsHeader() { return ACFX_SOURCE_DIR "/core/primitives/a-type-encoder/a-type-encoder-ceilings.h"; }
+
+std::string dbvText(double v) {
+    if (std::isinf(v)) return "kAtOrBelowFloor";
+    char t[32];
+    std::snprintf(t, sizeof t, "%.1f", v);
+    return t;
+}
+
+// The 10 s cost input in volts at pin 10: a 1 kHz sine ramping −40 to +10 dBV over 5 s, then 5 s
+// of −20 dBV uniform noise.
+std::vector<double> costInput(double rate) {
+    constexpr double kPi = 3.14159265358979323846;
+    std::vector<double> x;
+    const long half = std::lround(5.0 * rate);
+    for (long i = 0; i < half; ++i) {
+        const double dbv = -40.0 + 50.0 * static_cast<double>(i) / static_cast<double>(half);
+        x.push_back(std::sqrt(2.0) * std::pow(10.0, dbv / 20.0) * std::sin(2.0 * kPi * 1000.0 * static_cast<double>(i) / rate));
+    }
+    std::uint64_t s = 0x9E3779B97F4A7C15ull;
+    for (long i = 0; i < half; ++i) {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        const double u = static_cast<double>(s >> 11) * (1.0 / 9007199254740992.0);
+        x.push_back(0.1 * std::sqrt(3.0) * (2.0 * u - 1.0));
+    }
+    return x;
+}
+
+struct EffectCost {
+    double meanNsPerSample = 0.0, worstBlockNs = 0.0;
+};
+
+// The effect over the input (as float units at the default Reference), channels 1 or 2 (both the
+// same input), in blocks of `block`; each block timed; the median of 5 runs of the total and of the
+// worst block.
+EffectCost timeEffect(const std::vector<double>& pin10, double rate, int channels, std::size_t block) {
+    const double k = acfx::a_type_encoder_effect::voltsPerUnit(-18.0);
+    std::vector<float> units(pin10.size());
+    for (std::size_t i = 0; i < pin10.size(); ++i) units[i] = static_cast<float>(pin10[i] / k);
+    std::array<double, kRepeats> totals{}, worsts{};
+    for (int r = 0; r < kRepeats; ++r) {
+        ATypeEncoderEffect fx;
+        fx.setEnginePath(enginePath());
+        fx.prepare(acfx::ProcessContext{rate, static_cast<int>(block), channels});
+        std::vector<float> l = units, rr = units;
+        double total = 0.0, worst = 0.0;
+        for (std::size_t at = 0; at < units.size(); at += block) {
+            const int n = static_cast<int>(std::min(block, units.size() - at));
+            float* chans[2] = {l.data() + at, rr.data() + at};
+            acfx::AudioBlock io(chans, channels, n);
+            const Clock::time_point start = Clock::now();
+            fx.process(io);
+            const double ns = nsSince(start);
+            total += ns;
+            worst = std::max(worst, ns);
+        }
+        REQUIRE_FALSE(fx.status().failed);
+        totals[static_cast<std::size_t>(r)] = total;
+        worsts[static_cast<std::size_t>(r)] = worst;
+    }
+    return {median(totals) / static_cast<double>(pin10.size()), median(worsts)};
+}
+
+}  // namespace
+
+TEST_SUITE("a-type-encoder effect benchmark") {
+
+TEST_CASE("write the effect's ceilings" * doctest::skip()) {
+    const bool vector = measuredVectorPath();
+    const double load = loadAverage();
+    REQUIRE_MESSAGE(load <= kMaxLoad, "the one-minute load is " << load << ": ceilings are not measured on a busy machine");
+    std::time_t now = std::time(nullptr);
+    char date[16];
+    std::strftime(date, sizeof date, "%Y-%m-%d", std::localtime(&now));
+    std::vector<std::string> rows;
+    for (double rate : ATypeEncoderEffect::kSupportedRatesHz) {
+        const Ceiling c = measureCeiling(rate);
+        std::printf("%s %s %.1f kHz: %s\n", buildName(), vector ? "vector" : "scalar", rate / 1000.0, ceilingText(c).c_str());
+        std::fflush(stdout);
+        char row[256];
+        std::snprintf(row, sizeof row, "    {\"%s\", %.1f, %s, %s},  // %s, load %.2f, %s", buildName(), rate, vector ? "true" : "false",
+                      dbvText(c.levelDbv).c_str(), cpuName().c_str(), load, date);
+        rows.emplace_back(row);
+    }
+    // Rewrite the table: this build's and path's rows replaced, the others kept, in build, path,
+    // rate order.
+    std::ifstream in(ceilingsHeader());
+    REQUIRE(in);
+    std::stringstream whole;
+    whole << in.rdbuf();
+    const std::string text = whole.str();
+    const std::string open = "// BEGIN PINNED CEILINGS\n", close = "// END PINNED CEILINGS\n";
+    const std::size_t a = text.find(open), b = text.find(close);
+    REQUIRE(a != std::string::npos);
+    REQUIRE(b != std::string::npos);
+    std::vector<std::string> kept;
+    std::istringstream body(text.substr(a + open.size(), b - a - open.size()));
+    const std::string mine = std::string("    {\"") + buildName() + "\", ";
+    const std::string myPath = vector ? ", true, " : ", false, ";
+    for (std::string line; std::getline(body, line);) {
+        if (line.rfind("    {\"", 0) != 0) continue;
+        if (line.rfind(mine, 0) == 0 && line.find(myPath) != std::string::npos) continue;
+        kept.push_back(line);
+    }
+    for (const std::string& r : rows) kept.push_back(r);
+    std::sort(kept.begin(), kept.end());
+    std::string table;
+    for (const std::string& r : kept) table += r + "\n";
+    std::string out = text.substr(0, a + open.size()) + table + text.substr(b);
+    const std::string countKey = "std::array<RealtimeCeiling, ";
+    const std::size_t ck = out.find(countKey);
+    REQUIRE(ck != std::string::npos);
+    const std::size_t ce = out.find('>', ck);
+    out = out.substr(0, ck + countKey.size()) + std::to_string(kept.size()) + out.substr(ce);
+    std::ofstream(ceilingsHeader()) << out;
+    std::printf("wrote %zu rows to %s\n", kept.size(), ceilingsHeader());
+}
+
+TEST_CASE("the effect's ceilings hold" * doctest::skip()) {
+    const bool vector = measuredVectorPath();
+    const double load = loadAverage();
+    REQUIRE_MESSAGE(load <= kMaxLoad, "the one-minute load is " << load << ": the ceiling is not judged on a busy machine");
+    for (double rate : ATypeEncoderEffect::kSupportedRatesHz) {
+        CAPTURE(rate);
+        const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(buildName(), rate, vector);
+        REQUIRE_MESSAGE(!std::isnan(pinned), "no pinned ceiling for " << buildName() << " at " << rate << " Hz");
+        if (std::isinf(pinned)) continue;
+        const Ceiling c = measureCeiling(rate);
+        std::printf("%.1f kHz: ceiling %s (pinned %+.0f dBV)\n", rate / 1000.0, ceilingText(c).c_str(), pinned);
+        CHECK(c.levelDbv >= pinned - 1.0);
+    }
+}
+
+TEST_CASE("the effect's cost against the bare engine, and a stereo instance's worst block" * doctest::skip()) {
+    (void)measuredVectorPath();
+    constexpr double kRate = 48000.0;
+    const std::vector<double> pin10 = costInput(kRate);
+    std::printf("build %s, path %s, %s, load %.2f\n", buildName(), pathName(), cpuName().c_str(), loadAverage());
+    const InputCost engine = timeEncoder(kRate, pin10);
+    REQUIRE(engine.ok);
+    const double engineMean = engine.totalNs / static_cast<double>(pin10.size());
+    std::printf("bare engine (blocks of 32): mean %.1f ns per sample, worst block %.0f ns\n", engineMean, engine.worstBlockNs);
+    for (std::size_t block : {std::size_t{32}, std::size_t{512}}) {
+        const EffectCost e = timeEffect(pin10, kRate, 1, block);
+        std::printf("effect mono (blocks of %zu): mean %.1f ns per sample, overhead %+.2f%% of the engine's mean (target under 5%%)\n",
+                    block, e.meanNsPerSample, 100.0 * (e.meanNsPerSample / engineMean - 1.0));
+    }
+    const EffectCost mono = timeEffect(pin10, kRate, 1, 32), stereo = timeEffect(pin10, kRate, 2, 32);
+    std::printf("worst 32-sample block: mono %.0f ns, stereo %.0f ns (%.2fx), budget %.0f ns\n", mono.worstBlockNs, stereo.worstBlockNs,
+                stereo.worstBlockNs / mono.worstBlockNs, 32e9 / kRate);
+    std::fflush(stdout);
+}
+
+}  // TEST_SUITE

@@ -135,7 +135,8 @@ endif()
 # 2026-12-16-a-type-encoder-real-time-engine.md, Task 7's optimisation pass, operator 2026-12-16):
 # two measurement builds, run on purpose and not registered with ctest (the v3 build needs AVX2
 # and FMA at run time). Each carries Task 7's benchmark, its ceiling pin and Task 6's fidelity test, so decision 2
-# is checked under the flags that are measured:
+# is checked under the flags that are measured, and the core effect's ceiling writer, pin and cost
+# (core effect plan Task 7; ACFX_A_TYPE_ENCODER_BUILD names the build for the effect's lookup):
 #   acfx_a_type_encoder_realtime_x86_64     -O3, the x86-64 baseline (SSE2), contraction on;
 #   acfx_a_type_encoder_realtime_x86_64_v3  -O3 -march=x86-64-v3 (AVX2, FMA, BMI2), contraction
 #                                           on, so the compiler fuses multiply-adds.
@@ -151,12 +152,14 @@ foreach(_variant x86_64 x86_64_v3)
     support/allocation-sentinel.cpp
     core/a-type-encoder-realtime-benchmark-test.cpp
     core/a-type-encoder-realtime-ceiling-test.cpp
-    core/a-type-encoder-realtime-fidelity-test.cpp)
+    core/a-type-encoder-realtime-fidelity-test.cpp
+    core/a-type-encoder-effect-benchmark-test.cpp)
   target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
   target_link_libraries(${_target} PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
   target_compile_features(${_target} PRIVATE cxx_std_20)
   target_compile_options(${_target} PRIVATE -O3 -ffp-contract=fast)
-  target_compile_definitions(${_target} PRIVATE "ACFX_REALTIME_BUILD=\"${_variant}\"")
+  target_compile_definitions(${_target} PRIVATE "ACFX_REALTIME_BUILD=\"${_variant}\""
+    "ACFX_A_TYPE_ENCODER_BUILD=\"${_variant}\"" "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
   if(_variant STREQUAL "x86_64_v3")
     target_compile_options(${_target} PRIVATE -march=x86-64-v3)
   endif()

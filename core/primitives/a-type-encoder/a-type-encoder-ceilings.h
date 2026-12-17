@@ -8,9 +8,13 @@
 //   channel stays within its real-time budget, as the benchmark's ceiling run measures it on a
 //   named build (ACFX_A_TYPE_ENCODER_BUILD, set by the build that the run measured). The effect
 //   reads it; nothing measures at run time.
-// Omits: every entry until Task 7's ceiling run writes this table: until then, and on any build
-//   or platform the run has not measured, the lookup finds nothing and the effect reports real
-//   time as unmeasured (design §5), never as a pass.
+// Written by: the effect benchmark's "write the effect's ceilings" run
+//   (tests/core/a-type-encoder-effect-benchmark-test.cpp), per build (the shipping-flag targets
+//   x86_64 and x86_64_v3) and path, between the markers below; each row's comment names the
+//   machine, the load and the date. kAtOrBelowFloor: the search's floor (−40 dBV) itself fails, so
+//   real time always warns there.
+// Omits: any build or platform the run has not measured: there the lookup finds nothing and the
+//   effect reports real time as unmeasured (design §5), never as a pass.
 
 #include <array>
 #include <cmath>
@@ -26,7 +30,14 @@ struct RealtimeCeiling {
     double ceilingDbv;
 };
 
-inline constexpr std::array<RealtimeCeiling, 0> kRealtimeCeilings{};
+inline constexpr double kAtOrBelowFloor = -std::numeric_limits<double>::infinity();
+
+// clang-format off
+inline constexpr std::array<RealtimeCeiling, 0> kRealtimeCeilings{{
+// BEGIN PINNED CEILINGS
+// END PINNED CEILINGS
+}};
+// clang-format on
 
 // This build's name, or null when the build names none (then nothing is measured for it).
 inline const char* thisBuild() noexcept {
@@ -37,14 +48,18 @@ inline const char* thisBuild() noexcept {
 #endif
 }
 
-// The pinned ceiling for this build at a rate and path; quiet NaN when none is pinned.
-inline double realtimeCeilingDbv(double sampleRateHz, bool vectorPath) noexcept {
-    const char* build = thisBuild();
+// The pinned ceiling for a named build at a rate and path; quiet NaN when none is pinned.
+inline double realtimeCeilingDbv(const char* build, double sampleRateHz, bool vectorPath) noexcept {
     if (build == nullptr) return std::numeric_limits<double>::quiet_NaN();
     for (const RealtimeCeiling& c : kRealtimeCeilings) {
         if (std::strcmp(c.build, build) == 0 && c.sampleRateHz == sampleRateHz && c.vectorPath == vectorPath) return c.ceilingDbv;
     }
     return std::numeric_limits<double>::quiet_NaN();
+}
+
+// The pinned ceiling for this build.
+inline double realtimeCeilingDbv(double sampleRateHz, bool vectorPath) noexcept {
+    return realtimeCeilingDbv(thisBuild(), sampleRateHz, vectorPath);
 }
 
 }  // namespace acfx::a_type_encoder
