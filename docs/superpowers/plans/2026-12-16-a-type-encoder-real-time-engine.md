@@ -517,19 +517,19 @@ Some cases may be skipped by default if long; the default run stays under about 
 | 48 kHz | x86-64 scalar | 24.3% | 48.2% | 84.8% | +32 | miss (block) |
 | 48 kHz | x86-64-v3 scalar | 22.0% | 43.1% | 77.9% | +33 | miss (block) |
 | 48 kHz | x86-64 AVX2 dispatch | 10.7% | 22.3% | 43.7% | +38 | pass |
-| 96 kHz | x86-64 scalar | 42.5% | 95.0% | 144% | −37 | miss (block) |
+| 96 kHz | x86-64 scalar | 42.5% | 95.0% | 144% | −38 | miss (block) |
 | 96 kHz | x86-64-v3 scalar | 38.7% | 85.1% | 131% | −36 | miss (block) |
-| 96 kHz | x86-64 AVX2 dispatch | 18.7% | 43.6% | 79.9% | +38 | pass |
-| 192 kHz | x86-64 scalar | 75.3% | 143% | 234% | ≤ −40 | miss (loudest, block) |
-| 192 kHz | x86-64-v3 scalar | 68.3% | 129% | 204% | ≤ −40 | miss (loudest, block) |
-| 192 kHz | x86-64 AVX2 dispatch | 33.1% | 73.7% | 129% | −28 | miss (block) |
+| 96 kHz | x86-64 AVX2 dispatch | 18.7% | 43.6% | 79.9% | +37 | pass |
+| 192 kHz | x86-64 scalar | 75.3% | 143% | 234% | below −40, not pinned | miss (loudest, block) |
+| 192 kHz | x86-64-v3 scalar | 68.3% | 129% | 204% | below −40, not pinned | miss (loudest, block) |
+| 192 kHz | x86-64 AVX2 dispatch | 33.1% | 73.7% | 129% | −27 | miss (block) |
 
   - The AVX2 dispatch meets every ≤ +15 dBV target at 44.1, 48 and 96 kHz. At 192 kHz it misses only the worst
     block.
   - The scalar ceilings at 96 and 192 kHz are low because steady-state cost there is near the period even at quiet
     levels (about 4 iterations per band-sample at onsets).
   - The ceilings are recorded in the benchmark's pin test ("the real-time ceiling holds"). Rerun for the AVX2
-    dispatch, it measured the same four figures.
+    dispatch, it measured the same four figures. Re-measured after the review by a whole-range scan (load 1.1–1.6), the table shows the new figures: 96 kHz scalar −38 (was −37), AVX2 96 kHz +37 (was +38) and 192 kHz −27 (was −28); the 192 kHz scalar rows fail at the −40 dBV search floor and are not pinned.
 
 **Task 7 outcome (operator, 2026-12-16).** The measured limits are accepted and recorded in design §4a.
 - The engine's default path is automatic: AVX2 where available, scalar otherwise.
@@ -597,6 +597,19 @@ Some cases may be skipped by default if long; the default run stays under about 
   - If any verdict differs, stop and report the cell, both values and the tolerance.
 - [ ] Commit the report as `docs/a-type-encoder/research/data/realtime-engine-scores.txt` with the comparison in the
   body: "Research: the real-time engine's C1-C6 scores, verdicts equal to the lab's".
+- **Result (2026-12-16): STOPPED.** The engine mode is in (5cab1d0).
+  - In lab mode a `--sample 50` report is unchanged from the pre-change runner except the header line, which now
+    begins "Engine: lab.", and the provenance and run-time lines.
+  - In realtime mode the `--sample 50` run took 14 s against the lab's 28 s at 4 jobs (about 2×, not "several times").
+  - The scored run (8 jobs, clean tree) aborted after 825 of 2450 runs, at the first encoder failure, by the runner's
+    no-fallback rule: **C3 stock 15000 Hz −17 dBV: notConverged, band 2, sample 8, Newton iterations 100, value
+    0.0520 V.** The lab scores this cell; so no report exists, and the comparison with `adopted-model-scores.txt`
+    has not been made.
+  - Reproduced in a scratch program, the same failure, at the same sample, on both the scalar and the vector path.
+    Over the first 0.2 s from rest it is the only failing run of the C3 grid (stock and studio trick, 8 frequencies ×
+    71 levels: 1 of 1136 per path). The C4 grid and the small-signal levels (−80 and −90 dBV, six configurations, 31
+    frequencies) do not fail (0 of 1364). Over 1 s from rest the C3 grid gives the same: that one run, on both paths.
+  - Task 10 waits on the operator's decision.
 
 ### Task 10: README and hand-off
 
