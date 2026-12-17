@@ -15,10 +15,11 @@
 //   prepare() looks the rate up in the generated filter and summing tables (44.1, 48, 64, 96, 192
 //   and 320 kHz) and the band set in the generated line configurations, as the lab's does.
 // The engine path (operator, 2026-12-16; design §4a), chosen once at prepare, never per sample:
-//   scalar (the default and the reference) steps each band's compressor in turn; vector solves the
-//   bands that are on in lockstep, one lane each (realtime-vector-newton.h), and is refused at
-//   prepare where vectorPathAvailable() is false (no AVX2 and FMA, or a build without the region:
-//   MSVC, ARM); automatic takes vector where available, else scalar. On the vector path every band
+//   automatic (the default, operator 2026-12-16) takes vector where available, else scalar; scalar
+//   (the reference, and the path on every other machine) steps each band's compressor in turn;
+//   vector solves the bands that are on in lockstep, one lane each (realtime-vector-newton.h), and
+//   is refused at prepare where vectorPathAvailable() is false (no AVX2 and FMA, or a build without
+//   the region: MSVC, ARM). Tests force either. On the vector path every band
 //   is solved each sample and the first failing band in band order is the status, as the scalar
 //   path's (its later bands' stats then include that sample).
 // Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md): the first band
@@ -58,7 +59,7 @@ public:
 
     void prepare(double sampleRateHz, const std::array<bool, 4>& bandsOn, const LimiterTables& limiterTables,
                  const StringTables& stringTables, const RealtimeNewtonOptions& options = RealtimeNewtonOptions{},
-                 RealtimeEnginePath path = RealtimeEnginePath::scalar) {
+                 RealtimeEnginePath path = RealtimeEnginePath::automatic) {
         status_ = EncoderStatus{};  // notPrepared until this prepare completes (a throw leaves it so)
         if (path == RealtimeEnginePath::vector && !vectorPathAvailable()) {
             throw std::invalid_argument(

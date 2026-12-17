@@ -3,8 +3,8 @@
 // path"; design §4a).
 //
 // Models, each expectation from the plan:
-//   - dispatch at prepare: automatic takes the vector path exactly where vectorPathAvailable() is
-//     true, scalar never does, and a vector request where it is not available is refused (std::
+//   - dispatch at prepare: automatic, the default (operator, 2026-12-16), takes the vector path
+//     exactly where vectorPathAvailable() is true, scalar never does, and a vector request where it is not available is refused (std::
 //     invalid_argument) leaving the encoder notPrepared;
 //   - decision 7 per lane: the four bands in lockstep, lane 2 fed a NaN at sample 300, lane 3 a
 //     drive far beyond the limiter table (1e6 V) from sample 500, lane 4 prepared with a cap of 1
@@ -85,6 +85,9 @@ TEST_SUITE("a-type-encoder real-time vector path") {
 
 TEST_CASE("the path is chosen at prepare: automatic where available, a refused vector request leaves notPrepared") {
     lab::RealtimeEncoder enc;
+    // The default is automatic (operator, 2026-12-16).
+    enc.prepare(48000.0, cmp::kStock, limiterTables(), stringTables());
+    CHECK(enc.vectorPath() == lab::vectorPathAvailable());
     enc.prepare(48000.0, cmp::kStock, limiterTables(), stringTables(), lab::RealtimeNewtonOptions{}, lab::RealtimeEnginePath::scalar);
     CHECK_FALSE(enc.vectorPath());
     enc.prepare(48000.0, cmp::kStock, limiterTables(), stringTables(), lab::RealtimeNewtonOptions{}, lab::RealtimeEnginePath::automatic);
