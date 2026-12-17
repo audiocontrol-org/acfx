@@ -384,6 +384,18 @@ Some cases may be skipped by default if long; the default run stays under about 
   - no allocation (Task 8's sentinel);
   - on machines without AVX2 the vector tests skip, saying so.
 - [ ] Rerun the whole Task 6 set once for the vector path.
+- **Result (2026-12-16).**
+  - Vector exp: worst relative error 2.2e-16 against std::exp over −745 to 709, and ≤ 4.9e-324 absolute where the
+    result is subnormal.
+  - Vector against scalar on Task 6's 48 kHz default set: ε y 7.2e-14 and taps 1.1e-13 over 80 runs, with equal
+    statuses.
+  - Decision 7 per lane: each failing lane's status equals the scalar compressor's, by value.
+  - The audio path allocates nothing.
+  - The whole Task 6 set on the vector path gives the scalar path's summary: ε 2.31e-8, control ratio 1.85e-4, and
+    the same failures.
+  - Found while measuring: GCC does not insert vzeroupper before the region's calls to scalar code (the drive law,
+    a string's own eval, std::log). Legacy-SSE code run with the upper halves dirty was 2.5× slower on this machine
+    (Zen 2), depending on the compiler's inlining. The region now clears them before each such call.
 
 ### Task 7: The real-time benchmark and gate
 
@@ -492,6 +504,31 @@ Some cases may be skipped by default if long; the default run stays under about 
 - The AVX2 four-band path is built first (the task before this one).
 - Then re-gate both classes: the ≤ +15 dBV targets per rate for the scalar baseline, scalar v3 and AVX2 dispatch
   builds, plus the measured ceiling per rate and build.
+- **Re-gate (2026-12-16, load 1.3–1.8 from other tenants).** Shares are of one core, or of the block's budget.
+  The worst block is the median of 5. The ceiling is the highest passing level in dBV; "≤ −40" is the search's
+  floor.
+
+| Rate | Build and path | Mean | Loudest | Worst block | Ceiling | ≤ +15 dBV gate |
+|---|---|---|---|---|---|---|
+| 44.1 kHz | x86-64 scalar | 22.7% | 45.3% | 87.1% | +36 | miss (block) |
+| 44.1 kHz | x86-64-v3 scalar | 20.6% | 40.6% | 76.9% | +37 | miss (block) |
+| 44.1 kHz | x86-64 AVX2 dispatch | 10.2% | 21.7% | 44.9% | +41 | pass |
+| 48 kHz | x86-64 scalar | 24.3% | 48.2% | 84.8% | +32 | miss (block) |
+| 48 kHz | x86-64-v3 scalar | 22.0% | 43.1% | 77.9% | +33 | miss (block) |
+| 48 kHz | x86-64 AVX2 dispatch | 10.7% | 22.3% | 43.7% | +38 | pass |
+| 96 kHz | x86-64 scalar | 42.5% | 95.0% | 144% | −37 | miss (block) |
+| 96 kHz | x86-64-v3 scalar | 38.7% | 85.1% | 131% | −36 | miss (block) |
+| 96 kHz | x86-64 AVX2 dispatch | 18.7% | 43.6% | 79.9% | +38 | pass |
+| 192 kHz | x86-64 scalar | 75.3% | 143% | 234% | ≤ −40 | miss (loudest, block) |
+| 192 kHz | x86-64-v3 scalar | 68.3% | 129% | 204% | ≤ −40 | miss (loudest, block) |
+| 192 kHz | x86-64 AVX2 dispatch | 33.1% | 73.7% | 129% | −28 | miss (block) |
+
+  - The AVX2 dispatch meets every ≤ +15 dBV target at 44.1, 48 and 96 kHz. At 192 kHz it misses only the worst
+    block.
+  - The scalar ceilings at 96 and 192 kHz are low because steady-state cost there is near the period even at quiet
+    levels (about 4 iterations per band-sample at onsets).
+  - The ceilings are recorded in the benchmark's pin test ("the real-time ceiling holds"). Rerun for the AVX2
+    dispatch, it measured the same four figures.
 - **Result (2026-12-16).** The whole Task 6 set, rerun, gives the same fidelity and the same failures: ε 2.31e-8 and
   control ratio 1.85e-4. With the guard on, out-of-table evaluations fell from 455,625 to 33,005.
 - Re-gate: MISSED (load 1.1–1.4). Shares are mean / loudest / worst block (median, raw).
