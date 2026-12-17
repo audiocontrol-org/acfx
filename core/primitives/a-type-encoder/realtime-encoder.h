@@ -52,6 +52,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -109,10 +110,12 @@ public:
             bandFilters_[static_cast<std::size_t>(b)].prepare(filters->bandFilter[b]);
             compressors_[static_cast<std::size_t>(b)].prepare(b + 1, sampleRateHz, limiterTables, stringTables, options);
         }
-        const generated::SummingTable& line = summing->line[configuration];
-        line_.prepare(line);
+        summing_ = summing;
+        lineTable_ = &summing->line[configuration];
+        line_.prepare(*lineTable_);
         addition_.prepare(summing->addition);
-        lineIndex_ = line.line;
+        fadeTotal_ = 0;
+        fadeDone_ = 0;
         pin8Index_ = summing->addition.pin8;
         tp61Index_ = summing->addition.tp61;
         bandGains_.fill(1.0);
@@ -123,8 +126,6 @@ public:
         rest_.lowPass = lowPass_;
         rest_.bandFilters = bandFilters_;
         rest_.compressors = compressors_;
-        rest_.line = line_;
-        rest_.addition = addition_;
         rest_.status = status_;
     }
 
@@ -133,22 +134,27 @@ public:
         GeneratedFilter lowPass{};
         std::array<GeneratedFilter, 4> bandFilters{};
         std::array<Compressor, 4> compressors{};
-        SummingStepper line{}, addition{};
         EncoderStatus status{};
     };
     const RestState& restState() const noexcept { return rest_; }
 
     // Copies the rest state back: no solve, no allocation. The hooks' settings carry over (band
-    // gains, Amount, the timing factor re-applied to the restored capacitors, the links).
+    // gains, Amount, the timing factor re-applied to the restored capacitors, the links), and so
+    // does the band set: the summing networks restart at rest in the current one (a crossfade in
+    // progress ends there).
     void restoreRest() noexcept {
         std::array<double, 4> links{};
         for (std::size_t b = 0; b < 4; ++b) links[b] = compressors_[b].linkedControlVolts();
         lowPass_ = rest_.lowPass;
         bandFilters_ = rest_.bandFilters;
         compressors_ = rest_.compressors;
-        line_ = rest_.line;
-        addition_ = rest_.addition;
         status_ = rest_.status;
+        if (summing_ != nullptr) {
+            line_.prepare(*lineTable_);
+            addition_.prepare(summing_->addition);
+        }
+        fadeTotal_ = 0;
+        fadeDone_ = 0;
         for (std::size_t b = 0; b < 4; ++b) {
             compressors_[b].setTimingFactor(timing_);
             compressors_[b].setLinkedControlVolts(links[b]);
@@ -233,6 +239,49 @@ public:
                                     : compressors_[static_cast<std::size_t>(band - 1)].linkedControlVolts();
     }
 
+    // The band set (design §6, R6): only the summing line changes; every compressor runs on. The
+    // new band set's line network starts from rest beside the old one, and on the j-th sample
+    // after the call (j = 1..crossfadeSamples) the addition network's input is old + (j/N)·(new −
+    // old); from j = N on the new network runs alone (N = 0: at once). Refused (false, nothing
+    // changed) while a crossfade runs, for a negative N, or before prepare. The current mask is a
+    // no-op (true). controlVolts() reports a band that is off as NaN from the call on.
+    [[nodiscard]] bool setBandMask(const std::array<bool, 4>& bandsOn, int crossfadeSamples) noexcept {
+        if (summing_ == nullptr || fadeTotal_ > 0 || crossfadeSamples < 0) return false;
+        if (bandsOn == bandsOn_) return true;
+        int configuration = -1;
+        for (int c = 0; c < generated::kLineConfigurationCount; ++c) {
+            bool same = true;
+            for (int b = 0; b < 4; ++b) same = same && generated::kLineConfigurationBandsOn[c][b] == bandsOn[static_cast<std::size_t>(b)];
+            if (same) configuration = c;
+        }
+        if (configuration < 0) return false;
+        bandsOn_ = bandsOn;
+        lineTable_ = &summing_->line[configuration];
+        lineNext_.prepare(*lineTable_);
+        if (crossfadeSamples == 0) {
+            line_ = lineNext_;
+        } else {
+            fadeTotal_ = crossfadeSamples;
+            fadeDone_ = 0;
+        }
+        return true;
+    }
+    const std::array<bool, 4>& bandsOn() const noexcept { return bandsOn_; }
+    bool lineCrossfading() const noexcept { return fadeTotal_ > 0; }
+
+    // A band's running control voltage (band 1-4), on or off (R6: every compressor runs); quiet
+    // NaN for a band outside 1-4 or after the band's failure. For the stereo link.
+    double bandControlVolts(int band) const noexcept {
+        return band < 1 || band > 4 ? std::numeric_limits<double>::quiet_NaN()
+                                    : compressors_[static_cast<std::size_t>(band - 1)].controlVolts();
+    }
+    // Samples rescued since prepare or the last restoreRest, over the four bands.
+    std::int64_t rescues() const noexcept {
+        std::int64_t n = 0;
+        for (const Compressor& c : compressors_) n += c.stats().rescues;
+        return n;
+    }
+
     // Whether prepare chose the vector path.
     bool vectorPath() const noexcept { return useVector_; }
 
@@ -282,7 +331,19 @@ private:
     EncoderTaps combine(double v33, std::array<double, 4>& ys) noexcept {
         for (std::size_t b = 0; b < 4; ++b) ys[b] *= bandGains_[b];
         line_.step(ys.data());
-        const double lineIn = line_.voltage(lineIndex_);
+        double lineIn = line_.voltage(line_.table().line);
+        if (fadeTotal_ > 0) {
+            lineNext_.step(ys.data());
+            const double fresh = lineNext_.voltage(lineNext_.table().line);
+            if (++fadeDone_ < fadeTotal_) {
+                lineIn = lineIn + (static_cast<double>(fadeDone_) / fadeTotal_) * (fresh - lineIn);
+            } else {
+                lineIn = fresh;
+                line_ = lineNext_;
+                fadeTotal_ = 0;
+                fadeDone_ = 0;
+            }
+        }
         addition_.step(&lineIn);
         // Amount (design §4.2) on the tp61 term; applied to tp61 itself, so that at 1 the pin 4
         // expression is the engine's own, contracted or not.
@@ -308,9 +369,13 @@ private:
     GeneratedFilter lowPass_{};
     std::array<GeneratedFilter, 4> bandFilters_{};
     std::array<Compressor, 4> compressors_{};
+    const generated::RateSummingTables* summing_ = nullptr;
+    const generated::SummingTable* lineTable_ = nullptr;
     SummingStepper line_{};
+    SummingStepper lineNext_{};
     SummingStepper addition_{};
-    int lineIndex_ = 0;
+    int fadeTotal_ = 0;
+    int fadeDone_ = 0;
     int pin8Index_ = 0;
     int tp61Index_ = 0;
     EncoderStatus status_{};

@@ -68,6 +68,9 @@ public:
         }
     }
 
+    // The generated table prepared (for its node indices); prepare first.
+    const generated::SummingTable& table() const noexcept { return *table_; }
+
     // An unknown node's voltage after the last step (0 at rest).
     double voltage(int node) const noexcept {
         return voltages_[static_cast<std::size_t>(node)];
