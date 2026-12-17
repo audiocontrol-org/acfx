@@ -5,9 +5,11 @@
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 5; design
 // docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md).
 //
-// Models (encoder.h, in its order per sample): v33 = the input low-pass of pin 10; for each band
-//   that is on, y = compressor.step(bandFilter.step(v33)), an off band's y 0 and its filter and
-//   compressor not computed; the line network stepped with y1..y4; the addition network stepped
+// Models (encoder.h, in its order per sample): v33 = the input low-pass of pin 10; for every band,
+//   y = compressor.step(bandFilter.step(v33)): all four compressors run whatever the band set (core
+//   effect design R6, the band-off rule: an off band's compressor keeps running and only the line
+//   network leaves it out, its input unconnected in the band set's generated line configuration);
+//   the line network stepped with y1..y4; the addition network stepped
 //   with the line voltage; tp33 = v33, pin 8 = the addition network's pin8 node, pin 4 =
 //   outputSumGain·(v33 + outputSumRecordScale·tp61). The filters (GeneratedFilter, encoder.h), the
 //   summing networks (SummingStepper, summing-networks.h), the taps and the status are the lab's own
@@ -18,7 +20,7 @@
 // The engine path (operator, 2026-12-16; design §4a), chosen once at prepare, never per sample:
 //   automatic (the default, operator 2026-12-16) takes vector where available, else scalar; scalar
 //   (the reference, and the path on every other machine) steps each band's compressor in turn;
-//   vector solves the bands that are on in lockstep, one lane each (realtime-vector-newton.h), and
+//   vector solves the four bands in lockstep, one lane each (realtime-vector-newton.h), and
 //   is refused at prepare where vectorPathAvailable() is false (no AVX2 and FMA, or a build without
 //   the region: MSVC, ARM). Tests force either. On the vector path every band
 //   is solved each sample and the first failing band in band order is the status, as the scalar
@@ -27,7 +29,8 @@
 //   failure is kept by value in status(); from that sample on nothing is solved and every tap,
 //   and every controlVolts(), is quiet NaN.
 // Omits: the lab's solver tolerances (the engine's are RealtimeNewtonOptions); the small-signal
-//   analysis. controlVolts() of a band that is off is quiet NaN, as the lab's.
+//   analysis. controlVolts() of a band that is off is quiet NaN, as the lab's; its compressor's own
+//   controlVolts() (compressor(band)) is its running state.
 // Real-time: prepare() throws (a rate with no generated tables or a band set with no generated
 //   line configuration, each named; the bands' own refusals), leaving the encoder notPrepared;
 //   processSample(), process() and the accessors allocate, lock and throw nothing, except
@@ -100,10 +103,6 @@ public:
         bandsOn_ = bandsOn;
         lowPass_.prepare(filters->inputLowPass);
         for (int b = 0; b < 4; ++b) {
-            if (!bandsOn[static_cast<std::size_t>(b)]) {
-                compressors_[static_cast<std::size_t>(b)] = Compressor{};  // never prepared: notPrepared
-                continue;
-            }
             bandFilters_[static_cast<std::size_t>(b)].prepare(filters->bandFilter[b]);
             compressors_[static_cast<std::size_t>(b)].prepare(b + 1, sampleRateHz, limiterTables, stringTables, options);
         }
@@ -125,11 +124,10 @@ public:
 #if ACFX_A_TYPE_ENCODER_VECTOR_PATH
         if (useVector_) {
             std::array<double, 4> xs{};
-            for (std::size_t b = 0; b < 4; ++b)
-                if (bandsOn_[b]) xs[b] = bandFilters_[b].step(v33);
+            for (std::size_t b = 0; b < 4; ++b) xs[b] = bandFilters_[b].step(v33);
             lanes::realtimeVectorStep(lanes(), constants_, *strings_, xs.data(), ys.data());
             for (std::size_t b = 0; b < 4; ++b) {
-                if (bandsOn_[b] && !compressors_[b].status().ok()) {
+                if (!compressors_[b].status().ok()) {
                     status_.first = compressors_[b].status();
                     return EncoderTaps{nan, nan, nan};
                 }
@@ -138,7 +136,6 @@ public:
         }
 #endif
         for (std::size_t b = 0; b < 4; ++b) {
-            if (!bandsOn_[b]) continue;
             ys[b] = compressors_[b].step(bandFilters_[b].step(v33));
             if (!compressors_[b].status().ok()) {
                 status_.first = compressors_[b].status();
@@ -182,8 +179,8 @@ public:
 
     const EncoderStatus& status() const noexcept { return status_; }
 
-    // A band's compressor (band 1-4; throws std::out_of_range otherwise), for its stats. An off
-    // band's compressor is reset at prepare() and never prepared. Not for the audio path.
+    // A band's compressor (band 1-4; throws std::out_of_range otherwise), for its stats and state.
+    // Every band's compressor runs, an off band's included (R6). Not for the audio path.
     const Compressor& compressor(int band) const {
         if (band < 1 || band > 4) {
             throw std::out_of_range("a-type encoder (real-time): no compressor for band " + std::to_string(band) +
@@ -202,11 +199,11 @@ private:
         return EncoderTaps{v33, addition_.voltage(pin8Index_),
                            generated::kOutputSumGain * (v33 + generated::kOutputSumRecordScale * tp61)};
     }
-    // The bands that are on as the vector path's lanes (null for off), built per call so a copied
-    // encoder never points into another.
+    // The four bands as the vector path's lanes (every compressor runs, R6), built per call so a
+    // copied encoder never points into another.
     std::array<RealtimeLaneCompressor*, 4> lanes() noexcept {
         std::array<RealtimeLaneCompressor*, 4> l{};
-        for (std::size_t b = 0; b < 4; ++b) l[b] = bandsOn_[b] ? &compressors_[b] : nullptr;
+        for (std::size_t b = 0; b < 4; ++b) l[b] = &compressors_[b];
         return l;
     }
 

@@ -77,6 +77,9 @@ add_executable(acfx_a_type_encoder_tests
   # Task 2: all 16 band combinations as line configurations (the band-off rule), their classes, and
   # every mask at every rate on both paths.
   core/a-type-encoder-line-configurations-test.cpp
+  # Task 3: the engine's hooks (all four compressors run, band output gain, Amount, detector timing,
+  # the linked control voltage, the rest snapshot).
+  core/a-type-encoder-engine-hooks-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.

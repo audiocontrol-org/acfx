@@ -178,7 +178,7 @@ TEST_CASE("prepare refuses 32 kHz and takes bands 1100; a throw leaves it not pr
     CHECK_THROWS_AS(enc.compressor(0), std::out_of_range);
     CHECK_THROWS_AS(enc.compressor(5), std::out_of_range);
     enc.prepare(kRate, {false, false, true, true}, sharedLimiterTables(), sharedStringTables());
-    CHECK(enc.compressor(1).status().failure == lab::SolveFailure::notPrepared);
+    CHECK(enc.compressor(1).status().ok());  // an off band's compressor runs (core effect design R6)
     CHECK(enc.compressor(3).status().ok());
 }
 
