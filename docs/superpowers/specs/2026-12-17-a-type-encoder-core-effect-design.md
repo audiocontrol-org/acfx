@@ -1,6 +1,6 @@
 # A-type encoder: the core effect, the CLI and the plugin target — design record
 
-**Status:** draft for the operator's review, 2026-12-17.
+**Status:** approved by the operator, 2026-12-17, with the recommendation on every review point (§11).
 
 **Requirements baseline:**
 - the input spec, [`2026-12-08-dolby-a-encoder-design.md`](2026-12-08-dolby-a-encoder-design.md) (§n below);
@@ -73,7 +73,7 @@ I/O and plugin hookup.
 
 | Piece | Location |
 |---|---|
-| Engine | Stays where it is: `core/labs/a-type-encoder/realtime-*.h`. Promoting it to `core/primitives/` is review point R1 (§10). |
+| Engine | Promoted to `core/primitives/a-type-encoder/` (R1): the `realtime-*.h` headers, the tables they use, and what they share with the lab. The exact lab stays in `core/labs/a-type-encoder/` as the reference and includes the shared pieces from there. |
 | The effect | `core/effects/a-type-encoder/`: `a-type-encoder-effect.h`, `-parameters.h`, `-presets.h`, `-configuration.h` (the latched configuration and its transition), `-calibration.h` (the level mapping) and `-status.h`. Each file stays under ~300–500 lines. |
 | The CLI | New adapter `adapters/cli/`, building `atype` (record §6). The WAV library is pinned through CPM and GPL-3.0-compatible (record §11; dr_wav, public domain or MIT-0, is the proposal). |
 | The plugin | One more `acfx_add_effect_plugin` call in `adapters/plugin/CMakeLists.txt`: VST3, AU and CLAP. |
@@ -102,7 +102,7 @@ One table drives the plugin and the CLI (record §6a). Every advanced control ha
 | Band 1–4 correction gain (advanced) | −12 to +6 dB | 0 dB | 0 dB | Scales one band's output into the summing line. See §4.2. |
 | Detector timing (advanced) | 0.25× to 4× | 1× | 1× | Decision 7. Log skew. |
 
-The ranges are proposals; review point R2.
+The ranges are decided (R2).
 
 ### 4.2 Where Amount and correction gain act
 
@@ -134,7 +134,7 @@ hardware-reference (§6b, record §5a).
   in double precision.
 - The output is pin 4 divided by the same k(L_ref), multiplied by the Output gain, and converted to float.
 - The card's own gain (for example +4.36 dB at 20 Hz on the direct path, `validation-method.md`) therefore shows as
-  it is. Review point R3.
+  it is. Decided (R3).
 
 **Full-scale level.** For Reference R (dBFS RMS) and Input gain G (dB), full scale stands for
 FS = −10.46 − R + G dBV RMS at pin 10.
@@ -145,7 +145,7 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 **Real-time warning.**
 - At `prepare` the effect knows the rate and the engine path (AVX2 or scalar), and so the pinned ceiling C for that
   pair.
-- The warning is raised whenever FS > C − M, where M is a margin of 6 dB (review point R4).
+- The warning is raised whenever FS > C − M, where M is a margin of 6 dB (R4).
 
 | Rate and path | Ceiling | FS at the defaults | Status at the defaults |
 |---|---|---|---|
@@ -155,7 +155,7 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 | 192 kHz, any path | −27 dBV | +7.54 | **warning** |
 
 - **The ceilings are per channel.** In stereo two channels run, so the worst block of a stereo instance can be about
-  twice one channel's. The warning uses the per-channel ceiling, and the docs state the stereo cost. Review point R5.
+  twice one channel's. The warning uses the per-channel ceiling, and the docs state the stereo cost. Decided (R5).
 - **Where the ceilings live.** They are a measured, per-build table, `a-type-encoder-ceilings.h`, written by the
   benchmark's ceiling run and pinned by its test. The effect reads that table; it never measures at run time.
 - **Builds and platforms not measured** (macOS, Apple Silicon, Windows, ARM) get no pinned ceiling. On those the
@@ -178,7 +178,7 @@ FS = −10.46 − R + G dBV RMS at pin 10.
   - A mask change therefore changes only the summing line.
   - The old and the new line networks both run for 20 ms, and their outputs are crossfaded.
   - The cost of running four compressors is the stock configuration's cost, which is the cost the targets were
-    measured on. Review point R6.
+    measured on. Decided (R6).
 - **Detector timing.** A new factor changes the detectors' trapezoidal companion constants. Capacitor voltages carry
   over, and the change latches at the block boundary. A click test covers it.
 - **Stereo link on/off** latches at the block boundary; the control-voltage coupling starts or stops there.
@@ -203,7 +203,7 @@ FS = −10.46 − R + G dBV RMS at pin 10.
   - The lag is one sample: 23 µs at 44.1 kHz, against detector time constants of milliseconds.
   - Linked mode is non-reference, so its fidelity is internal correctness only. Independent mode is untouched,
     bit-identical.
-  - Review point R7, with the alternative of a coupled two-channel solve.
+  - Decided (R7).
 - **The vector path.** The lanes are bands, not channels, so the max enters each lane's attenuator law per channel.
   The design gives no cost estimate; the plan measures it.
 
@@ -253,21 +253,21 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 - **Errors.** Descriptive messages for unsupported rates, formats, channel counts (more than 2) and bad flags, with
   exit codes.
 
-## 11. Review points for the operator
+## 11. Review points (decided 2026-12-17: the recommendation on each)
 
 - **R1 — engine location.** Keep the real-time engine in `core/labs/` and include it from the effect, or promote it to
   `core/primitives/a-type-encoder/`, with the exact lab staying in labs as its reference (constitution XI staging).
-  *Proposal: promote; the move only renames include paths.*
-- **R2 — parameter ranges** (§4.1). The table above, or other ranges.
+  *Decided: promote; the move only renames include paths.*
+- **R2 — parameter ranges** (§4.1). *Decided: the table above.*
 - **R3 — output mapping** (§5). Map pin 4 back with the same factor (the card's own gain shows; *proposal*), or
-  normalise the output so that a Dolby-Level tone through the all-off card returns at the Reference level.
-- **R4 — warning margin** (§5). 6 dB below the pinned ceiling.
+  normalise the output so that a Dolby-Level tone through the all-off card returns at the Reference level. *Decided: the same factor.*
+- **R4 — warning margin** (§5). *Decided: 6 dB below the pinned ceiling.*
 - **R5 — stereo cost** (§5). Warn against the per-channel ceiling and document the stereo cost, or pin and warn
-  against stereo ceilings measured with two channels.
+  against stereo ceilings measured with two channels. *Decided: the per-channel ceiling, with the stereo cost documented.*
 - **R6 — off bands keep running** (§6). Their compressors run, so band switches are click-free and the off rule holds.
   This costs the studio trick as much as stock. The alternative halves the studio trick's cost but needs each band
-  switched on to start from rest, with a fade-in.
-- **R7 — stereo link solve** (§7). A one-sample lag (*proposal*), or a coupled two-channel solve.
+  switched on to start from rest, with a fade-in. *Decided: off bands keep running.*
+- **R7 — stereo link solve** (§7). A one-sample lag, or a coupled two-channel solve. *Decided: the one-sample lag.*
 
 ## 12. Verification
 
