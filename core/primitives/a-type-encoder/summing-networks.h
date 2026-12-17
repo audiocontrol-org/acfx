@@ -74,10 +74,14 @@ public:
     const generated::SummingTable& table() const noexcept { return *table_; }
 
     // The state's subnormal values to zero (subnormal-flush.h); the real-time engine's, per sample.
+    // Only the entries in use (the table's nodes and capacitors; the rest stay 0).
     void flushSubnormalState() noexcept {
-        flushSubnormals(voltages_);
-        flushSubnormals(vPrev_);
-        flushSubnormals(iPrev_);
+        if (table_ == nullptr) return;
+        for (int i = 0; i < table_->nodes; ++i) flushSubnormal(voltages_[static_cast<std::size_t>(i)]);
+        for (int i = 0; i < table_->capacitorCount; ++i) {
+            flushSubnormal(vPrev_[static_cast<std::size_t>(i)]);
+            flushSubnormal(iPrev_[static_cast<std::size_t>(i)]);
+        }
     }
     // Every state value, read-only (the tests' check of the flush).
     template <class F>

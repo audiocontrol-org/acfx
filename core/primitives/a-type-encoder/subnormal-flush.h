@@ -5,9 +5,10 @@
 // 2026-12-17).
 //
 // Models: a value whose magnitude is below the smallest normal double (DBL_MIN, about 2.2e-308)
-//   and is not zero becomes +0. Zero, −0, every normal value, infinities and NaN pass unchanged, so
-//   wherever no subnormal arises the engine is bit for bit what it was. Portable: no FTZ/DAZ mode
-//   bits, so every adapter and the CLI get the same behaviour.
+//   becomes a zero of its own sign (v·0). Zero and −0 map to themselves, and every normal value,
+//   infinities and NaN pass unchanged, so wherever no subnormal arises the engine is bit for bit
+//   what it was. Branch-free, so the compiler vectorizes it over the state arrays. Portable: no
+//   FTZ/DAZ mode bits, so every adapter and the CLI get the same behaviour.
 // Why: with nothing driving them, the engine's linear filters decay into subnormals (bands 3 and 4
 //   after about 11 s of silence at 48 kHz, band 1 after about 25 s), which costs time on most
 //   CPUs.
@@ -19,7 +20,7 @@
 namespace acfx::a_type_encoder {
 
 inline void flushSubnormal(double& v) noexcept {
-    if (v != 0.0 && std::fabs(v) < std::numeric_limits<double>::min()) v = 0.0;
+    v = std::fabs(v) < std::numeric_limits<double>::min() ? v * 0.0 : v;
 }
 
 template <class Array>

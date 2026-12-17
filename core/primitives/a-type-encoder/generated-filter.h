@@ -40,7 +40,11 @@ public:
     }
 
     // The state's subnormal values to zero (subnormal-flush.h); the real-time engine's, per sample.
-    void flushSubnormalState() noexcept { flushSubnormals(z_); }
+    // Only the entries in use (z_[0..order−1]; the rest stay 0).
+    void flushSubnormalState() noexcept {
+        const int n = table_ == nullptr ? 0 : table_->order;
+        for (int i = 0; i < n; ++i) flushSubnormal(z_[static_cast<std::size_t>(i)]);
+    }
     // Every state value, read-only (the tests' check of the flush).
     template <class F>
     void visitState(F&& f) const {

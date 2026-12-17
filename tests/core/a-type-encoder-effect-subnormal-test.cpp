@@ -10,7 +10,7 @@
 //     samples), in the taps, or in the float output, checked at every 4096-sample block end, at
 //     every rate the effect supports (7), on both paths. Before the flush, bands 3 and 4 reached
 //     subnormals after about 11 s at 48 kHz and band 1 after about 25 s (the recorded finding);
-//   - the flush itself: subnormals of either sign become +0; zero, −0, the smallest normal,
+//   - the flush itself: a subnormal becomes a zero of its own sign; zero, −0, the smallest normal,
 //     infinities and NaN pass unchanged (so the engine is bit for bit as before wherever no
 //     subnormal arises; the baseline and the effect's bit-identity tests show it on their inputs).
 // Omits: the flush's cost (the cost benchmark, reported with Task 7).
@@ -37,14 +37,14 @@ bool subnormal(double v) { return std::fpclassify(v) == FP_SUBNORMAL; }
 
 TEST_SUITE("a-type-encoder effect subnormals") {
 
-TEST_CASE("the flush: subnormals to +0, everything else unchanged bit for bit") {
+TEST_CASE("the flush: subnormals to a zero of their sign, everything else unchanged bit for bit") {
     const double dmin = std::numeric_limits<double>::min();
     const double tiny = std::numeric_limits<double>::denorm_min();
     for (double v : {tiny, -tiny, dmin / 2.0, -dmin / 3.0, std::nextafter(dmin, 0.0)}) {
         double x = v;
         eng::flushSubnormal(x);
         CHECK(x == 0.0);
-        CHECK_FALSE(std::signbit(x));
+        CHECK(std::signbit(x) == std::signbit(v));
     }
     for (double v : {0.0, -0.0, dmin, -dmin, 1e-300, 1.0, std::numeric_limits<double>::infinity(),
                      -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
