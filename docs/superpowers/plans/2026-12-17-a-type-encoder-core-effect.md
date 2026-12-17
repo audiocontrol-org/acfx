@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **draft for the operator's review, 2026-12-17.**
+Status: **approved by the operator, 2026-12-17,** including Task 6's no-click bound.
 
 **Goal:** Turn the real-time engine into a usable effect:
 - `acfx::Effect` in `core/effects/a-type-encoder/`, with the full parameter table, the presets, atomic configuration
@@ -201,7 +201,7 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   **stop**. Expected run time is about 70 s.
 - [ ] **Block-size independence:** block sizes 1, 32, 512 and 4096 give identical output on the C3 ramp, the eight C6
   steps and 10 s of −20 dBV noise, at 44.1 and 96 kHz.
-- [ ] **No clicks (proposed bound, for the operator to approve with this plan).**
+- [ ] **No clicks (bound approved by the operator with this plan, 2026-12-17).**
   - For each transition (gain, Reference, mask, timing, link, bypass, preset recall), on a 1 kHz −20 dBV sine and on
     noise: the largest |second difference| of the output during the transition window, plus 20 ms after it, must not
     exceed 2× the larger of the same measure over the 20 ms before and the 20 ms after the window.
