@@ -226,8 +226,17 @@ point is `RealtimeEncoder` (`realtime-encoder.h`).
   - The two reports' provenance lines give different coefficient sha256s: b102dec… for the lab's and 93de35a… for the
     engine's. The change comes from the new per-rate tables (44.1, 96 and 192 kHz, design §5); the scores did not
     change.
+- **The core effect's hooks (plan `docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md`, Task 3).**
+  Each defaults to its reference position, where the engine is bit for bit its pre-plan self (the frozen copy in
+  `tests/core/frozen/a-type-encoder-engine-dec968a/`): all four compressors run whatever the band set (R6); a band
+  output gain into the summing line; Amount on the tp61 term of pin 4; the detector timing factor on Cn06 and Cn10;
+  a per-band linked control voltage, max(Vc_own, Vc_other); and the rest snapshot (`restState`, `restoreRest`).
 - **Known limits.**
   - **C2 and C6.** The engine reproduces the lab, including its misses on C2 and C6 against the card.
+  - **An off band's failure fails the encoder (R6).** Every band's compressor runs, an off band's included, and the
+    encoder's status is the first failing band's. So a mask with bands off fails wherever stock fails on the same
+    input (an off band's compressor sees the same band filter output in both), although the off band's output never
+    reaches the summing line. The failure response is the effect's (design §8: mute, flag, restore).
   - **Robustness is heuristic.** It rests on the trust region, corner snapping and per-junction limiting, and is
     measured, not proven:
     - the comparison and stress sets run with 0 failures inside the range;
