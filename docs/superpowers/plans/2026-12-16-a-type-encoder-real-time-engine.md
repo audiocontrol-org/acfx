@@ -354,7 +354,24 @@ Some cases may be skipped by default if long; the default run stays under about 
   - At 96 and 192 kHz, < 100%, and the worst block ≤ 100% of its budget.
   - If 192 kHz misses, stop and report with the AVX2 estimate (decision 4). If anything else misses, stop and report.
   - Ask the operator whether an Apple Silicon measurement can be run, and supply a one-command recipe in the report.
-- [ ] Commit the benchmark: "Test: the real-time engine's cost at four rates", with the figures in the body.
+- **Gate outcome (2026-12-16, Ryzen 3 3100, one thread, load average about 2 from other tenants): MISSED at every
+  rate.** Stopped for the operator.
+
+| Rate | Mean (tone bursts) | Loudest case | Worst block (median of 5 / raw) | Guaranteed worst sample (tables / with the exact strings) |
+|---|---|---|---|---|
+| 44.1 kHz | 33.7% | 67.0% (20.48 kHz +15 dBV) | 179% / 202% | 1.24 ms (54×) / 8.07 ms (356×) |
+| 48 kHz | 36.0% | 72.0% (20.48 kHz +15 dBV) | 209% / 355% | 1.39 ms (66×) / 8.22 ms (395×) |
+| 96 kHz | 63.1% | 137.5% (20.48 kHz +20 dBV) | 237% / 281% | 0.48 ms (46×) / 7.32 ms (703×) |
+| 192 kHz | 111.5% | 218.6% (20.48 kHz +20 dBV) | 368% / 1900% | 0.30 ms (57×) / 7.13 ms (1370×) |
+
+  - The exact string law beyond the tables costs at worst 6.9 µs (pre), 7.6 µs (attack) and 2.7 µs (release).
+  - Decision 4's AVX2 estimate (×1.7 net) at 192 kHz: mean about 66%, loudest about 129%, worst block about 216%.
+    It still misses.
+  - Where it goes: loud high-frequency material takes 6–7 iterations per band-sample (48 kHz, +9.5 dBV at 15 and
+    20.48 kHz: 69% and 74% of a core, with 2 and 6528 out-of-table string evaluations). Quiet material takes about
+    2.9 (−30 dBV 1 kHz: 29% at 48 kHz, 106% at 192 kHz). An iteration costs about 0.5 µs, with the step's own
+    overhead.
+- [x] Commit the benchmark: "Test: the real-time engine's cost at four rates", with the figures in the body.
 
 ### Task 8: Allocation and real-time safety
 
