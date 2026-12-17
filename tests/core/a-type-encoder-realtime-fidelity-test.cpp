@@ -27,6 +27,9 @@
 //   constructed case beyond the range among them), the level steps and the toggles. The whole comparison set at 44.1, 48, 96 and 192 kHz (tone bursts,
 //   loud stress, steps, toggles, edges) is skipped by default:
 //   -tc="*whole comparison set*" --no-skip; threads from ACFX_COMPARISON_THREADS (default 4).
+//   The vector path (the AVX2 four-band path, operator 2026-12-16): the same cases and checks on
+//   it, skipping (saying so) where it is not available; its whole-set run is skipped by default
+//   (-tc="*vector path: the whole*" --no-skip).
 // Omits: scoring (Task 9); the benchmark (Task 7).
 
 #include <doctest/doctest.h>
@@ -254,7 +257,22 @@ void runAndCheck(const char* title, const std::vector<cmp::GroupResult>& results
 
 TEST_SUITE("a-type-encoder real-time fidelity") {
 
+// The fixture's bursts and step on one engine path.
+std::vector<cmp::GroupResult> fixtureResults(lab::RealtimeEnginePath path);
+
 TEST_CASE("the fixture's bursts and step against the lab, trust region on and off") {
+    runAndCheck("fixture bursts and step (48 kHz)", fixtureResults(lab::RealtimeEnginePath::scalar));
+}
+
+TEST_CASE("the vector path: the fixture's bursts and step against the lab") {
+    if (!lab::vectorPathAvailable()) {
+        std::printf("SKIPPED: the AVX2 four-band path is not available here\n");
+        return;
+    }
+    runAndCheck("vector path: fixture bursts and step (48 kHz)", fixtureResults(lab::RealtimeEnginePath::vector));
+}
+
+std::vector<cmp::GroupResult> fixtureResults(lab::RealtimeEnginePath path) {
     const js::Document doc = js::loadFile(ref::fixturePath());
     ref::checkStamps(doc);
     const js::Document& traces = js::asArray(js::member(js::member(doc, "bursts", "fixture"), "traces", "bursts"), "bursts.traces");
@@ -270,15 +288,15 @@ TEST_CASE("the fixture's bursts and step against the lab, trust region on and of
         r.group.rateHz = 48000.0;
         // The burst's x is the band's input itself: within range by construction (a fixture level).
         r.bands.push_back(cmp::runBand(band, 48000.0, x, std::numeric_limits<double>::infinity(), sharedLimiterTables(),
-                                       sharedStringTables()));
+                                       sharedStringTables(), path));
         results.push_back(r);
     }
     const js::Document& step = js::member(doc, "step", "fixture");
     const std::vector<double> pin10 = js::asDoubleArray(js::member(step, "pin10", "step"), "step.pin10");
     REQUIRE(pin10.size() == 36000);
     cmp::Group g{"fixture step", 48000.0, {}, {cmp::kStock}};
-    results.push_back(cmp::runGroupOn(g, pin10, sharedLimiterTables(), sharedStringTables()));
-    runAndCheck("fixture bursts and step (48 kHz)", results);
+    results.push_back(cmp::runGroupOn(g, pin10, sharedLimiterTables(), sharedStringTables(), path));
+    return results;
 }
 
 TEST_CASE("the edge cases, level steps and toggles at 48 kHz, trust region on and off") {
@@ -287,7 +305,19 @@ TEST_CASE("the edge cases, level steps and toggles at 48 kHz, trust region on an
     runAndCheck("edges, steps and toggles (48 kHz)", cmp::runGroups(groups, sharedLimiterTables(), sharedStringTables(), threadCount()));
 }
 
-TEST_CASE("the whole comparison set at 44.1, 48, 96 and 192 kHz" * doctest::skip()) {
+TEST_CASE("the vector path: the edge cases, level steps and toggles at 48 kHz") {
+    if (!lab::vectorPathAvailable()) {
+        std::printf("SKIPPED: the AVX2 four-band path is not available here\n");
+        return;
+    }
+    std::vector<cmp::Group> groups = cmp::edgeCases(48000.0, sharedLimiterTables());
+    for (const cmp::Group& g : cmp::stepsAndToggles(48000.0)) groups.push_back(g);
+    runAndCheck("vector path: edges, steps and toggles (48 kHz)",
+                cmp::runGroups(groups, sharedLimiterTables(), sharedStringTables(), threadCount(), lab::RealtimeEnginePath::vector));
+}
+
+// The whole comparison set's groups.
+std::vector<cmp::Group> wholeSet() {
     std::vector<cmp::Group> groups;
     for (double rate : cmp::kComparisonRatesHz) {
         for (const cmp::Group& g : cmp::edgeCases(rate, sharedLimiterTables())) groups.push_back(g);
@@ -295,9 +325,22 @@ TEST_CASE("the whole comparison set at 44.1, 48, 96 and 192 kHz" * doctest::skip
         for (const cmp::Group& g : cmp::loudStress(rate)) groups.push_back(g);
         for (const cmp::Group& g : cmp::toneBursts(rate)) groups.push_back(g);
     }
+    return groups;
+}
+
+TEST_CASE("the whole comparison set at 44.1, 48, 96 and 192 kHz" * doctest::skip()) {
+    const std::vector<cmp::Group> groups = wholeSet();
     std::printf("whole comparison set: %zu groups on %u threads\n", groups.size(), threadCount());
     runAndCheck("the whole comparison set (44.1, 48, 96, 192 kHz)",
                 cmp::runGroups(groups, sharedLimiterTables(), sharedStringTables(), threadCount()));
+}
+
+TEST_CASE("the vector path: the whole comparison set at 44.1, 48, 96 and 192 kHz" * doctest::skip()) {
+    REQUIRE_MESSAGE(lab::vectorPathAvailable(), "the AVX2 four-band path is not available here");
+    const std::vector<cmp::Group> groups = wholeSet();
+    std::printf("vector path, whole comparison set: %zu groups on %u threads\n", groups.size(), threadCount());
+    runAndCheck("vector path: the whole comparison set (44.1, 48, 96, 192 kHz)",
+                cmp::runGroups(groups, sharedLimiterTables(), sharedStringTables(), threadCount(), lab::RealtimeEnginePath::vector));
 }
 
 }  // TEST_SUITE

@@ -22,6 +22,9 @@
 //   - ε = max|Δ| / peak|reference| per channel; the control ratio = max|Δ control| / bound, the bound
 //     0.01 dB through the attenuator: 0.01/max|d(20·log10 A)/dVc| over the reference's control
 //     voltages (infinite where the slope is 0 throughout: the ratio is then 0);
+//   - the engine path (operator, 2026-12-16; design §4a): scalar, or the AVX2 four-band path
+//     (vector), for every engine run of a call: a band run on the vector path is its compressor
+//     alone in its lane (the other lanes off), a band set the encoder on that path;
 //   - the worst 32-sample block in iterations: per band run, the largest sum over a block of its
 //     per-sample iterations; per band set, of its bands' (deterministic; the timing is noisy).
 // Omits: the checks (the test does them); the benchmark (Task 7).
@@ -38,6 +41,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -140,16 +144,43 @@ inline Trace runLabBand(int band, double rateHz, const std::vector<double>& x, c
     return t;
 }
 
+// One sample of a compressor alone, on the scalar path or in its lane of the vector path.
+inline double stepEngine(lab::RealtimeBandCompressor<>& comp, int band, double v, lab::RealtimeEnginePath path,
+                         const lab::VectorLaneConstants& constants, const lab::StringTables& strings) {
+#if ACFX_A_TYPE_ENCODER_VECTOR_PATH
+    if (path != lab::RealtimeEnginePath::scalar) {
+        std::array<lab::RealtimeLaneCompressor*, 4> lanes{};
+        lanes[static_cast<std::size_t>(band - 1)] = &comp;
+        std::array<double, 4> xs{}, ys{};
+        xs[static_cast<std::size_t>(band - 1)] = v;
+        lab::lanes::realtimeVectorStep(lanes, constants, strings, xs.data(), ys.data());
+        return ys[static_cast<std::size_t>(band - 1)];
+    }
+#else
+    (void)band;
+    (void)path;
+    (void)constants;
+    (void)strings;
+#endif
+    return comp.step(v);
+}
+
 inline Trace runEngineBand(int band, double rateHz, const std::vector<double>& x, const lab::LimiterTables& limiter,
-                           const lab::StringTables& strings, bool trustRegion, EngineBand& out) {
+                           const lab::StringTables& strings, bool trustRegion, EngineBand& out,
+                           lab::RealtimeEnginePath path = lab::RealtimeEnginePath::scalar) {
+    if (path == lab::RealtimeEnginePath::vector && !lab::vectorPathAvailable())
+        throw std::invalid_argument("comparison: the vector path is not available here");
     lab::RealtimeNewtonOptions options;
     options.lineTrustRegion = trustRegion;
     lab::RealtimeBandCompressor<> comp;
     comp.prepare(band, rateHz, limiter, strings, options);
+    std::array<lab::RealtimeLaneCompressor*, 4> lanes{};
+    lanes[static_cast<std::size_t>(band - 1)] = &comp;
+    const lab::VectorLaneConstants constants = lab::vectorLaneConstants(lanes);
     Trace t;
     std::int64_t before = 0;
     for (double v : x) {
-        t.y.push_back(comp.step(v));
+        t.y.push_back(stepEngine(comp, band, v, path, constants, strings));
         t.control.push_back(comp.controlVolts());
         out.iterations.push_back(static_cast<int>(comp.stats().totalIterations - before));
         before = comp.stats().totalIterations;
@@ -174,7 +205,7 @@ inline std::vector<double> bandInput(int band, double rateHz, const std::vector<
 
 // The four compressors on one band's input x (header); edgeDbv for the record.
 inline BandRun runBand(int band, double rateHz, const std::vector<double>& x, double edgeDbv, const lab::LimiterTables& limiter,
-                       const lab::StringTables& strings) {
+                       const lab::StringTables& strings, lab::RealtimeEnginePath path = lab::RealtimeEnginePath::scalar) {
     BandRun r;
     r.band = band;
     r.edgeDbv = edgeDbv;
@@ -190,7 +221,7 @@ inline BandRun runBand(int band, double rateHz, const std::vector<double>& x, do
     r.reference = labRef.status.ok() ? Reference::lab : lab13.status.ok() ? Reference::lab13 : Reference::none;
     for (int k = 0; k < 2; ++k) {
         EngineBand& e = r.engine[static_cast<std::size_t>(k)];
-        const Trace t = runEngineBand(band, rateHz, x, limiter, strings, k == 0, e);
+        const Trace t = runEngineBand(band, rateHz, x, limiter, strings, k == 0, e, path);
         for (std::size_t at = 0; at < e.iterations.size(); at += 32) {
             long sum = 0;
             for (std::size_t n = at; n < std::min(at + 32, e.iterations.size()); ++n) sum += e.iterations[n];
@@ -226,11 +257,12 @@ inline Taps runLabSet(const BandSet& on, double rateHz, const std::vector<double
 }
 
 inline Taps runEngineSet(const BandSet& on, double rateHz, const std::vector<double>& pin10, const lab::LimiterTables& limiter,
-                         const lab::StringTables& strings, bool trustRegion, double& worstBlockNs) {
+                         const lab::StringTables& strings, bool trustRegion, double& worstBlockNs,
+                         lab::RealtimeEnginePath path = lab::RealtimeEnginePath::scalar) {
     lab::RealtimeNewtonOptions options;
     options.lineTrustRegion = trustRegion;
     lab::RealtimeEncoder enc;
-    enc.prepare(rateHz, on, limiter, strings, options);
+    enc.prepare(rateHz, on, limiter, strings, options, path);
     Taps t;
     for (auto& v : t.v) v.assign(pin10.size(), 0.0);
     worstBlockNs = 0.0;
@@ -249,7 +281,7 @@ inline Taps runEngineSet(const BandSet& on, double rateHz, const std::vector<dou
 
 // A group on a given pin-10 input (the fixture's step), or on its rendered segments (below).
 inline GroupResult runGroupOn(const Group& g, const std::vector<double>& pin10, const lab::LimiterTables& limiter,
-                              const lab::StringTables& strings) {
+                              const lab::StringTables& strings, lab::RealtimeEnginePath path = lab::RealtimeEnginePath::scalar) {
     GroupResult out{g, {}, {}};
     const Segment loud = loudest(g.segments);
     std::array<bool, 4> needed{};
@@ -258,7 +290,7 @@ inline GroupResult runGroupOn(const Group& g, const std::vector<double>& pin10, 
     for (int b = 1; b <= 4; ++b) {
         if (!needed[static_cast<std::size_t>(b - 1)]) continue;
         out.bands.push_back(runBand(b, g.rateHz, bandInput(b, g.rateHz, pin10), edgeDbvAt(b, g.rateHz, loud.frequencyHz, limiter),
-                                    limiter, strings));
+                                    limiter, strings, path));
     }
     for (const BandSet& on : g.bandSets) {
         SetRun s;
@@ -274,7 +306,7 @@ inline GroupResult runGroupOn(const Group& g, const std::vector<double>& pin10, 
         s.reference = labRef.status.ok() ? Reference::lab : lab13.status.ok() ? Reference::lab13 : Reference::none;
         for (int k = 0; k < 2; ++k) {
             EngineSet& e = s.engine[static_cast<std::size_t>(k)];
-            const Taps t = runEngineSet(on, g.rateHz, pin10, limiter, strings, k == 0, e.worstBlockNs);
+            const Taps t = runEngineSet(on, g.rateHz, pin10, limiter, strings, k == 0, e.worstBlockNs, path);
             e.status = t.status;
             if (ref != nullptr && t.status.ok())
                 for (std::size_t c = 0; c < 3; ++c) e.eps[c] = epsilonOf(t.v[c], ref->v[c]);
@@ -294,19 +326,21 @@ inline GroupResult runGroupOn(const Group& g, const std::vector<double>& pin10, 
     return out;
 }
 
-inline GroupResult runGroup(const Group& g, const lab::LimiterTables& limiter, const lab::StringTables& strings) {
-    return runGroupOn(g, render(g.segments, g.rateHz), limiter, strings);
+inline GroupResult runGroup(const Group& g, const lab::LimiterTables& limiter, const lab::StringTables& strings,
+                            lab::RealtimeEnginePath path = lab::RealtimeEnginePath::scalar) {
+    return runGroupOn(g, render(g.segments, g.rateHz), limiter, strings, path);
 }
 
 // Every group on `threads` worker threads (each group independent; the tables shared read-only).
 inline std::vector<GroupResult> runGroups(const std::vector<Group>& groups, const lab::LimiterTables& limiter,
-                                          const lab::StringTables& strings, unsigned threads) {
+                                          const lab::StringTables& strings, unsigned threads,
+                                          lab::RealtimeEnginePath path = lab::RealtimeEnginePath::scalar) {
     std::vector<GroupResult> results(groups.size());
     std::atomic<std::size_t> next{0};
     std::vector<std::thread> pool;
     for (unsigned t = 0; t < std::max(1u, threads); ++t) {
         pool.emplace_back([&] {
-            for (std::size_t i = next++; i < groups.size(); i = next++) results[i] = runGroup(groups[i], limiter, strings);
+            for (std::size_t i = next++; i < groups.size(); i = next++) results[i] = runGroup(groups[i], limiter, strings, path);
         });
     }
     for (std::thread& th : pool) th.join();
