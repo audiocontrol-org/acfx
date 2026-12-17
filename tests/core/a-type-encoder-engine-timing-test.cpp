@@ -13,7 +13,7 @@
 //   - at 0.5 and 2 the settled control voltage of a C3 sine (1 kHz, −30 and −10 dBV; the mean over
 //     the last 20 ms, a whole number of periods, after 4 s: band 1 at 2× still moves at 1.5 s)
 //     matches the 1× value, in every band, both paths: the capacitors set the timing, not the
-//     static curve. OFF-PLAN BOUND: the plan asks 1e-6 relative; the measured differences reach
+//     static curve. BOUND (operator amendment 2026-12-17; the plan first asked 1e-6): measured, up to
 //     7.1e-6 (band 3, −30 dBV, t 0.5) with the runs settled (the mean moves by ~1e-15 relative
 //     between the last two 20 ms windows). They are the ripple's own shift of the mean: the
 //     ripple scales by 1/t, the mean by 1/t², i.e. Vc(t) = Vc(∞) − c/t² and the shift from 1× is

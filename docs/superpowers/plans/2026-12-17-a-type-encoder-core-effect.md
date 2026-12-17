@@ -132,6 +132,11 @@ Add to `RealtimeEncoder`, each defaulting to its reference position, all noexcep
     - at 1.0, bit-identical;
     - at 0.5 and 2×, the settled control voltage of a C3 sine (1 kHz, −30 and −10 dBV) matches the 1× value to 1e-6
       relative (the static curve stays put, design decision 7);
+      - **Operator amendment, 2026-12-17:** the bound is 1e-5 relative, plus a law check: the 2× shift is −1/4 of the
+        0.5× shift, within [−0.3, −0.2], wherever the 0.5× shift is above 1e-7. Measured settled, the difference
+        reaches 7.1e-6 (band 3, −30 dBV, 0.5×). It is the ripple's own shift of the mean: the ripple scales by 1/t, so
+        the shift from 1× is c·(1 − 1/t²) (band 3 at −30 dBV fits c = 2.4e-6 to 2% over 0.25×–4×), not a change
+        of the static curve.
     - C6's t90 scales by roughly `t`. This is a report, not a gate.
 - [ ] **Linked control voltage.** An optional per-band external `Vc_other` (NaN when unlinked). The attenuator takes
   `max(Vc_own, Vc_other)` (design §7), on the scalar and vector paths, with the corner handled by the existing
