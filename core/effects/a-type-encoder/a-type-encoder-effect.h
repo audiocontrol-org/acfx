@@ -1,0 +1,338 @@
+#pragma once
+
+// a-type-encoder-effect.h: the A-type encoder as an acfx::Effect (core effect plan
+// docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 4; design
+// docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §3-§8).
+//
+// Models: one real-time engine (RealtimeEncoder, core/primitives/a-type-encoder/) per channel, mono
+//   or stereo, with:
+//   - the level mapping (§5, a-type-encoder-calibration.h): pin 10 = (x·g_in)·k, out = (pin 4 / k)·
+//     g_out, in double, float at the boundary; at reference positions, with nothing ramping, the
+//     output is float(pin 4 / k), exactly the bare engine's under the mapping;
+//   - the latch (§6, record §6b): setParameter writes a pending value; at the start of process, if
+//     a whole set was committed, one Configuration is built and latched (a-type-encoder-
+//     configuration.h). From it: the Input, Output, Amount and band gains and k(L_ref) ramp
+//     linearly over 20 ms (the engine sees each sample's value; no state is touched); a band-mask
+//     change crossfades the old and new summing lines over 20 ms in the engine (every compressor
+//     runs on, R6), a change arriving during a crossfade waiting for the next block; bypass
+//     crossfades processed to dry over 20 ms, the engine running on; the timing factor and the
+//     link latch at the block boundary;
+//   - the stereo link (§7, R7): each band of each channel takes max(Vc_own, Vc_other) where
+//     Vc_other is the other channel's committed control voltage of the previous sample (its
+//     running Vc, the band on or off); mono, or unlinked, runs each channel alone;
+//   - failure (§8): when a channel's engine records a decision-7 failure, that channel's output is
+//     0 for the rest of the block; the sticky flag keeps the first failure's SolveStatus and its
+//     channel; at the next block the channel's engine is restored from its rest copy (both
+//     channels when linked), counted as a reset; failures and rescues are counted;
+//   - status (a-type-encoder-status.h): the reference indicator, the real-time warning against
+//     the pinned ceiling of this build, rate and path, the flag and the counters.
+// Supported: 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz (design decision 4), 1 or 2 channels;
+//   prepare refuses anything else, naming what is supported.
+// Omits: metering and the editor (Milestone 3); presets (a-type-encoder-presets.h).
+// Real-time: prepare may throw and allocate (it builds the shared tables once per process);
+//   process, setParameter and the accessors allocate, lock and throw nothing.
+
+#include "dsp/audio-block.h"
+#include "dsp/parameter.h"
+#include "dsp/process-context.h"
+#include "dsp/span.h"
+#include "effects/a-type-encoder/a-type-encoder-calibration.h"
+#include "effects/a-type-encoder/a-type-encoder-configuration.h"
+#include "effects/a-type-encoder/a-type-encoder-parameters.h"
+#include "effects/a-type-encoder/a-type-encoder-status.h"
+#include "primitives/a-type-encoder/a-type-encoder-ceilings.h"
+#include "primitives/a-type-encoder/realtime-encoder.h"
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <string>
+
+namespace acfx {
+
+class ATypeEncoderEffect {
+public:
+    using Engine = a_type_encoder::RealtimeEncoder;
+    using EnginePath = a_type_encoder::RealtimeEnginePath;
+    using Configuration = a_type_encoder_effect::Configuration;
+    using PlainValues = a_type_encoder_effect::PlainValues;
+    using Status = a_type_encoder_effect::EffectStatus;
+
+    static constexpr std::array<double, 7> kSupportedRatesHz{44100.0, 48000.0, 64000.0, 88200.0, 96000.0, 176400.0, 192000.0};
+    static constexpr double kTransitionSeconds = 0.020;
+
+    static constexpr span<const ParameterDescriptor> parameters() noexcept { return kATypeEncoderParams; }
+
+    ATypeEncoderEffect() noexcept { config_ = a_type_encoder_effect::configurationFrom(pending_.current()); }
+
+    // Before prepare: the engine path (automatic: AVX2 where available) and the engine's options
+    // (the tests' hook for forced failures, design §8).
+    void setEnginePath(EnginePath path) noexcept { path_ = path; }
+    void setEngineOptions(const a_type_encoder::RealtimeNewtonOptions& options) noexcept { options_ = options; }
+
+    void prepare(const ProcessContext& ctx) {
+        prepared_ = false;
+        bool supported = false;
+        for (double r : kSupportedRatesHz) supported = supported || r == ctx.sampleRate;
+        if (!supported) {
+            throw std::invalid_argument("a-type encoder effect: sample rate " + std::to_string(ctx.sampleRate) +
+                                        " Hz is not supported (supported: 44100, 48000, 64000, 88200, 96000, 176400, 192000 Hz)");
+        }
+        if (ctx.numChannels < 1 || ctx.numChannels > 2) {
+            throw std::invalid_argument("a-type encoder effect: " + std::to_string(ctx.numChannels) +
+                                        " channels are not supported (1 or 2)");
+        }
+        if (ctx.maxBlockSize < 1) throw std::invalid_argument("a-type encoder effect: the maximum block size must be at least 1");
+        rate_ = ctx.sampleRate;
+        channels_ = ctx.numChannels;
+        transitionSamples_ = static_cast<int>(std::lround(kTransitionSeconds * rate_));
+        config_ = a_type_encoder_effect::configurationFrom(pending_.current());
+        pending_.markLatched();
+        for (int ch = 0; ch < channels_; ++ch) {
+            channels_state_[static_cast<std::size_t>(ch)] = ChannelState{};
+            Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
+            e.prepare(rate_, config_.bandsOn, sharedLimiterTables(), sharedStringTables(), options_, path_);
+        }
+        status_ = Status{};
+        status_.vectorPath = channels_state_[0].engine.vectorPath();
+        settle();
+        prepared_ = true;
+        updateStatus();
+    }
+
+    // Every channel's engine to its rest; the ramps settled at the latched configuration; the flag
+    // cleared (the counters run on since prepare; a reset() is not counted as a failure's reset).
+    void reset() {
+        if (!prepared_) return;
+        for (int ch = 0; ch < channels_; ++ch) restoreChannel(ch, false);
+        settle();
+        clearFailure();
+        updateStatus();
+    }
+
+    void setParameter(ParamId id, float normalized) noexcept {
+        if (id.value >= kATypeParamCount) return;
+        pending_.write(id.value, denormalize(kATypeEncoderParams[id.value], normalized));
+    }
+    // Every parameter's plain value, as one transaction (a preset recall).
+    void setPlainValues(const PlainValues& values) noexcept { pending_.writeAll(values); }
+
+    void process(AudioBlock& io) noexcept {
+        if (!prepared_) return;
+        const int chans = io.numChannels() < channels_ ? io.numChannels() : channels_;
+        beginBlock();
+        for (int i = 0; i < io.numSamples(); ++i) {
+            const double gIn = inputGain_.next(), gOut = outputGain_.next(), k = k_.next(), wet = wet_.next();
+            pushRampedEngineValues();
+            for (int ch = 0; ch < chans; ++ch) {
+                float* s = io.channel(ch) + i;
+                ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+                if (c.failedThisBlock) {
+                    *s = 0.0f;
+                    continue;
+                }
+                if (linkActive_) {
+                    const ChannelState& other = channels_state_[static_cast<std::size_t>(1 - ch)];
+                    for (int b = 1; b <= 4; ++b) (void)c.engine.setLinkedControlVolts(b, other.lastVc[static_cast<std::size_t>(b - 1)]);
+                }
+                const double x = static_cast<double>(*s);
+                const a_type_encoder::EncoderTaps t = c.engine.processSample((x * gIn) * k);
+                if (!c.engine.status().ok()) {
+                    fail(ch);
+                    *s = 0.0f;
+                    continue;
+                }
+                const double processed = (t.pin4 / k) * gOut;
+                *s = static_cast<float>(wet == 1.0 ? processed : wet * processed + (1.0 - wet) * x);
+            }
+            if (linkActive_) {
+                for (int ch = 0; ch < chans; ++ch) {
+                    ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+                    for (int b = 1; b <= 4; ++b) c.lastVc[static_cast<std::size_t>(b - 1)] = c.engine.bandControlVolts(b);
+                }
+            }
+        }
+        updateStatus();
+    }
+
+    const Status& status() const noexcept { return status_; }
+    void clearFailure() noexcept {
+        status_.failed = false;
+        status_.failedChannel = -1;
+        status_.failure = a_type_encoder::SolveStatus{};
+    }
+    const Configuration& configuration() const noexcept { return config_; }
+    double sampleRate() const noexcept { return rate_; }
+    int channels() const noexcept { return channels_; }
+    // A channel's engine (0 or 1, as prepared), for the tests and the CLI's metadata.
+    const Engine& engine(int ch) const noexcept { return channels_state_[static_cast<std::size_t>(ch)].engine; }
+    // The volts-per-unit factor k now (ramping or not).
+    double voltsPerUnit() const noexcept { return k_.value(); }
+
+private:
+    struct ChannelState {
+        Engine engine{};
+        bool failedThisBlock = false;
+        bool restorePending = false;
+        std::int64_t rescuesBefore = 0;  // rescues of the engine before its last restore
+        std::array<double, 4> lastVc{};
+    };
+
+    static const a_type_encoder::LimiterTables& sharedLimiterTables() {
+        static const a_type_encoder::LimiterTables t = [] {
+            a_type_encoder::LimiterTables v;
+            v.build();
+            return v;
+        }();
+        return t;
+    }
+    static const a_type_encoder::StringTables& sharedStringTables() {
+        static const a_type_encoder::StringTables t = [] {
+            a_type_encoder::StringTables v;
+            v.build();
+            return v;
+        }();
+        return t;
+    }
+
+    // Every ramp at the latched configuration, and the engines set to it (prepare, reset).
+    void settle() noexcept {
+        inputGain_.set(config_.inputGain);
+        outputGain_.set(config_.outputGain);
+        k_.set(a_type_encoder_effect::voltsPerUnit(config_.referenceDbfs));
+        amount_.set(config_.amount);
+        for (std::size_t b = 0; b < 4; ++b) bandGains_[b].set(config_.bandGains[b]);
+        wet_.set(config_.bypass ? 0.0 : 1.0);
+        for (int ch = 0; ch < channels_; ++ch) {
+            Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
+            (void)e.setAmount(config_.amount);
+            for (int b = 1; b <= 4; ++b) (void)e.setBandOutputGain(b, config_.bandGains[static_cast<std::size_t>(b - 1)]);
+            (void)e.setTimingFactor(config_.timing);
+            (void)e.setBandMask(config_.bandsOn, 0);
+        }
+        setLink(config_.linked && channels_ == 2);
+    }
+
+    // The block boundary: restores after last block's failures, then the latch.
+    void beginBlock() noexcept {
+        const bool restoreAll = linkActive_ && (channels_state_[0].restorePending || channels_state_[1].restorePending);
+        for (int ch = 0; ch < channels_; ++ch) {
+            ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+            if (c.restorePending || restoreAll) restoreChannel(ch, true);
+            c.failedThisBlock = false;
+        }
+        PlainValues v{};
+        if (pending_.latch(v)) {
+            config_ = a_type_encoder_effect::configurationFrom(v);
+            inputGain_.moveTo(config_.inputGain, transitionSamples_);
+            outputGain_.moveTo(config_.outputGain, transitionSamples_);
+            k_.moveTo(a_type_encoder_effect::voltsPerUnit(config_.referenceDbfs), transitionSamples_);
+            amount_.moveTo(config_.amount, transitionSamples_);
+            for (std::size_t b = 0; b < 4; ++b) bandGains_[b].moveTo(config_.bandGains[b], transitionSamples_);
+            wet_.moveTo(config_.bypass ? 0.0 : 1.0, transitionSamples_);
+            for (int ch = 0; ch < channels_; ++ch)
+                (void)channels_state_[static_cast<std::size_t>(ch)].engine.setTimingFactor(config_.timing);
+            setLink(config_.linked && channels_ == 2);
+        }
+        // The mask, now or (while a crossfade runs) at a later block.
+        for (int ch = 0; ch < channels_; ++ch) {
+            Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
+            if (e.bandsOn() != config_.bandsOn) (void)e.setBandMask(config_.bandsOn, transitionSamples_);
+        }
+    }
+
+    void pushRampedEngineValues() noexcept {
+        if (amount_.ramping()) {
+            const double a = amount_.next();
+            for (int ch = 0; ch < channels_; ++ch) (void)channels_state_[static_cast<std::size_t>(ch)].engine.setAmount(a);
+        }
+        for (std::size_t b = 0; b < 4; ++b) {
+            if (!bandGains_[b].ramping()) continue;
+            const double g = bandGains_[b].next();
+            for (int ch = 0; ch < channels_; ++ch)
+                (void)channels_state_[static_cast<std::size_t>(ch)].engine.setBandOutputGain(static_cast<int>(b) + 1, g);
+        }
+    }
+
+    void setLink(bool on) noexcept {
+        if (on && !linkActive_) {
+            for (int ch = 0; ch < channels_; ++ch) {
+                ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+                for (int b = 1; b <= 4; ++b) c.lastVc[static_cast<std::size_t>(b - 1)] = c.engine.bandControlVolts(b);
+            }
+        }
+        if (!on) {
+            for (int ch = 0; ch < channels_; ++ch)
+                for (int b = 1; b <= 4; ++b)
+                    (void)channels_state_[static_cast<std::size_t>(ch)].engine.setLinkedControlVolts(b, std::numeric_limits<double>::quiet_NaN());
+        }
+        linkActive_ = on;
+    }
+
+    void fail(int ch) noexcept {
+        ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+        c.failedThisBlock = true;
+        c.restorePending = true;
+        ++status_.failures;
+        if (!status_.failed) {
+            status_.failed = true;
+            status_.failedChannel = ch;
+            status_.failure = c.engine.status().first;
+        }
+    }
+
+    // A channel's engine to its rest; counted as a reset when it follows a failure.
+    void restoreChannel(int ch, bool afterFailure) noexcept {
+        ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+        c.rescuesBefore += c.engine.rescues();
+        c.engine.restoreRest();
+        c.restorePending = false;
+        for (int b = 1; b <= 4; ++b) c.lastVc[static_cast<std::size_t>(b - 1)] = c.engine.bandControlVolts(b);
+        if (afterFailure) ++status_.resets;
+    }
+
+    void updateStatus() noexcept {
+        bool ramping = inputGain_.ramping() || outputGain_.ramping() || k_.ramping() || amount_.ramping() || wet_.ramping();
+        for (const a_type_encoder_effect::LinearRamp& r : bandGains_) ramping = ramping || r.ramping();
+        std::int64_t rescues = 0;
+        for (int ch = 0; ch < channels_; ++ch) {
+            const ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+            ramping = ramping || c.engine.lineCrossfading() || c.engine.bandsOn() != config_.bandsOn;
+            rescues += c.rescuesBefore + c.engine.rescues();
+        }
+        status_.rescues = rescues;
+        status_.reference = config_.referencePositions && !config_.linked && !config_.bypass &&
+                            hardwareReference(config_.bandsOn) && !ramping;
+        status_.fullScaleDbv = a_type_encoder_effect::fullScaleDbv(config_.referenceDbfs, config_.inputDb);
+        status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(rate_, status_.vectorPath);
+        status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
+    }
+
+    static bool hardwareReference(const std::array<bool, 4>& mask) noexcept {
+        namespace gen = a_type_encoder::generated;
+        for (int c = 0; c < gen::kLineConfigurationCount; ++c) {
+            bool same = true;
+            for (std::size_t b = 0; b < 4; ++b) same = same && gen::kLineConfigurationBandsOn[c][b] == mask[b];
+            if (same) return gen::kLineConfigurationClasses[c] == gen::LineConfigurationClass::hardwareReference;
+        }
+        return false;
+    }
+
+    a_type_encoder_effect::PendingParameters pending_{};
+    Configuration config_{};
+    EnginePath path_ = EnginePath::automatic;
+    a_type_encoder::RealtimeNewtonOptions options_{};
+    double rate_ = 0.0;
+    int channels_ = 0;
+    int transitionSamples_ = 0;
+    bool prepared_ = false;
+    bool linkActive_ = false;
+    std::array<ChannelState, 2> channels_state_{};
+    a_type_encoder_effect::LinearRamp inputGain_{}, outputGain_{}, k_{}, amount_{}, wet_{};
+    std::array<a_type_encoder_effect::LinearRamp, 4> bandGains_{};
+    Status status_{};
+};
+
+}  // namespace acfx
