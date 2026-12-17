@@ -319,7 +319,20 @@ Some cases may be skipped by default if long; the default run stays under about 
       table.
     - Task 7's guaranteed worst sample includes corner snapping (its cost per iteration is in the measured
       per-iteration cost; a snapped iteration is an ordinary iteration under the cap).
-- [ ] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
+  - **Result (2026-12-16, the engine as adopted):** 508 groups, 1984 band runs and 2836 band-set runs, 6.5 min
+    on 4 threads.
+    - Every engine run inside the range is ok, the edge cases (±0.5 dB about the first definition's sine edges)
+      among them.
+    - The constructed case beyond the range records `limiterDriveBeyondTable` in its band set at every rate. One of
+      its band runs (44.1 kHz, band 4 alone, +80 dBV) records `notConverged` instead. That is reported as a
+      beyond-range finding, not asserted; the operator's call.
+    - Fidelity: worst ε 2.31e-8 on y, 1.47e-8 on pin 8 and 1.38e-8 on pin 4; worst control ratio 1.85e-4.
+    - The 1e-13 V lab against the lab: ε ≤ 1.44e-12.
+    - Lab failures: 141 (89 notConverged, 40 residualOverLimit, 12 limiterDriveBeyondTable in the constructed
+      case). The 1e-13 V lab fails 77 runs; the engine runs alone on 77.
+    - Iterations (guard on): mean 3.36, max 75, 5684 snapped. The worst block is 557 iterations for one band and
+      1576 for a band set.
+- [x] Commit: "Test: the real-time engine against the exact lab at four rates", with the summary in the body.
 
 ### Task 7: The real-time benchmark and gate
 

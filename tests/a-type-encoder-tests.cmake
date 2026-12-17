@@ -57,6 +57,9 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-realtime-encoder-test.cpp
   # Task 6 amendment (operator, 2026-12-16): corner snapping and the limiter extension.
   core/a-type-encoder-realtime-corner-snapping-test.cpp
+  # Task 6: the engine against the exact lab (the whole comparison set skipped by default;
+  # -tc="*whole comparison set*" --no-skip).
+  core/a-type-encoder-realtime-fidelity-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
