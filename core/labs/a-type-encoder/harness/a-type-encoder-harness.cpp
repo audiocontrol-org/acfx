@@ -31,6 +31,8 @@ namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
 
+namespace eng = acfx::a_type_encoder;
+
 constexpr double kRateHz = 48000.0;
 constexpr int kOnSamples = 1440;
 constexpr int kOffSamples = 1440;
@@ -39,7 +41,7 @@ constexpr double kPi = 3.14159265358979323846;
 bool printRest(int band) {
     try {
         const lab::DetectorRest<lab::DriveNode::splitter> r =
-            lab::solveDetectorRest<lab::DriveNode::splitter>(lab::detectorElementsForBand(band), lab::kReferenceSolverTolerances);
+            lab::solveDetectorRest<lab::DriveNode::splitter>(lab::detectorElementsForBand(band), eng::kReferenceSolverTolerances);
         std::printf("  band %d  anode1 %.9f  anode2 %.9f  tp67 %.9f  tp66 %.9f  tp65 %.9f  line %.9f V\n", band, r.anode1,
                     r.anode2, r.tp67, r.tp66, r.tp65, r.line);
         std::printf("          d0 %.9f V  Vbe0 %.9f V  I_E0 %.6e A  I_B0 %.6e A  KCL residual %.3e A  Newton %d iterations\n",
@@ -53,7 +55,7 @@ bool printRest(int band) {
 
 bool runBurst(int band, const lab::LimiterTables& tables) {
     lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
-    comp.prepare(band, kRateHz, tables, lab::kReferenceSolverTolerances);
+    comp.prepare(band, kRateHz, tables, eng::kReferenceSolverTolerances);
     const double peak = std::sqrt(2.0) * std::pow(10.0, -30.0 / 20.0);
     double least = HUGE_VAL, most = -HUGE_VAL, last = 0.0;
     bool finite = true;

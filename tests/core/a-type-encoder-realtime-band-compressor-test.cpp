@@ -50,6 +50,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 namespace js = acfx::test_support::json;
 namespace ref = acfx::test_support::a_type_encoder_reference;
@@ -66,9 +68,9 @@ const lab::LimiterTables& sharedLimiterTables() {
     return tables;
 }
 
-const lab::StringTables& sharedStringTables() {
-    static const lab::StringTables tables = [] {
-        lab::StringTables t;
+const eng::StringTables& sharedStringTables() {
+    static const eng::StringTables tables = [] {
+        eng::StringTables t;
         t.build();
         return t;
     }();
@@ -89,7 +91,7 @@ struct LinearGain {
     double attenuatorSlope(double) const noexcept { return -kappa; }
     double clip(double v) noexcept { return v; }
     double clipIterate(double v) noexcept { return v; }
-    lab::ClipSample clipIterateWithSlope(double v) noexcept { return {v, 1.0}; }
+    eng::ClipSample clipIterateWithSlope(double v) noexcept { return {v, 1.0}; }
     long extendedEvaluations() const noexcept { return 0; }
     double clipSlope(double) const noexcept { return 1.0; }
     std::array<double, 2> attenuatorCornerControlVolts() const noexcept {
@@ -109,29 +111,29 @@ struct LinearCore {
     static inline double alpha = 0.0;
     static inline double beta = 0.0;
     static inline bool forced = false;
-    static inline lab::RealtimeNewtonResult forcedResult = lab::RealtimeNewtonResult::converged;
+    static inline eng::RealtimeNewtonResult forcedResult = eng::RealtimeNewtonResult::converged;
     double committed = 0.0, solved = 0.0;
-    lab::RealtimeNewtonOptions options{};
-    lab::StringTableStats stats{};
-    void prepare(int, double, const lab::StringTables&, const lab::RealtimeNewtonOptions& o) {
+    eng::RealtimeNewtonOptions options{};
+    eng::StringTableStats stats{};
+    void prepare(int, double, const eng::StringTables&, const eng::RealtimeNewtonOptions& o) {
         committed = solved = 0.0;
         options = o;
     }
     template <class Law>
-    lab::RealtimeNewtonOutcome solve(Law& law, const lab::LineCorners&) noexcept {
-        if (forced) return {forcedResult, 7, 0, forcedResult == lab::RealtimeNewtonResult::singularPivot ? 3 : -1, 0.0};
-        lab::RealtimeNewtonOutcome out{lab::RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0};
+    eng::RealtimeNewtonOutcome solve(Law& law, const eng::LineCorners&) noexcept {
+        if (forced) return {forcedResult, 7, 0, forcedResult == eng::RealtimeNewtonResult::singularPivot ? 3 : -1, 0.0};
+        eng::RealtimeNewtonOutcome out{eng::RealtimeNewtonResult::iterationCap, 0, 0, -1, 0.0};
         double l = committed;
         for (int it = 0; it < options.maxIterations; ++it) {
             out.iterations = it + 1;
-            const lab::DriveSample d = law(l);
+            const eng::DriveSample d = law(l);
             const double g = l - alpha * committed - beta * std::fabs(d.drive);
             const double slope = 1.0 - beta * (d.drive < 0.0 ? -1.0 : 1.0) * d.slope;
             const double dl = -g / slope;
             l += dl;
             out.lastMaxStepV = std::fabs(dl);
             if (std::fabs(dl) < options.stepToleranceV) {
-                out.result = lab::RealtimeNewtonResult::converged;
+                out.result = eng::RealtimeNewtonResult::converged;
                 break;
             }
         }
@@ -141,25 +143,25 @@ struct LinearCore {
     // The rescue seam (design §4b): a forced cap is not rescued (a failure after 1 iteration), so
     // the forced failures stay the core's.
     template <class Law>
-    lab::RealtimeNewtonOutcome rescue(Law&) noexcept {
-        return {lab::RealtimeNewtonResult::iterationCap, 1, 0, -1, 0.0};
+    eng::RealtimeNewtonOutcome rescue(Law&) noexcept {
+        return {eng::RealtimeNewtonResult::iterationCap, 1, 0, -1, 0.0};
     }
     double solvedLine() const noexcept { return solved; }
     void commit(double) noexcept { committed = solved; }
     double restLine() const noexcept { return 0.0; }
     double line() const noexcept { return committed; }
     lab::DetectorSample sample() const noexcept { return {0.0, 0.0, 0.0, committed}; }
-    const lab::StringTableStats& tableStats() const noexcept { return stats; }
+    const eng::StringTableStats& tableStats() const noexcept { return stats; }
 };
 
-using Engine = lab::RealtimeBandCompressor<>;
-using LinearEngine = lab::RealtimeBandCompressor<LinearCore, LinearGain>;
+using Engine = eng::RealtimeBandCompressor<>;
+using LinearEngine = eng::RealtimeBandCompressor<LinearCore, LinearGain>;
 
 bool allNaN(const lab::DetectorSample& s) {
     return std::isnan(s.tp67) && std::isnan(s.tp66) && std::isnan(s.tp65) && std::isnan(s.line);
 }
 
-std::string histogram(const lab::RealtimeLoopStats& s) {
+std::string histogram(const eng::RealtimeLoopStats& s) {
     std::string out;
     for (std::size_t k = 0; k < s.iterationHistogram.size(); ++k) {
         if (s.iterationHistogram[k] == 0) continue;
@@ -195,9 +197,9 @@ TEST_CASE("the gain stage's slopes match differences of the lab gain stage's law
         CAPTURE(band);
         lab::GainStage labGain;
         labGain.prepare(band, kRate, sharedLimiterTables());
-        lab::RealtimeGainStage gain;
+        eng::RealtimeGainStage gain;
         gain.prepare(band, kRate, sharedLimiterTables());
-        const lab::LimiterTable& t = sharedLimiterTables().band(band);
+        const eng::LimiterTable& t = sharedLimiterTables().band(band);
         for (std::size_t i = 1; i + 1 < t.drive.size(); i += t.drive.size() / 37) {
             const double mid = 0.5 * (t.drive[i] + t.drive[i + 1]);
             const double h = 1e-4 * (t.drive[i + 1] - t.drive[i]);
@@ -239,7 +241,7 @@ TEST_CASE("a linear core and gain stage: the control line is the closed-form fix
     }
     MESSAGE("largest fixed-point difference " << largest << " V; iterations" << histogram(comp.stats()));
     CHECK(largest <= 1e-12);
-    const lab::RealtimeLoopStats& s = comp.stats();
+    const eng::RealtimeLoopStats& s = comp.stats();
     CHECK(s.samples == 400);
     CHECK(s.iterationHistogram[2] == 400);
     CHECK(s.maxIterations == 2);
@@ -250,7 +252,7 @@ TEST_CASE("a linear core and gain stage: the control line is the closed-form fix
 TEST_CASE("decision 7: the cap records notConverged by value, NaN everywhere, then stops solving") {
     // The reduced solve capped at 2 and its rescue at 1 (design §4b): both fail, the rescue's
     // outcome recorded.
-    lab::RealtimeNewtonOptions capped;
+    eng::RealtimeNewtonOptions capped;
     capped.maxIterations = 2;
     capped.rescueMaxIterations = 1;
     Engine comp;
@@ -296,10 +298,10 @@ TEST_CASE("decision 7: a drive beyond the limiter table records it, NaN everywhe
 
 TEST_CASE("decision 7: a core's singular pivot and non-finite iterate are recorded by value") {
     LinearCore::forced = true;
-    for (auto [result, failure] : {std::pair{lab::RealtimeNewtonResult::singularPivot, lab::SolveFailure::singularPivot},
-                                   std::pair{lab::RealtimeNewtonResult::nonFiniteIterate, lab::SolveFailure::nonFiniteIterate},
-                                   std::pair{lab::RealtimeNewtonResult::iterationCap, lab::SolveFailure::notConverged}}) {
-        CAPTURE(lab::solveFailureName(failure));
+    for (auto [result, failure] : {std::pair{eng::RealtimeNewtonResult::singularPivot, lab::SolveFailure::singularPivot},
+                                   std::pair{eng::RealtimeNewtonResult::nonFiniteIterate, lab::SolveFailure::nonFiniteIterate},
+                                   std::pair{eng::RealtimeNewtonResult::iterationCap, lab::SolveFailure::notConverged}}) {
+        CAPTURE(eng::solveFailureName(failure));
         LinearCore::forcedResult = result;
         LinearEngine comp;
         comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables());
@@ -327,17 +329,17 @@ TEST_CASE("a prepare that throws leaves the compressor not prepared: every step 
     CHECK(std::isnan(comp.step(0.01)));
     CHECK(std::isnan(comp.controlVolts()));
     CHECK(allNaN(comp.lastSample()));
-    const lab::StringTables unbuilt;
+    const eng::StringTables unbuilt;
     CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), unbuilt), std::invalid_argument);
     CHECK_THROWS_AS(comp.prepare(5, kRate, sharedLimiterTables(), sharedStringTables()), std::invalid_argument);
-    lab::RealtimeNewtonOptions none;
+    eng::RealtimeNewtonOptions none;
     none.maxIterations = 0;
     CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), none), std::invalid_argument);
     // The rescue's cap may not exceed the one the stated worst case is bounded by (design §4b).
-    lab::RealtimeNewtonOptions overCap;
-    overCap.rescueMaxIterations = lab::kRealtimeRescueIterations + 1;
+    eng::RealtimeNewtonOptions overCap;
+    overCap.rescueMaxIterations = eng::kRealtimeRescueIterations + 1;
     CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), overCap), std::invalid_argument);
-    lab::RealtimeNewtonOptions noRescue;
+    eng::RealtimeNewtonOptions noRescue;
     noRescue.rescueMaxIterations = 0;
     CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), noRescue), std::invalid_argument);
     CHECK(std::isnan(Engine{}.step(0.01)));
@@ -358,7 +360,7 @@ TEST_CASE("against the lab's compressor on the 24 fixture bursts: max|dy| <= 8.7
         const std::vector<double> x = js::asDoubleArray(js::member(traces[t], "x", ctx), ctx + ".x");
         REQUIRE(x.size() == 2880);
         lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> labComp;
-        labComp.prepare(band, kRate, sharedLimiterTables(), lab::kReferenceSolverTolerances);
+        labComp.prepare(band, kRate, sharedLimiterTables(), eng::kReferenceSolverTolerances);
         Engine comp;
         comp.prepare(band, kRate, sharedLimiterTables(), sharedStringTables());
         double peak = 0.0, worst = 0.0;
@@ -374,7 +376,7 @@ TEST_CASE("against the lab's compressor on the 24 fixture bursts: max|dy| <= 8.7
         REQUIRE(comp.status().ok());
         const double eps = worst / peak;
         worstPerBand[static_cast<std::size_t>(band - 1)] = std::max(worstPerBand[static_cast<std::size_t>(band - 1)], eps);
-        const lab::RealtimeLoopStats& s = comp.stats();
+        const eng::RealtimeLoopStats& s = comp.stats();
         std::printf("burst band %d %+6.1f dBV: eps %.3e (max|dy| %.3e, peak %.3e); iterations mean %.2f max %d, "
                     "limited %lld, out-of-table %ld; histogram%s\n",
                     band, level, eps, worst, peak, static_cast<double>(s.totalIterations) / static_cast<double>(s.samples),
@@ -397,7 +399,7 @@ TEST_CASE("the trust region's test switch reaches the solve") {
     REQUIRE(x.size() == 2880);
     std::array<std::int64_t, 2> totals{};
     for (bool on : {true, false}) {
-        lab::RealtimeNewtonOptions options;
+        eng::RealtimeNewtonOptions options;
         options.lineTrustRegion = on;
         Engine comp;
         comp.prepare(4, kRate, sharedLimiterTables(), sharedStringTables(), options);

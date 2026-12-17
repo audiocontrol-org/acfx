@@ -34,6 +34,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace hand = acfx::test_support::detector_hand;
 namespace gen = acfx::a_type_encoder::generated;
 using lab::DriveNode;
@@ -53,7 +55,7 @@ TEST_CASE("zero drive for 0.2 s keeps every node within 1 uV of rest") {
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         lab::DetectorCircuit<DriveNode::splitter> det;
-        det.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+        det.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
         double worst = 0.0;
         for (int n = 0; n < 9600; ++n) {
             det.trial(0.0);
@@ -74,8 +76,8 @@ TEST_CASE("a and -a give the same tp67, tp66, tp65 and line") {
         REQUIRE(p.c08 == p.c09);
         lab::DetectorCircuit<DriveNode::splitter> plus;
         lab::DetectorCircuit<DriveNode::splitter> minus;
-        plus.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
-        minus.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+        plus.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
+        minus.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
         double worst = 0.0;
         for (int n = 0; n < 2400; ++n) {
             const double a = sine(1.5, 1000.0, 48000.0, n);
@@ -99,7 +101,7 @@ TEST_CASE("every accepted step of a sine drive has every residual under its limi
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         lab::DetectorCircuit<DriveNode::splitter> det;
-        det.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+        det.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
         int checked = 0;
         for (int n = 0; n < 2400; ++n) {
             det.trial(sine(2.0, 1000.0, 48000.0, n));
@@ -128,8 +130,8 @@ TEST_CASE("every accepted step of a sine drive has every residual under its limi
 TEST_CASE("rejected trials interleaved move the accepted steps by under 1e-12 V") {
     lab::DetectorCircuit<DriveNode::splitter> clean;
     lab::DetectorCircuit<DriveNode::splitter> noisy;
-    clean.prepare(2, 48000.0, lab::kReferenceSolverTolerances);
-    noisy.prepare(2, 48000.0, lab::kReferenceSolverTolerances);
+    clean.prepare(2, 48000.0, eng::kReferenceSolverTolerances);
+    noisy.prepare(2, 48000.0, eng::kReferenceSolverTolerances);
     double largest = 0.0;
     for (int n = 0; n < 2400; ++n) {
         const double a = sine(2.0, 1000.0, 48000.0, n);
@@ -158,7 +160,7 @@ TEST_CASE("Qn09 through cut-off leaves tp65 and the line continuous") {
     // A 6 V, 1 kHz drive: on each falling stretch of tp66 the line, charged through the attack
     // string, holds tp65 up through the release diode, and Qn09's Vbe falls through 0.
     lab::DetectorCircuit<DriveNode::splitter> det;
-    det.prepare(1, 48000.0, lab::kReferenceSolverTolerances);
+    det.prepare(1, 48000.0, eng::kReferenceSolverTolerances);
     std::vector<double> tp65, line, vbe;
     for (int n = 0; n < 2880; ++n) {
         det.trial(sine(6.0, 1000.0, 48000.0, n));
@@ -195,7 +197,7 @@ TEST_CASE("the leak divider: tp66 held 1 mV above rest settles to the DC hand so
         // about 2e-12 V short, over the 1e-12 V asked; at 1 kHz (k·G ≈ 5e-3) about 5e-14 V.
         constexpr double kRateHz = 1000.0;
         lab::DetectorCircuit<DriveNode::tp66> det;
-        det.prepare(band, kRateHz, lab::kReferenceSolverTolerances);
+        det.prepare(band, kRateHz, eng::kReferenceSolverTolerances);
         // The line's time constant is at most Cn06·(Rn40 + rb): tp65's source resistance is the
         // emitter's, at most rb, and the leak only shortens it.
         const double rb = p.r38 * p.r39 / (p.r38 + p.r39);
@@ -266,7 +268,7 @@ TEST_CASE("every committed capacitor obeys the trapezoidal rule, its current fro
         return st;
     };
     lab::DetectorCircuit<DriveNode::splitter> det;
-    det.prepare(band, rate, lab::kReferenceSolverTolerances);
+    det.prepare(band, rate, eng::kReferenceSolverTolerances);
     State before = stateOf(det.committedSolution(), 0.0);
     double worstRatio = 0.0;
     for (int n = 0; n < 960; ++n) {
@@ -294,7 +296,7 @@ TEST_CASE("every committed capacitor obeys the trapezoidal rule, its current fro
 TEST_CASE("decision 7: a residual over its limit at accept is recorded and stops the detector") {
     // A Newton step tolerance of 1e-4 V accepts an iterate far from the solution: the first steps of
     // a 2 V, 1 kHz drive then leave KCL residuals far above 1e-12 A.
-    lab::SolverTolerances loose = lab::kReferenceSolverTolerances;
+    lab::SolverTolerances loose = eng::kReferenceSolverTolerances;
     loose.newtonStepToleranceV = 1e-4;
     lab::DetectorCircuit<DriveNode::splitter> det;
     det.prepare(2, 48000.0, loose);
@@ -318,7 +320,7 @@ TEST_CASE("decision 7: a failure is recorded once, by value, and every later tri
     CHECK(unprepared.status().failure == lab::SolveFailure::notPrepared);
 
     lab::DetectorCircuit<DriveNode::splitter> det;
-    det.prepare(2, 48000.0, lab::kReferenceSolverTolerances);
+    det.prepare(2, 48000.0, eng::kReferenceSolverTolerances);
     for (int n = 0; n < 10; ++n) {
         det.trial(0.01);
         det.accept();
@@ -336,15 +338,15 @@ TEST_CASE("decision 7: a failure is recorded once, by value, and every later tri
     CHECK(det.status().failure == lab::SolveFailure::nonFiniteIterate);
 
     lab::DetectorCircuit<DriveNode::splitter> early;
-    early.prepare(1, 48000.0, lab::kReferenceSolverTolerances);
+    early.prepare(1, 48000.0, eng::kReferenceSolverTolerances);
     early.accept();
     CHECK(early.status().failure == lab::SolveFailure::acceptWithoutTrial);
     CHECK(early.status().sampleIndex == 0);
     CHECK(std::isnan(early.trial(0.0)));
 
     lab::DetectorCircuit<DriveNode::splitter> bad;
-    CHECK_THROWS_AS(bad.prepare(0, 48000.0, lab::kReferenceSolverTolerances), std::invalid_argument);
-    CHECK_THROWS_AS(bad.prepare(1, 0.0, lab::kReferenceSolverTolerances), std::invalid_argument);
+    CHECK_THROWS_AS(bad.prepare(0, 48000.0, eng::kReferenceSolverTolerances), std::invalid_argument);
+    CHECK_THROWS_AS(bad.prepare(1, 0.0, eng::kReferenceSolverTolerances), std::invalid_argument);
 }
 
 }  // TEST_SUITE

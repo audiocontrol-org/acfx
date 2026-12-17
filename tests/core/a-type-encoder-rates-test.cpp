@@ -28,6 +28,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 
 constexpr double kPi = 3.14159265358979323846;
@@ -78,7 +80,7 @@ TEST_CASE("the encoder prepares at every rate with every supported band set") {
             const std::array<bool, 4> on = configuration(c);
             CAPTURE(rate);
             CAPTURE(named(on));
-            enc.prepare(rate, on, sharedTables(), lab::kReferenceSolverTolerances);
+            enc.prepare(rate, on, sharedTables(), eng::kReferenceSolverTolerances);
             CHECK(enc.status().ok());
         }
     }
@@ -89,7 +91,7 @@ TEST_CASE("at each new rate a -30 dBV 1 kHz sine runs 0.5 s through the stock en
     for (double rate : kNewRatesHz) {
         CAPTURE(rate);
         lab::Encoder enc;
-        enc.prepare(rate, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+        enc.prepare(rate, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
         const long samples = static_cast<long>(0.5 * rate);
         long nonFinite = 0;
         for (long n = 0; n < samples; ++n) {
@@ -107,14 +109,14 @@ TEST_CASE("an unsupported rate (32 kHz) is refused by the encoder, the band comp
     const auto namesRate = [](const std::invalid_argument& e) { return std::string(e.what()).find("32000") != std::string::npos; };
     lab::Encoder enc;
     try {
-        enc.prepare(32000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+        enc.prepare(32000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
         FAIL("the encoder accepted 32 kHz");
     } catch (const std::invalid_argument& e) {
         CHECK(namesRate(e));
     }
     lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
     try {
-        comp.prepare(1, 32000.0, sharedTables(), lab::kReferenceSolverTolerances);
+        comp.prepare(1, 32000.0, sharedTables(), eng::kReferenceSolverTolerances);
         FAIL("the band compressor accepted 32 kHz");
     } catch (const std::invalid_argument& e) {
         CHECK(namesRate(e));

@@ -62,8 +62,27 @@ namespace acfx::labs::a_type_encoder {
 
 // The lab's own classes stay in the labs namespace; the pieces it shares with the real-time engine
 // (the generated tables, the gain stage, the detector system, the solve status) are the
-// primitives' (core/primitives/a-type-encoder/, namespace acfx::a_type_encoder), used from here.
-using namespace ::acfx::a_type_encoder;
+// primitives' (core/primitives/a-type-encoder/, namespace acfx::a_type_encoder), named here one by
+// one (no using-directive, so nothing else of the primitives' namespace leaks into the lab's).
+using ::acfx::a_type_encoder::Companion;
+using ::acfx::a_type_encoder::DetectorElements;
+using ::acfx::a_type_encoder::DetectorLayout;
+using ::acfx::a_type_encoder::DetectorRest;
+using ::acfx::a_type_encoder::DetectorSample;
+using ::acfx::a_type_encoder::DriveNode;
+using ::acfx::a_type_encoder::NewtonOutcome;
+using ::acfx::a_type_encoder::NewtonResult;
+using ::acfx::a_type_encoder::ResidualCheck;
+using ::acfx::a_type_encoder::SolveFailure;
+using ::acfx::a_type_encoder::SolveStatus;
+using ::acfx::a_type_encoder::SolverTolerances;
+using ::acfx::a_type_encoder::StepMode;
+using ::acfx::a_type_encoder::Workspace;
+using ::acfx::a_type_encoder::checkSolution;
+using ::acfx::a_type_encoder::companionBase;
+using ::acfx::a_type_encoder::detectorElementsForBand;
+using ::acfx::a_type_encoder::newtonSolve;
+using ::acfx::a_type_encoder::solveDetectorRest;
 
 template <DriveNode D>
 class DetectorCircuit {

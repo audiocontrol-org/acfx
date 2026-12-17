@@ -60,6 +60,8 @@ namespace acfx::tools::a_type_encoder_scoring {
 
 namespace lab = acfx::labs::a_type_encoder;
 
+namespace eng = acfx::a_type_encoder;
+
 enum class EngineKind { lab, realtime, effect };
 
 inline const char* engineName(EngineKind e) {
@@ -76,7 +78,7 @@ inline bool effectSupportsRate(double sampleRateHz) {
 inline void requireOkStatus(const lab::EncoderStatus& status) {
     const lab::SolveStatus& s = status.first;
     if (!s.ok()) {
-        throw std::runtime_error("encoder failure: " + std::string(lab::solveFailureName(s.failure)) + ", band " +
+        throw std::runtime_error("encoder failure: " + std::string(eng::solveFailureName(s.failure)) + ", band " +
                                  std::to_string(s.band) + ", sample " + std::to_string(s.sampleIndex) +
                                  ", Newton iterations " + std::to_string(s.newtonIterations) + ", pivot column " +
                                  std::to_string(s.pivotColumn) + ", value " + shortNumber(s.value));
@@ -88,10 +90,10 @@ inline void requireOk(const WorkerContext& ctx);
 
 struct WorkerContext {
     const lab::LimiterTables* tables = nullptr;
-    const lab::StringTables* strings = nullptr;  // the real-time engine's
+    const eng::StringTables* strings = nullptr;  // the real-time engine's
     EngineKind engine = EngineKind::lab;
     std::unique_ptr<lab::Encoder> encoder = std::make_unique<lab::Encoder>();
-    std::unique_ptr<lab::RealtimeEncoder> realtime = std::make_unique<lab::RealtimeEncoder>();
+    std::unique_ptr<eng::RealtimeEncoder> realtime = std::make_unique<eng::RealtimeEncoder>();
     std::unique_ptr<acfx::ATypeEncoderEffect> effect;
 
     lab::EncoderTaps processSample(double x) {
@@ -125,7 +127,7 @@ struct WorkerContext {
             throw std::logic_error("worker context: the limiter tables are not built");
         }
         if (engine == EngineKind::lab) {
-            encoder->prepare(sampleRateHz, bandsOn, *tables, lab::kReferenceSolverTolerances);
+            encoder->prepare(sampleRateHz, bandsOn, *tables, eng::kReferenceSolverTolerances);
             return;
         }
         if (engine == EngineKind::effect) {
@@ -174,7 +176,7 @@ private:
 inline void requireOk(const WorkerContext& ctx) {
     if (ctx.engine == EngineKind::effect && ctx.effect->status().failed) {
         const lab::SolveStatus& s = ctx.effect->status().failure;
-        throw std::runtime_error("effect failure (flagged; its engine restored since): " + std::string(lab::solveFailureName(s.failure)) +
+        throw std::runtime_error("effect failure (flagged; its engine restored since): " + std::string(eng::solveFailureName(s.failure)) +
                                  ", band " + std::to_string(s.band) + ", sample " + std::to_string(s.sampleIndex));
     }
     requireOkStatus(ctx.status());
@@ -313,7 +315,7 @@ inline LoopDiagnostic loopDiagnostic(WorkerContext& ctx, double levelDbv) {
     for (int b = 1; b <= 4; ++b) {
         const std::size_t k = static_cast<std::size_t>(b - 1);
         if (ctx.engine != EngineKind::lab) {
-            const lab::RealtimeLoopStats& s =
+            const eng::RealtimeLoopStats& s =
                 (ctx.engine == EngineKind::realtime ? *ctx.realtime : ctx.effect->engine(0)).compressor(b).stats();
             if (s.samples == 0) throw std::logic_error("loop diagnostic: band " + std::to_string(b) + " solved nothing");
             d.maxEvaluations[k] = s.maxIterations;

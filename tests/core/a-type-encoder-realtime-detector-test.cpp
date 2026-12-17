@@ -50,24 +50,26 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
-using L = lab::RealtimeLayout;
+using L = eng::RealtimeLayout;
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kRate = 48000.0;
 
-const lab::StringTables& sharedStringTables() {
-    static const lab::StringTables tables = [] {
-        lab::StringTables t;
+const eng::StringTables& sharedStringTables() {
+    static const eng::StringTables tables = [] {
+        eng::StringTables t;
         t.build();
         return t;
     }();
     return tables;
 }
 
-const lab::LimiterTables& sharedLimiterTables() {
-    static const lab::LimiterTables tables = [] {
-        lab::LimiterTables t;
+const eng::LimiterTables& sharedLimiterTables() {
+    static const eng::LimiterTables tables = [] {
+        eng::LimiterTables t;
         t.build();
         return t;
     }();
@@ -75,18 +77,18 @@ const lab::LimiterTables& sharedLimiterTables() {
 }
 
 lab::DetectorRest<lab::DriveNode::splitter> restOf(int band) {
-    return lab::solveDetectorRest<lab::DriveNode::splitter>(lab::detectorElementsForBand(band), lab::kReferenceSolverTolerances);
+    return lab::solveDetectorRest<lab::DriveNode::splitter>(lab::detectorElementsForBand(band), eng::kReferenceSolverTolerances);
 }
 
 struct AnalyticDrive {
-    lab::DriveSample operator()(double l) const noexcept {
+    eng::DriveSample operator()(double l) const noexcept {
         return {2.0 * std::sin(l) + 0.3 * l, 2.0 * std::cos(l) + 0.3};
     }
 };
 
 // A test copy of the lab compressor's φ (band-compressor.h phi) as a law of the absolute line.
 struct LoopDrive {
-    lab::GainStage* gain;
+    eng::GainStage* gain;
     double baseline, restLine, wIn, wOut, driveGain, x;
     double at(double l) const noexcept {
         const double u = gain->attenuatorFactor(baseline + (l - restLine)) * x;
@@ -96,25 +98,25 @@ struct LoopDrive {
     double u(double l) const noexcept {
         return gain->attenuatorFactor(baseline + (l - restLine)) * x;
     }
-    lab::DriveSample operator()(double l) const noexcept {
+    eng::DriveSample operator()(double l) const noexcept {
         return {at(l), (at(l + 1e-7) - at(l - 1e-7)) / 2e-7};
     }
 };
 
 // The worst |J − J_fd| over each row's largest |J|, at x under mode and drive.
 template <class Drive>
-double jacobianError(const lab::DetectorElements& e, const lab::StepMode& mode, const Drive& drive, const lab::RealtimeUnknowns& x) {
-    lab::StringTableStats stats;
-    lab::RealtimeSystem s{}, plus{}, minus{};
-    lab::evaluateRealtimeSystem(s, e, sharedStringTables(), stats, mode, drive(x.node[L::line]), x);
+double jacobianError(const lab::DetectorElements& e, const lab::StepMode& mode, const Drive& drive, const eng::RealtimeUnknowns& x) {
+    eng::StringTableStats stats;
+    eng::RealtimeSystem s{}, plus{}, minus{};
+    eng::evaluateRealtimeSystem(s, e, sharedStringTables(), stats, mode, drive(x.node[L::line]), x);
     double worst = 0.0;
     for (int c = 0; c < L::nodes; ++c) {
         const double h = 1e-6;
-        lab::RealtimeUnknowns xp = x, xm = x;
+        eng::RealtimeUnknowns xp = x, xm = x;
         xp.node[static_cast<std::size_t>(c)] += h;
         xm.node[static_cast<std::size_t>(c)] -= h;
-        lab::evaluateRealtimeSystem(plus, e, sharedStringTables(), stats, mode, drive(xp.node[L::line]), xp);
-        lab::evaluateRealtimeSystem(minus, e, sharedStringTables(), stats, mode, drive(xm.node[L::line]), xm);
+        eng::evaluateRealtimeSystem(plus, e, sharedStringTables(), stats, mode, drive(xp.node[L::line]), xp);
+        eng::evaluateRealtimeSystem(minus, e, sharedStringTables(), stats, mode, drive(xm.node[L::line]), xm);
         for (int r = 0; r < L::nodes; ++r) {
             double scale = 0.0;
             for (int k = 0; k < L::nodes; ++k) scale = std::max(scale, std::fabs(s.jac[static_cast<std::size_t>(r * 6 + k)]));
@@ -161,7 +163,7 @@ Conditioning conditioning(const std::array<double, 36>& jac) {
         std::array<double, 36> m = jac;
         std::array<double, 6> b{}, x{};
         b[static_cast<std::size_t>(c)] = 1.0;
-        if (lab::solveFixedOrder6(m, b, x) >= 0) return {INFINITY, INFINITY, 0.0};
+        if (eng::solveFixedOrder6(m, b, x) >= 0) return {INFINITY, INFINITY, 0.0};
         double inv = 0.0;
         for (double v : x) inv += std::fabs(v);
         normInv = std::max(normInv, inv);
@@ -172,30 +174,30 @@ Conditioning conditioning(const std::array<double, 36>& jac) {
 // Runs x through the engine with the loop law at 48 kHz; per converged sample calls visit(elements,
 // mode, drive law, solution, outcome). Returns the number of failed samples (it stops at the first).
 template <class Visit>
-int runBurst(int band, const std::vector<double>& input, const lab::RealtimeNewtonOptions& options, Visit visit) {
+int runBurst(int band, const std::vector<double>& input, const eng::RealtimeNewtonOptions& options, Visit visit) {
     const lab::DetectorElements e = lab::detectorElementsForBand(band);
     const auto rest = restOf(band);
-    lab::GainStage gain;
+    eng::GainStage gain;
     gain.prepare(band, kRate, sharedLimiterTables());
     const gen::BandParameters& p = gen::kBandParameters[band - 1];
     LoopDrive drive{&gain, p.baselineControlV, rest.line, p.detectorWeightInput, p.detectorWeightOutput,
                     p.amplifierGain * p.gainCorrection, 0.0};
-    lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
-    lab::RealtimeUnknowns x = lab::realtimeUnknownsFromRest(rest);
-    lab::RealtimeSystem s{};
-    lab::StringTableStats stats;
+    lab::StepMode mode = eng::realtimeRestStepMode(e, rest, kRate);
+    eng::RealtimeUnknowns x = eng::realtimeUnknownsFromRest(rest);
+    eng::RealtimeSystem s{};
+    eng::StringTableStats stats;
     int failed = 0;
     for (double in : input) {
         drive.x = in;
-        const lab::RealtimeNewtonOutcome out = lab::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, drive, x, options);
-        if (out.result != lab::RealtimeNewtonResult::converged) {
+        const eng::RealtimeNewtonOutcome out = eng::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, drive, x, options);
+        if (out.result != eng::RealtimeNewtonResult::converged) {
             ++failed;
             break;
         }
         visit(e, mode, drive, x, out);
         const double l = x.node[L::line];
         gain.makeupAccept(drive.u(l));
-        mode = lab::commitRealtimeStep(mode, e, x, drive.at(l));
+        mode = eng::commitRealtimeStep(mode, e, x, drive.at(l));
     }
     return failed;
 }
@@ -211,7 +213,7 @@ std::vector<double> loudBurst() {
 
 template <class Visit>
 int runLoudBurst(int band, Visit visit) {
-    return runBurst(band, loudBurst(), lab::RealtimeNewtonOptions{}, visit);
+    return runBurst(band, loudBurst(), eng::RealtimeNewtonOptions{}, visit);
 }
 
 }  // namespace
@@ -222,10 +224,10 @@ TEST_CASE("the Jacobian matches central finite differences at rest, forward-bias
     const int band = 2;
     const lab::DetectorElements e = lab::detectorElementsForBand(band);
     const auto rest = restOf(band);
-    const lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
+    const lab::StepMode mode = eng::realtimeRestStepMode(e, rest, kRate);
     const AnalyticDrive analytic;
-    const lab::RealtimeUnknowns atRest = lab::realtimeUnknownsFromRest(rest);
-    lab::RealtimeUnknowns forward = atRest;
+    const eng::RealtimeUnknowns atRest = eng::realtimeUnknownsFromRest(rest);
+    eng::RealtimeUnknowns forward = atRest;
     const double p = rest.tp67;
     forward.node = {p + 0.48, p + 0.46, p, p - 0.95, p - 0.95 - 0.47, p - 0.95 - 0.47 - 0.95};
     forward.junction = {0.48 + 0.01, 0.46 - 0.01, 0.47 + 0.005};  // off the identities, so the f_d terms count
@@ -234,7 +236,7 @@ TEST_CASE("the Jacobian matches central finite differences at rest, forward-bias
     // The loud transient: the burst's sample with the largest |drive|, with its own mode and loop law.
     double worstDrive = -1.0, eLoud = 0.0;
     const int failed = runLoudBurst(band, [&](const lab::DetectorElements& el, const lab::StepMode& m, const LoopDrive& d,
-                                              const lab::RealtimeUnknowns& x, const lab::RealtimeNewtonOutcome&) {
+                                              const eng::RealtimeUnknowns& x, const eng::RealtimeNewtonOutcome&) {
         const double dr = std::fabs(d.at(x.node[L::line]));
         if (dr > worstDrive) {
             worstDrive = dr;
@@ -256,10 +258,10 @@ TEST_CASE("the fixed pivot order is conditioned over a +9.5 dBV 15 kHz burst in 
         int maxIterations = 0;
         long samples = 0;
         const int failed = runLoudBurst(band, [&](const lab::DetectorElements& e, const lab::StepMode& m, const LoopDrive& d,
-                                                  const lab::RealtimeUnknowns& x, const lab::RealtimeNewtonOutcome& out) {
-            lab::StringTableStats stats;
-            lab::RealtimeSystem s{};
-            lab::evaluateRealtimeSystem(s, e, sharedStringTables(), stats, m, d(x.node[L::line]), x);
+                                                  const eng::RealtimeUnknowns& x, const eng::RealtimeNewtonOutcome& out) {
+            eng::StringTableStats stats;
+            eng::RealtimeSystem s{};
+            eng::evaluateRealtimeSystem(s, e, sharedStringTables(), stats, m, d(x.node[L::line]), x);
             const Conditioning c = conditioning(s.jac);
             growth = std::max(growth, c.growth);
             condition = std::max(condition, c.condition);
@@ -277,7 +279,7 @@ TEST_CASE("the fixed pivot order is conditioned over a +9.5 dBV 15 kHz burst in 
 }
 
 TEST_CASE("the trust region halves the line step on a reversal and doubles the allowance otherwise") {
-    lab::LineTrustRegion trust;
+    eng::LineTrustRegion trust;
     CHECK(trust.scaleFor(1.0) == 1.0);    // the first step is free
     CHECK(trust.scaleFor(-0.8) == 0.5);   // a reversal: half the proposed step is taken (0.4 V)
     CHECK(trust.allowed() == 0.4);
@@ -292,15 +294,15 @@ TEST_CASE("the cap records its failure by value") {
     const int band = 4;
     const lab::DetectorElements e = lab::detectorElementsForBand(band);
     const auto rest = restOf(band);
-    lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
-    lab::RealtimeUnknowns x = lab::realtimeUnknownsFromRest(rest);
-    lab::RealtimeSystem s{};
-    lab::StringTableStats stats;
-    const auto loud = [](double) noexcept { return lab::DriveSample{25.0, 0.0}; };
-    lab::RealtimeNewtonOptions options;
+    lab::StepMode mode = eng::realtimeRestStepMode(e, rest, kRate);
+    eng::RealtimeUnknowns x = eng::realtimeUnknownsFromRest(rest);
+    eng::RealtimeSystem s{};
+    eng::StringTableStats stats;
+    const auto loud = [](double) noexcept { return eng::DriveSample{25.0, 0.0}; };
+    eng::RealtimeNewtonOptions options;
     options.maxIterations = 2;
-    const lab::RealtimeNewtonOutcome out = lab::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, loud, x, options);
-    CHECK(out.result == lab::RealtimeNewtonResult::iterationCap);
+    const eng::RealtimeNewtonOutcome out = eng::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, loud, x, options);
+    CHECK(out.result == eng::RealtimeNewtonResult::iterationCap);
     CHECK(out.iterations == 2);
     CHECK(out.pivotRow == -1);
     CHECK(out.lastMaxStepV > options.stepToleranceV);
@@ -310,14 +312,14 @@ TEST_CASE("a NaN drive is a non-finite iterate, not a singular pivot") {
     const int band = 2;
     const lab::DetectorElements e = lab::detectorElementsForBand(band);
     const auto rest = restOf(band);
-    lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
-    lab::RealtimeUnknowns x = lab::realtimeUnknownsFromRest(rest);
-    lab::RealtimeSystem s{};
-    lab::StringTableStats stats;
-    const auto nanDrive = [](double) noexcept { return lab::DriveSample{std::nan(""), 0.0}; };
-    const lab::RealtimeNewtonOutcome out =
-        lab::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, nanDrive, x, lab::RealtimeNewtonOptions{});
-    CHECK(out.result == lab::RealtimeNewtonResult::nonFiniteIterate);
+    lab::StepMode mode = eng::realtimeRestStepMode(e, rest, kRate);
+    eng::RealtimeUnknowns x = eng::realtimeUnknownsFromRest(rest);
+    eng::RealtimeSystem s{};
+    eng::StringTableStats stats;
+    const auto nanDrive = [](double) noexcept { return eng::DriveSample{std::nan(""), 0.0}; };
+    const eng::RealtimeNewtonOutcome out =
+        eng::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, nanDrive, x, eng::RealtimeNewtonOptions{});
+    CHECK(out.result == eng::RealtimeNewtonResult::nonFiniteIterate);
     CHECK(out.iterations == 1);
     CHECK(out.pivotRow == -1);
     CHECK(std::isnan(out.lastMaxStepV));
@@ -331,7 +333,7 @@ TEST_CASE("the converged rows are within the lab's KCL limits on a loud burst in
         lab::Workspace<lab::DriveNode::splitter> ws{};
         double worst = 0.0;
         const int failed = runLoudBurst(band, [&](const lab::DetectorElements& e, const lab::StepMode& m, const LoopDrive& d,
-                                                  const lab::RealtimeUnknowns& x, const lab::RealtimeNewtonOutcome&) {
+                                                  const eng::RealtimeUnknowns& x, const eng::RealtimeNewtonOutcome&) {
             const double drive = d.at(x.node[L::line]);
             std::array<double, LL::size> full{};
             for (int i = 0; i < L::nodes; ++i) full[static_cast<std::size_t>(i)] = x.node[static_cast<std::size_t>(i)];
@@ -339,9 +341,9 @@ TEST_CASE("the converged rows are within the lab's KCL limits on a loud burst in
             full[LL::d2] = x.junction[L::d2];
             full[LL::vbe] = x.junction[L::vbe];
             const lab::ResidualCheck check = lab::checkSolution<lab::DriveNode::splitter>(ws, e, m, drive, full.data());
-            lab::RealtimeSystem rows{};
-            lab::StringTableStats stats;
-            lab::evaluateRealtimeSystem(rows, e, sharedStringTables(), stats, m, lab::DriveSample{drive, 0.0}, x);
+            eng::RealtimeSystem rows{};
+            eng::StringTableStats stats;
+            eng::evaluateRealtimeSystem(rows, e, sharedStringTables(), stats, m, eng::DriveSample{drive, 0.0}, x);
             for (std::size_t k = 0; k < 6; ++k) worst = std::max(worst, std::fabs(rows.f[k]) / check.kclLimitA[k]);
         });
         REQUIRE(failed == 0);
@@ -357,15 +359,15 @@ TEST_CASE("in rest mode, started at the lab's rest, the reduced system reproduce
         CAPTURE(band);
         const lab::DetectorElements e = lab::detectorElementsForBand(band);
         const auto rest = restOf(band);
-        lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
+        lab::StepMode mode = eng::realtimeRestStepMode(e, rest, kRate);
         mode.rest = true;
-        lab::RealtimeUnknowns x = lab::realtimeUnknownsFromRest(rest);
-        const lab::RealtimeUnknowns start = x;
-        lab::RealtimeSystem s{};
-        lab::StringTableStats stats;
+        eng::RealtimeUnknowns x = eng::realtimeUnknownsFromRest(rest);
+        const eng::RealtimeUnknowns start = x;
+        eng::RealtimeSystem s{};
+        eng::StringTableStats stats;
         const AnalyticDrive unused;
-        const lab::RealtimeNewtonOutcome out = lab::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, unused, x, {});
-        REQUIRE(out.result == lab::RealtimeNewtonResult::converged);
+        const eng::RealtimeNewtonOutcome out = eng::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, unused, x, {});
+        REQUIRE(out.result == eng::RealtimeNewtonResult::converged);
         double worst = 0.0;
         for (int i = 0; i < L::nodes; ++i) worst = std::max(worst, std::fabs(x.node[static_cast<std::size_t>(i)] - start.node[static_cast<std::size_t>(i)]));
         std::printf("realtime rest, band %d: worst node departure %.2e V in %d iterations\n", band, worst, out.iterations);
@@ -377,23 +379,23 @@ TEST_CASE("at a fixed drive per sample the reduced system follows the lab's dete
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         lab::DetectorCircuit<lab::DriveNode::splitter> labDetector;
-        labDetector.prepare(band, kRate, lab::kReferenceSolverTolerances);
+        labDetector.prepare(band, kRate, eng::kReferenceSolverTolerances);
         const lab::DetectorElements e = lab::detectorElementsForBand(band);
         const auto& rest = labDetector.rest();
-        lab::StepMode mode = lab::realtimeRestStepMode(e, rest, kRate);
-        lab::RealtimeUnknowns x = lab::realtimeUnknownsFromRest(rest);
-        lab::RealtimeSystem s{};
-        lab::StringTableStats stats;
+        lab::StepMode mode = eng::realtimeRestStepMode(e, rest, kRate);
+        eng::RealtimeUnknowns x = eng::realtimeUnknownsFromRest(rest);
+        eng::RealtimeSystem s{};
+        eng::StringTableStats stats;
         double worst = 0.0;
         bool allConverged = true;
         for (int n = 0; n < 2000; ++n) {
             const double drive = 2.0 * std::sin(2.0 * kPi * 1000.0 * n / kRate);
             labDetector.trial(drive);
             labDetector.accept();
-            const auto fixed = [drive](double) noexcept { return lab::DriveSample{drive, 0.0}; };
-            const lab::RealtimeNewtonOutcome out = lab::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, fixed, x, {});
-            allConverged = allConverged && out.result == lab::RealtimeNewtonResult::converged;
-            mode = lab::commitRealtimeStep(mode, e, x, drive);
+            const auto fixed = [drive](double) noexcept { return eng::DriveSample{drive, 0.0}; };
+            const eng::RealtimeNewtonOutcome out = eng::realtimeNewtonSolve(s, e, sharedStringTables(), stats, mode, fixed, x, {});
+            allConverged = allConverged && out.result == eng::RealtimeNewtonResult::converged;
+            mode = eng::commitRealtimeStep(mode, e, x, drive);
             const auto& ref = labDetector.committedSolution();
             for (int i = 0; i < L::nodes; ++i) worst = std::max(worst, std::fabs(x.node[static_cast<std::size_t>(i)] - ref[static_cast<std::size_t>(i)]));
         }

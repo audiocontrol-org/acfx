@@ -36,6 +36,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 
 constexpr double kPi = 3.14159265358979323846;
@@ -60,7 +62,7 @@ TEST_SUITE("a-type-encoder encoder") {
 
 TEST_CASE("all bands off: pin 4 is the output gain times the input low-pass, tp61 and pin 8 stay 0") {
     lab::Encoder enc;
-    enc.prepare(48000.0, {false, false, false, false}, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {false, false, false, false}, sharedTables(), eng::kReferenceSolverTolerances);
     const gen::DigitalFilterTable& lp = gen::kFilterTables48000Hz.inputLowPass;
     REQUIRE(gen::kFilterTables48000Hz.sampleRateHz == 48000.0);
     std::vector<double> z(static_cast<std::size_t>(lp.order) + 1, 0.0);
@@ -115,7 +117,7 @@ TEST_CASE("one band alone: the line's DC gain is G_mix/(G_mix + G_L), hand-solve
 
 TEST_CASE("silence keeps every tap at 0 and each control voltage at its baseline (stock)") {
     lab::Encoder enc;
-    enc.prepare(48000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
     double largestTap = 0.0;
     double largestControl = 0.0;
     for (int n = 0; n < 9600; ++n) {
@@ -136,8 +138,8 @@ TEST_CASE("process equals processSample bit for bit") {
     const std::array<bool, 4> stock{true, true, true, true};
     lab::Encoder bySample;
     lab::Encoder byBlock;
-    bySample.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
-    byBlock.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
+    bySample.prepare(48000.0, stock, sharedTables(), eng::kReferenceSolverTolerances);
+    byBlock.prepare(48000.0, stock, sharedTables(), eng::kReferenceSolverTolerances);
     constexpr std::size_t kN = 2400;
     std::vector<double> pin10(kN), tp33(kN), pin8(kN), pin4(kN);
     for (std::size_t n = 0; n < kN; ++n) {
@@ -162,18 +164,18 @@ TEST_CASE("process equals processSample bit for bit") {
 TEST_CASE("prepare refuses 32 kHz, naming it; bands 1100 prepare (every band set is generated)") {
     lab::Encoder enc;
     try {
-        enc.prepare(32000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+        enc.prepare(32000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
         FAIL("32 kHz did not throw");
     } catch (const std::invalid_argument& e) {
         CHECK(std::string(e.what()).find("32000") != std::string::npos);
     }
-    enc.prepare(48000.0, {true, true, false, false}, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {true, true, false, false}, sharedTables(), eng::kReferenceSolverTolerances);
     CHECK(enc.status().ok());
 }
 
 TEST_CASE("decision 7 at the encoder: pin 10 at 1e4 V drives band 2's limiter beyond its table, then every output is NaN") {
     lab::Encoder enc;
-    enc.prepare(48000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
     // Sample 0 is 0 V (all quiet); from sample 1 pin 10 holds 1e4 V. Band 1 is reached first in
     // the per-sample order, but its band filter's first output at 1e4 V stays inside its limiter
     // table; band 2's does not (measured), so band 2 fails at sample 1.
@@ -186,7 +188,7 @@ TEST_CASE("decision 7 at the encoder: pin 10 at 1e4 V drives band 2's limiter be
     CHECK(s.sampleIndex == 1);
     CHECK(std::isfinite(s.value));
     CHECK(std::fabs(s.value) > 0.8);  // the table ends at 0.8 V
-    CHECK(std::string(lab::solveFailureName(s.failure)) == "limiterDriveBeyondTable");
+    CHECK(std::string(eng::solveFailureName(s.failure)) == "limiterDriveBeyondTable");
     for (const lab::EncoderTaps& t : {first, enc.processSample(1e4), enc.processSample(0.0)}) {
         CHECK(std::isnan(t.tp33));
         CHECK(std::isnan(t.pin8));
@@ -198,8 +200,8 @@ TEST_CASE("decision 7 at the encoder: pin 10 at 1e4 V drives band 2's limiter be
 TEST_CASE("process() refuses spans of unequal length: NaN taps, false, state untouched") {
     const std::array<bool, 4> stock{true, true, true, true};
     lab::Encoder enc, reference;
-    enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
-    reference.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, stock, sharedTables(), eng::kReferenceSolverTolerances);
+    reference.prepare(48000.0, stock, sharedTables(), eng::kReferenceSolverTolerances);
     std::vector<double> pin10(64, 0.05), tp33(64, 1.0), pin8(63, 1.0), pin4(64, 1.0);
     CHECK_FALSE(enc.process(acfx::span<const double>(pin10.data(), pin10.size()), acfx::span<double>(tp33.data(), tp33.size()),
                             acfx::span<double>(pin8.data(), pin8.size()), acfx::span<double>(pin4.data(), pin4.size())));
@@ -215,11 +217,11 @@ TEST_CASE("process() refuses spans of unequal length: NaN taps, false, state unt
 
 TEST_CASE("compressor(band) refuses a band outside 1-4; an off band's compressor is not prepared") {
     lab::Encoder enc;
-    enc.prepare(48000.0, {true, true, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
     CHECK_THROWS_AS(enc.compressor(0), std::out_of_range);
     CHECK_THROWS_AS(enc.compressor(5), std::out_of_range);
     CHECK(enc.compressor(1).status().ok());
-    enc.prepare(48000.0, {false, false, true, true}, sharedTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {false, false, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
     CHECK(enc.compressor(1).status().failure == lab::SolveFailure::notPrepared);
     CHECK(enc.compressor(2).status().failure == lab::SolveFailure::notPrepared);
     CHECK(enc.compressor(3).status().ok());
@@ -237,18 +239,18 @@ TEST_CASE("a prepare that throws leaves the encoder not prepared: every tap and 
     };
     SUBCASE("a rate with no tables") {
         lab::Encoder enc;
-        enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
+        enc.prepare(48000.0, stock, sharedTables(), eng::kReferenceSolverTolerances);
         CHECK(std::isfinite(enc.processSample(0.01).pin4));
         CHECK(std::isfinite(enc.controlVolts(1)));
-        CHECK_THROWS_AS(enc.prepare(32000.0, stock, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
+        CHECK_THROWS_AS(enc.prepare(32000.0, stock, sharedTables(), eng::kReferenceSolverTolerances), std::invalid_argument);
         allNaN(enc);
     }
     SUBCASE("limiter tables not built") {
         lab::Encoder enc;
-        enc.prepare(48000.0, stock, sharedTables(), lab::kReferenceSolverTolerances);
+        enc.prepare(48000.0, stock, sharedTables(), eng::kReferenceSolverTolerances);
         CHECK(std::isfinite(enc.processSample(0.01).pin4));
         const lab::LimiterTables unbuilt;
-        CHECK_THROWS_AS(enc.prepare(48000.0, stock, unbuilt, lab::kReferenceSolverTolerances), std::invalid_argument);
+        CHECK_THROWS_AS(enc.prepare(48000.0, stock, unbuilt, eng::kReferenceSolverTolerances), std::invalid_argument);
         allNaN(enc);
     }
 }

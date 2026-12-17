@@ -36,6 +36,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 using acfx::test::AllocationSentinel;
 using Splitter = lab::DetectorLayout<lab::DriveNode::splitter>;
 
@@ -95,13 +97,13 @@ TEST_CASE("the A-type encoder lab allocates nothing in its audio path, and every
         {"all off", {false, false, false, false}, {}, {}, {}},
     }};
     for (EncoderRun& r : encoders) {
-        r.encoder.prepare(kRateHz, r.bandsOn, tables, lab::kReferenceSolverTolerances);
+        r.encoder.prepare(kRateHz, r.bandsOn, tables, eng::kReferenceSolverTolerances);
         for (std::vector<double>& v : r.out) v.assign(kSamples, 0.0);
         r.releaseVbeMin.fill(HUGE_VAL);
     }
     // A fourth stock encoder runs the same input through process() in 48-sample blocks.
     lab::Encoder byBlock;
-    byBlock.prepare(kRateHz, {true, true, true, true}, tables, lab::kReferenceSolverTolerances);
+    byBlock.prepare(kRateHz, {true, true, true, true}, tables, eng::kReferenceSolverTolerances);
     std::array<std::vector<double>, 3> blockOut;  // tp33, pin 8, pin 4
     for (std::vector<double>& v : blockOut) v.assign(kSamples, 0.0);
     constexpr std::size_t kBlock = 48;
@@ -109,7 +111,7 @@ TEST_CASE("the A-type encoder lab allocates nothing in its audio path, and every
     bool blocksAccepted = true;
     std::array<CompressorRun, 4> compressors{};
     for (std::size_t b = 0; b < 4; ++b) {
-        compressors[b].compressor.prepare(static_cast<int>(b) + 1, kRateHz, tables, lab::kReferenceSolverTolerances);
+        compressors[b].compressor.prepare(static_cast<int>(b) + 1, kRateHz, tables, eng::kReferenceSolverTolerances);
         for (std::vector<double>& v : compressors[b].out) v.assign(kSamples, 0.0);
         compressors[b].releaseVbeMin = HUGE_VAL;
     }

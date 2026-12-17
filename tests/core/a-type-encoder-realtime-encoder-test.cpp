@@ -45,6 +45,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 namespace js = acfx::test_support::json;
 namespace ref = acfx::test_support::a_type_encoder_reference;
@@ -63,9 +65,9 @@ const lab::LimiterTables& sharedLimiterTables() {
     return tables;
 }
 
-const lab::StringTables& sharedStringTables() {
-    static const lab::StringTables tables = [] {
-        lab::StringTables t;
+const eng::StringTables& sharedStringTables() {
+    static const eng::StringTables tables = [] {
+        eng::StringTables t;
         t.build();
         return t;
     }();
@@ -88,7 +90,7 @@ std::string named(const std::array<bool, 4>& on) {
     return s;
 }
 
-void checkAllNaN(lab::RealtimeEncoder& enc, double pin10) {
+void checkAllNaN(eng::RealtimeEncoder& enc, double pin10) {
     const lab::EncoderTaps t = enc.processSample(pin10);
     CHECK(std::isnan(t.tp33));
     CHECK(std::isnan(t.pin8));
@@ -96,7 +98,7 @@ void checkAllNaN(lab::RealtimeEncoder& enc, double pin10) {
     for (int band = 1; band <= 4; ++band) CHECK(std::isnan(enc.controlVolts(band)));
 }
 
-std::string histogram(const lab::RealtimeLoopStats& s) {
+std::string histogram(const eng::RealtimeLoopStats& s) {
     std::string out;
     for (std::size_t k = 0; k < s.iterationHistogram.size(); ++k) {
         if (s.iterationHistogram[k] != 0) out += " " + std::to_string(k) + ":" + std::to_string(s.iterationHistogram[k]);
@@ -109,7 +111,7 @@ std::string histogram(const lab::RealtimeLoopStats& s) {
 TEST_SUITE("a-type-encoder real-time encoder") {
 
 TEST_CASE("block process equals processSample bit for bit, blocks of any length") {
-    lab::RealtimeEncoder bySample, byBlock;
+    eng::RealtimeEncoder bySample, byBlock;
     bySample.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     byBlock.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     constexpr std::size_t kN = 2400;
@@ -136,7 +138,7 @@ TEST_CASE("block process equals processSample bit for bit, blocks of any length"
 }
 
 TEST_CASE("every band set prepares and runs at every rate") {
-    lab::RealtimeEncoder enc;
+    eng::RealtimeEncoder enc;
     const double peak = std::sqrt(2.0) * std::pow(10.0, -30.0 / 20.0);
     for (double rate : kRatesHz) {
         for (int c = 0; c < gen::kLineConfigurationCount; ++c) {
@@ -158,7 +160,7 @@ TEST_CASE("every band set prepares and runs at every rate") {
 }
 
 TEST_CASE("prepare refuses 32 kHz and takes bands 1100; a throw leaves it not prepared") {
-    lab::RealtimeEncoder enc;
+    eng::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     CHECK(std::isfinite(enc.processSample(0.01).pin4));
     try {
@@ -171,7 +173,7 @@ TEST_CASE("prepare refuses 32 kHz and takes bands 1100; a throw leaves it not pr
     checkAllNaN(enc, 0.01);
     enc.prepare(kRate, {true, true, false, false}, sharedLimiterTables(), sharedStringTables());
     CHECK(enc.status().ok());
-    const lab::StringTables unbuilt;
+    const eng::StringTables unbuilt;
     CHECK_THROWS_AS(enc.prepare(kRate, kStock, sharedLimiterTables(), unbuilt), std::invalid_argument);
     CHECK(enc.status().first.failure == lab::SolveFailure::notPrepared);
     checkAllNaN(enc, 0.01);
@@ -183,7 +185,7 @@ TEST_CASE("prepare refuses 32 kHz and takes bands 1100; a throw leaves it not pr
 }
 
 TEST_CASE("decision 7 at the encoder: band 2's converged limiter drive beyond its table at 1e6 V, then every output is NaN") {
-    lab::RealtimeEncoder enc;
+    eng::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     CHECK(std::isfinite(enc.processSample(0.0).pin4));
     const lab::EncoderTaps first = enc.processSample(1e6);
@@ -201,10 +203,10 @@ TEST_CASE("decision 7 at the encoder: band 2's converged limiter drive beyond it
 }
 
 TEST_CASE("decision 7 at the encoder: the cap records notConverged by value, then every output is NaN") {
-    lab::RealtimeNewtonOptions capped;
+    eng::RealtimeNewtonOptions capped;
     capped.maxIterations = 1;
     capped.rescueMaxIterations = 1;  // the rescue (design §4b) capped too, so both fail
-    lab::RealtimeEncoder enc;
+    eng::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables(), capped);
     int failedAt = -1;
     for (int n = 0; n < 2400 && failedAt < 0; ++n) {
@@ -225,7 +227,7 @@ TEST_CASE("decision 7 at the encoder: the cap records notConverged by value, the
 }
 
 TEST_CASE("process() refuses spans of unequal length: NaN taps, false, state untouched") {
-    lab::RealtimeEncoder enc, reference;
+    eng::RealtimeEncoder enc, reference;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     reference.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     std::vector<double> pin10(64, 0.05), tp33(64, 1.0), pin8(63, 1.0), pin4(64, 1.0);
@@ -248,8 +250,8 @@ TEST_CASE("against the lab on the fixture step: decision 2's bound") {
     const std::vector<double> pin10 = js::asDoubleArray(js::member(step, "pin10", "step"), "step.pin10");
     REQUIRE(pin10.size() == 36000);
     lab::Encoder labEnc;
-    labEnc.prepare(kRate, kStock, sharedLimiterTables(), lab::kReferenceSolverTolerances);
-    lab::RealtimeEncoder enc;
+    labEnc.prepare(kRate, kStock, sharedLimiterTables(), eng::kReferenceSolverTolerances);
+    eng::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     std::array<double, 3> peak{}, worst{};
     std::array<double, 4> worstControl{};
@@ -287,7 +289,7 @@ TEST_CASE("against the lab on the fixture step: decision 2's bound") {
                                               20.0 * std::log10(g.attenuatorFactor(vc - d))) / (2.0 * d));
         }
         const double bound = slope > 0.0 ? 0.01 / slope : std::numeric_limits<double>::infinity();
-        const lab::RealtimeLoopStats& s = enc.compressor(band).stats();
+        const eng::RealtimeLoopStats& s = enc.compressor(band).stats();
         std::printf("step ctl%d: max|d| %.3e V, bound %.3e V, ratio %.3e; iterations mean %.2f max %d, limited %lld, "
                     "out-of-table %ld; histogram%s\n",
                     band, worstControl[i], bound, worstControl[i] / bound,

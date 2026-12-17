@@ -67,6 +67,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 namespace scoring = acfx::tools::a_type_encoder_scoring;
 using Clock = std::chrono::steady_clock;
@@ -94,7 +96,7 @@ struct TrialCost {
 
 TrialCost timeTrials(int band, double rateHz, double frequencyHz, double amplitude, int samples) {
     lab::DetectorCircuit<lab::DriveNode::splitter> det;
-    det.prepare(band, rateHz, lab::kReferenceSolverTolerances);
+    det.prepare(band, rateHz, eng::kReferenceSolverTolerances);
     double first = 0.0;
     double later = 0.0;
     double accept = 0.0;
@@ -259,7 +261,7 @@ double parallelWall(int threads) {
             const int band = i % 4 + 1;
             const double amplitude = driveAmplitudes(band, -30.0)[1];
             lab::DetectorCircuit<lab::DriveNode::splitter> det;
-            det.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+            det.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
             for (int n = 0; n < 4800; ++n) {
                 det.trial(amplitude * std::sin(2.0 * kPi * kBurstHz[band - 1] * n / 48000.0));
                 det.accept();
@@ -291,7 +293,7 @@ TEST_CASE("a-type-encoder cost: the detector and the projected scoring run" * do
         const Clock::time_point t0 = Clock::now();
         for (int k = 0; k < 20; ++k) {
             lab::DetectorCircuit<lab::DriveNode::splitter> det;
-            det.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+            det.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
         }
         m.prepareS[band - 1] = seconds(t0, Clock::now()) / 20.0;
         std::printf("  band %d: %.1f us\n", band, 1e6 * m.prepareS[band - 1]);
@@ -383,7 +385,7 @@ TEST_CASE("a-type-encoder cost: the band compressor's loop on the bursts" * doct
     for (int band = 1; band <= 4; ++band) {
         for (double level : kLevelsDbv) {
             lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
-            comp.prepare(band, 48000.0, tables, lab::kReferenceSolverTolerances);
+            comp.prepare(band, 48000.0, tables, eng::kReferenceSolverTolerances);
             const double peak = std::sqrt(2.0) * std::pow(10.0, level / 20.0);
             constexpr int kRepeats = 4;
             constexpr int kSamples = 2880;

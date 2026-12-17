@@ -47,6 +47,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace js = acfx::test_support::json;
 using Series = std::vector<std::vector<double>>;  // per channel, per recorded sample
 
@@ -62,8 +64,8 @@ struct Perturbation {
 const std::array<Perturbation, 4> kPerturbations{{
     {"loop 0.5e-12", {0.5e-12, 100, 1e-14, 200}, 0},
     {"newton 5e-15", {1e-12, 100, 5e-15, 200}, 0},
-    {"input +1 ulp", lab::kReferenceSolverTolerances, 1},
-    {"input -1 ulp", lab::kReferenceSolverTolerances, -1},
+    {"input +1 ulp", eng::kReferenceSolverTolerances, 1},
+    {"input -1 ulp", eng::kReferenceSolverTolerances, -1},
 }};
 
 double perturbed(double x, int ulps) {
@@ -137,7 +139,7 @@ double printTrace(const std::string& name, const std::vector<const char*>& chann
 
 Series runBurst(int band, const std::vector<double>& x, const lab::LimiterTables& tables, const Perturbation* p) {
     lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
-    comp.prepare(band, 48000.0, tables, p != nullptr ? p->tolerances : lab::kReferenceSolverTolerances);
+    comp.prepare(band, 48000.0, tables, p != nullptr ? p->tolerances : eng::kReferenceSolverTolerances);
     Series out(6, std::vector<double>(x.size()));
     for (std::size_t n = 0; n < x.size(); ++n) {
         const double y = comp.step(perturbed(x[n], p != nullptr ? p->inputUlps : 0));
@@ -152,7 +154,7 @@ Series runBurst(int band, const std::vector<double>& x, const lab::LimiterTables
 Series runReplay(int band, const std::vector<double>& drive, long samples, long windowStart, long stride, long firstStrided,
                  const Perturbation* p, std::vector<long>& recorded) {
     lab::DetectorCircuit<lab::DriveNode::splitter> det;
-    det.prepare(band, 64000.0, p != nullptr ? p->tolerances : lab::kReferenceSolverTolerances);
+    det.prepare(band, 64000.0, p != nullptr ? p->tolerances : eng::kReferenceSolverTolerances);
     Series out(4);
     recorded.clear();
     for (long n = 0; n < samples; ++n) {
@@ -171,7 +173,7 @@ Series runReplay(int band, const std::vector<double>& drive, long samples, long 
 
 Series runStep(const std::vector<double>& pin10, const lab::LimiterTables& tables, const Perturbation* p) {
     lab::Encoder enc;
-    enc.prepare(48000.0, {true, true, true, true}, tables, p != nullptr ? p->tolerances : lab::kReferenceSolverTolerances);
+    enc.prepare(48000.0, {true, true, true, true}, tables, p != nullptr ? p->tolerances : eng::kReferenceSolverTolerances);
     Series out(7, std::vector<double>(pin10.size()));
     for (std::size_t n = 0; n < pin10.size(); ++n) {
         const lab::EncoderTaps t = enc.processSample(perturbed(pin10[n], p != nullptr ? p->inputUlps : 0));
@@ -266,7 +268,7 @@ TEST_CASE("a-type-encoder sensitivity floor: every trace of the fixture, from it
     std::printf("Rests (Newton step tolerance 5e-15 V; volts, amps for iE0 and iB0):\n");
     const std::vector<const char*> restChannels{"anode1", "anode2", "tp67", "tp66", "tp65", "line", "d0", "iE0", "iB0", "vbe0"};
     for (int band = 1; band <= 4; ++band) {
-        const Series restNominal = restSeries(band, lab::kReferenceSolverTolerances);
+        const Series restNominal = restSeries(band, eng::kReferenceSolverTolerances);
         std::vector<ChannelFloor> rf(restChannels.size());
         fold(restNominal, restSeries(band, kPerturbations[1].tolerances), kPerturbations[1].name, {0}, rf);
         // Node proposals (no cap); then the derived quantities from them, as decision 2 states.

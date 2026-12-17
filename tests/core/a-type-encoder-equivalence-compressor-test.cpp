@@ -20,6 +20,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace js = acfx::test_support::json;
 namespace ref = acfx::test_support::a_type_encoder_reference;
 
@@ -33,7 +35,7 @@ TEST_CASE("equivalence: the band compressor's tone bursts against the fixture") 
     lab::LimiterTables tables;
     tables.build();
     std::printf("Bursts (48 kHz, every sample):\n");
-    for (const ref::Trace& t : ref::burstTraces(doc, tables, lab::kReferenceSolverTolerances)) ref::reportWithinTolerance(t);
+    for (const ref::Trace& t : ref::burstTraces(doc, tables, eng::kReferenceSolverTolerances)) ref::reportWithinTolerance(t);
 }
 
 }  // TEST_SUITE

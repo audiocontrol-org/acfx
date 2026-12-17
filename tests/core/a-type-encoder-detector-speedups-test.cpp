@@ -29,6 +29,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace hand = acfx::test_support::detector_hand;
 using lab::DriveNode;
 using Splitter = lab::DetectorLayout<DriveNode::splitter>;
@@ -45,7 +47,7 @@ double sine(double amplitude, double frequencyHz, int n) {
 
 struct StringCase {
     const char* name;
-    const lab::JunctionString* string;
+    const eng::JunctionString* string;
     double (*junction)(double v);  // the reference junction's voltage at branch voltage v
     double (*current)(double v);
 };
@@ -82,23 +84,23 @@ TEST_CASE("FAST_CHECK: seriesCurrent from a start gives the laws' current, as fr
             }
             CAPTURE(v);
             const double want = c.current(v);
-            const double fromMidpoint = lab::seriesCurrent(*c.string, v, nan);
+            const double fromMidpoint = eng::seriesCurrent(*c.string, v, nan);
             checkCurrent(fromMidpoint, want);
             const double atAnswer = c.junction(v);
-            checkCurrent(lab::seriesCurrent(*c.string, v, atAnswer), want);
-            checkCurrent(lab::seriesCurrent(*c.string, v, 0.9 * atAnswer), want);
+            checkCurrent(eng::seriesCurrent(*c.string, v, atAnswer), want);
+            checkCurrent(eng::seriesCurrent(*c.string, v, 0.9 * atAnswer), want);
             // Outside the bracket (between 0 and v): the midpoint start, bit for bit.
-            CHECK(bitEqual(lab::seriesCurrent(*c.string, v, 2.0 * v), fromMidpoint));
-            CHECK(bitEqual(lab::seriesCurrent(*c.string, v, -v), fromMidpoint));
-            CHECK(bitEqual(lab::seriesCurrent(*c.string, v, 0.0), fromMidpoint));
+            CHECK(bitEqual(eng::seriesCurrent(*c.string, v, 2.0 * v), fromMidpoint));
+            CHECK(bitEqual(eng::seriesCurrent(*c.string, v, -v), fromMidpoint));
+            CHECK(bitEqual(eng::seriesCurrent(*c.string, v, 0.0), fromMidpoint));
         }
-        CHECK(lab::seriesCurrent(*c.string, 0.0, 0.3) == 0.0);
+        CHECK(eng::seriesCurrent(*c.string, 0.0, 0.3) == 0.0);
     }
 }
 
 TEST_CASE("WARM: trials never touch the committed state, and accept commits the last trial") {
     lab::DetectorCircuit<DriveNode::splitter> det;
-    det.prepare(3, 48000.0, lab::kReferenceSolverTolerances);
+    det.prepare(3, 48000.0, eng::kReferenceSolverTolerances);
     for (int n = 0; n < 960; ++n) {
         const double a = sine(4.0, 5000.0, n);
         const auto solution = det.committedSolution();
@@ -127,7 +129,7 @@ TEST_CASE("WARM: a, b, a ends within 1e-12 V of a lone a") {
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         lab::DetectorCircuit<DriveNode::splitter> det;
-        det.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+        det.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
         double largest = 0.0;
         for (int n = 0; n < 960; ++n) {
             const double a = sine(8.0, 1000.0 * band, n);
@@ -155,7 +157,7 @@ TEST_CASE("WARM: a sample's later trials take fewer Newton iterations than from 
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         lab::DetectorCircuit<DriveNode::splitter> det;
-        det.prepare(band, 48000.0, lab::kReferenceSolverTolerances);
+        det.prepare(band, 48000.0, eng::kReferenceSolverTolerances);
         long warm = 0;
         long cold = 0;
         for (int n = 0; n < 960; ++n) {

@@ -47,6 +47,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 using F = lab::DetectorLayout<lab::DriveNode::splitter>;
 
 constexpr double kPi = 3.14159265358979323846;
@@ -61,9 +63,9 @@ const lab::LimiterTables& sharedLimiterTables() {
     return tables;
 }
 
-const lab::StringTables& sharedStringTables() {
-    static const lab::StringTables tables = [] {
-        lab::StringTables t;
+const eng::StringTables& sharedStringTables() {
+    static const eng::StringTables tables = [] {
+        eng::StringTables t;
         t.build();
         return t;
     }();
@@ -123,8 +125,8 @@ struct Run {
     std::int64_t rescues = 0;
 };
 
-Run runEngine(const Onset& o, lab::RealtimeEnginePath path, const lab::RealtimeNewtonOptions& options = {}) {
-    lab::RealtimeEncoder enc;
+Run runEngine(const Onset& o, eng::RealtimeEnginePath path, const eng::RealtimeNewtonOptions& options = {}) {
+    eng::RealtimeEncoder enc;
     enc.prepare(o.rateHz, bandsOf(o), sharedLimiterTables(), sharedStringTables(), options, path);
     Run r;
     const long count = std::lround(0.1 * o.rateHz);
@@ -142,7 +144,7 @@ Run runEngine(const Onset& o, lab::RealtimeEnginePath path, const lab::RealtimeN
 
 Run runLab(const Onset& o) {
     lab::Encoder enc;
-    enc.prepare(o.rateHz, bandsOf(o), sharedLimiterTables(), lab::kReferenceSolverTolerances);
+    enc.prepare(o.rateHz, bandsOf(o), sharedLimiterTables(), eng::kReferenceSolverTolerances);
     Run r;
     const long count = std::lround(0.1 * o.rateHz);
     for (long n = 0; n < count; ++n) {
@@ -167,11 +169,11 @@ double epsilonOf(const std::vector<double>& a, const std::vector<double>& ref) {
     return peak > 0.0 ? worst / peak : (worst == 0.0 ? 0.0 : INFINITY);
 }
 
-void checkAgainstLab(const Onset& o, lab::RealtimeEnginePath path) {
+void checkAgainstLab(const Onset& o, eng::RealtimeEnginePath path) {
     CAPTURE(nameOf(o));
     const Run e = runEngine(o, path);
     const lab::SolveStatus& s = e.status.first;
-    CHECK_MESSAGE(e.status.ok(), "band " << s.band << " " << std::string(lab::solveFailureName(s.failure)) << " at sample "
+    CHECK_MESSAGE(e.status.ok(), "band " << s.band << " " << std::string(eng::solveFailureName(s.failure)) << " at sample "
                                          << s.sampleIndex);
     const Run l = runLab(o);
     REQUIRE(l.status.ok());
@@ -183,8 +185,8 @@ void checkAgainstLab(const Onset& o, lab::RealtimeEnginePath path) {
 
 // A drive law with a large slope, for the Jacobian test.
 struct SyntheticDrive {
-    lab::DriveSample operator()(double line) const noexcept {
-        return lab::DriveSample{0.8 + 2.5 * std::tanh(4.0 * (line - 3.4)), 10.0 / std::pow(std::cosh(4.0 * (line - 3.4)), 2.0)};
+    eng::DriveSample operator()(double line) const noexcept {
+        return eng::DriveSample{0.8 + 2.5 * std::tanh(4.0 * (line - 3.4)), 10.0 / std::pow(std::cosh(4.0 * (line - 3.4)), 2.0)};
     }
 };
 
@@ -194,29 +196,29 @@ TEST_SUITE("a-type-encoder real-time rescue") {
 
 TEST_CASE("the joint rows' Jacobian matches central finite differences, the drive's slope in the line column") {
     // A mid-transient committed state of band 2: the scored cell's input to sample 7.
-    lab::RealtimeEncoder enc;
-    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{},
-                lab::RealtimeEnginePath::scalar);
+    eng::RealtimeEncoder enc;
+    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), eng::RealtimeNewtonOptions{},
+                eng::RealtimeEnginePath::scalar);
     for (long n = 0; n < 8; ++n) enc.processSample(input(kScoredCell, n));
     REQUIRE(enc.status().ok());
-    const lab::RealtimeDetectorCore& core = enc.compressor(2).core();
+    const eng::RealtimeDetectorCore& core = enc.compressor(2).core();
     std::array<double, F::size> x{};
-    REQUIRE(lab::fullUnknownsFromReduced(core.elements(), core.committed(), x));
+    REQUIRE(eng::fullUnknownsFromReduced(core.elements(), core.committed(), x));
     // Move the line into the synthetic law's steep part and the rectifier off its solution.
     x[F::line] = 3.45;
     x[F::d1] += 0.05;
     SyntheticDrive drive;
     lab::Workspace<lab::DriveNode::splitter> ws{};
-    lab::evaluateJointSystem(ws, core.elements(), core.mode(), drive, x.data());
+    eng::evaluateJointSystem(ws, core.elements(), core.mode(), drive, x.data());
     const std::array<double, F::size * F::size> jac = ws.jac;
     for (int c = 0; c < F::size; ++c) {
         const double h = 1e-7 * (1.0 + std::fabs(x[static_cast<std::size_t>(c)]));
         std::array<double, F::size> xp = x, xm = x;
         xp[static_cast<std::size_t>(c)] += h;
         xm[static_cast<std::size_t>(c)] -= h;
-        lab::evaluateJointSystem(ws, core.elements(), core.mode(), drive, xp.data());
+        eng::evaluateJointSystem(ws, core.elements(), core.mode(), drive, xp.data());
         const std::array<double, F::size> fp = ws.f;
-        lab::evaluateJointSystem(ws, core.elements(), core.mode(), drive, xm.data());
+        eng::evaluateJointSystem(ws, core.elements(), core.mode(), drive, xm.data());
         const std::array<double, F::size> fm = ws.f;
         for (int r = 0; r < F::size; ++r) {
             CAPTURE(r);
@@ -227,29 +229,29 @@ TEST_CASE("the joint rows' Jacobian matches central finite differences, the driv
         }
     }
     // The line column of the anode rows carries the drive's slope (here 10/cosh² at 3.45, large).
-    lab::evaluateJointSystem(ws, core.elements(), core.mode(), drive, x.data());
+    eng::evaluateJointSystem(ws, core.elements(), core.mode(), drive, x.data());
     const double slope = drive(x[F::line]).slope;
     CHECK(slope > 5.0);
     CHECK(ws.jac[F::anode1 * F::size + F::line] != 0.0);
 }
 
 TEST_CASE("the full unknowns from the reduced solution satisfy the lab's string rows") {
-    lab::RealtimeEncoder enc;
-    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{},
-                lab::RealtimeEnginePath::scalar);
+    eng::RealtimeEncoder enc;
+    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), eng::RealtimeNewtonOptions{},
+                eng::RealtimeEnginePath::scalar);
     for (long n = 0; n < 200; ++n) {
         enc.processSample(input(kScoredCell, n));
         REQUIRE(enc.status().ok());
         for (int b = 1; b <= 4; ++b) {
-            const lab::RealtimeDetectorCore& core = enc.compressor(b).core();
+            const eng::RealtimeDetectorCore& core = enc.compressor(b).core();
             std::array<double, F::size> x{};
-            REQUIRE(lab::fullUnknownsFromReduced(core.elements(), core.committed(), x));
+            REQUIRE(eng::fullUnknownsFromReduced(core.elements(), core.committed(), x));
             for (int i = 0; i < 6; ++i) CHECK(x[static_cast<std::size_t>(i)] == core.committed().node[static_cast<std::size_t>(i)]);
             CHECK(x[F::d1] == core.committed().junction[0]);
             CHECK(x[F::d2] == core.committed().junction[1]);
             CHECK(x[F::vbe] == core.committed().junction[2]);
             lab::Workspace<lab::DriveNode::splitter> ws{};
-            lab::evaluateInto<lab::DriveNode::splitter>(ws, core.elements(), core.mode(), 0.0, x.data(), false);
+            eng::evaluateInto<lab::DriveNode::splitter>(ws, core.elements(), core.mode(), 0.0, x.data(), false);
             for (int r : {F::vj, F::a1, F::a2, F::r}) {
                 CAPTURE(b);
                 CAPTURE(r);
@@ -260,21 +262,21 @@ TEST_CASE("the full unknowns from the reduced solution satisfy the lab's string 
 }
 
 TEST_CASE("the rescue counts each rescued sample and matches the lab on the scored cell") {
-    lab::RealtimeNewtonOptions options;
-    const Run e = runEngine(kScoredCell, lab::RealtimeEnginePath::scalar, options);
+    eng::RealtimeNewtonOptions options;
+    const Run e = runEngine(kScoredCell, eng::RealtimeEnginePath::scalar, options);
     REQUIRE(e.status.ok());
     CHECK(e.rescues >= 1);
-    lab::RealtimeEncoder enc;
+    eng::RealtimeEncoder enc;
     enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), options,
-                lab::RealtimeEnginePath::scalar);
+                eng::RealtimeEnginePath::scalar);
     for (long n = 0; n < 9; ++n) enc.processSample(input(kScoredCell, n));
-    const lab::RealtimeLoopStats& s = enc.compressor(2).stats();
+    const eng::RealtimeLoopStats& s = enc.compressor(2).stats();
     CHECK(s.rescues == 1);
     CHECK(s.rescueIterations >= 1);
     CHECK(s.maxRescueIterations == s.rescueIterations);  // one rescue: its iterations are the most
-    CHECK(s.maxRescueIterations <= lab::kRealtimeRescueIterations);
+    CHECK(s.maxRescueIterations <= eng::kRealtimeRescueIterations);
     // The rescued sample's reduced solve is counted in the histogram at its cap (100).
-    CHECK(s.iterationHistogram[lab::RealtimeLoopStats::kHistogramTop] == 1);
+    CHECK(s.iterationHistogram[eng::RealtimeLoopStats::kHistogramTop] == 1);
     const Run l = runLab(kScoredCell);
     for (std::size_t c = 0; c < 3; ++c) CHECK(epsilonOf(e.taps[c], l.taps[c]) <= kBound);
 }
@@ -283,50 +285,50 @@ TEST_CASE("the rescue starts from the committed state, not the capped solve's la
     // Band 2's core alone under the synthetic law: three samples committed (out of rest), then a
     // reduced solve capped at 1 that moves the iterate, then a rescue of one iteration. Expected:
     // one joint iteration from the committed state, by realtimeJointRescue itself.
-    lab::RealtimeNewtonOptions options;
+    eng::RealtimeNewtonOptions options;
     options.maxIterations = 1;
     options.rescueMaxIterations = 1;
-    lab::RealtimeDetectorCore core;
+    eng::RealtimeDetectorCore core;
     core.prepare(2, kScoredCell.rateHz, sharedStringTables(), options);
     SyntheticDrive drive;
-    const lab::LineCorners corners{};
+    const eng::LineCorners corners{};
     for (int n = 0; n < 3; ++n) {
         core.solve(drive, corners);
         core.commit(drive(core.solvedLine()).drive);
     }
-    lab::RealtimeUnknowns expected = core.committed();
+    eng::RealtimeUnknowns expected = core.committed();
     const lab::StepMode mode = core.mode();
     core.solve(drive, corners);
-    REQUIRE(core.solvedLine() != core.committed().node[lab::RealtimeLayout::line]);  // the capped solve moved the iterate
-    const lab::RealtimeNewtonOutcome got = core.rescue(drive);
-    lab::RealtimeRescueWorkspace w;
-    const lab::RealtimeNewtonOutcome want =
-        lab::realtimeJointRescue(w, core.elements(), mode, drive, expected, options.stepToleranceV, 1);
+    REQUIRE(core.solvedLine() != core.committed().node[eng::RealtimeLayout::line]);  // the capped solve moved the iterate
+    const eng::RealtimeNewtonOutcome got = core.rescue(drive);
+    eng::RealtimeRescueWorkspace w;
+    const eng::RealtimeNewtonOutcome want =
+        eng::realtimeJointRescue(w, core.elements(), mode, drive, expected, options.stepToleranceV, 1);
     CHECK(got.iterations == want.iterations);
     CHECK(got.iterations == 1);
-    CHECK(core.solvedLine() == expected.node[lab::RealtimeLayout::line]);
+    CHECK(core.solvedLine() == expected.node[eng::RealtimeLayout::line]);
 }
 
 TEST_CASE("the rescue's start recovery failing ends it as nonFiniteIterate after 0 iterations") {
-    lab::RealtimeEncoder enc;
-    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{},
-                lab::RealtimeEnginePath::scalar);
+    eng::RealtimeEncoder enc;
+    enc.prepare(kScoredCell.rateHz, bandsOf(kScoredCell), sharedLimiterTables(), sharedStringTables(), eng::RealtimeNewtonOptions{},
+                eng::RealtimeEnginePath::scalar);
     for (long n = 0; n < 8; ++n) enc.processSample(input(kScoredCell, n));
     REQUIRE(enc.status().ok());
-    const lab::RealtimeDetectorCore& core = enc.compressor(2).core();
-    lab::RealtimeUnknowns x = core.committed();
-    x.node[lab::RealtimeLayout::tp65] = std::numeric_limits<double>::quiet_NaN();  // the attack and release strings' recovery
+    const eng::RealtimeDetectorCore& core = enc.compressor(2).core();
+    eng::RealtimeUnknowns x = core.committed();
+    x.node[eng::RealtimeLayout::tp65] = std::numeric_limits<double>::quiet_NaN();  // the attack and release strings' recovery
     SyntheticDrive drive;
-    lab::RealtimeRescueWorkspace w;
-    const lab::RealtimeNewtonOutcome out = lab::realtimeJointRescue(w, core.elements(), core.mode(), drive, x, 1e-7);
-    CHECK(out.result == lab::RealtimeNewtonResult::nonFiniteIterate);
+    eng::RealtimeRescueWorkspace w;
+    const eng::RealtimeNewtonOutcome out = eng::realtimeJointRescue(w, core.elements(), core.mode(), drive, x, 1e-7);
+    CHECK(out.result == eng::RealtimeNewtonResult::nonFiniteIterate);
     CHECK(out.iterations == 0);
 }
 
 TEST_CASE("decision 7 when both fail: the rescue's cap at 1 records notConverged by value, NaN after") {
-    lab::RealtimeNewtonOptions options;
+    eng::RealtimeNewtonOptions options;
     options.rescueMaxIterations = 1;
-    const Run e = runEngine(kScoredCell, lab::RealtimeEnginePath::scalar, options);
+    const Run e = runEngine(kScoredCell, eng::RealtimeEnginePath::scalar, options);
     const lab::SolveStatus& s = e.status.first;
     CHECK(s.failure == lab::SolveFailure::notConverged);
     CHECK(s.band == 2);
@@ -338,21 +340,21 @@ TEST_CASE("decision 7 when both fail: the rescue's cap at 1 records notConverged
 }
 
 TEST_CASE("the representative onsets run ok and match the lab, scalar path") {
-    for (const Onset& o : representativeOnsets()) checkAgainstLab(o, lab::RealtimeEnginePath::scalar);
+    for (const Onset& o : representativeOnsets()) checkAgainstLab(o, eng::RealtimeEnginePath::scalar);
 }
 
 TEST_CASE("the representative onsets run ok and match the lab, vector path") {
-    if (!lab::vectorPathAvailable()) {
+    if (!eng::vectorPathAvailable()) {
         MESSAGE("the vector path is not available on this machine: skipped");
         return;
     }
-    for (const Onset& o : representativeOnsets()) checkAgainstLab(o, lab::RealtimeEnginePath::vector);
+    for (const Onset& o : representativeOnsets()) checkAgainstLab(o, eng::RealtimeEnginePath::vector);
 }
 
 TEST_CASE("every neighbourhood failure runs ok and matches the lab, both paths" * doctest::skip()) {
     for (const Onset& o : neighbourhoodFailures()) {
-        checkAgainstLab(o, lab::RealtimeEnginePath::scalar);
-        if (lab::vectorPathAvailable()) checkAgainstLab(o, lab::RealtimeEnginePath::vector);
+        checkAgainstLab(o, eng::RealtimeEnginePath::scalar);
+        if (eng::vectorPathAvailable()) checkAgainstLab(o, eng::RealtimeEnginePath::vector);
     }
 }
 

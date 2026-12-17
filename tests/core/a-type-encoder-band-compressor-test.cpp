@@ -32,6 +32,8 @@
 namespace {
 
 namespace lab = acfx::labs::a_type_encoder;
+
+namespace eng = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 
 constexpr int kBand = 2;
@@ -159,7 +161,7 @@ TEST_CASE("a linear detector and gain stage: the control line is the closed-form
     LinearDetector::beta = 0.01;
     LinearGain::kappa = 0.5;
     lab::BandCompressor<LinearDetector, LinearGain> comp;
-    comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+    comp.prepare(kBand, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
     const gen::BandParameters& p = gen::kBandParameters[kBand - 1];
     const double a = driveGain();
     double largest = 0.0;
@@ -180,7 +182,7 @@ TEST_CASE("a linear detector and gain stage: the control line is the closed-form
     CHECK(s.samples == 400);
     CHECK(s.totalEvaluations == comp.detector().trials - 400);  // one re-evaluation per sample
     CHECK(s.maxEvaluations >= 2);
-    CHECK(s.maxEvaluations <= lab::kReferenceSolverTolerances.loopMaxEvaluations);
+    CHECK(s.maxEvaluations <= eng::kReferenceSolverTolerances.loopMaxEvaluations);
 }
 
 TEST_CASE("a fixed point 0.5 V from the start is bracketed and found") {
@@ -188,7 +190,7 @@ TEST_CASE("a fixed point 0.5 V from the start is bracketed and found") {
     LinearDetector::beta = 0.01;
     LinearGain::kappa = 0.0;
     lab::BandCompressor<LinearDetector, LinearGain> comp;
-    comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+    comp.prepare(kBand, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
     const gen::BandParameters& p = gen::kBandParameters[kBand - 1];
     const double x = 0.5 / (LinearDetector::beta * driveGain() * (p.detectorWeightInput + p.detectorWeightOutput));
     comp.step(x);
@@ -210,7 +212,7 @@ TEST_CASE("Illinois: steep convex and concave loops converge where plain regula 
         ExponentialDetector::x = 0.1;
         ExponentialDetector::concave = concave;
         lab::BandCompressor<ExponentialDetector, LinearGain> comp;
-        comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+        comp.prepare(kBand, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
         comp.step(ExponentialDetector::x);
         REQUIRE(comp.status().ok());
         const gen::BandParameters& p = gen::kBandParameters[kBand - 1];
@@ -225,7 +227,7 @@ TEST_CASE("decision 7: a detector returning c + 1 records no bracket, NaN everyw
     LinearGain::kappa = 0.5;
     PlusOneDetector::x = 0.1;
     lab::BandCompressor<PlusOneDetector, LinearGain> comp;
-    comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+    comp.prepare(kBand, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
     const double y = comp.step(PlusOneDetector::x);
     CHECK(std::isnan(y));
     CHECK(comp.status().failure == lab::SolveFailure::noLoopBracket);
@@ -244,7 +246,7 @@ TEST_CASE("decision 7: a detector returning c + 1 records no bracket, NaN everyw
 
 TEST_CASE("decision 7: a drive beyond the limiter table records it, NaN everywhere") {
     lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
-    comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+    comp.prepare(kBand, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
     for (int n = 0; n < 10; ++n) {
         CHECK(std::isfinite(comp.step(0.01)));
     }
@@ -260,9 +262,9 @@ TEST_CASE("decision 7: a drive beyond the limiter table records it, NaN everywhe
 
 TEST_CASE("a prepare that throws leaves the compressor not prepared: every step is NaN") {
     lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
-    comp.prepare(kBand, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+    comp.prepare(kBand, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
     CHECK(std::isfinite(comp.step(0.01)));
-    CHECK_THROWS_AS(comp.prepare(kBand, 32000.0, sharedTables(), lab::kReferenceSolverTolerances), std::invalid_argument);
+    CHECK_THROWS_AS(comp.prepare(kBand, 32000.0, sharedTables(), eng::kReferenceSolverTolerances), std::invalid_argument);
     CHECK(comp.status().failure == lab::SolveFailure::notPrepared);
     CHECK(std::isnan(comp.step(0.01)));
     CHECK(std::isnan(comp.controlVolts()));
@@ -273,7 +275,7 @@ TEST_CASE("the real detector at x = 0 for 0.2 s keeps the control line within 1 
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         lab::BandCompressor<lab::DetectorCircuit<lab::DriveNode::splitter>> comp;
-        comp.prepare(band, 48000.0, sharedTables(), lab::kReferenceSolverTolerances);
+        comp.prepare(band, 48000.0, sharedTables(), eng::kReferenceSolverTolerances);
         const double baseline = gen::kBandParameters[band - 1].baselineControlV;
         double largest = 0.0;
         for (int n = 0; n < 9600; ++n) {
