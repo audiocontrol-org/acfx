@@ -68,6 +68,9 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-realtime-vector-path-test.cpp
   # Task 8: the real-time engine allocates nothing, both paths, every rate, a forced cap failure.
   core/a-type-encoder-realtime-no-allocation-test.cpp
+  # The one rescue (operator, 2026-12-16, after Task 9's stop): the joint rows' Jacobian, the string recovery,
+  # the regression onsets against the lab, the counter, decision 7 when both fail.
+  core/a-type-encoder-realtime-rescue-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.

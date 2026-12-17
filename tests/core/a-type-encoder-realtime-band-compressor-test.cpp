@@ -138,6 +138,12 @@ struct LinearCore {
         solved = l;
         return out;
     }
+    // The rescue seam (design §4b): a forced cap is not rescued (a failure after 1 iteration), so
+    // the forced failures stay the core's.
+    template <class Law>
+    lab::RealtimeNewtonOutcome rescue(Law&) noexcept {
+        return {lab::RealtimeNewtonResult::iterationCap, 1, 0, -1, 0.0};
+    }
     double solvedLine() const noexcept { return solved; }
     void commit(double) noexcept { committed = solved; }
     double restLine() const noexcept { return 0.0; }
@@ -242,8 +248,11 @@ TEST_CASE("a linear core and gain stage: the control line is the closed-form fix
 }
 
 TEST_CASE("decision 7: the cap records notConverged by value, NaN everywhere, then stops solving") {
+    // The reduced solve capped at 2 and its rescue at 1 (design §4b): both fail, the rescue's
+    // outcome recorded.
     lab::RealtimeNewtonOptions capped;
     capped.maxIterations = 2;
+    capped.rescueMaxIterations = 1;
     Engine comp;
     comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), capped);
     const double x = 3.0;
@@ -251,7 +260,8 @@ TEST_CASE("decision 7: the cap records notConverged by value, NaN everywhere, th
     CHECK(comp.status().failure == lab::SolveFailure::notConverged);
     CHECK(comp.status().band == kBand);
     CHECK(comp.status().sampleIndex == 0);
-    CHECK(comp.status().newtonIterations == 2);
+    CHECK(comp.status().newtonIterations == 1);
+    CHECK(comp.stats().rescues == 1);
     CHECK(comp.status().pivotColumn == -1);
     CHECK(comp.status().value == x);
     CHECK(std::isnan(comp.controlVolts()));
@@ -295,7 +305,9 @@ TEST_CASE("decision 7: a core's singular pivot and non-finite iterate are record
         comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables());
         CHECK(std::isnan(comp.step(0.25)));
         CHECK(comp.status().failure == failure);
-        CHECK(comp.status().newtonIterations == 7);
+        // A cap goes to the rescue (design §4b), whose failure (the seam's, after 1 iteration) is recorded.
+        CHECK(comp.status().newtonIterations == (failure == lab::SolveFailure::notConverged ? 1 : 7));
+        CHECK(comp.stats().rescues == (failure == lab::SolveFailure::notConverged ? 1 : 0));
         CHECK(comp.status().pivotColumn == (failure == lab::SolveFailure::singularPivot ? 3 : -1));
         CHECK(comp.status().value == 0.25);
         CHECK(std::isnan(comp.controlVolts()));

@@ -118,6 +118,7 @@ TEST_CASE("decision 7 per lane: each lane's failure equals the scalar compressor
     for (std::size_t i = 500; i < n; ++i) x[2][i] = 1e6;
     std::array<lab::RealtimeNewtonOptions, 4> options{};
     options[3].maxIterations = 1;
+    options[3].rescueMaxIterations = 1;  // the rescue (design §4b) capped too, so both fail
     std::array<lab::RealtimeBandCompressor<>, 4> vec, ref;
     std::array<lab::RealtimeLaneCompressor*, 4> lanes{};
     for (int b = 0; b < 4; ++b) {

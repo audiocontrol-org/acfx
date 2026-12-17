@@ -207,6 +207,7 @@ TEST_CASE("decision 7 at the encoder: band 2's converged limiter drive beyond it
 TEST_CASE("decision 7 at the encoder: the cap records notConverged by value, then every output is NaN") {
     lab::RealtimeNewtonOptions capped;
     capped.maxIterations = 1;
+    capped.rescueMaxIterations = 1;  // the rescue (design §4b) capped too, so both fail
     lab::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables(), capped);
     int failedAt = -1;

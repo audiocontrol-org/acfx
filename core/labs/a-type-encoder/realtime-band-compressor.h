@@ -34,7 +34,12 @@
 //     make-up state advanced with u there (makeupAccept), y returned. controlVolts() =
 //     baselineControlV + (l − l_rest); lastSample() the nodes relative to the lab's rest (tp67,
 //     tp66, tp65, line), as the lab's DetectorSample.
-//   - Stats per sample: the Newton iterations (a histogram, the last bin counting 100 and over),
+//   - The rescue (operator, 2026-12-16; design §4b): when the reduced solve reaches its cap, the
+//     sample is re-solved from the committed solution by the full joint system
+//     (realtime-joint-rescue.h, the core's rescue()), in finishStep, so the vector path's lanes
+//     take it too (in scalar code, after vzeroupper); its outcome decides the sample. Counted:
+//     rescues, the rescue's iterations and its most on one sample.
+//   - Stats per sample: the reduced solve's Newton iterations (a histogram, the last bin counting 100 and over),
 //     the limited iterations (trust region, corner snap or junction limit), the snapped
 //     iterations, the iterate limiter evaluations beyond the table (the extension), the largest
 //     converged |limiter drive|, and the string evaluations beyond
@@ -43,7 +48,8 @@
 // Decision 7 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md), as the lab's
 //   compressor: the first failure is recorded by value (band, sample index, and the Newton's
 //   iterations; the pivot's column for a singular pivot; value = the limiter drive, or the input x
-//   for a solve failure). A converged limiter drive beyond the table is limiterDriveBeyondTable
+//   for a solve failure). After a rescue the failure is the rescue's (its iterations, its pivot):
+//   the reduced solve at its cap and a rescue that fails too. A converged limiter drive beyond the table is limiterDriveBeyondTable
 //   (operator, 2026-12-16: judged on the converged drive, where the lab records it at any trial);
 //   iterationCap is notConverged, singularPivot and nonFiniteIterate their own (a NaN input gives
 //   a NaN drive at the first iterate: nonFiniteIterate). From then on step() solves nothing and returns quiet NaN, and
@@ -63,6 +69,7 @@
 #include "labs/a-type-encoder/detector-circuit.h"
 #include "labs/a-type-encoder/gain-stage.h"
 #include "labs/a-type-encoder/realtime-detector-newton.h"
+#include "labs/a-type-encoder/realtime-joint-rescue.h"
 
 #include <array>
 #include <cmath>
@@ -220,6 +227,14 @@ public:
         return realtimeNewtonSolve(system_, e_, *tables_, stats_, mode_, drive, trial_, options_, corners);
     }
 
+    // The rescue (realtime-joint-rescue.h) from the committed solution under the drive law; its
+    // result is this core's last solve.
+    template <class DriveLaw>
+    RealtimeNewtonOutcome rescue(DriveLaw& drive) noexcept {
+        trial_ = x_;
+        return realtimeJointRescue(rescue_, e_, mode_, drive, trial_, options_.stepToleranceV, options_.rescueMaxIterations);
+    }
+
     // The last solve's line (absolute volts).
     double solvedLine() const noexcept { return trial_.node[RealtimeLayout::line]; }
 
@@ -256,6 +271,7 @@ private:
     RealtimeUnknowns x_{};
     RealtimeUnknowns trial_{};
     RealtimeSystem system_{};
+    RealtimeRescueWorkspace rescue_{};
     RealtimeNewtonOptions options_{};
     StringTableStats stats_{};
     const StringTables* tables_ = nullptr;
@@ -271,6 +287,11 @@ struct RealtimeLoopStats {
     std::int64_t limitedIterations = 0;
     std::int64_t snappedIterations = 0;
     std::int64_t samples = 0;
+    // The rescue (design §4b): samples rescued (the reduced solve at its cap), the rescue's
+    // iterations over them, and its most on one sample. A rescue that fails is counted too.
+    std::int64_t rescues = 0;
+    std::int64_t rescueIterations = 0;
+    int maxRescueIterations = 0;
     long extendedLimiterEvaluations = 0;
     double largestConvergedLimiterDrive = 0.0;
     long outOfTableEvaluations = 0;
@@ -284,9 +305,11 @@ public:
     void prepare(int band, double sampleRateHz, const LimiterTables& limiterTables, const StringTables& stringTables,
                  const RealtimeNewtonOptions& options = RealtimeNewtonOptions{}) {
         status_ = SolveStatus{SolveFailure::notPrepared, band, 0, 0, -1, ResidualCheck{}, 0.0};
-        if (!(options.stepToleranceV > 0.0) || !std::isfinite(options.stepToleranceV) || options.maxIterations < 1) {
+        if (!(options.stepToleranceV > 0.0) || !std::isfinite(options.stepToleranceV) || options.maxIterations < 1 ||
+            options.rescueMaxIterations < 1) {
             throw std::invalid_argument("a-type encoder real-time compressor: band " + std::to_string(band) +
-                                        " options need a positive finite step tolerance and at least one iteration");
+                                        " options need a positive finite step tolerance and at least one iteration"
+                                        " for the solve and for the rescue");
         }
         core_.prepare(band, sampleRateHz, stringTables, options);
         law_.gain.prepare(band, sampleRateHz, limiterTables);
@@ -326,9 +349,18 @@ public:
     DriveSample drive(double line) noexcept { return law_(line); }
     Core& mutableCore() noexcept { return core_; }
 
-    double finishStep(const RealtimeNewtonOutcome& out) noexcept {
+    double finishStep(const RealtimeNewtonOutcome& solved) noexcept {
         const double nan = std::numeric_limits<double>::quiet_NaN();
         const double x = law_.x;
+        // The rescue (design §4b): the reduced solve at its cap re-solves the sample with the full
+        // joint system; its outcome decides the sample.
+        RealtimeNewtonOutcome out = solved;
+        if (solved.result == RealtimeNewtonResult::iterationCap) {
+            out = core_.rescue(law_);
+            ++stats_.rescues;
+            stats_.rescueIterations += out.iterations;
+            stats_.maxRescueIterations = out.iterations > stats_.maxRescueIterations ? out.iterations : stats_.maxRescueIterations;
+        }
         stats_.outOfTableEvaluations = core_.tableStats().outOfRange;
         stats_.nonFiniteTableEvaluations = core_.tableStats().nonFinite;
         stats_.nonFiniteLawEvaluations = core_.tableStats().nonFiniteLaw;
@@ -350,12 +382,12 @@ public:
         core_.commit(drive);
         law_.gain.makeupAccept(u);
         sample_ = core_.sample();
-        const int bin = out.iterations < RealtimeLoopStats::kHistogramTop ? out.iterations : RealtimeLoopStats::kHistogramTop;
+        const int bin = solved.iterations < RealtimeLoopStats::kHistogramTop ? solved.iterations : RealtimeLoopStats::kHistogramTop;
         ++stats_.iterationHistogram[static_cast<std::size_t>(bin)];
-        stats_.maxIterations = out.iterations > stats_.maxIterations ? out.iterations : stats_.maxIterations;
-        stats_.totalIterations += out.iterations;
-        stats_.limitedIterations += out.limitedIterations;
-        stats_.snappedIterations += out.snappedIterations;
+        stats_.maxIterations = solved.iterations > stats_.maxIterations ? solved.iterations : stats_.maxIterations;
+        stats_.totalIterations += solved.iterations;
+        stats_.limitedIterations += solved.limitedIterations;
+        stats_.snappedIterations += solved.snappedIterations;
         stats_.largestConvergedLimiterDrive = std::fmax(stats_.largestConvergedLimiterDrive, std::fabs(limiterDrive));
         ++stats_.samples;
         return y;
