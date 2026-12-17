@@ -71,6 +71,9 @@ add_executable(acfx_a_type_encoder_tests
   # The one rescue (operator, 2026-12-16, after Task 9's stop): the joint rows' Jacobian, the string recovery,
   # the regression onsets against the lab, the counter, decision 7 when both fail.
   core/a-type-encoder-realtime-rescue-test.cpp
+  # Core effect plan (docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md), Task 0: the
+  # live engine against its frozen copy from before the plan (core/frozen/a-type-encoder-engine-dec968a/).
+  core/a-type-encoder-engine-baseline-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
