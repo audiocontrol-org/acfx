@@ -82,6 +82,7 @@ void setReferencePositions(lab::RealtimeEncoder& enc) {
     for (int b = 1; b <= 4; ++b) REQUIRE(enc.setBandOutputGain(b, 1.0));
     REQUIRE(enc.setAmount(1.0));
     REQUIRE(enc.setTimingFactor(1.0));
+    for (int b = 1; b <= 4; ++b) REQUIRE(enc.setLinkedControlVolts(b, std::nan("")));
 }
 
 const gen::RateSummingTables& summingAt(double rate) {

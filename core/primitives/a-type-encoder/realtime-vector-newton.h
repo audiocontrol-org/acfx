@@ -12,7 +12,8 @@
 //     nonFiniteIterate (last step NaN), one with a bad pivot singularPivot at its first bad row,
 //     both before its iterate moves;
 //   - the largest |step| (NaN if any is not finite), each lane's own trust region (if its options
-//     have it), corner snapping on its own corners (of two crossed, the first in ascending order),
+//     have it), corner snapping on its own corners (of two crossed, the first in ascending order;
+//     its link corner after them, snapLineStep),
 //     the whole step scaled; each junction limited by the lab's limitJunctionStep: the floor branch
 //     per lane in vector form, the logarithmic branch (a large forward step, rare) per lane by
 //     std::log, as limitJunctionStep itself;
@@ -91,7 +92,7 @@ inline void vectorNewtonSolve(const std::array<RealtimeLaneCompressor*, 4>& lane
     using L = RealtimeLayout;
     alignas(32) double nodes[6][4] = {}, junctions[3][4] = {};
     alignas(32) double k09i[4], b09[4], k08i[4], b08[4], r10i[4], b10[4], k06i[4], b06[4];
-    alignas(32) double tol[4], corner0[4], corner1[4], trustOn[4];
+    alignas(32) double tol[4], corner0[4], corner1[4], cornerLink[4], trustOn[4];
     std::array<int, 4> cap{};
     std::array<StringTableStats*, 4> stats{};
     for (std::size_t k = 0; k < 4; ++k) {
@@ -102,7 +103,7 @@ inline void vectorNewtonSolve(const std::array<RealtimeLaneCompressor*, 4>& lane
             for (int i = 0; i < 6; ++i) nodes[i][k] = 0.0;
             k09i[k] = k08i[k] = r10i[k] = k06i[k] = 1.0;
             b09[k] = b08[k] = b10[k] = b06[k] = tol[k] = 0.0;
-            corner0[k] = corner1[k] = std::numeric_limits<double>::quiet_NaN();
+            corner0[k] = corner1[k] = cornerLink[k] = std::numeric_limits<double>::quiet_NaN();
             trustOn[k] = 0.0;
             continue;
         }
@@ -124,6 +125,7 @@ inline void vectorNewtonSolve(const std::array<RealtimeLaneCompressor*, 4>& lane
         trustOn[k] = core.options().lineTrustRegion ? 1.0 : 0.0;
         corner0[k] = src->lineCorners().line[0];
         corner1[k] = src->lineCorners().line[1];
+        cornerLink[k] = src->lineCorners().link;
         stats[k] = &lane->mutableCore().countingStats();
     }
     const VectorCompanions comp{load(k09i), load(b09), load(k08i), load(b08), load(r10i), load(b10), load(k06i), load(b06)};
@@ -132,7 +134,8 @@ inline void vectorNewtonSolve(const std::array<RealtimeLaneCompressor*, 4>& lane
     for (std::size_t i = 0; i < 6; ++i) n[i] = load(nodes[i]);
     for (std::size_t i = 0; i < 3; ++i) j[i] = load(junctions[i]);
     const V4 zero = _mm256_setzero_pd(), one = splat(1.0), nan = splat(std::numeric_limits<double>::quiet_NaN());
-    const V4 trust = gt(load(trustOn), zero), tolerance = load(tol), c0 = load(corner0), c1 = load(corner1);
+    const V4 trust = gt(load(trustOn), zero), tolerance = load(tol), c0 = load(corner0), c1 = load(corner1),
+            cl = load(cornerLink);
     V4 allowed = splat(std::numeric_limits<double>::infinity()), lastTaken = zero;
     VectorRows r;
     V4 dx[6];
@@ -196,7 +199,7 @@ inline void vectorNewtonSolve(const std::array<RealtimeLaneCompressor*, 4>& lane
         // Corner snapping (snapLineStep).
         const V4 l0 = n[L::line], l1 = fma(scale, dl, l0);
         V4 snapped = zero;
-        const V4 corners[2] = {c0, c1};
+        const V4 corners[3] = {c0, c1, cl};
         for (V4 lk : corners) {
             const V4 cross = andMask(andMask(isFinite(lk), gt(abs(_mm256_sub_pd(l0, lk)), splat(kCornerArrivalV))),
                                      lt(_mm256_mul_pd(_mm256_sub_pd(l0, lk), _mm256_sub_pd(l1, lk)), zero));

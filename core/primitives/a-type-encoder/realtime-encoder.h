@@ -184,6 +184,21 @@ public:
     }
     double timingFactor() const noexcept { return timing_; }
 
+    // The linked control voltage of a band (1-4; design decision 6, §7): its attenuator takes
+    // max(Vc_own, vcOther) from the next sample on, on both paths. Quiet NaN unlinks (the
+    // default); an infinite value is refused. The effect passes the other channel's committed
+    // control voltage of the previous sample (R7).
+    [[nodiscard]] bool setLinkedControlVolts(int band, double vcOther) noexcept {
+        if (band < 1 || band > 4 || std::isinf(vcOther)) return false;
+        compressors_[static_cast<std::size_t>(band - 1)].setLinkedControlVolts(vcOther);
+        return true;
+    }
+    // A band's linked control voltage (quiet NaN when unlinked or for a band outside 1-4).
+    double linkedControlVolts(int band) const noexcept {
+        return band < 1 || band > 4 ? std::numeric_limits<double>::quiet_NaN()
+                                    : compressors_[static_cast<std::size_t>(band - 1)].linkedControlVolts();
+    }
+
     // Whether prepare chose the vector path.
     bool vectorPath() const noexcept { return useVector_; }
 

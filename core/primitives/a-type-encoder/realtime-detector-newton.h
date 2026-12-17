@@ -27,7 +27,10 @@
 //     corners are kept ascending; Qn01's is the lower in every band), the rule the investigation
 //     measured (0 failures over Task 6's set); landing on the nearer instead leaves 44.1 kHz band
 //     4's −30 dBV 20.48 kHz burst at the cap (measured). A start already on a corner (within
-//     kCornerArrivalV) may leave it. A snapped step counts as limited;
+//     kCornerArrivalV) may leave it. The linked control voltage's corner (LineCorners::link, the
+//     kink of max(Vc_own, Vc_other); core effect design §7) is snapped the same way, after the
+//     FET corners: only a step that crosses neither FET corner snaps to it. A snapped step counts
+//     as limited;
 //   - then each junction's proposal is limited on its own by the lab's limitJunctionStep, with the
 //     lab's constants (the rectifier's for d1 and d2, Qn09's for vbe), as detector-newton.h does;
 //   - before each solve the rows, the Jacobian and the junction residuals are checked finite: a
@@ -83,9 +86,11 @@ struct RealtimeNewtonOutcome {
 };
 
 // The loop law's corners in the line (absolute volts, ascending; NaN for none, last): where the
-// attenuator's slope jumps (a FET's pinch-off).
+// attenuator's slope jumps (a FET's pinch-off); and link, where max(Vc_own, Vc_other) turns
+// (NaN when unlinked).
 struct LineCorners {
     std::array<double, 2> line{std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()};
+    double link = std::numeric_limits<double>::quiet_NaN();
 };
 
 // Within this of a corner the line is on it, and a step may leave it.
@@ -105,8 +110,10 @@ inline LineStepScale snapLineStep(double l0, double dl, double scale, const Line
     for (double lk : corners.line) {
         if (!std::isfinite(lk) || !(std::fabs(l0 - lk) > kCornerArrivalV) || !((l0 - lk) * (l1 - lk) < 0.0)) continue;
         out = LineStepScale{(lk - l0) / dl, true};
-        break;
+        return out;
     }
+    const double lk = corners.link;
+    if (std::isfinite(lk) && std::fabs(l0 - lk) > kCornerArrivalV && (l0 - lk) * (l1 - lk) < 0.0) out = LineStepScale{(lk - l0) / dl, true};
     return out;
 }
 

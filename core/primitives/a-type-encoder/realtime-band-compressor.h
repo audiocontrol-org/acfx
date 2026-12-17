@@ -343,6 +343,7 @@ public:
         law_.weightOutput = p.detectorWeightOutput;
         law_.driveGain = p.amplifierGain * p.gainCorrection;
         law_.x = 0.0;
+        law_.linked = std::numeric_limits<double>::quiet_NaN();
         const std::array<double, 2> vc = law_.gain.attenuatorCornerControlVolts();
         corners_ = LineCorners{};
         for (std::size_t i = 0; i < vc.size(); ++i) corners_.line[i] = law_.restLine + (vc[i] - law_.baseline);
@@ -370,6 +371,14 @@ public:
         return true;
     }
     DriveSample drive(double line) noexcept { return law_(line); }
+    // The linked control voltage (core effect design §7): the attenuator takes max(Vc_own,
+    // Vc_other) from the next sample on; quiet NaN unlinks. Its kink is the corner
+    // LineCorners::link for the corner snapping. The caller keeps it NaN or finite.
+    void setLinkedControlVolts(double vcOther) noexcept {
+        law_.linked = vcOther;
+        corners_.link = std::isnan(vcOther) ? vcOther : law_.restLine + (vcOther - law_.baseline);
+    }
+    double linkedControlVolts() const noexcept { return law_.linked; }
     // The detector timing factor (RealtimeDetectorCore::setTimingFactor), between samples.
     void setTimingFactor(double t) noexcept { core_.setTimingFactor(t); }
     Core& mutableCore() noexcept { return core_; }
@@ -436,23 +445,29 @@ public:
 private:
     // The loop law D(l) and its slope (header): iterates under the limiter extension; evaluate()
     // (the converged line) under the lab's clip, which records a drive beyond the limiter table.
+    // Linked (linked above the band's own Vc; never for NaN), the attenuator is at `linked` and
+    // flat in the line.
     struct LoopLaw {
         Gain gain{};
         double baseline = 0.0, restLine = 0.0, weightInput = 0.0, weightOutput = 0.0, driveGain = 0.0, x = 0.0;
+        double linked = std::numeric_limits<double>::quiet_NaN();
         double evaluate(double line, double& u, double& s, double& y) noexcept {
-            u = gain.attenuatorFactor(baseline + (line - restLine)) * x;
+            const double vc = baseline + (line - restLine);
+            u = gain.attenuatorFactor(linked > vc ? linked : vc) * x;
             s = gain.g0() * gain.makeupTrial(u);
             y = gain.clip(s);
             return driveGain * (weightInput * x + weightOutput * y);
         }
         DriveSample operator()(double line) noexcept {
             const double vc = baseline + (line - restLine);
-            const double u = gain.attenuatorFactor(vc) * x;
+            const bool held = linked > vc;
+            const double u = gain.attenuatorFactor(held ? linked : vc) * x;
             const double s = gain.g0() * gain.makeupTrial(u);
             const ClipSample clip = gain.clipIterateWithSlope(s);
             const double y = clip.value;
-            const double slope = driveGain * weightOutput * clip.slope * gain.g0() * gain.makeupGain() * x *
-                                 gain.attenuatorSlope(vc);
+            const double slope = held ? 0.0
+                                      : driveGain * weightOutput * clip.slope * gain.g0() * gain.makeupGain() * x *
+                                            gain.attenuatorSlope(vc);
             return DriveSample{driveGain * (weightInput * x + weightOutput * y), slope};
         }
     };
