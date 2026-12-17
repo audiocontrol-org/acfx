@@ -332,6 +332,7 @@ TEST_CASE("decision 7 when both fail: the rescue's cap at 1 records notConverged
     CHECK(s.band == 2);
     CHECK(s.sampleIndex == 8);
     CHECK(s.newtonIterations == 1);
+    CHECK(s.rescueSystem);  // the iterations (and a pivot column) are the 13-unknown system's
     for (std::size_t n = 8; n < e.taps[2].size(); ++n) CHECK(std::isnan(e.taps[2][n]));
     for (std::size_t n = 0; n < 8; ++n) CHECK(std::isfinite(e.taps[2][n]));
 }

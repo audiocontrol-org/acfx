@@ -107,6 +107,11 @@ struct SolveStatus {
     int pivotColumn;       // the singular pivot's column, −1 otherwise
     ResidualCheck residuals;  // the failing check (residual over limit)
     double value = 0.0;       // the compressor's: the limiter drive, or the input x of a loop failure
+    // The real-time engine's (realtime-band-compressor.h): the failing sample went to the rescue
+    // (its design §4b), so newtonIterations and pivotColumn are the rescue's 13-unknown system's
+    // (DetectorLayout<splitter>, the lab's layout); false: the reduced 6×6 solve's (RealtimeLayout).
+    // Always false in the lab.
+    bool rescueSystem = false;
     bool ok() const noexcept {
         return failure == SolveFailure::none;
     }

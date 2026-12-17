@@ -308,6 +308,8 @@ TEST_CASE("decision 7: a core's singular pivot and non-finite iterate are record
         // A cap goes to the rescue (design §4b), whose failure (the seam's, after 1 iteration) is recorded.
         CHECK(comp.status().newtonIterations == (failure == lab::SolveFailure::notConverged ? 1 : 7));
         CHECK(comp.stats().rescues == (failure == lab::SolveFailure::notConverged ? 1 : 0));
+        // The record names whose system failed: the rescue's (13 unknowns) or the reduced solve's (6).
+        CHECK(comp.status().rescueSystem == (failure == lab::SolveFailure::notConverged));
         CHECK(comp.status().pivotColumn == (failure == lab::SolveFailure::singularPivot ? 3 : -1));
         CHECK(comp.status().value == 0.25);
         CHECK(std::isnan(comp.controlVolts()));

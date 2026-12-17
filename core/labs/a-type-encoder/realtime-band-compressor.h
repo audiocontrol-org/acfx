@@ -49,7 +49,9 @@
 //   compressor: the first failure is recorded by value (band, sample index, and the Newton's
 //   iterations; the pivot's column for a singular pivot; value = the limiter drive, or the input x
 //   for a solve failure). After a rescue the failure is the rescue's (its iterations, its pivot):
-//   the reduced solve at its cap and a rescue that fails too. A converged limiter drive beyond the table is limiterDriveBeyondTable
+//   the reduced solve at its cap and a rescue that fails too; the record's rescueSystem is then
+//   true, and its iterations and pivot column are the 13-unknown system's (DetectorLayout<splitter>),
+//   otherwise the reduced 6×6 solve's (RealtimeLayout). A converged limiter drive beyond the table is limiterDriveBeyondTable
 //   (operator, 2026-12-16: judged on the converged drive, where the lab records it at any trial);
 //   iterationCap is notConverged, singularPivot and nonFiniteIterate their own (a NaN input gives
 //   a NaN drive at the first iterate: nonFiniteIterate). From then on step() solves nothing and returns quiet NaN, and
@@ -355,7 +357,8 @@ public:
         // The rescue (design §4b): the reduced solve at its cap re-solves the sample with the full
         // joint system; its outcome decides the sample.
         RealtimeNewtonOutcome out = solved;
-        if (solved.result == RealtimeNewtonResult::iterationCap) {
+        const bool rescued = solved.result == RealtimeNewtonResult::iterationCap;
+        if (rescued) {
             out = core_.rescue(law_);
             ++stats_.rescues;
             stats_.rescueIterations += out.iterations;
@@ -370,14 +373,14 @@ public:
             drive = law_.evaluate(core_.solvedLine(), u, limiterDrive, y);
         }
         if (law_.gain.limiterFailed()) {
-            fail(SolveFailure::limiterDriveBeyondTable, out, law_.gain.failedDrive());
+            fail(SolveFailure::limiterDriveBeyondTable, out, law_.gain.failedDrive(), rescued);
             return nan;
         }
         switch (out.result) {
             case RealtimeNewtonResult::converged: break;
-            case RealtimeNewtonResult::iterationCap: fail(SolveFailure::notConverged, out, x); return nan;
-            case RealtimeNewtonResult::singularPivot: fail(SolveFailure::singularPivot, out, x); return nan;
-            case RealtimeNewtonResult::nonFiniteIterate: fail(SolveFailure::nonFiniteIterate, out, x); return nan;
+            case RealtimeNewtonResult::iterationCap: fail(SolveFailure::notConverged, out, x, rescued); return nan;
+            case RealtimeNewtonResult::singularPivot: fail(SolveFailure::singularPivot, out, x, rescued); return nan;
+            case RealtimeNewtonResult::nonFiniteIterate: fail(SolveFailure::nonFiniteIterate, out, x, rescued); return nan;
         }
         core_.commit(drive);
         law_.gain.makeupAccept(u);
@@ -428,12 +431,15 @@ private:
         }
     };
 
-    void fail(SolveFailure failure, const RealtimeNewtonOutcome& out, double value) noexcept {
+    // The record, by value; rescued: out is the rescue's, so its iterations and pivot column index
+    // the 13-unknown layout (SolveStatus::rescueSystem).
+    void fail(SolveFailure failure, const RealtimeNewtonOutcome& out, double value, bool rescued) noexcept {
         status_.failure = failure;
         status_.sampleIndex = stats_.samples;
         status_.newtonIterations = out.iterations;
         status_.pivotColumn = failure == SolveFailure::singularPivot ? out.pivotRow : -1;
         status_.value = value;
+        status_.rescueSystem = rescued;
     }
 
     Core core_{};
