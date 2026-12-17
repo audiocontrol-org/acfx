@@ -333,6 +333,13 @@ TEST_CASE("a prepare that throws leaves the compressor not prepared: every step 
     lab::RealtimeNewtonOptions none;
     none.maxIterations = 0;
     CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), none), std::invalid_argument);
+    // The rescue's cap may not exceed the one the stated worst case is bounded by (design §4b).
+    lab::RealtimeNewtonOptions overCap;
+    overCap.rescueMaxIterations = lab::kRealtimeRescueIterations + 1;
+    CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), overCap), std::invalid_argument);
+    lab::RealtimeNewtonOptions noRescue;
+    noRescue.rescueMaxIterations = 0;
+    CHECK_THROWS_AS(comp.prepare(kBand, kRate, sharedLimiterTables(), sharedStringTables(), noRescue), std::invalid_argument);
     CHECK(std::isnan(Engine{}.step(0.01)));
 }
 

@@ -62,7 +62,8 @@ struct RealtimeNewtonOptions {
     // stress set can be run with and without it (plan Task 6). Read once per solve, set at prepare.
     bool lineTrustRegion = true;
     // The rescue's own cap (realtime-joint-rescue.h; operator, 2026-12-16): the full joint system's
-    // iterations on a sample at which this solve reached maxIterations. At least 1.
+    // iterations on a sample at which this solve reached maxIterations. At least 1, at most the
+    // default (kRealtimeRescueIterations), which bounds the stated worst case: prepare refuses others.
     int rescueMaxIterations = 200;
 };
 

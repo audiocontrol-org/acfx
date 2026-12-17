@@ -38,7 +38,8 @@
 //     sample is re-solved from the committed solution by the full joint system
 //     (realtime-joint-rescue.h, the core's rescue()), in finishStep, so the vector path's lanes
 //     take it too (in scalar code, after vzeroupper); its outcome decides the sample. Counted:
-//     rescues, the rescue's iterations and its most on one sample.
+//     rescues, the rescue's iterations and its most on one sample. Its cap may be lowered (tests),
+//     not raised above kRealtimeRescueIterations, which bounds the stated worst case (prepare refuses).
 //   - Stats per sample: the reduced solve's Newton iterations (a histogram, the last bin counting 100 and over),
 //     the limited iterations (trust region, corner snap or junction limit), the snapped
 //     iterations, the iterate limiter evaluations beyond the table (the extension), the largest
@@ -312,6 +313,13 @@ public:
             throw std::invalid_argument("a-type encoder real-time compressor: band " + std::to_string(band) +
                                         " options need a positive finite step tolerance and at least one iteration"
                                         " for the solve and for the rescue");
+        }
+        // The stated worst case (the benchmark's guaranteed worst sample) is bounded by the default cap.
+        if (options.rescueMaxIterations > kRealtimeRescueIterations) {
+            throw std::invalid_argument("a-type encoder real-time compressor: band " + std::to_string(band) + " rescue cap " +
+                                        std::to_string(options.rescueMaxIterations) + " is above " +
+                                        std::to_string(kRealtimeRescueIterations) +
+                                        ", the cap the stated worst case is bounded by (design §4b)");
         }
         core_.prepare(band, sampleRateHz, stringTables, options);
         law_.gain.prepare(band, sampleRateHz, limiterTables);
