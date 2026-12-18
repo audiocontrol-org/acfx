@@ -139,10 +139,16 @@ std::size_t presetIndex(const std::string& name) {
     usageError("--preset: unknown preset '" + name + "' (" + names + ")");
 }
 
-// The same file: the same path once resolved, or (both existing) the same file under two names, a
-// hard link (review I3).
+// Whether two paths name one file, so one would overwrite the other: the same path once resolved,
+// or (both existing) the same file under two names, a hard link (review I3). A device such as
+// /dev/null, a pipe or a socket is never "the same file": it may take both outputs (re-review
+// minor 5); what may be written to it is decided when it is opened (atype-output-file.h).
 bool sameFile(const std::string& a, const std::string& b) {
     std::error_code ea, eb, ee;
+    for (const std::string& p : {a, b}) {
+        const std::filesystem::file_status st = std::filesystem::status(p, ee);
+        if (std::filesystem::exists(st) && !std::filesystem::is_regular_file(st) && !std::filesystem::is_directory(st)) return false;
+    }
     const std::filesystem::path pa = std::filesystem::weakly_canonical(a, ea), pb = std::filesystem::weakly_canonical(b, eb);
     if (!ea && !eb && pa == pb) return true;
     return std::filesystem::exists(a, ee) && std::filesystem::exists(b, ee) && std::filesystem::equivalent(a, b, ee) && !ee;

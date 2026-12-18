@@ -87,4 +87,15 @@ TEST_CASE("atype cli: a symbolic link to a file not yet there is refused, and le
     checkNoLeftovers(dir);
 }
 
+TEST_CASE("atype cli: /dev/null may take both the audio and the metadata") {
+    const fs::path dir = directoryWithInput("paths-dev-null");
+    const RunResult r = runAtype(dir, {"encode", "in.wav", "/dev/null", "--metadata", "/dev/null"});
+    INFO(r.err);
+    CHECK(r.exitCode == 0);
+    // Still refused: the same regular file for both.
+    const RunResult same = runAtype(dir, {"encode", "in.wav", "out.wav", "--metadata", "out.wav"});
+    CHECK(same.exitCode == 2);
+    checkNoLeftovers(dir);
+}
+
 #endif
