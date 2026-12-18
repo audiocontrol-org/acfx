@@ -72,8 +72,8 @@ EncodeReport runEncode(const EncodeOptions& options) {
     // Each output goes to a temporary file beside its target and replaces it only once everything
     // has succeeded (review C1): a failed run leaves every existing file as it was.
     std::optional<OutputFile> metadata;
-    if (options.metadataPath) metadata.emplace(*options.metadataPath, "metadata file");
-    OutputFile audio(options.outputPath, "output");
+    if (options.metadataPath) metadata.emplace(*options.metadataPath, "metadata file", OutputFile::Access::sequential);
+    OutputFile audio(options.outputPath, "output", OutputFile::Access::seekable);
     {
         WavWriter writer(audio.file(), options.outputPath, audio.regularFile(), report.outputFormat, report.channels, report.sampleRate);
         processAll(reader, *fx, writer);

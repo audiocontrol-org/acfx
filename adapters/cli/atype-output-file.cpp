@@ -43,7 +43,7 @@ std::string temporaryBeside(const std::string& target) {
 
 }  // namespace
 
-OutputFile::OutputFile(const std::string& target, const std::string& what) : target_(target), what_(what), path_(target) {
+OutputFile::OutputFile(const std::string& target, const std::string& what, Access access) : target_(target), what_(what), path_(target) {
     std::error_code ec;
     if (fs::is_symlink(fs::symlink_status(target, ec))) {
         // Written through the link (re-review minor 1): the file it names is replaced, the link kept.
@@ -59,9 +59,19 @@ OutputFile::OutputFile(const std::string& target, const std::string& what) : tar
     const fs::file_status st = fs::status(path_, ec);
     if (fs::is_directory(st)) throw CliError(kExitUnwritableOutput, "the " + what + " '" + target + "' is a directory");
     if (fs::exists(st) && !fs::is_regular_file(st)) {
-        // A device or a pipe: written in place.
+        // A device or a pipe: written in place. Opening a FIFO would block until it has a reader,
+        // so one that must be seeked in is refused unopened.
+        const std::string unseekable = "the " + what + " '" + target + "' is a file atype cannot seek in";
+        if (access == Access::seekable && (fs::is_fifo(st) || fs::is_socket(st)))
+            throw CliError(kExitUnwritableOutput, unseekable + " (a FIFO or a socket); a WAV file's header is finished last");
         file_ = std::fopen(path_.c_str(), "wb");
         if (file_ == nullptr) fail("cannot open");
+        if (access == Access::seekable && std::fseek(file_, 0, SEEK_CUR) != 0) {
+            const std::string reason = std::strerror(errno);
+            std::fclose(file_);
+            file_ = nullptr;
+            throw CliError(kExitUnwritableOutput, unseekable + " (" + reason + "); a WAV file's header is finished last");
+        }
         return;
     }
     if (fs::exists(st) && !writable(path_))

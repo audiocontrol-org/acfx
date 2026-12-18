@@ -13,7 +13,9 @@
 //     temporary file is removed and the target is left as it was;
 //   - an existing target that is neither a directory nor a regular file (a device such as /dev/null
 //     or /dev/full, a pipe) is written in place, since it cannot be replaced by a rename; nothing
-//     is removed if the run fails;
+//     is removed if the run fails. For Access::seekable (the audio), one that cannot be seeked in
+//     (a FIFO or a socket, never opened, or a device whose seek fails, such as a terminal) is
+//     refused (kExitUnwritableOutput) before anything is encoded or written (re-review minor 6);
 //   - a target that is a symbolic link is written through it: the file it names is the target
 //     above (replaced by a temporary file beside it), and the link itself is kept; a link to a
 //     file that does not exist is refused (kExitUnwritableOutput) and left alone (re-review minor 1);
@@ -28,8 +30,11 @@ namespace acfx::atype_cli {
 
 class OutputFile {
 public:
+    // Whether the writer must seek back in the file (the WAV writer finishes its header so) or
+    // writes it once, in order (the metadata).
+    enum class Access { seekable, sequential };
     // `what` names the file in messages ("output", "metadata file").
-    OutputFile(const std::string& target, const std::string& what);
+    OutputFile(const std::string& target, const std::string& what, Access access);
     // Removes the temporary file unless committed.
     ~OutputFile();
     OutputFile(const OutputFile&) = delete;

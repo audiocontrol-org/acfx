@@ -5,7 +5,8 @@
 //   - an output that is a symbolic link is written through it: the file it names is replaced, and
 //     the link survives; a dangling link is refused, exit 5, and left alone;
 //   - /dev/null may take both the audio and the metadata;
-//   - a FIFO is refused before anything is encoded, exit 5, without blocking on it.
+//   - a FIFO for the audio (which the WAV writer must seek back in to finish its header) is
+//     refused before anything is encoded or written, exit 5.
 // POSIX only (symbolic links, FIFOs, /dev/null).
 
 #include "atype-cli-test-support.h"
@@ -17,6 +18,7 @@
 #include <vector>
 
 #ifndef _WIN32
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -84,6 +86,25 @@ TEST_CASE("atype cli: a symbolic link to a file not yet there is refused, and le
     CHECK(fs::read_symlink(dir / "dangling.wav") == fs::path("missing/real.wav"));
     CHECK_FALSE(fs::exists(dir / "nothing.json"));
     CHECK_FALSE(fs::exists(dir / "o.wav"));
+    checkNoLeftovers(dir);
+}
+
+TEST_CASE("atype cli: a FIFO for the audio is refused before anything is encoded") {
+    const fs::path dir = directoryWithInput("paths-fifo");
+    const fs::path fifo = dir / "out.fifo";
+    REQUIRE(mkfifo(fifo.c_str(), 0600) == 0);
+    // A reader holds the FIFO open (without blocking), so opening it to write would not block:
+    // the refusal must come from what it is, not from a blocked open.
+    const int reader = open(fifo.c_str(), O_RDONLY | O_NONBLOCK);
+    REQUIRE(reader >= 0);
+    const RunResult r = runAtype(dir, {"encode", "in.wav", "out.fifo"});
+    INFO(r.err);
+    CHECK(r.exitCode == 5);
+    CHECK(r.err.find("out.fifo") != std::string::npos);
+    CHECK(r.err.find("cannot seek") != std::string::npos);
+    char byte = 0;
+    CHECK(read(reader, &byte, 1) <= 0);  // nothing was written to it
+    close(reader);
     checkNoLeftovers(dir);
 }
 
