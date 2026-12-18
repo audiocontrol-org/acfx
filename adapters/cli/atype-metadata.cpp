@@ -40,9 +40,50 @@ private:
     int depth_ = 0;
     bool first_ = true;
 
+    // The length of the well-formed UTF-8 sequence at s[i] (RFC 3629: no overlong forms, no
+    // surrogates, nothing above U+10FFFF), or 0 when it is not one.
+    static std::size_t utf8Sequence(std::string_view s, std::size_t i) {
+        const auto byte = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
+        const unsigned char c = byte(i);
+        std::size_t n = 0;
+        unsigned char lo = 0x80, hi = 0xBF;  // the second byte's range
+        if (c >= 0xC2 && c <= 0xDF) {
+            n = 2;
+        } else if (c >= 0xE0 && c <= 0xEF) {
+            n = 3;
+            if (c == 0xE0) lo = 0xA0;
+            if (c == 0xED) hi = 0x9F;
+        } else if (c >= 0xF0 && c <= 0xF4) {
+            n = 4;
+            if (c == 0xF0) lo = 0x90;
+            if (c == 0xF4) hi = 0x8F;
+        } else {
+            return 0;
+        }
+        if (i + n > s.size() || byte(i + 1) < lo || byte(i + 1) > hi) return 0;
+        for (std::size_t k = 2; k < n; ++k)
+            if (byte(i + k) < 0x80 || byte(i + k) > 0xBF) return 0;
+        return n;
+    }
+    // A JSON string: escapes for quotes, backslashes and control characters; each byte that is not
+    // part of well-formed UTF-8 becomes U+FFFD, so the document stays valid (review M1).
     static std::string quoted(std::string_view s) {
         std::string q = "\"";
-        for (char c : s) {
+        for (std::size_t i = 0; i < s.size();) {
+            const char c = s[i];
+            const auto u = static_cast<unsigned char>(c);
+            if (u >= 0x80) {
+                const std::size_t n = utf8Sequence(s, i);
+                if (n == 0) {
+                    q += "\xef\xbf\xbd";
+                    ++i;
+                } else {
+                    q.append(s.substr(i, n));
+                    i += n;
+                }
+                continue;
+            }
+            ++i;
             switch (c) {
                 case '"': q += "\\\""; break;
                 case '\\': q += "\\\\"; break;
@@ -50,9 +91,9 @@ private:
                 case '\t': q += "\\t"; break;
                 case '\r': q += "\\r"; break;
                 default:
-                    if (static_cast<unsigned char>(c) < 0x20) {
+                    if (u < 0x20) {
                         char buf[8];
-                        std::snprintf(buf, sizeof buf, "\\u%04x", static_cast<unsigned>(static_cast<unsigned char>(c)));
+                        std::snprintf(buf, sizeof buf, "\\u%04x", static_cast<unsigned>(u));
                         q += buf;
                     } else {
                         q += c;

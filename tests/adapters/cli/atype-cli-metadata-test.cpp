@@ -223,3 +223,15 @@ TEST_CASE("atype cli: the metadata counts the samples clipped by an integer outp
     CHECK(run.meta.at("output").at("format").get<std::string>() == "pcm16");
     CHECK(run.meta.at("input").at("format").get<std::string>() == "float32");
 }
+
+TEST_CASE("atype cli: the metadata stays valid JSON for a path that is not valid UTF-8 (review M1)") {
+    const fs::path dir = workDirectory("metadata-invalid-utf8");
+    // 0xFF never appears in UTF-8; 0xC3 alone is a truncated sequence; "é" (C3 A9) is valid.
+    const std::string name = std::string("bad\xff-") + "\xc3" + "-\xc3\xa9.wav";
+    writeBytes(dir / name, wavBytes(makeWav(testSignal(1, 600, 48000.0), 1, 48000, SampleFormat::pcm16)));
+    const RunResult r = runAtype(dir, {"encode", name, "out.wav", "--metadata", "meta.json"});
+    INFO(r.err);
+    REQUIRE(r.exitCode == 0);
+    const json m = json::parse(fileText(dir / "meta.json"));  // throws on invalid UTF-8
+    CHECK(m.at("input").at("path").get<std::string>() == "bad\xef\xbf\xbd-\xef\xbf\xbd-\xc3\xa9.wav");
+}
