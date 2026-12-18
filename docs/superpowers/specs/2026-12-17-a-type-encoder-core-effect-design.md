@@ -165,7 +165,7 @@ dBV, scalar / AVX2; "floor": −40 dBV itself fails.
 
 | Rate | x86_64 mono | x86_64_v3 mono | x86_64 stereo | x86_64_v3 stereo |
 |---|---|---|---|---|
-| 44.1 kHz | −32\* / +42 | +37 / +41 | floor / −20\* | floor / −20\* |
+| 44.1 kHz | +36† / +42 | +37 / +41 | floor / −20\* | floor / −20\* |
 | 48 kHz | +32 / +38 | +33 / +38 | floor / +27 | floor / +28 |
 | 64 kHz | −40 / +34 | −31\* / +34 | floor / −38 | floor / −38 |
 | 88.2 kHz | −38 / +37 | −37 / +36 | floor / −36 | floor / −36 |
@@ -173,12 +173,14 @@ dBV, scalar / AVX2; "floor": −40 dBV itself fails.
 | 176.4 kHz | floor / −28 | floor / −27\* | floor / floor | floor / floor |
 | 192 kHz | floor / −28 | floor / −29 | floor / floor | floor / floor |
 
-\* Not monotonic: levels above the pinned ceiling passed again (x86_64 scalar mono 44.1 kHz: 36 levels, up to +36,
-after a run of 32 failing levels from −31 to 0 dBV, each failing both its runs; a single re-run gave a clean +36;
-x86_64_v3 scalar mono 64 kHz: 3, up to +14, as in the first measurement; vector stereo 44.1 kHz on both builds: one
+† Re-measured on 2026-12-17 by operator decision: the first run was disturbed by machine load (−31 to 0 dBV failed,
+then everything up to +36 passed, pinned −32). The re-run, at load 0.38, is clean: every level up to +36 passed at
+once, and +37 to +70 failed both their runs.
+
+\* Not monotonic: levels above the pinned ceiling passed again (x86_64_v3 scalar mono 64 kHz: 3, up to +14, as in the first measurement; vector stereo 44.1 kHz on both builds: one
 level, −19 dBV, fails, up to +31 passing above it, and it reproduced on a re-run; x86_64_v3 vector mono 176.4 kHz:
-one, −25). Pinned as the search found them; their treatment is the operator's call. Against the table above, at the
-defaults (FS +7.54 dBV), mono 44.1 kHz scalar on x86_64 now warns. Stereo at the defaults is within only at 48 kHz on
+one, −25). Pinned as the search found them; their treatment is the operator's call. At the defaults (FS +7.54 dBV)
+every mono status of the table above holds. Stereo at the defaults is within only at 48 kHz on
 the AVX2 path; every scalar stereo row is at the floor.
 
 - **The ceilings are per channel count.** In stereo two channels run, so the worst block of a stereo instance can be

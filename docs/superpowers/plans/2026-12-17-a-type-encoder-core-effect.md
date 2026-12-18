@@ -257,6 +257,9 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
     channel count, and the warning state for a scalar stereo instance at 48 kHz at the defaults, from the pinned table.
   - All 28 mono rows and the 28 stereo rows are (re-)measured rate by rate, each after the one-minute load falls below
     1.5, nothing compiled meanwhile.
+  - **Operator decision, 2026-12-17:** the x86_64 scalar mono 44.1 kHz row was re-measured, and pinned as measured
+    (+36 dBV, clean), because the first run was disturbed by machine load (−31 to 0 dBV failed, then everything up to
+    +36 passed; it had pinned −32). The measured tables are in design §5.
 - [x] Commit and push.
 
 ### Task 8: The `atype` CLI
