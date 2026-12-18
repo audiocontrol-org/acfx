@@ -46,7 +46,7 @@ inline constexpr std::array<RealtimeCeiling, 56> kRealtimeCeilings{{
     {"x86_64", 192000.0, false, 2, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 0.92, 2026-12-17
     {"x86_64", 192000.0, true, 1, -28.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
     {"x86_64", 192000.0, true, 2, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.38, 2026-12-17
-    {"x86_64", 44100.0, false, 1, -32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.00, 2026-12-17
+    {"x86_64", 44100.0, false, 1, 36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 0.38, 2026-12-17
     {"x86_64", 44100.0, false, 2, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.33, 2026-12-17
     {"x86_64", 44100.0, true, 1, 42.0},  // AMD Ryzen 3 3100 4-Core Processor, load 0.76, 2026-12-17
     {"x86_64", 44100.0, true, 2, -20.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
