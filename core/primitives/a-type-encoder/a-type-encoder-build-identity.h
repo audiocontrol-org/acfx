@@ -11,8 +11,11 @@
 //   - nothing unless ACFX_A_TYPE_ENCODER_MEASURED_FLAGS is defined: acfx_set_a_type_encoder_build
 //     (cmake/acfx-a-type-encoder-build.cmake) defines it only for a GCC or Clang target that
 //     compiles at -O3 with -ffp-contract=fast, not in Debug, as the measurement targets do;
-//   - nothing if the compiler says otherwise: not optimising (__OPTIMIZE__), optimising for size, or
-//     fast math (-ffast-math, -Ofast: __FAST_MATH__);
+//   - nothing if the compiler says otherwise: not optimising (__OPTIMIZE__), optimising for size,
+//     fast math (-ffast-math, -Ofast: __FAST_MATH__), finite math only (__FINITE_MATH_ONLY__ 1),
+//     not inlining (__NO_INLINE__: -fno-inline, -O0), or a sanitizer (__SANITIZE_ADDRESS__,
+//     __SANITIZE_THREAD__, and Clang's __has_feature address, thread, memory and undefined
+//     behaviour sanitizers);
 //   - nothing unless Linux, GCC or Clang, x86-64 with 64-bit pointers (no -m32, no -mx32), its
 //     floating point in SSE2 registers (__SSE2_MATH__; not -mfpmath=387);
 //   - "x86_64_v3": the x86-64-v3 set (AVX2, FMA, BMI2, F16C, LZCNT, MOVBE) and nothing beyond it
@@ -31,7 +34,19 @@
 #error "ACFX_A_TYPE_ENCODER_BUILD is derived in a-type-encoder-build-identity.h; it is never set by hand or by CMake"
 #endif
 
-#if defined(ACFX_A_TYPE_ENCODER_MEASURED_FLAGS) && defined(__OPTIMIZE__) && !defined(__OPTIMIZE_SIZE__) &&               \
+// Sanitizers, as Clang reports them (GCC reports address and thread through macros below).
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer) || \
+    __has_feature(undefined_behavior_sanitizer)
+#define ACFX_A_TYPE_ENCODER_SANITIZED 1
+#endif
+#endif
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define ACFX_A_TYPE_ENCODER_SANITIZED 1
+#endif
+
+#if defined(ACFX_A_TYPE_ENCODER_MEASURED_FLAGS) && !defined(ACFX_A_TYPE_ENCODER_SANITIZED) && !defined(__NO_INLINE__) && \
+    !(defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__ == 1) && defined(__OPTIMIZE__) && !defined(__OPTIMIZE_SIZE__) &&               \
     !defined(__FAST_MATH__) && defined(__linux__) && (defined(__GNUC__) || defined(__clang__)) && defined(__x86_64__) &&  \
     !defined(__ILP32__) && defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 8 && defined(__SSE2_MATH__)
 #if defined(__AVX2__) && defined(__FMA__) && defined(__BMI2__) && defined(__F16C__) && defined(__LZCNT__) && defined(__MOVBE__) && \
