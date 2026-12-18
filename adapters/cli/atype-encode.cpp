@@ -52,6 +52,14 @@ EncodeReport runEncode(const EncodeOptions& options) {
     auto fx = std::make_unique<ATypeEncoderEffect>();
     fx->setEnginePath(options.enginePath);
     fx->setPlainValues(options.values);
+#ifdef ACFX_ATYPE_TEST_FORCED_FAILURE
+    // Test-only build (atype_forced_failure, never the shipping atype): every solve capped at 1
+    // iteration and 1 rescue, so the engine fails and the failure exit path can be tested.
+    a_type_encoder::RealtimeNewtonOptions cap;
+    cap.maxIterations = 1;
+    cap.rescueMaxIterations = 1;
+    fx->setEngineOptions(cap);
+#endif
     try {
         fx->prepare({static_cast<double>(reader.sampleRate()), kBlockSize, reader.channels()});
     } catch (const std::invalid_argument& e) {

@@ -13,8 +13,10 @@
 //   - the effect's reference output: ATypeEncoderEffect run in-process on the same samples in
 //     blocks of 512, as the CLI is specified to run it (this target is compiled with the same
 //     measured flags as `atype`, so the two are bit for bit the same code), and its status after;
-//   - running `atype` (ACFX_ATYPE_EXECUTABLE) in a fresh work directory, with its exit code,
-//     stdout and stderr.
+//     (optionally with engine options, the forced-failure cap, and another block size);
+//   - running `atype` (ACFX_ATYPE_EXECUTABLE), or the test-only forced-failure build
+//     (ACFX_ATYPE_FORCED_FAILURE_EXECUTABLE), in a fresh work directory, with its exit code, stdout
+//     and stderr.
 // Omits: anything the CLI itself does (tested through the executable).
 
 #include "effects/a-type-encoder/a-type-encoder-effect.h"
@@ -220,15 +222,17 @@ inline std::vector<float> testSignal(int channels, int frames, double rate, doub
 inline std::vector<float> effectOutput(const std::vector<float>& interleaved, int channels, double rate,
                                        const acfx::a_type_encoder_effect::PlainValues& values,
                                        acfx::ATypeEncoderEffect::EnginePath path = acfx::ATypeEncoderEffect::EnginePath::automatic,
-                                       acfx::ATypeEncoderEffect::Status* statusOut = nullptr) {
-    constexpr int kBlock = 512;
+                                       acfx::ATypeEncoderEffect::Status* statusOut = nullptr,
+                                       const acfx::a_type_encoder::RealtimeNewtonOptions* engineOptions = nullptr, int blockSize = 512) {
+    const int kBlock = blockSize;
     auto effect = std::make_unique<acfx::ATypeEncoderEffect>();
     effect->setEnginePath(path);
+    if (engineOptions != nullptr) effect->setEngineOptions(*engineOptions);
     effect->setPlainValues(values);
     effect->prepare({rate, kBlock, channels});
     const int frames = static_cast<int>(interleaved.size()) / channels;
     std::vector<float> out(interleaved.size());
-    std::vector<float> planar[2] = {std::vector<float>(kBlock), std::vector<float>(kBlock)};
+    std::vector<float> planar[2] = {std::vector<float>(static_cast<std::size_t>(kBlock)), std::vector<float>(static_cast<std::size_t>(kBlock))};
     float* ptrs[2] = {planar[0].data(), planar[1].data()};
     for (int start = 0; start < frames; start += kBlock) {
         const int n = frames - start < kBlock ? frames - start : kBlock;
@@ -272,8 +276,8 @@ inline std::string fileText(const fs::path& p) {
 }
 
 // Runs `atype` with the given arguments in `dir`; stdout and stderr captured.
-inline RunResult runAtype(const fs::path& dir, const std::vector<std::string>& args) {
-    std::string cmd = "cd " + shellQuote(dir.string()) + " && " + shellQuote(ACFX_ATYPE_EXECUTABLE);
+inline RunResult runAtype(const fs::path& dir, const std::vector<std::string>& args, const char* executable = ACFX_ATYPE_EXECUTABLE) {
+    std::string cmd = "cd " + shellQuote(dir.string()) + " && " + shellQuote(executable);
     for (const std::string& a : args) cmd += " " + shellQuote(a);
     const fs::path out = dir / "atype.stdout", err = dir / "atype.stderr";
     cmd += " >" + shellQuote(out.string()) + " 2>" + shellQuote(err.string());

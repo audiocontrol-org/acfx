@@ -272,7 +272,8 @@ std::string usageText() {
     }
     s << " Hz.\n"
       << "exit codes: 0 success; 1 internal error; 2 command line; 3 unreadable input; 4 unsupported\n"
-      << "input; 5 unwritable output; 7 output too large for a RIFF WAV (4 GiB).\n";
+      << "input; 5 unwritable output; 6 the engine failed (output kept, see the metadata); 7 output too\n"
+      << "large for a RIFF WAV (4 GiB).\n";
     return s.str();
 }
 

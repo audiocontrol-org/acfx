@@ -13,6 +13,9 @@
 //   4  the input is not supported (sample format, channel count, sample rate, a NaN or infinite
 //      float sample);
 //   5  an output cannot be written (the audio or the metadata);
+//   6  the engine failed during the run (design §8: the failed channel's wet output was silenced to
+//      the end of its block and the engine restored): the output and the metadata are written and
+//      kept, and the failure is reported on stderr and in the metadata (operator, 2026-12-18);
 //   7  the output is not supported: its audio would exceed what a RIFF WAV can hold (4 GiB; RF64
 //      is not written).
 // Omits: printing (atype-main.cpp).
@@ -29,6 +32,7 @@ enum ExitCode : int {
     kExitUnreadableInput = 3,
     kExitUnsupportedInput = 4,
     kExitUnwritableOutput = 5,
+    kExitEngineFailure = 6,
     kExitUnsupportedOutput = 7,
 };
 

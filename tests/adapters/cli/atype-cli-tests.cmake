@@ -14,6 +14,7 @@ add_executable(acfx_atype_cli_tests
   adapters/cli/atype-cli-metadata-test.cpp
   adapters/cli/atype-cli-errors-test.cpp
   adapters/cli/atype-cli-outputs-test.cpp
+  adapters/cli/atype-cli-failure-test.cpp
 )
 target_include_directories(acfx_atype_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(acfx_atype_cli_tests PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
@@ -21,8 +22,9 @@ target_compile_features(acfx_atype_cli_tests PRIVATE cxx_std_20)
 acfx_use_a_type_encoder_measured_flags(acfx_atype_cli_tests)
 target_compile_definitions(acfx_atype_cli_tests PRIVATE
   "ACFX_ATYPE_EXECUTABLE=\"$<TARGET_FILE:atype>\""
+  "ACFX_ATYPE_FORCED_FAILURE_EXECUTABLE=\"$<TARGET_FILE:atype_forced_failure>\""
   "ACFX_ATYPE_TEST_WORK_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/atype-cli-test-work\"")
-add_dependencies(acfx_atype_cli_tests atype)
+add_dependencies(acfx_atype_cli_tests atype atype_forced_failure)
 
 set(_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
 if(EXISTS "${_doctest_module}")
