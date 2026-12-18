@@ -103,6 +103,21 @@ else()
   message(STATUS "skip  multi-config: no ninja given (MULTI_CONFIG_MAKE_PROGRAM)")
 endif()
 
+# A second helper call on one target: the configure must fail, naming the second call.
+foreach(_variant use_then_set use_twice set_twice)
+  execute_process(COMMAND "${CMAKE_COMMAND}" -S "${_probe}" -B "${WORK_DIR}/double-call-${_variant}" -G "${GENERATOR}"
+                          "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}" "-DACFX_SOURCE_DIR=${ACFX_SOURCE_DIR}"
+                          "-DACFX_PROBE_DOUBLE_CALL=${_variant}" "-DCMAKE_BUILD_TYPE=Release"
+                          "$<$<BOOL:${MAKE_PROGRAM}>:-DCMAKE_MAKE_PROGRAM=${MAKE_PROGRAM}>"
+                  RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
+  if(NOT _rc EQUAL 0 AND "${_out}${_err}" MATCHES "called twice")
+    message(STATUS "pass  double-call ${_variant}: configure refused")
+  else()
+    message(STATUS "FAIL  double-call ${_variant}: configure ${_rc}, expected a refusal\n${_out}${_err}")
+    math(EXPR _failures "${_failures} + 1")
+  endif()
+endforeach()
+
 if(_failures GREATER 0)
   message(FATAL_ERROR "${_failures} build identity case(s) differ from their expectation")
 endif()
