@@ -265,3 +265,41 @@ TEST_CASE("programs leave Bypass alone: with bypass on, each program sets the ot
         CHECK(proc->effect().configuration().bypass);
     }
 }
+
+TEST_CASE("two writers (a restore and program changes) never overlap: the effect latches only whole sets") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo(), 48000.0, 64);
+    auto source = makeProcessor(juce::AudioChannelSet::stereo());
+    juce::MemoryBlock stateA;
+    setNonDefaults(*source, -7.0f);
+    source->getStateInformation(stateA);
+    std::vector<effect::Configuration> valid;
+    proc->setStateInformation(stateA.getData(), static_cast<int>(stateA.getSize()));
+    runSine(*proc, 2, 1, 64);
+    valid.push_back(proc->effect().configuration());
+    for (int i = 0; i < 4; ++i) {
+        proc->setCurrentProgram(i);
+        runSine(*proc, 2, 1, 64);
+        valid.push_back(proc->effect().configuration());
+    }
+    std::atomic<bool> stop{false};
+    std::thread restorer([&] {
+        while (!stop.load()) proc->setStateInformation(stateA.getData(), static_cast<int>(stateA.getSize()));
+    });
+    std::thread programs([&] {
+        for (int i = 0; !stop.load(); i = (i + 1) % 4) proc->setCurrentProgram(i);
+    });
+    int mixed = 0;
+    juce::AudioBuffer<float> buffer(2, 64);
+    juce::MidiBuffer midi;
+    for (int k = 0; k < 3000; ++k) {
+        fillSine(buffer, 48000.0, k * 64);
+        proc->processBlock(buffer, midi);
+        bool ok = false;
+        for (const auto& v : valid) ok = ok || sameConfiguration(proc->effect().configuration(), v);
+        if (!ok) ++mixed;
+    }
+    stop.store(true);
+    restorer.join();
+    programs.join();
+    CHECK(mixed == 0);
+}

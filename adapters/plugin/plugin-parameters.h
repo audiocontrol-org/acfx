@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -52,9 +53,18 @@ public:
     float plainValue(std::size_t i) const noexcept;
     void setPlainValue(std::size_t i, float plain);
 
-    // Several parameters as one change (the message thread; not nested).
-    void beginTransaction() noexcept { generation_.fetch_add(1, std::memory_order_acq_rel); }
-    void endTransaction() noexcept { generation_.fetch_add(1, std::memory_order_release); }
+    // Several parameters as one change (the message thread or a host's loader thread, never the
+    // audio thread; not nested). The writer mutex is held from begin to end, so two writers (a
+    // restore and a program change) never overlap: the generation's odd/even then means exactly
+    // "a write in progress".
+    void beginTransaction() {
+        writerMutex_.lock();
+        generation_.fetch_add(1, std::memory_order_acq_rel);
+    }
+    void endTransaction() noexcept {
+        generation_.fetch_add(1, std::memory_order_release);
+        writerMutex_.unlock();
+    }
 
     // THE AUDIO THREAD. Push each parameter whose normalized value changed since
     // the last push via `fn` (fn: void(ParamId, float)); returns how many it pushed.
@@ -98,6 +108,7 @@ private:
 
     std::vector<Entry> entries_;
     std::atomic<std::uint32_t> generation_{0};
+    std::mutex writerMutex_;  // writers only (see beginTransaction)
     std::array<float, kMaxParameters> scratch_{};
     std::array<float, kMaxParameters> pushed_{};
     bool pushedValid_ = false;
