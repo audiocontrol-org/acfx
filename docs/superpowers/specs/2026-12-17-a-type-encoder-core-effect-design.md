@@ -268,10 +268,13 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
       toolchain file's flags and `CXXFLAGS`) nor in its `CMAKE_CXX_FLAGS_<CONFIG>` for the configuration. Their `-O`
       level and `-ffp-contract` are allowed: they come before the target's options on the command line, so the
       target's `-O3 -ffp-contract=fast` are the ones in force (RelWithDebInfo's `-O2 -g` stays allowed);
-    - no `COMPILE_FLAGS` string on the target, and no `COMPILE_OPTIONS` or `COMPILE_FLAGS` on any of its source files
-      (they follow the target's options);
-    - no generator-expression source on the target, and no `INTERFACE_SOURCES` from any of its dependencies,
-      transitively (their own options cannot be checked; Task 7 final review, 2026-12-18);
+    - no `COMPILE_FLAGS` string on the target, and no `COMPILE_OPTIONS` or `COMPILE_FLAGS` on any source file it
+      compiles (they follow the target's options): its own, and its dependencies' `INTERFACE_SOURCES`, transitively.
+      Interface sources (JUCE's modules add their `.cpp` files so) compile under the consuming target's own options,
+      already checked, so they keep its identity unless one carries options of its own (Task 8 re-review I-1,
+      2026-12-18; per-source properties are read in the target's directory, the one CMake applies);
+    - no generator-expression source, the target's own or a dependency's interface source (its options cannot be
+      checked; Task 7 final review, 2026-12-18);
     - no link-time optimisation: no `INTERPROCEDURAL_OPTIMIZATION` on the target, for any configuration (set on it or
       initialised from `CMAKE_INTERPROCEDURAL_OPTIMIZATION`), and `-flto*` is refused (the code is compiled again at
       link time, under flags this check never sees; Task 7 final review, 2026-12-18).
@@ -297,7 +300,7 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
 
   So the lab's tests and the scoring runner (RelWithDebInfo `-O2`, contraction off) read "unmeasured"; the tests name
   a build through the test-only seam. A hand-set `ACFX_A_TYPE_ENCODER_BUILD` is refused at compile time. The
-  measurement targets (and the detection probe, ctest `a_type_encoder_build_identity_detection`, 78 cases in every
+  measurement targets (and the detection probe, ctest `a_type_encoder_build_identity_detection`, 81 cases in every
   configuration plus three double-call configures; registered with CMake 3.27 or later) exist only on a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit); elsewhere
   configure skips them with a message. The identity names the compiled build; the engine path (scalar or AVX2) is
   still chosen at run time. No caller can pick another build's rows (only the tests' friend can, under a test-only

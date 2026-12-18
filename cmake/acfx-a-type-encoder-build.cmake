@@ -25,12 +25,14 @@
 #       CMAKE_CXX_FLAGS_INIT, a toolchain file's and CXXFLAGS) nor in its CMAKE_CXX_FLAGS_<CONFIG>
 #       for the configuration (their -O level and -ffp-contract are allowed: they come before the
 #       target's options on the command line, so the target's -O3 -ffp-contract=fast are in force);
-#     - no COMPILE_FLAGS string on the target, and no COMPILE_OPTIONS or COMPILE_FLAGS on any of its
-#       source files (they follow the target's options).
+#     - no COMPILE_FLAGS string on the target, and no COMPILE_OPTIONS or COMPILE_FLAGS on any source
+#       file it compiles (they follow the target's options), its own or one of its dependencies'
+#       INTERFACE_SOURCES, transitively (JUCE's modules add their .cpp files so: they compile
+#       under the target's own options, checked above);
 #     - no INTERPROCEDURAL_OPTIMIZATION (CMake's link-time optimisation) on the target, for any
 #       configuration, whether set on it or initialised from CMAKE_INTERPROCEDURAL_OPTIMIZATION;
-#     - no generator-expression source on the target and no INTERFACE_SOURCES from any of its
-#       dependencies, transitively (their own options cannot be checked).
+#     - no generator-expression source, its own or a dependency's interface source (its own
+#       options cannot be checked).
 #     Refused, wherever checked: -fsanitize*, -flto*, -fno-inline*, -fno-tree-vectorize, -pg, --coverage,
 #     -fprofile-*, -finstrument-functions*, -Ofast, -ffast-math, -funsafe-math-optimizations,
 #     -fassociative-math, -freciprocal-math, -f[no-]finite-math-only, -f[no-]math-errno,
@@ -77,9 +79,10 @@ function(_acfx_a_type_encoder_refused_flags flags out_var)
   set(${out_var} ${_refused} PARENT_SCOPE)
 endfunction()
 
-# _acfx_a_type_encoder_interface_sources(<target> <out-var>): the first dependency of <target>
-# (through its link libraries and theirs, transitively) that carries INTERFACE_SOURCES, or empty.
-# Such sources are added to the target at generate time, with options this check cannot see.
+# _acfx_a_type_encoder_interface_sources(<target> <out-var>): the INTERFACE_SOURCES of <target>'s
+# dependencies (through its link libraries and theirs, transitively), as "<dependency>|<source>"
+# entries. They are added to the target at generate time and compile under its own options (as
+# JUCE's modules' sources do in the plugin), so each is checked as the target's own sources are.
 function(_acfx_a_type_encoder_interface_sources target out_var)
   set(_pending "")
   get_target_property(_direct ${target} LINK_LIBRARIES)
@@ -88,7 +91,7 @@ function(_acfx_a_type_encoder_interface_sources target out_var)
   endif()
   set(_seen "")
   set(_found "")
-  while(_pending AND NOT _found)
+  while(_pending)
     list(POP_FRONT _pending _item)
     # $<LINK_ONLY:x> (CMake's own wrapper) names x; CMake's "::@" directory markers name nothing.
     if(_item MATCHES "^\\$<LINK_ONLY:([^>$]+)>$")
@@ -104,7 +107,9 @@ function(_acfx_a_type_encoder_interface_sources target out_var)
     endif()
     get_target_property(_interface_sources "${_item}" INTERFACE_SOURCES)
     if(_interface_sources)
-      set(_found "${_item}")
+      foreach(_source IN LISTS _interface_sources)
+        list(APPEND _found "${_item}|${_source}")
+      endforeach()
     endif()
     get_target_property(_next "${_item}" INTERFACE_LINK_LIBRARIES)
     if(_next)
@@ -112,6 +117,25 @@ function(_acfx_a_type_encoder_interface_sources target out_var)
     endif()
   endwhile()
   set(${out_var} "${_found}" PARENT_SCOPE)
+endfunction()
+
+# _acfx_a_type_encoder_check_source(<target> <source> <origin>): refuses the target's identity
+# when <source>, compiled in it, is a generator expression (its options cannot be checked here) or
+# carries its own COMPILE_OPTIONS or COMPILE_FLAGS (they follow the target's on the command line).
+# Source properties are read in the target's directory: the one CMake applies when compiling it.
+function(_acfx_a_type_encoder_check_source target source origin)
+  if(source MATCHES "\\$<")
+    set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
+    message(STATUS "acfx A-type encoder build identity for ${target}: none (a generator-expression source${origin}, ${source}, whose options cannot be checked)")
+    return()
+  endif()
+  foreach(_property COMPILE_OPTIONS COMPILE_FLAGS)
+    get_source_file_property(_value "${source}" TARGET_DIRECTORY ${target} ${_property})
+    if(_value)
+      set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
+      message(STATUS "acfx A-type encoder build identity for ${target}: none (source ${source}${origin} sets ${_property})")
+    endif()
+  endforeach()
 endfunction()
 
 # Run at the end of the top-level directory (every option, flag and source set by then): the
@@ -142,26 +166,17 @@ function(_acfx_a_type_encoder_check_outside_target target)
     endif()
   endforeach()
   set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED_CONFIGS "${_refused_configs}")
-  _acfx_a_type_encoder_interface_sources(${target} _with_sources)
-  if(_with_sources)
-    set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
-    message(STATUS "acfx A-type encoder build identity for ${target}: none (its dependency ${_with_sources} adds INTERFACE_SOURCES, whose options cannot be checked)")
-  endif()
   get_target_property(_sources ${target} SOURCES)
   foreach(_source IN LISTS _sources)
-    if(_source MATCHES "\\$<")
-      # A generator-expression source: its own options cannot be checked here.
-      set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
-      message(STATUS "acfx A-type encoder build identity for ${target}: none (a generator-expression source, ${_source}, whose options cannot be checked)")
-      continue()
-    endif()
-    foreach(_property COMPILE_OPTIONS COMPILE_FLAGS)
-      get_source_file_property(_value "${_source}" TARGET_DIRECTORY ${target} ${_property})
-      if(_value)
-        set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
-        message(STATUS "acfx A-type encoder build identity for ${target}: none (source ${_source} sets ${_property})")
-      endif()
-    endforeach()
+    _acfx_a_type_encoder_check_source(${target} "${_source}" "")
+  endforeach()
+  _acfx_a_type_encoder_interface_sources(${target} _interface_sources)
+  foreach(_entry IN LISTS _interface_sources)
+    string(FIND "${_entry}" "|" _bar)
+    string(SUBSTRING "${_entry}" 0 ${_bar} _dependency)
+    math(EXPR _start "${_bar} + 1")
+    string(SUBSTRING "${_entry}" ${_start} -1 _source)
+    _acfx_a_type_encoder_check_source(${target} "${_source}" " from ${_dependency}'s INTERFACE_SOURCES")
   endforeach()
 endfunction()
 
