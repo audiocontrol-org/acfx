@@ -16,6 +16,7 @@
 #include <process.h>
 #define ACFX_ATYPE_GETPID _getpid
 #else
+#include <csignal>
 #include <unistd.h>
 #define ACFX_ATYPE_GETPID getpid
 #endif
@@ -40,6 +41,63 @@ std::string temporaryBeside(const std::string& target, const char* kind) {
     const std::string name = "." + t.filename().string() + ".atype-" + kind + "-" + std::to_string(ACFX_ATYPE_GETPID()) + "-" +
                              std::to_string(counter.fetch_add(1));
     return (t.parent_path() / name).string();
+}
+
+#ifndef _WIN32
+// The temporary files being written, for the SIGINT/SIGTERM handler (re-review minor 4): fixed
+// storage, so the handler reads it without allocating. A slot's path is written before it is
+// marked in use, and it is unmarked once the file is renamed or removed.
+constexpr int kTemporarySlots = 8;
+constexpr std::size_t kTemporaryPathBytes = 4096;
+char gTemporaryPaths[kTemporarySlots][kTemporaryPathBytes];
+volatile std::sig_atomic_t gTemporaryInUse[kTemporarySlots];
+
+// Async-signal-safe only: unlink, then the signal again under its default action.
+extern "C" void removeTemporariesAndReraise(int sig) {
+    for (int i = 0; i < kTemporarySlots; ++i)
+        if (gTemporaryInUse[i] != 0) unlink(gTemporaryPaths[i]);
+    std::signal(sig, SIG_DFL);
+    std::raise(sig);
+}
+
+void installSignalHandlers() {
+    static const bool installed = [] {
+        struct sigaction action {};
+        action.sa_handler = removeTemporariesAndReraise;
+        sigemptyset(&action.sa_mask);
+        sigaction(SIGINT, &action, nullptr);
+        sigaction(SIGTERM, &action, nullptr);
+        return true;
+    }();
+    (void)installed;
+}
+#endif
+
+// Records a temporary file for the signal handler; returns its slot (-1 on Windows, which has none).
+int registerTemporary(const std::string& path) {
+#ifndef _WIN32
+    installSignalHandlers();
+    if (path.size() >= kTemporaryPathBytes)
+        throw CliError(kExitUnwritableOutput, "the temporary file path '" + path + "' is too long");
+    for (int i = 0; i < kTemporarySlots; ++i) {
+        if (gTemporaryInUse[i] != 0) continue;
+        std::memcpy(gTemporaryPaths[i], path.c_str(), path.size() + 1);
+        std::atomic_signal_fence(std::memory_order_seq_cst);
+        gTemporaryInUse[i] = 1;
+        return i;
+    }
+    throw CliError(kExitInternal, "more than " + std::to_string(kTemporarySlots) + " temporary files at once");
+#else
+    (void)path;
+    return -1;
+#endif
+}
+
+void unregisterTemporary(int& slot) noexcept {
+#ifndef _WIN32
+    if (slot >= 0) gTemporaryInUse[slot] = 0;
+#endif
+    slot = -1;
 }
 
 }  // namespace
@@ -78,9 +136,12 @@ OutputFile::OutputFile(const std::string& target, const std::string& what, Acces
     if (fs::exists(st) && !writable(path_))
         throw CliError(kExitUnwritableOutput, "the existing " + what + " '" + target + "' is not writable; it is left as it is");
     temporary_ = temporaryBeside(path_, "tmp");
+    // Recorded before it exists, so a signal never leaves it behind.
+    signalSlot_ = registerTemporary(temporary_);
     file_ = std::fopen(temporary_.c_str(), "wbx");
     if (file_ == nullptr) {
         const std::string reason = std::strerror(errno);
+        unregisterTemporary(signalSlot_);
         temporary_.clear();
         throw CliError(kExitUnwritableOutput, "cannot create the " + what + " '" + target + "' (" + reason + ")");
     }
@@ -93,6 +154,7 @@ OutputFile::~OutputFile() {
         std::error_code ec;
         fs::remove(temporary_, ec);
     }
+    unregisterTemporary(signalSlot_);
 }
 
 void OutputFile::fail(const std::string& doing) const {

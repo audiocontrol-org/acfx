@@ -16,6 +16,7 @@ add_executable(acfx_atype_cli_tests
   adapters/cli/atype-cli-outputs-test.cpp
   adapters/cli/atype-cli-output-paths-test.cpp
   adapters/cli/atype-cli-commit-test.cpp
+  adapters/cli/atype-cli-signals-test.cpp
   # Unit-tested directly (re-review minor 3): how the outputs are committed together.
   "${CMAKE_SOURCE_DIR}/adapters/cli/atype-output-file.cpp"
   adapters/cli/atype-cli-failure-test.cpp

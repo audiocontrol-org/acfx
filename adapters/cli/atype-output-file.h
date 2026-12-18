@@ -19,6 +19,10 @@
 //   - a target that is a symbolic link is written through it: the file it names is the target
 //     above (replaced by a temporary file beside it), and the link itself is kept; a link to a
 //     file that does not exist is refused (kExitUnwritableOutput) and left alone (re-review minor 1);
+//   - SIGINT and SIGTERM remove the temporary files being written (unlink only, async-signal-safe)
+//     and then end the process by the same signal (re-review minor 4). SIGKILL cannot be caught:
+//     it leaves them (".<name>.atype-tmp-<pid>-<n>" beside the target), as does a signal during
+//     commitOutputs, which may leave a backup;
 //   - close() flushes and closes the stream and checks every step (fflush, ferror, fclose): a
 //     failed write is an error (kExitUnwritableOutput), never a silent short file.
 // Omits: what is written (atype-wav-file.h, atype-metadata.h).
@@ -65,6 +69,7 @@ private:
     std::string target_, what_, path_, temporary_, backup_;
     std::FILE* file_ = nullptr;
     bool committed_ = false;
+    int signalSlot_ = -1;  // the temporary file's slot for the SIGINT/SIGTERM handler
 };
 
 // Commits the closed outputs together (re-review minor 3): each existing target is kept as a backup
