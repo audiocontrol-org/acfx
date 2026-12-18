@@ -292,26 +292,26 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
 
 ### Task 8: The `atype` CLI
 
-- [ ] New adapter `adapters/cli/`, with dr_wav pinned through CPM. Record its licence in the third-party licences
+- [x] New adapter `adapters/cli/`, with dr_wav pinned through CPM. Record its licence in the third-party licences
   file.
-- [ ] The command line as in design §10, with every flag mapped through the parameter table, not parsed
+- [x] The command line as in design §10, with every flag mapped through the parameter table, not parsed
   independently.
-- [ ] **Formats:**
+- [x] **Formats:**
   - read and write 16-, 24- and 32-bit integer and 32-bit float WAV, mono or stereo;
   - other formats or channel counts are descriptive errors with a non-zero exit;
   - the output format is the input's unless `--format` says otherwise.
-- [ ] **Metadata JSON:** the configuration, reference status, rate, path, ceiling and warning, counters, and build
+- [x] **Metadata JSON:** the configuration, reference status, rate, path, ceiling and warning, counters, and build
   stamps.
-- [ ] **Build flags:** the release `atype` target calls `acfx_use_a_type_encoder_measured_flags` (`-O3
+- [x] **Build flags:** the release `atype` target calls `acfx_use_a_type_encoder_measured_flags` (`-O3
   -ffp-contract=fast`, the measured flags; design §5), so a baseline or v3 build reads its pinned ceilings; any other
   flags read "unmeasured".
-- [ ] **Tests** (`tests/adapters/cli/`):
+- [x] **Tests** (`tests/adapters/cli/`):
   - a round trip in each format;
   - the CLI output equals the effect's output on the same input, in 512-sample blocks;
   - every error path;
   - the metadata fields are present with their values;
   - `--preset` and `--bands` match the parameter table.
-- [ ] Commit and push.
+- [x] Commit and push.
 
 ### Task 9: The plugin target
 
