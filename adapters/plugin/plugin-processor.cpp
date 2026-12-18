@@ -45,8 +45,9 @@ void PluginProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
         error = e.what();
     }
     setPrepareError(error);
-    // The effect's pending values persist across prepare; push every host value at the next
-    // block regardless (a fresh effect, or one whose values a refused prepare never took).
+    // Defensive: the effect's pending values persist across prepare, so the changed-only push
+    // would already be right; pushing every host value at the next block anyway costs one block's
+    // writes and keeps the effect and the host in step whatever an effect's prepare does with them.
     parameters_.invalidate();
     prepared_.store(error.empty(), std::memory_order_release);
 
