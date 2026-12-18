@@ -13,46 +13,131 @@
 #     and 9) and the measurement targets call this.
 #
 #   acfx_set_a_type_encoder_build(<target>)
-#     Call it on every target that compiles the A-type encoder effect. It defines
-#     ACFX_A_TYPE_ENCODER_MEASURED_FLAGS only when the target compiles with the measured flags:
-#     GCC or Clang, not the Debug configuration, its effective compile options (its own and its
-#     dependencies' interface options, evaluated per configuration at generate time, so options
-#     added after this call and generator expressions count) holding -O3 and -ffp-contract=fast
-#     and nothing else that sets optimisation or floating-point behaviour (no other -O level, no
-#     other -ffp-*, no fast, unsafe or finite math, no -f[no-]math-errno, signed-zeros,
-#     trapping-math, rounding-math, no -fexcess-precision or -mfpmath), no old-style
-#     COMPILE_FLAGS string, CMake 3.27 or later; and CMAKE_CXX_FLAGS holding neither -ffast-math nor
-#     -Ofast (the header also refuses __FAST_MATH__, unoptimised and size-optimised compiles). A target's options follow CMAKE_CXX_FLAGS and
-#     CMAKE_CXX_FLAGS_<CONFIG> on the command line, so its -O3 and -ffp-contract=fast are the
-#     ones in force.
+#     Call it once (a second call on a target is a configure error) on every target that compiles
+#     the A-type encoder effect. It defines ACFX_A_TYPE_ENCODER_MEASURED_FLAGS only when all hold:
+#     - GCC or Clang, not the Debug configuration, CMake 3.27 or later;
+#     - the target's effective compile options (its own, its dependencies' interface options and
+#       options added after the call, per configuration at generate time), reduced to the -O
+#       levels, the -ffp-* options and the refused options (ACFX_A_TYPE_ENCODER_REFUSED_OPTION),
+#       deduplicated, without -march=x86-64, -march=x86-64-v3 and -mtune=generic, are exactly
+#       -O3 and -ffp-contract=fast;
+#     - no refused option in CMAKE_CXX_FLAGS of the target's directory (which holds
+#       CMAKE_CXX_FLAGS_INIT, a toolchain file's and CXXFLAGS) nor in its CMAKE_CXX_FLAGS_<CONFIG>
+#       for the configuration (their -O level and -ffp-contract are allowed: they come before the
+#       target's options on the command line, so the target's -O3 -ffp-contract=fast are in force);
+#     - no COMPILE_FLAGS string on the target, and no COMPILE_OPTIONS or COMPILE_FLAGS on any of its
+#       source files (they follow the target's options).
+#     Refused, wherever checked: -fsanitize*, -fno-inline*, -fno-tree-vectorize, -pg, --coverage,
+#     -fprofile-*, -finstrument-functions*, -Ofast, -ffast-math, -funsafe-math-optimizations,
+#     -fassociative-math, -freciprocal-math, -f[no-]finite-math-only, -f[no-]math-errno,
+#     -f[no-]signed-zeros, -f[no-]trapping-math, -f[no-]rounding-math, -fno-fast-math,
+#     -fno-unsafe-math-optimizations, -ffp-model=*, -fexcess-precision=*, -mfpmath=*, and any
+#     -march or -mtune other than -march=x86-64, -march=x86-64-v3 and -mtune=generic.
 #     The identity itself (x86_64, x86_64_v3 or none) is then derived by the compiler from its own
 #     predefined macros under the target's real flags, in
-#     core/primitives/a-type-encoder/a-type-encoder-build-identity.h: a target whose instruction
-#     set is not exactly a measured one, or not Linux x86-64 with 64-bit pointers, gets none and
-#     reads "real time unmeasured", never a broken build.
+#     core/primitives/a-type-encoder/a-type-encoder-build-identity.h (which also refuses
+#     sanitizers, no inlining, finite math, fast math and unoptimised or size-optimised compiles):
+#     a target whose instruction set is not exactly a measured one, or not Linux x86-64 with
+#     64-bit pointers, gets none and reads "real time unmeasured", never a broken build.
 #   Windows (MSVC) gets none: if it is ever measured, it needs _M_X64 and its /arch option read
 #   (the header's GCC/Clang macros say nothing there).
-#   tests/cmake/a-type-encoder-build-identity/ checks the detection (the
-#   a_type_encoder_build_identity_* tests).
+#   tests/cmake/a-type-encoder-build-identity/ checks the detection (ctest
+#   a_type_encoder_build_identity_detection).
 
 include_guard(GLOBAL)
 
+# Options that are never the measured build, wherever they appear (a sanitizer, instrumentation,
+# profiling or coverage, no inlining, no vectorisation, inexact or finite math, fast math, a
+# floating-point model or x87 math, an excess-precision mode, an -march or -mtune that is not
+# measured). One regular expression per option token.
+set(ACFX_A_TYPE_ENCODER_REFUSED_OPTION
+    "^(-fsanitize.*|-fno-inline.*|-fno-tree-vectorize|-pg|--coverage|-fprofile-.*|-finstrument-functions.*|-Ofast|-ffast-math|-funsafe-math-optimizations|-fassociative-math|-freciprocal-math|-f(no-)?finite-math-only|-f(no-)?(math-errno|signed-zeros|trapping-math|rounding-math)|-fno-fast-math|-fno-unsafe-math-optimizations|-ffp-model=.*|-fexcess-precision=.*|-mfpmath=.*|-march=.*|-mtune=.*)$")
+# The measured -march and -mtune, allowed among the refused ones above.
+set(ACFX_A_TYPE_ENCODER_ALLOWED_OPTION "^(-march=x86-64|-march=x86-64-v3|-mtune=generic)$")
+
+# _acfx_a_type_encoder_refused_flags(<flags string> <out-var>): TRUE when a global flags string
+# (CMAKE_CXX_FLAGS or CMAKE_CXX_FLAGS_<CONFIG>) holds a refused option. Its -O level and
+# -ffp-contract are not refused: they come before the target's options on the command line, so
+# the target's -O3 -ffp-contract=fast are the ones in force.
+function(_acfx_a_type_encoder_refused_flags flags out_var)
+  separate_arguments(_tokens UNIX_COMMAND "${flags}")
+  set(_refused FALSE)
+  foreach(_token IN LISTS _tokens)
+    if(_token MATCHES "${ACFX_A_TYPE_ENCODER_REFUSED_OPTION}" AND NOT _token MATCHES "${ACFX_A_TYPE_ENCODER_ALLOWED_OPTION}")
+      set(_refused TRUE)
+    endif()
+  endforeach()
+  set(${out_var} ${_refused} PARENT_SCOPE)
+endfunction()
+
+# Run at the end of the top-level directory (every option, flag and source set by then): the
+# global flags of the target's directory, per configuration, and its source files' own options.
+function(_acfx_a_type_encoder_check_outside_target target)
+  # Its binary directory: two directories may share one source directory.
+  get_target_property(_directory ${target} BINARY_DIR)
+  get_directory_property(_flags DIRECTORY "${_directory}" DEFINITION CMAKE_CXX_FLAGS)
+  _acfx_a_type_encoder_refused_flags("${_flags}" _refused)
+  if(_refused)
+    set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
+    message(STATUS "acfx A-type encoder build identity for ${target}: none (CMAKE_CXX_FLAGS holds an option that is not the measured build)")
+  endif()
+  get_property(_multi GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if(_multi)
+    set(_configs ${CMAKE_CONFIGURATION_TYPES})
+  else()
+    set(_configs ${CMAKE_BUILD_TYPE})
+  endif()
+  set(_refused_configs "")
+  foreach(_config IN LISTS _configs)
+    string(TOUPPER "${_config}" _upper)
+    get_directory_property(_config_flags DIRECTORY "${_directory}" DEFINITION CMAKE_CXX_FLAGS_${_upper})
+    _acfx_a_type_encoder_refused_flags("${_config_flags}" _refused)
+    if(_refused)
+      list(APPEND _refused_configs "${_upper}")
+      message(STATUS "acfx A-type encoder build identity for ${target}: none in ${_config} (CMAKE_CXX_FLAGS_${_upper} holds an option that is not the measured build)")
+    endif()
+  endforeach()
+  set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED_CONFIGS "${_refused_configs}")
+  get_target_property(_sources ${target} SOURCES)
+  foreach(_source IN LISTS _sources)
+    if(_source MATCHES "\\$<")
+      continue()
+    endif()
+    foreach(_property COMPILE_OPTIONS COMPILE_FLAGS)
+      get_source_file_property(_value "${_source}" TARGET_DIRECTORY ${target} ${_property})
+      if(_value)
+        set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
+        message(STATUS "acfx A-type encoder build identity for ${target}: none (source ${_source} sets ${_property})")
+      endif()
+    endforeach()
+  endforeach()
+endfunction()
+
 function(acfx_set_a_type_encoder_build target)
+  get_property(_called TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_BUILD_CALLED)
+  if(_called)
+    message(FATAL_ERROR "acfx_set_a_type_encoder_build(${target}) called twice: a second call's check would miss the "
+                        "target's dependencies' interface options. Call it (or acfx_use_a_type_encoder_measured_flags) once.")
+  endif()
+  set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_BUILD_CALLED TRUE)
   if(CMAKE_VERSION VERSION_LESS 3.27)
     message(STATUS "acfx A-type encoder build identity for ${target}: none (CMake ${CMAKE_VERSION}; the check needs 3.27's $<LIST:...>)")
     return()
   endif()
-  if(CMAKE_CXX_FLAGS MATCHES "(^| )(-ffast-math|-Ofast)( |$)")
-    message(STATUS "acfx A-type encoder build identity for ${target}: none (CMAKE_CXX_FLAGS is not the measured flags)")
-    return()
-  endif()
-  # The effective options that decide optimisation and contraction, deduplicated and sorted, must
-  # be exactly -O3 and -ffp-contract=fast. One evaluation only: CMake adds a dependency's
-  # interface options to the first evaluation of a target's transitive COMPILE_OPTIONS alone.
-  set(_relevant "^-(O|ffp-|ffast-math|fno-fast-math|funsafe-math|fno-unsafe-math|fassociative-math|freciprocal-math|ffinite-math|f(no-)?(math-errno|signed-zeros|trapping-math|rounding-math)|fexcess-precision|mfpmath)")
-  set(_options "$<LIST:SORT,$<LIST:REMOVE_DUPLICATES,$<LIST:FILTER,$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>,INCLUDE,${_relevant}>>>")
-  set(_measured "$<AND:$<CXX_COMPILER_ID:GNU,Clang>,$<NOT:$<CONFIG:Debug>>,$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},COMPILE_FLAGS>>>,$<STREQUAL:$<JOIN:${_options},|>,-O3|-ffp-contract=fast>>")
+  # The target's effective options (its own, its dependencies' interface options and options
+  # added later, per configuration): the -O levels, -ffp-* options and refused options among
+  # them, deduplicated, without the measured -march and -mtune, and sorted, must be exactly -O3
+  # and -ffp-contract=fast. One evaluation only: CMake adds a dependency's interface options to
+  # the first evaluation of a target's transitive COMPILE_OPTIONS alone (hence one call per
+  # target, and this definition added first).
+  set(_relevant "^-O|^-ffp-|${ACFX_A_TYPE_ENCODER_REFUSED_OPTION}")
+  set(_options "$<LIST:SORT,$<LIST:REMOVE_ITEM,$<LIST:REMOVE_DUPLICATES,$<LIST:FILTER,$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>,INCLUDE,${_relevant}>>,-march=x86-64,-march=x86-64-v3,-mtune=generic>>")
+  set(_outside "$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},ACFX_A_TYPE_ENCODER_REFUSED>>>,$<NOT:$<IN_LIST:$<UPPER_CASE:$<CONFIG>>,$<TARGET_PROPERTY:${target},ACFX_A_TYPE_ENCODER_REFUSED_CONFIGS>>>")
+  set(_measured "$<AND:$<CXX_COMPILER_ID:GNU,Clang>,$<NOT:$<CONFIG:Debug>>,$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},COMPILE_FLAGS>>>,${_outside},$<STREQUAL:$<JOIN:${_options},|>,-O3|-ffp-contract=fast>>")
   target_compile_definitions(${target} PRIVATE "$<${_measured}:ACFX_A_TYPE_ENCODER_MEASURED_FLAGS=1>")
+  # A deferred call's arguments are evaluated when it runs: the target's name is written in now.
+  cmake_language(EVAL CODE
+    "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL _acfx_a_type_encoder_check_outside_target [[${target}]])")
 endfunction()
 
 function(acfx_use_a_type_encoder_measured_flags target)
