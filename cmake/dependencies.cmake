@@ -9,6 +9,9 @@
 #   - DaisySP   599511b740f8f3a9b8db72a0642aa45b8a23c3a3   (core SVF primitive)
 #   - doctest   v2.5.2                                      (host-side test runner)
 #   - nlohmann_json v3.11.3                                 (host-side JSON reader, tests/tools only)
+#   - dr_libs   35b5c392cc15456736c440a68dbe073178bbffe0   (tag wav-0.14.6: dr_wav v0.14.6, the atype
+#                                                            CLI's WAV reader and writer; public
+#                                                            domain or MIT-0, THIRD-PARTY-LICENSES.md)
 #
 # Pins verified by an in-session fetch that resolved the pinned ref (the `nucleo`
 # preset configured against the Arm GNU Toolchain). Firmware build verification
@@ -74,6 +77,19 @@ if(ACFX_BUILD_TESTS)
     NAME nlohmann_json
     GITHUB_REPOSITORY nlohmann/json
     GIT_TAG v3.11.3
+  )
+endif()
+
+# --- The atype CLI (adapters/cli): dr_wav, a single-header WAV reader and writer from dr_libs,
+# pinned to the commit of its release tag wav-0.14.6 (dr_wav v0.14.6, 2026-10-31). Header only:
+# adapters/cli compiles its implementation in one translation unit. Licence: a choice of public
+# domain (Unlicense) or MIT No Attribution, both GPL-3.0-compatible (THIRD-PARTY-LICENSES.md).
+if(ACFX_BUILD_CLI OR ACFX_BUILD_TESTS)
+  CPMAddPackage(
+    NAME dr_libs
+    GITHUB_REPOSITORY mackron/dr_libs
+    GIT_TAG 35b5c392cc15456736c440a68dbe073178bbffe0
+    DOWNLOAD_ONLY YES
   )
 endif()
 
