@@ -188,24 +188,29 @@ if(_measurable_host)
       "ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR=\"${CMAKE_SOURCE_DIR}/docs/a-type-encoder/research/data\"")
   endforeach()
 
-  # The build identity's detection (cmake/acfx-a-type-encoder-build.cmake with
-  # core/primitives/a-type-encoder/a-type-encoder-build-identity.h), on the probe project
-  # tests/cmake/a-type-encoder-build-identity: per case and configuration (single- and, with
-  # ninja, multi-config), the identity derived against the expected one.
-  find_program(ACFX_NINJA_FOR_PROBE NAMES ninja)
-  set(_probe_ninja "")
-  if(ACFX_NINJA_FOR_PROBE)
-    set(_probe_ninja "-DMULTI_CONFIG_MAKE_PROGRAM=${ACFX_NINJA_FOR_PROBE}")
+  # The build identity's detection needs CMake 3.27 (below it the helper always gives none).
+  if(CMAKE_VERSION VERSION_LESS 3.27)
+    message(STATUS "acfx A-type encoder build identity probe skipped: CMake ${CMAKE_VERSION} (needs 3.27)")
+  else()
+    # The detection (cmake/acfx-a-type-encoder-build.cmake with
+    # core/primitives/a-type-encoder/a-type-encoder-build-identity.h), on the probe project
+    # tests/cmake/a-type-encoder-build-identity: per case and configuration (single- and, with
+    # ninja, multi-config), the identity derived against the expected one.
+    find_program(ACFX_NINJA_FOR_PROBE NAMES ninja)
+    set(_probe_ninja "")
+    if(ACFX_NINJA_FOR_PROBE)
+      set(_probe_ninja "-DMULTI_CONFIG_MAKE_PROGRAM=${ACFX_NINJA_FOR_PROBE}")
+    endif()
+    add_test(NAME a_type_encoder_build_identity_detection
+      COMMAND "${CMAKE_COMMAND}"
+        "-DACFX_SOURCE_DIR=${CMAKE_SOURCE_DIR}"
+        "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/a-type-encoder-build-identity-probe"
+        "-DGENERATOR=${CMAKE_GENERATOR}"
+        "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+        "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+        ${_probe_ninja}
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/a-type-encoder-build-identity/check-build-identity.cmake")
   endif()
-  add_test(NAME a_type_encoder_build_identity_detection
-    COMMAND "${CMAKE_COMMAND}"
-      "-DACFX_SOURCE_DIR=${CMAKE_SOURCE_DIR}"
-      "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/a-type-encoder-build-identity-probe"
-      "-DGENERATOR=${CMAKE_GENERATOR}"
-      "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
-      "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
-      ${_probe_ninja}
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/a-type-encoder-build-identity/check-build-identity.cmake")
 else()
   message(STATUS "acfx A-type encoder measurement targets and build identity probe skipped: "
                  "not a Linux x86-64 GCC/Clang 64-bit host (${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR} ${CMAKE_CXX_COMPILER_ID})")
