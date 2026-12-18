@@ -268,6 +268,9 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
     alternating channels, as the effect runs it, unlinked and linked; the header gains a link column; the effect warns
     against the row for its channel count and Stereo link. Every stereo row (56) is re-measured under the same rules;
     mono rows are not.
+  - **Operator decision, 2026-12-17:** the x86_64_v3 AVX2 stereo-linked 44.1 kHz row was re-measured and pinned as
+    measured (−28 dBV, 60 levels above it passing again, isolated failures at −27 and −8), because the first run
+    (−9, everything from −8 to +34 passing above it) looked load-disturbed. At the defaults it still warns.
 - [x] Commit and push.
 
 ### Task 8: The `atype` CLI

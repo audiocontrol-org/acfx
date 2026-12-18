@@ -183,7 +183,7 @@ shown:
 
 | Rate | x86_64 unlinked | x86_64 linked | x86_64_v3 unlinked | x86_64_v3 linked |
 |---|---|---|---|---|
-| 44.1 kHz | +32 | +34 | +32 | −9\* |
+| 44.1 kHz | +32 | +34 | +32 | −28‡\* |
 | 48 kHz | +29 | +33 | +29 | +32 |
 | 64 kHz | −37\* | −32\* | −35\* | −32\* |
 | 88.2 kHz | −36 | −36 | −36 | −36 |
@@ -200,13 +200,18 @@ reported, not assumed.
 then everything up to +36 passed, pinned −32). The re-run, at load 0.38, is clean: every level up to +36 passed at
 once, and +37 to +70 failed both their runs.
 
+‡ Re-measured on 2026-12-17 by operator decision: the first run (−9, everything from −8 to +34 passing above it)
+looked load-disturbed. The re-run, at load 1.31: every level from −40 to −28 passed at once; −27 failed 2 of 3;
+−26 to −9 passed at once; −8 failed 2 of 3 (as in the first run); −7 to +34 passed at once; +35 to +70 failed both
+their runs. Pinned as measured: −28, with 60 levels above it passing again.
+
 \* Not monotonic: levels above the pinned ceiling passed again. Mono: x86_64_v3 scalar 64 kHz (3, up to +14),
 x86_64_v3 AVX2 176.4 kHz (one, −25). Stereo AVX2: 64 kHz unlinked (3, up to −29, both builds), 64 kHz linked
-(x86_64 15 up to +16; x86_64_v3 22 up to +25), x86_64_v3 44.1 kHz linked (42, up to +34). Pinned as the search found
+(x86_64 15 up to +16; x86_64_v3 22 up to +25), x86_64_v3 44.1 kHz linked (60, up to +34; isolated failures at −27 and −8). Pinned as the search found
 them; their treatment is the operator's call.
 
 At the defaults (FS +7.54 dBV) every mono status of the table above holds. Stereo at the defaults is within at 44.1
-and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−9\*, a warning); everywhere else it warns.
+and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28‡\*, a warning); everywhere else it warns.
 
 - **The ceilings are per channel count.** In stereo two channels run, so the worst block of a stereo instance can be
   about twice one channel's. Decided (R5) as the per-channel ceiling with the stereo cost documented; **operator
