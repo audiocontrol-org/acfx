@@ -33,10 +33,11 @@ bool writable(const std::string& path) {
 #endif
 }
 
-std::string temporaryBeside(const std::string& target) {
+// ".<name>.atype-<kind>-<pid>-<n>" beside the target.
+std::string temporaryBeside(const std::string& target, const char* kind) {
     static std::atomic<unsigned> counter{0};
     const fs::path t(target);
-    const std::string name = "." + t.filename().string() + ".atype-tmp-" + std::to_string(ACFX_ATYPE_GETPID()) + "-" +
+    const std::string name = "." + t.filename().string() + ".atype-" + kind + "-" + std::to_string(ACFX_ATYPE_GETPID()) + "-" +
                              std::to_string(counter.fetch_add(1));
     return (t.parent_path() / name).string();
 }
@@ -76,7 +77,7 @@ OutputFile::OutputFile(const std::string& target, const std::string& what, Acces
     }
     if (fs::exists(st) && !writable(path_))
         throw CliError(kExitUnwritableOutput, "the existing " + what + " '" + target + "' is not writable; it is left as it is");
-    temporary_ = temporaryBeside(path_);
+    temporary_ = temporaryBeside(path_, "tmp");
     file_ = std::fopen(temporary_.c_str(), "wbx");
     if (file_ == nullptr) {
         const std::string reason = std::strerror(errno);
@@ -113,7 +114,18 @@ void OutputFile::close() {
     }
 }
 
-void OutputFile::commit() {
+void OutputFile::backUp() {
+    std::error_code ec;
+    const fs::file_status st = fs::symlink_status(path_, ec);
+    // A directory now in the target's place is not moved: replacing it fails, and all is undone.
+    if (temporary_.empty() || !fs::exists(st) || fs::is_directory(st)) return;
+    const std::string backup = temporaryBeside(path_, "backup");
+    fs::rename(path_, backup, ec);
+    if (ec) throw CliError(kExitUnwritableOutput, "keeping the previous " + what_ + " '" + target_ + "' failed (" + ec.message() + ")");
+    backup_ = backup;
+}
+
+void OutputFile::replace() {
     if (temporary_.empty()) {
         committed_ = true;
         return;
@@ -122,6 +134,37 @@ void OutputFile::commit() {
     fs::rename(temporary_, path_, ec);
     if (ec) throw CliError(kExitUnwritableOutput, "replacing the " + what_ + " '" + target_ + "' failed (" + ec.message() + ")");
     committed_ = true;
+}
+
+void OutputFile::undo() noexcept {
+    std::error_code ec;
+    if (committed_ && !temporary_.empty()) {
+        // The new file is in the target's place: back to the temporary name, removed below.
+        fs::rename(path_, temporary_, ec);
+        committed_ = false;
+    }
+    if (!backup_.empty()) {
+        fs::rename(backup_, path_, ec);
+        backup_.clear();
+    }
+    if (!temporary_.empty()) fs::remove(temporary_, ec);
+}
+
+void OutputFile::dropBackup() noexcept {
+    std::error_code ec;
+    if (!backup_.empty()) fs::remove(backup_, ec);
+    backup_.clear();
+}
+
+void commitOutputs(std::initializer_list<OutputFile*> outputs) {
+    try {
+        for (OutputFile* o : outputs) o->backUp();
+        for (OutputFile* o : outputs) o->replace();
+    } catch (...) {
+        for (OutputFile* o : outputs) o->undo();
+        throw;
+    }
+    for (OutputFile* o : outputs) o->dropBackup();
 }
 
 }  // namespace acfx::atype_cli

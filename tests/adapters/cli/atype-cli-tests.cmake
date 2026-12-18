@@ -15,9 +15,12 @@ add_executable(acfx_atype_cli_tests
   adapters/cli/atype-cli-errors-test.cpp
   adapters/cli/atype-cli-outputs-test.cpp
   adapters/cli/atype-cli-output-paths-test.cpp
+  adapters/cli/atype-cli-commit-test.cpp
+  # Unit-tested directly (re-review minor 3): how the outputs are committed together.
+  "${CMAKE_SOURCE_DIR}/adapters/cli/atype-output-file.cpp"
   adapters/cli/atype-cli-failure-test.cpp
 )
-target_include_directories(acfx_atype_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(acfx_atype_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/adapters/cli")
 target_link_libraries(acfx_atype_cli_tests PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
 target_compile_features(acfx_atype_cli_tests PRIVATE cxx_std_20)
 acfx_use_a_type_encoder_measured_flags(acfx_atype_cli_tests)

@@ -9,8 +9,8 @@
 //     regular file that is not writable: neither is touched;
 //   - a target that does not exist, or is a writable regular file, is written through a new
 //     temporary file beside it (".<name>.atype-tmp-<pid>-<n>", created exclusively, with an
-//     existing target's permissions), renamed over the target by commit(); if the run fails, the
-//     temporary file is removed and the target is left as it was;
+//     existing target's permissions), renamed over the target by commitOutputs() (below); if the
+//     run fails, the temporary file is removed and the target is left as it was;
 //   - an existing target that is neither a directory nor a regular file (a device such as /dev/null
 //     or /dev/full, a pipe) is written in place, since it cannot be replaced by a rename; nothing
 //     is removed if the run fails. For Access::seekable (the audio), one that cannot be seeked in
@@ -24,6 +24,7 @@
 // Omits: what is written (atype-wav-file.h, atype-metadata.h).
 
 #include <cstdio>
+#include <initializer_list>
 #include <string>
 
 namespace acfx::atype_cli {
@@ -46,17 +47,32 @@ public:
     bool regularFile() const noexcept { return !temporary_.empty(); }
     // Flushes and closes, checking each step. Throws CliError.
     void close();
-    // The temporary file renamed over the target. Throws CliError.
-    void commit();
 
 private:
+    friend void commitOutputs(std::initializer_list<OutputFile*> outputs);
+    // commitOutputs' steps: an existing target renamed to a backup beside it; the temporary file
+    // renamed over the target; the target put back as it was (the backup restored, or a new
+    // target removed); the backup removed once every output is committed.
+    void backUp();
+    void replace();
+    void undo() noexcept;
+    void dropBackup() noexcept;
+
     [[noreturn]] void fail(const std::string& doing) const;
 
     // target_ as given (for messages); path_ the file written: the target, or the file its
     // symbolic link names.
-    std::string target_, what_, path_, temporary_;
+    std::string target_, what_, path_, temporary_, backup_;
     std::FILE* file_ = nullptr;
     bool committed_ = false;
 };
+
+// Commits the closed outputs together (re-review minor 3): each existing target is kept as a backup
+// beside it until every temporary file has replaced its target; then the backups are removed. If
+// any step fails, every target is put back as it was and CliError (kExitUnwritableOutput) is
+// thrown. Outputs written in place (devices) need nothing. A process killed between the first
+// rename and the last can leave a backup (".<name>.atype-backup-<pid>-<n>") holding the previous
+// file.
+void commitOutputs(std::initializer_list<OutputFile*> outputs);
 
 }  // namespace acfx::atype_cli

@@ -90,8 +90,12 @@ EncodeReport runEncode(const EncodeOptions& options) {
             throw CliError(kExitUnwritableOutput, "writing the metadata file '" + *options.metadataPath + "' failed");
         metadata->close();
     }
-    audio.commit();
-    if (metadata) metadata->commit();
+    // Together (re-review minor 3): if either cannot replace its target, both are put back.
+    if (metadata) {
+        commitOutputs({&*metadata, &audio});
+    } else {
+        commitOutputs({&audio});
+    }
     return report;
 }
 
