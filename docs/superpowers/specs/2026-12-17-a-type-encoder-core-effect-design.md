@@ -191,6 +191,28 @@ shown:
 | 176.4 kHz | floor | floor | floor | floor |
 | 192 kHz | floor | floor | floor | floor |
 
+**Linked rows, two materials (operator decision M-g, 2026-12-18).** Each linked AVX2 row is measured on the same
+signal on both channels (2026-12-17) and on differing-level material (the scanned level on channel 0, the same sine
+10 dB lower on channel 1, 2026-12-18), under the same rules; the row pins the lower and its comment records both. The
+linked column above is the pinned figure. Same-signal / differing-level → pinned, dBV:
+
+| Rate | x86_64 | x86_64_v3 |
+|---|---|---|
+| 44.1 kHz | +34 / +37 → +34 | −28‡\* / +37 → −28 |
+| 48 kHz | +33 / +33 → +33 | +32 / +33 → +32 |
+| 64 kHz | −32\* / −19\* → −32 | −32\* / −19\* → −32 |
+| 88.2 kHz | −36 / −34 → −36 | −36 / −34 → −36 |
+| 96 kHz | −36 / −35 → −36 | −36 / −35 → −36 |
+| 176.4 kHz | floor / floor → floor | floor / floor → floor |
+| 192 kHz | floor / floor → floor | floor / not measured§ → floor |
+
+The differing-level material was nowhere worse than the same signal, so no pinned figure and no status at the
+defaults changed. Two votes changed an outcome, both on x86_64_v3 differing-level: +37 at 44.1 kHz and −19 at 64 kHz
+each failed 1 of 3 runs and so passed.
+
+§ Not measured, operator decision 2026-12-18: the same-signal row is already at the floor, so the pinned figure (the
+lower of the two) cannot change.
+
 The earlier stereo rows (two engines each running its whole block, one after the other) were: scalar at the floor
 everywhere; AVX2 44.1 kHz −20\*, 48 kHz +27 (v3 +28), 64 kHz −38, 88.2 kHz −36, 96 kHz −37, 176.4 and 192 kHz at
 the floor. Linked rows are not below unlinked ones everywhere (AVX2 44.1, 48 and 64 kHz are higher linked); this is
@@ -207,8 +229,9 @@ their runs. Pinned as measured: −28, with 60 levels above it passing again.
 
 \* Not monotonic: levels above the pinned ceiling passed again. Mono: x86_64_v3 scalar 64 kHz (3, up to +14),
 x86_64_v3 AVX2 176.4 kHz (one, −25). Stereo AVX2: 64 kHz unlinked (3, up to −29, both builds), 64 kHz linked
-(x86_64 15 up to +16; x86_64_v3 22 up to +25), x86_64_v3 44.1 kHz linked (60, up to +34; isolated failures at −27 and −8). Pinned as the search found
-them; their treatment is the operator's call.
+(x86_64 15 up to +16; x86_64_v3 22 up to +25), x86_64_v3 44.1 kHz linked (60, up to +34; isolated failures at −27 and −8).
+Linked differing-level, 64 kHz: x86_64 (2, up to −2; −5 and −4 failed 2 of 3), x86_64_v3 (4, up to +6; 0 and +5
+failed 2 of 3); neither is the pinned figure. Pinned as the search found them; their treatment is the operator's call.
 
 At the defaults (FS +7.54 dBV) every mono status of the table above holds. Stereo at the defaults is within at 44.1
 and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28‡\*, a warning); everywhere else it warns.

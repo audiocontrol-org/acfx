@@ -282,7 +282,12 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - **Operator decision M-g, 2026-12-18:** the linked AVX2 rows (both builds, 7 rates) are re-measured on differing
     material (the scanned level on channel 0, the same sine 10 dB lower on channel 1); each linked row pins the lower
     of the same-signal and differing-level ceilings and records both. The stereo pair is proven bit-identical to the
-    effect on that material, and on the AVX2 path where the CPU has it (M-e).
+    effect on that material, and on the AVX2 path where the CPU has it (M-e). Measured 2026-12-18: 13 of the 14 rows
+    (same-signal / differing-level, dBV: x86_64 44.1 +34/+37, 48 +33/+33, 64 −32/−19, 88.2 −36/−34, 96 −36/−35,
+    176.4 and 192 floor/floor; x86_64_v3 44.1 −28/+37, 48 +32/+33, 64 −32/−19, 88.2 −36/−34, 96 −36/−35, 176.4
+    floor/floor). The differing-level material was nowhere worse, so no pinned figure changed. **Operator decision,
+    2026-12-18:** x86_64_v3 192 kHz differing-level is not measured (its same-signal row is already at the floor, so
+    the pinned figure cannot change). The tables are in design §5.
 - [x] Commit and push.
 
 ### Task 8: The `atype` CLI
