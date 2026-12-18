@@ -1,5 +1,6 @@
 // atype-cli-outputs-test.cpp: how the `atype` CLI treats the files it writes (core effect plan
-// docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; Task 8 review C1, I3):
+// docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; Task 8 review C1, I1,
+// I3):
 //   - the audio and the metadata are written to temporary files beside their targets and renamed
 //     over them only when the run succeeds; a failed run leaves every existing file as it was
 //     (a previous output, a previous metadata file, a read-only output) and leaves no temporary
@@ -7,7 +8,8 @@
 //   - an output path that is a directory, or an existing output that is not writable, is refused
 //     with exit 5 and left alone (C1);
 //   - an output that is the input under another name (a hard link) is refused with exit 2, and
-//     the input is left intact (I3).
+//     the input is left intact (I3);
+//   - a write failure is detected (/dev/full, where the system has it), exit 5 (I1).
 
 #include "atype-cli-test-support.h"
 
@@ -140,4 +142,22 @@ TEST_CASE("atype cli: an output that is a hard link to the input is refused, and
     const RunResult m = runAtype(dir, {"encode", "in.wav", "out.wav", "--metadata", "linked.wav"});
     CHECK(m.exitCode == 2);
     CHECK(readBytes(dir / "in.wav") == before);
+}
+
+TEST_CASE("atype cli: a write failure is detected (/dev/full)") {
+    if (!fs::exists("/dev/full")) {
+        MESSAGE("skipped: no /dev/full on this system");
+        return;
+    }
+    const fs::path dir = directoryWithInputs("outputs-device-full");
+    const RunResult audio = runAtype(dir, {"encode", "in.wav", "/dev/full"});
+    INFO(audio.err);
+    CHECK(audio.exitCode == 5);
+    CHECK(audio.err.find("/dev/full") != std::string::npos);
+    const RunResult meta = runAtype(dir, {"encode", "in.wav", "out.wav", "--metadata", "/dev/full"});
+    INFO(meta.err);
+    CHECK(meta.exitCode == 5);
+    CHECK(meta.err.find("/dev/full") != std::string::npos);
+    CHECK_FALSE(fs::exists(dir / "out.wav"));
+    checkNoTemporaryFiles(dir);
 }
