@@ -61,6 +61,8 @@
 
 namespace acfx {
 
+struct ATypeEncoderEffectTestAccess;  // test-only (tests/core/a-type-encoder-effect-ceilings-test.cpp)
+
 class ATypeEncoderEffect {
 public:
     using Engine = a_type_encoder::RealtimeEncoder;
@@ -80,10 +82,6 @@ public:
     // (the tests' hook for forced failures, design §8).
     void setEnginePath(EnginePath path) noexcept { path_ = path; }
     void setEngineOptions(const a_type_encoder::RealtimeNewtonOptions& options) noexcept { options_ = options; }
-    // Before prepare: the build whose pinned ceilings the status reads (default: this build's,
-    // ACFX_A_TYPE_ENCODER_BUILD; the tests' hook to read a named build's rows). The pointer must
-    // outlive the effect (a string literal).
-    void setCeilingBuild(const char* build) noexcept { ceilingBuild_ = build; }
 
     void prepare(const ProcessContext& ctx) {
         prepared_ = false;
@@ -109,6 +107,10 @@ public:
         }
         status_ = Status{};
         status_.vectorPath = channels_state_[0].engine.vectorPath();
+        // The pinned ceilings of this build, rate, path and channel count, resolved once (design §5):
+        // the unlinked row, and in stereo the linked row too; updateStatus picks by the latched link.
+        ceilingUnlinked_ = a_type_encoder::realtimeCeilingDbv(ceilingBuild_, rate_, status_.vectorPath, channels_, false);
+        ceilingLinked_ = channels_ == 2 ? a_type_encoder::realtimeCeilingDbv(ceilingBuild_, rate_, status_.vectorPath, 2, true) : ceilingUnlinked_;
         settle();
         prepared_ = true;
         updateStatus();
@@ -362,9 +364,12 @@ private:
         status_.reference = config_.referencePositions && !(config_.linked && channels_ == 2) && !config_.bypass &&
                             hardwareReference(config_.bandsOn) && !ramping;
         status_.fullScaleDbv = a_type_encoder_effect::fullScaleDbv(config_.referenceDbfs, config_.inputDb);
-        status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(ceilingBuild_, rate_, status_.vectorPath, channels_);
+        status_.ceilingDbv = linkActiveRow() ? ceilingLinked_ : ceilingUnlinked_;
         status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
     }
+
+    // The linked row applies when two channels run with the Stereo link on (latched).
+    bool linkActiveRow() const noexcept { return config_.linked && channels_ == 2; }
 
     static bool hardwareReference(const std::array<bool, 4>& mask) noexcept {
         namespace gen = a_type_encoder::generated;
@@ -380,7 +385,11 @@ private:
     Configuration config_{};
     EnginePath path_ = EnginePath::automatic;
     a_type_encoder::RealtimeNewtonOptions options_{};
+    // The build whose pinned ceilings prepare reads: always this build's (ACFX_A_TYPE_ENCODER_BUILD,
+    // detected by CMake); only the tests' friend names another, so no host can borrow figures.
     const char* ceilingBuild_ = a_type_encoder::thisBuild();
+    double ceilingUnlinked_ = std::numeric_limits<double>::quiet_NaN(), ceilingLinked_ = std::numeric_limits<double>::quiet_NaN();
+    friend struct ATypeEncoderEffectTestAccess;
     double rate_ = 0.0;
     int channels_ = 0;
     int transitionSamples_ = 0;

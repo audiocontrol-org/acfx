@@ -199,7 +199,7 @@ TEST_CASE("status: reference only for all bands on at reference, not while cross
     ATypeEncoderEffect fx;
     prepareMono(fx, 512);
     CHECK_FALSE(fx.status().reference);  // the studio trick is Estimated
-    const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(acfx::a_type_encoder::thisBuild(), kRate, fx.status().vectorPath, 1);
+    const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(acfx::a_type_encoder::thisBuild(), kRate, fx.status().vectorPath, 1, false);
     if (acfx::a_type_encoder::thisBuild() == nullptr) {
         CHECK(fx.status().realtime == fx::RealtimeWarning::unmeasured);
         CHECK(std::isnan(fx.status().ceilingDbv));
