@@ -9,7 +9,9 @@
 //     can be seen in its output (review M2; without a failure the output is the same in any block
 //     size, as Task 6's block-size independence shows), and the test checks that a 256-sample
 //     run differs;
-//   - the shipping `atype` has no way to force a failure: on the same input it exits 0.
+//   - the shipping `atype` has no way to force a failure: on the same input it exits 0;
+//   - the test build's metadata says "testBuild": "forced-failure"; the shipping atype's has no
+//     such field (re-review minor 9).
 // Failures are forced by the test-only build atype_forced_failure (adapters/cli/CMakeLists.txt,
 // ACFX_ATYPE_TEST_FORCED_FAILURE): the same sources, with every solve capped at 1 iteration and 1
 // rescue, the cap the effect's own failure tests use. It exists only under the test preset.
@@ -41,6 +43,8 @@ TEST_CASE("atype cli: an engine failure keeps the output and metadata and exits 
     REQUIRE(fs::exists(dir / "meta.json"));
 
     const json m = json::parse(fileText(dir / "meta.json"));
+    // Re-review minor 9: the test build says so in its metadata.
+    CHECK(m.value("testBuild", std::string()) == "forced-failure");
     const json& f = m.at("failures");
     CHECK(f.at("failed").get<bool>());
     CHECK(f.at("count").get<std::int64_t>() > 0);
@@ -65,7 +69,8 @@ TEST_CASE("atype cli: an engine failure keeps the output and metadata and exits 
 
     const fs::path shipping = workDirectory("failure-shipping");
     writeBytes(shipping / "in.wav", wavBytes(in));
-    const RunResult plain = runAtype(shipping, {"encode", "in.wav", "out.wav"});
+    const RunResult plain = runAtype(shipping, {"encode", "in.wav", "out.wav", "--metadata", "meta.json"});
     INFO(plain.err);
     CHECK(plain.exitCode == 0);
+    CHECK_FALSE(json::parse(fileText(shipping / "meta.json")).contains("testBuild"));
 }

@@ -4,7 +4,8 @@
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §10, "Metadata"):
 //
-//   tool, command, blockSize, sampleRateHz;
+//   tool, testBuild ("forced-failure", in the test-only atype_forced_failure build only), command,
+//   blockSize, sampleRateHz;
 //   input {path, format, channels, sampleRateHz, frames}; output {path, format, clippedSamples};
 //   configuration {preset, presetLabel (null without --preset), parameters [{id, name, value, unit,
 //     label for the discrete rows}] in the table's order, bandsOn, bandClass

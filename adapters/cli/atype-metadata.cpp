@@ -281,6 +281,11 @@ std::string metadataJson(const EncodeReport& r) {
     Json j;
     j.beginObject();
     j.string("tool", "atype");
+#ifdef ACFX_ATYPE_TEST_FORCED_FAILURE
+    // The test-only build (atype_forced_failure, solves capped so the engine fails) says so, so its
+    // metadata is never mistaken for the shipping atype's (re-review minor 9).
+    j.string("testBuild", "forced-failure");
+#endif
     j.string("command", "encode");
     j.integer("blockSize", kBlockSize);
     j.number("sampleRateHz", static_cast<double>(r.sampleRate));
