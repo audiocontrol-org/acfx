@@ -18,8 +18,9 @@
 //   - prepare refuses an unsupported rate (32 and 320 kHz) and more than 2 channels, naming what is
 //     supported;
 //   - status: at the defaults (the studio trick, Estimated) reference is false; with all four bands
-//     on it is false while the mask crossfades and true after; the real-time warning is
-//     "unmeasured" on a build with no pinned ceiling (this test build), never a pass.
+//     on it is false while the mask crossfades and true after; the real-time warning reads this
+//     build's pinned row (its identity detected by CMake: x86_64 on a baseline x86-64 Linux build),
+//     and "unmeasured" (never a pass) where the build has no identity.
 //   - review fixes (2026-12-17): snapping (a value within 1e-5 of its range of its reference
 //     position is that position, 0.5e-5 snaps, 2e-5 does not); the warning's margin at its boundary
 //     (FS = C − 6 dB is within, the next double above warns, a NaN ceiling is unmeasured); every
@@ -194,12 +195,18 @@ TEST_CASE("prepare refuses an unsupported rate or channel count, naming what is 
     for (double rate : ATypeEncoderEffect::kSupportedRatesHz) CHECK_NOTHROW(fx.prepare(acfx::ProcessContext{rate, 512, 2}));
 }
 
-TEST_CASE("status: reference only for all bands on at reference, not while crossfading; real time unmeasured here") {
+TEST_CASE("status: reference only for all bands on at reference, not while crossfading; real time from this build's row") {
     ATypeEncoderEffect fx;
     prepareMono(fx, 512);
     CHECK_FALSE(fx.status().reference);  // the studio trick is Estimated
-    CHECK(fx.status().realtime == fx::RealtimeWarning::unmeasured);
-    CHECK(std::isnan(fx.status().ceilingDbv));
+    const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(acfx::a_type_encoder::thisBuild(), kRate, fx.status().vectorPath, 1);
+    if (acfx::a_type_encoder::thisBuild() == nullptr) {
+        CHECK(fx.status().realtime == fx::RealtimeWarning::unmeasured);
+        CHECK(std::isnan(fx.status().ceilingDbv));
+    } else {
+        CHECK(fx.status().ceilingDbv == pinned);
+        CHECK(fx.status().realtime == fx::realtimeWarningFor(fx.status().fullScaleDbv, pinned));
+    }
     setPlain(fx, acfx::kATypeBand1, 1.0f);
     setPlain(fx, acfx::kATypeBand2, 1.0f);
     std::vector<float> x = sine(-20.0, 1000.0, 512);

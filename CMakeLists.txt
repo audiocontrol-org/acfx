@@ -38,6 +38,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/dependencies.cmake)
+# The A-type encoder's build identity (acfx_set_a_type_encoder_build), for every target that
+# compiles its effect.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-a-type-encoder-build.cmake)
 
 # ---------------------------------------------------------------------------
 # acfx_core — the platform-independent spine. Header-only (INTERFACE): the DSP
@@ -202,6 +205,7 @@ if(ACFX_BUILD_TESTS OR ACFX_BUILD_DESKTOP)
     target_link_libraries(acfx_a_type_encoder_scoring PRIVATE acfx_core nlohmann_json::nlohmann_json)
     target_compile_features(acfx_a_type_encoder_scoring PRIVATE cxx_std_20)
     target_compile_options(acfx_a_type_encoder_scoring PRIVATE -ffp-contract=off)
+    acfx_set_a_type_encoder_build(acfx_a_type_encoder_scoring)
     target_compile_definitions(acfx_a_type_encoder_scoring PRIVATE
       "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_SOURCE_DIR}/tests/fixtures/a-type-encoder/reference\""
       "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")

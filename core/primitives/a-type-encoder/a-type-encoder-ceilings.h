@@ -10,6 +10,11 @@
 //   it on a named build (ACFX_A_TYPE_ENCODER_BUILD, set by the build that the run measured), each
 //   failing level confirmed by a 2-of-3 vote before it counts (operator, 2026-12-17). The effect
 //   reads the row for its channel count; nothing measures at run time.
+// The build identity (operator decision "detect and use", 2026-12-17): ACFX_A_TYPE_ENCODER_BUILD,
+//   set only by acfx_set_a_type_encoder_build (cmake/acfx-a-type-encoder-build.cmake) from the
+//   target's architecture and flags, with a token macro checked below against the compiler's own
+//   (#error on a mismatch); none elsewhere, where real time reads "unmeasured". It names the
+//   compiled build; the engine path (scalar or AVX2) is still chosen at run time.
 // Written by: the effect benchmark's "write the effect's ceilings" run
 //   (tests/core/a-type-encoder-effect-benchmark-test.cpp), per build (the shipping-flag targets
 //   x86_64 and x86_64_v3) and path, between the markers below; each row's comment names the
@@ -17,6 +22,18 @@
 //   real time always warns there.
 // Omits: any build or platform the run has not measured: there the lookup finds nothing and the
 //   effect reports real time as unmeasured (design §5), never as a pass.
+
+#if defined(ACFX_A_TYPE_ENCODER_BUILD_X86_64_V3)
+#if !defined(__x86_64__) || !defined(__AVX2__)
+#error "ACFX_A_TYPE_ENCODER_BUILD x86_64_v3 needs an x86-64 compile with AVX2 (-march=x86-64-v3)"
+#endif
+#elif defined(ACFX_A_TYPE_ENCODER_BUILD_X86_64)
+#if !defined(__x86_64__) || defined(__AVX2__)
+#error "ACFX_A_TYPE_ENCODER_BUILD x86_64 needs a baseline x86-64 compile (no AVX2)"
+#endif
+#elif defined(ACFX_A_TYPE_ENCODER_BUILD)
+#error "ACFX_A_TYPE_ENCODER_BUILD is set only by acfx_set_a_type_encoder_build, with its token macro"
+#endif
 
 #include <array>
 #include <cmath>
