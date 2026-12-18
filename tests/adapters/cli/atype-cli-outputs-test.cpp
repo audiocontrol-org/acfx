@@ -1,6 +1,6 @@
 // atype-cli-outputs-test.cpp: how the `atype` CLI treats the files it writes (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; Task 8 review C1, I1,
-// I3):
+// I2, I3):
 //   - the audio and the metadata are written to temporary files beside their targets and renamed
 //     over them only when the run succeeds; a failed run leaves every existing file as it was
 //     (a previous output, a previous metadata file, a read-only output) and leaves no temporary
@@ -9,7 +9,9 @@
 //     with exit 5 and left alone (C1);
 //   - an output that is the input under another name (a hard link) is refused with exit 2, and
 //     the input is left intact (I3);
-//   - a write failure is detected (/dev/full, where the system has it), exit 5 (I1).
+//   - a write failure is detected (/dev/full, where the system has it), exit 5 (I1);
+//   - an output too large for a RIFF WAV (over 4 GiB) is refused before anything is written,
+//     exit 7 (I2), on a sparse input file whose header declares the length (no real 4 GiB file).
 
 #include "atype-cli-test-support.h"
 
@@ -160,4 +162,30 @@ TEST_CASE("atype cli: a write failure is detected (/dev/full)") {
     CHECK(meta.err.find("/dev/full") != std::string::npos);
     CHECK_FALSE(fs::exists(dir / "out.wav"));
     checkNoTemporaryFiles(dir);
+}
+
+TEST_CASE("atype cli: an output over a RIFF WAV's 4 GiB is refused before anything is written") {
+    const fs::path dir = workDirectory("outputs-too-large");
+    // A sparse 16-bit mono input declaring 1.1 G frames (2.2 GB of zeros, no disk blocks): as
+    // 32-bit float its output would hold 4.4 GB of audio.
+    const std::uint32_t dataBytes = 2u * 1100000000u;
+    WavFile w = makeWav({}, 1, 48000, SampleFormat::pcm16);
+    std::vector<std::uint8_t> header = wavBytes(w);
+    header[40] = static_cast<std::uint8_t>(dataBytes & 0xff);
+    header[41] = static_cast<std::uint8_t>((dataBytes >> 8) & 0xff);
+    header[42] = static_cast<std::uint8_t>((dataBytes >> 16) & 0xff);
+    header[43] = static_cast<std::uint8_t>((dataBytes >> 24) & 0xff);
+    const std::uint32_t riff = 36 + dataBytes;
+    for (int i = 0; i < 4; ++i) header[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((riff >> (8 * i)) & 0xff);
+    writeBytes(dir / "long.wav", header);
+    fs::resize_file(dir / "long.wav", 44 + static_cast<std::uintmax_t>(dataBytes));
+    const RunResult r = runAtype(dir, {"encode", "long.wav", "out.wav", "--format", "float32", "--metadata", "meta.json"});
+    INFO(r.err);
+    CHECK(r.exitCode == 7);
+    CHECK(r.err.find("4 GiB") != std::string::npos);
+    CHECK(r.err.find("4400000000") != std::string::npos);
+    CHECK_FALSE(fs::exists(dir / "out.wav"));
+    CHECK_FALSE(fs::exists(dir / "meta.json"));
+    checkNoTemporaryFiles(dir);
+    fs::remove(dir / "long.wav");
 }

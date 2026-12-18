@@ -12,7 +12,9 @@
 //   3  the input cannot be read (missing, not a RIFF WAV, truncated);
 //   4  the input is not supported (sample format, channel count, sample rate, a NaN or infinite
 //      float sample);
-//   5  an output cannot be written (the audio or the metadata).
+//   5  an output cannot be written (the audio or the metadata);
+//   7  the output is not supported: its audio would exceed what a RIFF WAV can hold (4 GiB; RF64
+//      is not written).
 // Omits: printing (atype-main.cpp).
 
 #include <stdexcept>
@@ -27,6 +29,7 @@ enum ExitCode : int {
     kExitUnreadableInput = 3,
     kExitUnsupportedInput = 4,
     kExitUnwritableOutput = 5,
+    kExitUnsupportedOutput = 7,
 };
 
 class CliError : public std::runtime_error {

@@ -66,6 +66,18 @@ std::string sampleFormatNames() {
     return "pcm16, pcm24, pcm32, float32";
 }
 
+void checkFitsRiffWav(std::uint64_t frames, int channels, SampleFormat format, const std::string& name) {
+    const std::uint64_t data = frames * static_cast<std::uint64_t>(channels) * static_cast<std::uint64_t>(bitsOf(format) / 8);
+    // The RIFF size counts "WAVE", the 24-byte fmt chunk, the data chunk's 8-byte header, the data
+    // and its pad byte.
+    constexpr std::uint64_t kRiffMax = 0xFFFFFFFFull;
+    if (4 + 24 + 8 + data + (data & 1) > kRiffMax) {
+        throw CliError(kExitUnsupportedOutput, "the output " + inQuotes(name) + " would hold " + std::to_string(data) + " bytes of " +
+                                                   sampleFormatName(format) + " audio; a RIFF WAV holds at most " +
+                                                   std::to_string(kRiffMax - 36) + " (4 GiB), and RF64 output is not supported");
+    }
+}
+
 const char* drWavVersion() noexcept {
     return DRWAV_VERSION_STRING;
 }

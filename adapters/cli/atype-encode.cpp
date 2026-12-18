@@ -58,6 +58,9 @@ EncodeReport runEncode(const EncodeOptions& options) {
         throw CliError(kExitUnsupportedInput, "the input '" + options.inputPath + "': " + e.what());
     }
 
+    // Before anything is written: the output must fit a RIFF WAV (review I2).
+    checkFitsRiffWav(reader.frames(), report.channels, report.outputFormat, options.outputPath);
+
     // Each output goes to a temporary file beside its target and replaces it only once everything
     // has succeeded (review C1): a failed run leaves every existing file as it was.
     std::optional<OutputFile> metadata;

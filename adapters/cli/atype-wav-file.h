@@ -37,6 +37,10 @@ const char* sampleFormatName(SampleFormat f) noexcept;
 std::optional<SampleFormat> sampleFormatFromName(const std::string& name) noexcept;
 // "pcm16, pcm24, pcm32, float32", for messages.
 std::string sampleFormatNames();
+// Throws CliError (kExitUnsupportedOutput) when `frames` frames of `channels` channels in `format`
+// would not fit a RIFF WAV (its RIFF size field, 4 bytes: at most 4 GiB − 1 in all; review I2).
+// RF64 is not written.
+void checkFitsRiffWav(std::uint64_t frames, int channels, SampleFormat format, const std::string& name);
 // dr_wav's version ("0.14.6").
 const char* drWavVersion() noexcept;
 
