@@ -133,12 +133,11 @@ int PluginProcessor::getCurrentProgram() { return currentProgram_.load(std::memo
 
 void PluginProcessor::setCurrentProgram(int index) {
     if (index < 0 || index >= programCountOf<AppEffect>()) return;
-    // A program never changes the effect's Bypass (operator decision 2026-12-18): the host's
-    // bypass is bound to it.
-    const std::optional<ParamId> bypass = bypassParameterOf<AppEffect>();
+    // Only the parameters the effect's presets set (its presetSetsParameter: for the A-type
+    // encoder every one but Bypass, operator decision 2026-12-18, so the host's bypass, bound to
+    // it, never moves).
     parameters_.beginTransaction();
-    const bool any = forEachProgramValue<AppEffect>(index, parameters_.size(), [this, bypass](std::size_t i, float plain) {
-        if (bypass && parameters_.descriptor(i).id.value == bypass->value) return;
+    const bool any = forEachProgramValue<AppEffect>(index, parameters_.size(), [this](std::size_t i, float plain) {
         parameters_.setPlainValue(i, plain);
     });
     parameters_.endTransaction();

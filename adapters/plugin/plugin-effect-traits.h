@@ -16,6 +16,8 @@
 //   - presetCount(), presetName(i), presetPlainValues(i), defaultPreset(): the
 //     effect's presets, offered as the host's programs; each value array holds a
 //     plain value per parameter, in the order of parameters();
+//   - presetSetsParameter(i): whether a preset sets parameter i (in the order of parameters());
+//     a program leaves the others alone. Without it a preset sets every parameter;
 //   - kFlushesSubnormals: the effect flushes its own subnormals, so the plugin
 //     sets no FTZ/DAZ of its own. Its output is then the effect's own unless the
 //     host itself runs with DAZ, which changes only subnormal inputs (below about
@@ -80,14 +82,19 @@ int defaultProgramOf() {
         return 0;
 }
 
-// Calls fn(parameterIndex, plainValue) for every parameter of the preset `index`; false (and no
-// call) when the effect has no presets or the index is out of range.
+// Calls fn(parameterIndex, plainValue) for every parameter the preset `index` sets (all of them,
+// or those the effect's presetSetsParameter names); false (and no call) when the effect has no
+// presets or the index is out of range.
 template <typename E, typename Fn>
 bool forEachProgramValue(int index, std::size_t parameterCount, Fn&& fn) {
     if constexpr (EffectWithPresets<E>) {
         if (index < 0 || index >= programCountOf<E>()) return false;
         const auto values = E::presetPlainValues(static_cast<std::size_t>(index));
-        for (std::size_t i = 0; i < parameterCount; ++i) fn(i, values[i]);
+        for (std::size_t i = 0; i < parameterCount; ++i) {
+            if constexpr (requires { { E::presetSetsParameter(i) } -> std::convertible_to<bool>; })
+                if (!E::presetSetsParameter(i)) continue;
+            fn(i, values[i]);
+        }
         return true;
     } else {
         (void)index;

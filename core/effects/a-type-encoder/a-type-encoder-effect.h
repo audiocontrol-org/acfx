@@ -91,6 +91,8 @@ public:
         return a_type_encoder_effect::presetValues(a_type_encoder_effect::kPresets[i]);
     }
     static constexpr std::size_t defaultPreset() noexcept { return a_type_encoder_effect::kDefaultPreset; }
+    // Which parameters a preset sets: every one but Bypass (design §9, operator decision 2026-12-18).
+    static constexpr bool presetSetsParameter(std::size_t p) noexcept { return a_type_encoder_effect::presetSetsParameter(p); }
     static constexpr bool kFlushesSubnormals = true;
 
     ATypeEncoderEffect() noexcept { config_ = a_type_encoder_effect::configurationFrom(a_type_encoder_effect::defaultValues()); }
