@@ -5,7 +5,8 @@
 //   2  the command line (no command, an unknown command or flag, a missing or bad value, a value
 //      outside the parameter table's range, a repeated flag, the output naming the input);
 //   3  the input cannot be read (missing, not a RIFF WAV, truncated);
-//   4  the input is not supported (its sample format, more than two channels, its sample rate);
+//   4  the input is not supported (its sample format, more than two channels, its sample rate, a
+//      NaN or infinite float sample, review I4);
 //   5  an output cannot be written (the audio or the metadata).
 // No output file is left behind by a failed run. `--help` prints the usage and exits 0.
 
@@ -13,6 +14,8 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -129,12 +132,22 @@ TEST_CASE("atype cli: an unsupported input exits 4") {
     writeBytes(dir / "alaw.wav", wavBytes(alaw));
     writeBytes(dir / "three.wav", wavBytes(makeWav(testSignal(1, 300, 48000.0), 3, 48000, SampleFormat::pcm16)));
     writeBytes(dir / "rate.wav", wavBytes(makeWav(testSignal(1, 300, 22050.0), 1, 22050, SampleFormat::pcm16)));
+    // Non-finite float samples (review I4): a NaN at frame 700 of a mono file (past the first
+    // block), an infinity at frame 7, channel 1, of a stereo one.
+    std::vector<float> nan = testSignal(1, 1000, 48000.0);
+    nan[700] = std::nanf("");
+    writeBytes(dir / "nan.wav", wavBytes(makeWav(nan, 1, 48000, SampleFormat::float32)));
+    std::vector<float> inf = testSignal(2, 1000, 48000.0);
+    inf[7 * 2 + 1] = -std::numeric_limits<float>::infinity();
+    writeBytes(dir / "inf.wav", wavBytes(makeWav(inf, 2, 48000, SampleFormat::float32)));
     const std::vector<ErrorCase> cases{
         {"8-bit PCM", {"encode", "eight-bit.wav", "out.wav"}, 4, {"eight-bit.wav", "8-bit", "16-, 24- and 32-bit"}},
         {"64-bit float", {"encode", "double.wav", "out.wav"}, 4, {"double.wav", "64-bit", "32-bit float"}},
         {"A-law", {"encode", "alaw.wav", "out.wav"}, 4, {"alaw.wav", "format tag 6"}},
         {"three channels", {"encode", "three.wav", "out.wav"}, 4, {"three.wav", "3 channels", "1 or 2"}},
         {"22.05 kHz", {"encode", "rate.wav", "out.wav"}, 4, {"rate.wav", "22050", "44100", "192000"}},
+        {"NaN sample", {"encode", "nan.wav", "out.wav"}, 4, {"nan.wav", "not finite", "frame 700", "channel 0"}},
+        {"infinite sample", {"encode", "inf.wav", "out.wav"}, 4, {"inf.wav", "not finite", "frame 7", "channel 1"}},
     };
     for (const ErrorCase& c : cases) checkError(dir, c);
 }

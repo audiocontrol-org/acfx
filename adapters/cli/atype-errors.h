@@ -10,7 +10,8 @@
 //   2  the command line (unknown command or option, a missing or bad value, a value outside the
 //      parameter table's range, a repeated option, an output naming the input);
 //   3  the input cannot be read (missing, not a RIFF WAV, truncated);
-//   4  the input is not supported (sample format, channel count, sample rate);
+//   4  the input is not supported (sample format, channel count, sample rate, a NaN or infinite
+//      float sample);
 //   5  an output cannot be written (the audio or the metadata).
 // Omits: printing (atype-main.cpp).
 

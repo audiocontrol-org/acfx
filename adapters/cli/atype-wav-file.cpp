@@ -135,6 +135,13 @@ std::size_t WavReader::read(float* out, std::size_t maxFrames) {
     for (std::size_t i = 0; i < n * samplesPerFrame; ++i, p += bytesPerSample) {
         if (format_ == SampleFormat::float32) {
             std::memcpy(&out[i], p, sizeof(float));
+            if (!std::isfinite(out[i])) {
+                const std::uint64_t frame = framesRead_ - n + i / samplesPerFrame;
+                throw CliError(kExitUnsupportedInput, "the input " + inQuotes(path_) + " holds a sample that is not finite (" +
+                                                          (std::isnan(out[i]) ? "NaN" : out[i] > 0 ? "+infinity" : "-infinity") +
+                                                          ") at frame " + std::to_string(frame) + ", channel " +
+                                                          std::to_string(i % samplesPerFrame) + " (both counted from 0)");
+            }
             continue;
         }
         std::uint32_t u = 0;

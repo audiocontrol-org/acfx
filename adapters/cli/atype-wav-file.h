@@ -13,7 +13,8 @@
 //     float is read and written as is;
 //   - WavReader: opens and checks an input (CliError kExitUnreadableInput when it cannot be read as
 //     RIFF WAV, kExitUnsupportedInput for any other format), reads float frames, and refuses a file
-//     holding fewer frames than its header declares (truncated);
+//     holding fewer frames than its header declares (truncated) and a float sample that is NaN or
+//     infinite (kExitUnsupportedInput, naming its frame and channel; review I4);
 //   - WavWriter: creates an output in a given format (CliError kExitUnwritableOutput when it
 //     cannot), writes float frames, and finalises the header on close.
 // Omits: dr_wav itself (atype-wav-file.cpp holds its implementation, and nothing else includes it).
