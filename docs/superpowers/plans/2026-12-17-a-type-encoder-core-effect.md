@@ -343,6 +343,18 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - Tests: `tests/adapters/plugin/` (desktop configured with `-DACFX_BUILD_TESTS=ON`; no plugin tests existed
     before): the §4.1 table (names, kinds, ranges, units, defaults), the timing skew, layouts, identity, a refused
     rate, audio.
+  - **Review and operator decisions, 2026-12-18:**
+    - JUCE re-exports the shared code's compile definitions to the VST3/CLAP wrappers; `acfx_add_effect_plugin` now
+      keeps `ACFX_EFFECT_TYPE`, `ACFX_EFFECT_HEADER` and `ACFX_A_TYPE_ENCODER_MEASURED_FLAGS` out of that re-export,
+      so only the shared code compiles with the measured macro. ctest `a_type_encoder_measured_flags_targets`
+      checks, from `compile_commands.json`, that no target which skipped the identity helper has it (I2).
+    - The plugin test reads the identity from the effect inside the plugin (`status().build`), not re-derived (M8).
+    - Session state (versioned XML, refused if unknown, applied as one transaction), the four presets as programs
+      through the host-parameter path, the host's bypass is the effect's Bypass, `reset()` forwarded, no FTZ/DAZ
+      for the A-type effect, only changed parameters pushed, typed text in units, × for the timing, VST3
+      Fx|Dynamics, no checkout path in the plugins or atype (`-ffile-prefix-map`).
+    - A refused sample rate stays silent (operator). Plugin tests are local only (operator).
+    - A ctest that matches no doctest case now fails; 53 test case names with ';' were renamed so they run.
 
 ### Task 10: Docs and hand-off
 
