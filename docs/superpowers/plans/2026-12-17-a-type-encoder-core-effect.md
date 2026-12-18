@@ -315,7 +315,7 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
 
 ### Task 9: The plugin target
 
-- [ ] Add an `acfx_add_effect_plugin` call to `adapters/plugin/CMakeLists.txt`:
+- [x] Add an `acfx_add_effect_plugin` call to `adapters/plugin/CMakeLists.txt`:
   - EFFECT_TYPE `acfx::ATypeEncoderEffect`;
   - PRODUCT "acfx A-Type Encoder" (no "Dolby", record §3);
   - a unique PLUGIN_CODE and CLAP_ID `org.acfx.a-type-encoder`;
@@ -323,12 +323,26 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - Development builds use the harmonic-readout editor (record §7).
   - The plugin's targets that compile the effect call `acfx_use_a_type_encoder_measured_flags` (`-O3
     -ffp-contract=fast`, the measured flags; design §5); any other flags read "unmeasured".
-- [ ] Build the target under the `desktop` preset on this machine (VST3 and CLAP; AU is macOS only). If JUCE cannot
+- [x] Build the target under the `desktop` preset on this machine (VST3 and CLAP; AU is macOS only). If JUCE cannot
   build here, **stop and report**; do not work around it.
-- [ ] **Tests:**
+- [x] **Tests:**
   - any existing plugin tests run for the new target;
   - the parameter list the plugin exposes matches the table (names, ranges, defaults).
-- [ ] Commit and push.
+- [x] Commit and push.
+- **Done 2026-12-18:**
+  - Target `acfx_plugin_a_type_encoder`, PLUGIN_CODE `Aate` (the others: `Asvf`, `Amdl`); the shared-code target
+    calls `acfx_use_a_type_encoder_measured_flags` once (the VST3 and CLAP wrappers compile only their wrappers);
+    `acfx_add_effect_plugin` links no `juce_recommended_lto_flags`.
+  - Built under `desktop` on the Linux x86-64 desktop: `acfx A-Type Encoder.vst3` and `.clap`.
+  - Identity: the plugin's `plugin-processor.cpp` compiles with `-DACFX_A_TYPE_ENCODER_MEASURED_FLAGS=1 -O2 -g -O3
+    -ffp-contract=fast` and its preprocessor gives `ACFX_A_TYPE_ENCODER_BUILD "x86_64"`; the plugin test checks the
+    effect inside the plugin reads the pinned x86_64 rows at 48 kHz, mono and stereo.
+  - Adapter glue (all plugins): an effect's `prepare` that throws (the A-type encoder at an unsupported rate) no
+    longer escapes `prepareToPlay`; the plugin keeps the message (`prepareError()`), logs it, and is silent until a
+    later `prepareToPlay` succeeds. Mono and stereo only was already the factory's layout rule.
+  - Tests: `tests/adapters/plugin/` (desktop configured with `-DACFX_BUILD_TESTS=ON`; no plugin tests existed
+    before): the §4.1 table (names, kinds, ranges, units, defaults), the timing skew, layouts, identity, a refused
+    rate, audio.
 
 ### Task 10: Docs and hand-off
 
