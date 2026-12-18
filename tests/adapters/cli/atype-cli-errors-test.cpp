@@ -56,6 +56,15 @@ fs::path directoryWithInput(const std::string& name) {
     return dir;
 }
 
+// A mono 16-bit WAV with an empty data chunk, followed by `after` (its RIFF size counting them).
+std::vector<std::uint8_t> emptyDataThen(const std::vector<std::uint8_t>& after) {
+    std::vector<std::uint8_t> b = wavBytes(makeWav({}, 1, 48000, SampleFormat::pcm16));
+    b.insert(b.end(), after.begin(), after.end());
+    const std::uint32_t riff = static_cast<std::uint32_t>(b.size() - 8);
+    for (int i = 0; i < 4; ++i) b[4 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((riff >> (8 * i)) & 0xff);
+    return b;
+}
+
 }  // namespace
 
 TEST_CASE("atype cli: --help prints the usage and exits 0") {
@@ -144,7 +153,12 @@ TEST_CASE("atype cli: an input that cannot be read exits 3") {
         {"streaming size", {"encode", "streaming.wav", "out.wav"}, 3, {"streaming.wav", "0xFFFFFFFF", "unfinished"}},
         {"partial frame", {"encode", "partial-frame.wav", "out.wav"}, 3,
          {"partial-frame.wav", "3999 bytes", "not a whole number of 2-byte frames"}},
+        // Re-review minor 2: audio that starts with four letters is not a chunk (its "size" does
+        // not fit the file).
+        {"empty data chunk with ASCII-like audio after it", {"encode", "zero-asciiaudio.wav", "out.wav"}, 3,
+         {"zero-asciiaudio.wav", "declares an empty data chunk", "2048 bytes"}},
     };
+    writeBytes(dir / "zero-asciiaudio.wav", emptyDataThen(std::vector<std::uint8_t>(2048, 'A')));
     // Review M6: a file that exists but cannot be opened says so (not as root, who can open it).
 #ifndef _WIN32
     if (geteuid() != 0) cases.push_back({"unreadable", {"encode", "unreadable.wav", "out.wav"}, 3, {"cannot open", "unreadable.wav", "Permission denied"}});
@@ -156,10 +170,24 @@ TEST_CASE("atype cli: an input that cannot be read exits 3") {
 TEST_CASE("atype cli: an input with an empty data chunk encodes to an empty output") {
     const fs::path dir = workDirectory("errors-empty-data");
     writeBytes(dir / "empty.wav", wavBytes(makeWav({}, 1, 48000, SampleFormat::pcm16)));
-    const RunResult r = runAtype(dir, {"encode", "empty.wav", "out.wav"});
-    INFO(r.err);
-    CHECK(r.exitCode == 0);
-    CHECK(parseWav(readBytes(dir / "out.wav")).data.empty());
+    // Re-review minor 2: followed by a chunk whose ID is any printable ASCII (XMP's "_PMX"), by a
+    // LIST chunk, or by a lone pad byte (no chunk at all).
+    const auto chunk = [](const std::string& id, const std::string& body) {
+        std::vector<std::uint8_t> b(id.begin(), id.end());
+        put32(b, static_cast<std::uint32_t>(body.size()));
+        b.insert(b.end(), body.begin(), body.end());
+        return b;
+    };
+    writeBytes(dir / "zero-xmp.wav", emptyDataThen(chunk("_PMX", "abcd")));
+    writeBytes(dir / "zero-list.wav", emptyDataThen(chunk("LIST", "INFO")));
+    writeBytes(dir / "zero-junkpad.wav", emptyDataThen({0}));
+    for (const std::string name : {"empty.wav", "zero-xmp.wav", "zero-list.wav", "zero-junkpad.wav"}) {
+        CAPTURE(name);
+        const RunResult r = runAtype(dir, {"encode", name, "out.wav"});
+        INFO(r.err);
+        CHECK(r.exitCode == 0);
+        CHECK(parseWav(readBytes(dir / "out.wav")).data.empty());
+    }
 }
 
 TEST_CASE("atype cli: an unsupported input exits 4") {

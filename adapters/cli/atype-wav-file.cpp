@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 
 namespace acfx::atype_cli {
 namespace {
@@ -159,18 +160,25 @@ void WavReader::checkDeclaredData(bool seen, std::uint64_t bytes) const {
     }
 }
 
-// Whether the bytes after an empty data chunk start like another chunk (four ASCII characters of
-// a chunk ID, such as "LIST"), rather than audio.
+// Whether the bytes after an empty data chunk are not audio (re-review minor 2): a lone pad byte
+// (no chunk follows), or the 8-byte header of another chunk, whose ID is four printable ASCII
+// characters (0x20 to 0x7E: "LIST", XMP's "_PMX") and whose declared size fits in the file. Audio
+// that happens to start with four letters fails the size test.
 bool WavReader::chunkFollows() const {
-    std::FILE* f = std::fopen(path_.c_str(), "rb");
-    if (f == nullptr) return false;
-    unsigned char id[4] = {};
-    const bool read = std::fseek(f, static_cast<long>(impl_->wav.dataChunkDataPos), SEEK_SET) == 0 && std::fread(id, 1, 4, f) == 4;
-    std::fclose(f);
-    if (!read) return false;
-    for (unsigned char c : id)
-        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == ' ')) return false;
-    return true;
+    const std::uint64_t start = impl_->wav.dataChunkDataPos;
+    std::error_code ec;
+    const std::uint64_t fileSize = std::filesystem::file_size(path_, ec);
+    if (ec || fileSize <= start) return false;
+    if (fileSize - start == 1) return true;
+    if (fileSize - start < 8) return false;
+    std::ifstream f(path_, std::ios::binary);
+    unsigned char header[8] = {};
+    if (!f.seekg(static_cast<std::streamoff>(start)) || !f.read(reinterpret_cast<char*>(header), 8)) return false;
+    for (int i = 0; i < 4; ++i)
+        if (header[i] < 0x20 || header[i] > 0x7E) return false;
+    const std::uint64_t size = static_cast<std::uint64_t>(header[4]) | (static_cast<std::uint64_t>(header[5]) << 8) |
+                               (static_cast<std::uint64_t>(header[6]) << 16) | (static_cast<std::uint64_t>(header[7]) << 24);
+    return start + 8 + size <= fileSize;
 }
 
 WavReader::~WavReader() = default;
