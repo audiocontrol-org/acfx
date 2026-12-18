@@ -162,7 +162,7 @@ TEST_CASE("process equals processSample bit for bit") {
     for (int band = 1; band <= 4; ++band) CHECK(bitEqual(bySample.controlVolts(band), byBlock.controlVolts(band)));
 }
 
-TEST_CASE("prepare refuses 32 kHz, naming it; bands 1100 prepare (every band set is generated)") {
+TEST_CASE("prepare refuses 32 kHz, naming it, bands 1100 prepare (every band set is generated)") {
     lab::Encoder enc;
     try {
         enc.prepare(32000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
@@ -216,7 +216,7 @@ TEST_CASE("process() refuses spans of unequal length: NaN taps, false, state unt
     CHECK(bitEqual(a.pin8, b.pin8));
 }
 
-TEST_CASE("compressor(band) refuses a band outside 1-4; an off band's compressor is not prepared") {
+TEST_CASE("compressor(band) refuses a band outside 1-4, an off band's compressor is not prepared") {
     lab::Encoder enc;
     enc.prepare(48000.0, {true, true, true, true}, sharedTables(), eng::kReferenceSolverTolerances);
     CHECK_THROWS_AS(enc.compressor(0), std::out_of_range);

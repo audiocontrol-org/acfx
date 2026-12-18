@@ -232,7 +232,7 @@ double runKeyedEffect(CompressorEffect& fx, double mainFreqHz, double mainAmplit
 
 TEST_CASE("CompressorCore - sidechain HPF at 120 Hz yields substantially less "
           "gain reduction for a below-cutoff tone than an above-cutoff tone at "
-          "the same level; 0 Hz restores full-band detection (SC-006)") {
+          "the same level, 0 Hz restores full-band detection (SC-006)") {
     constexpr float  kHpfHz  = 120.0f;
     constexpr double kLowHz  = 60.0;   // below cutoff
     constexpr double kHighHz = 1000.0; // well above cutoff
@@ -281,7 +281,7 @@ TEST_CASE("CompressorCore - sidechain HPF at 120 Hz yields substantially less "
     CHECK(grLowHpfOff < -kReductionPresentDb);
 }
 
-TEST_CASE("CompressorCore - the sidechain HPF only shapes detection; the main "
+TEST_CASE("CompressorCore - the sidechain HPF only shapes detection, the main "
           "path is a pure scalar multiple of x, unfiltered (US8 independent "
           "test: main-path signal identity preserved except for gain)") {
     // If setSidechainHpf() were wired into the MAIN path instead of only the

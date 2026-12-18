@@ -160,7 +160,7 @@ TEST_CASE("every band set prepares and runs at every rate") {
     }
 }
 
-TEST_CASE("prepare refuses 32 kHz and takes bands 1100; a throw leaves it not prepared") {
+TEST_CASE("prepare refuses 32 kHz and takes bands 1100, a throw leaves it not prepared") {
     eng::RealtimeEncoder enc;
     enc.prepare(kRate, kStock, sharedLimiterTables(), sharedStringTables());
     CHECK(std::isfinite(enc.processSample(0.01).pin4));

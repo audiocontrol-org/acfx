@@ -67,7 +67,7 @@ std::int64_t snappedOnRamp(bool vector, double vc) {
 
 TEST_SUITE("a-type-encoder engine link") {
 
-TEST_CASE("the linked control voltage refuses a band outside 1-4 and an infinite value; NaN unlinks") {
+TEST_CASE("the linked control voltage refuses a band outside 1-4 and an infinite value, NaN unlinks") {
     lab::RealtimeEncoder enc;
     enc.prepare(kRate, base::kStock, base::liveLimiterTables(), base::liveStringTables());
     CHECK(std::isnan(enc.linkedControlVolts(1)));
@@ -205,7 +205,7 @@ TEST_CASE("the link corner is snapped on both paths: the C3 ramp's snapped itera
     }
 }
 
-TEST_CASE("held at the linked value, the loop law's slope is 0; unlinked it is the drive's own slope") {
+TEST_CASE("held at the linked value, the loop law's slope is 0, unlinked it is the drive's own slope") {
     for (int band = 1; band <= 4; ++band) {
         CAPTURE(band);
         const double baseline = gen::kBandParameters[band - 1].baselineControlV;

@@ -90,7 +90,7 @@ TEST_CASE("DynamicsModulator - zero depth is exactly zero across the full envelo
 // for every curve (T014/US2, contract "Signed depth" + "Curve law" rows;
 // SC-004).
 // ---------------------------------------------------------------------------
-TEST_CASE("DynamicsModulator - sign follows depth sign; magnitude is monotone in envNorm (T014/US2)") {
+TEST_CASE("DynamicsModulator - sign follows depth sign, magnitude is monotone in envNorm (T014/US2)") {
     DynamicsModulator mod;
 
     for (ModCurve curve : kAllCurves) {

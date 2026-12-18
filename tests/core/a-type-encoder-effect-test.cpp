@@ -122,7 +122,7 @@ TEST_CASE("the parameter table is the design's 4.1 table") {
     CHECK(params[acfx::kATypeStereoLink].choices[1] == "linked");
 }
 
-TEST_CASE("a -18 dBFS RMS 850 Hz sine at the defaults is 300 mV RMS at pin 10; FS is +7.54 dBV") {
+TEST_CASE("a -18 dBFS RMS 850 Hz sine at the defaults is 300 mV RMS at pin 10, FS is +7.54 dBV") {
     ATypeEncoderEffect fx;
     prepareMono(fx);
     // 960 samples are exactly 17 periods of 850 Hz at 48 kHz.
@@ -139,7 +139,7 @@ TEST_CASE("a -18 dBFS RMS 850 Hz sine at the defaults is 300 mV RMS at pin 10; F
     CHECK(fx.status().fullScaleDbv == doctest::Approx(20.0 * std::log10(0.3) + 18.0).epsilon(1e-14));
 }
 
-TEST_CASE("a parameter changes nothing until the next process call latches it; normalized defaults are exact") {
+TEST_CASE("a parameter changes nothing until the next process call latches it, normalized defaults are exact") {
     ATypeEncoderEffect fx;
     prepareMono(fx);
     for (std::size_t p = 0; p < acfx::kATypeParamCount; ++p) {
@@ -157,7 +157,7 @@ TEST_CASE("a parameter changes nothing until the next process call latches it; n
     CHECK(std::isfinite(fx.configuration().outputGain));  // a normalized NaN: whatever denormalize makes of it, in range
 }
 
-TEST_CASE("an Output gain change ramps linearly over 20 ms; the engine is untouched") {
+TEST_CASE("an Output gain change ramps linearly over 20 ms, the engine is untouched") {
     ATypeEncoderEffect plain, ramped;
     prepareMono(plain);
     prepareMono(ramped);
@@ -197,7 +197,7 @@ TEST_CASE("prepare refuses an unsupported rate or channel count, naming what is 
     for (double rate : ATypeEncoderEffect::kSupportedRatesHz) CHECK_NOTHROW(fx.prepare(acfx::ProcessContext{rate, 512, 2}));
 }
 
-TEST_CASE("status: reference only for all bands on at reference, not while crossfading; real time from the build's row") {
+TEST_CASE("status: reference only for all bands on at reference, not while crossfading, real time from the build's row") {
     ATypeEncoderEffect fx;
     // This target has no build identity (not the measured flags), so the build is named through
     // the test-only seam: the x86_64 rows, read for this path, one channel, unlinked.
@@ -247,7 +247,7 @@ TEST_CASE("the real-time warning at its margin's boundary") {
     CHECK(fx::realtimeWarningFor(fsAtBoundary, std::nan("")) == fx::RealtimeWarning::unmeasured);
 }
 
-TEST_CASE("every value is sanitized: NaN to its default, out of range clamped; no NaN out; config is what runs") {
+TEST_CASE("every value is sanitized: NaN to its default, out of range clamped, no NaN out, config is what runs") {
     ATypeEncoderEffect fx;
     prepareMono(fx, 512);
     fx::PlainValues v = fx::defaultValues();
@@ -348,7 +348,7 @@ TEST_CASE("a block with a channel count other than the prepared one is silent an
     CHECK(fx.status().channelMismatches == 1);
 }
 
-TEST_CASE("prepare takes the committed set; a later value latches at the first block") {
+TEST_CASE("prepare takes the committed set, a later value latches at the first block") {
     ATypeEncoderEffect fx;
     setPlain(fx, acfx::kATypeAmount, 40.0f);
     prepareMono(fx, 512);

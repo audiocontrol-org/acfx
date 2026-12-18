@@ -229,7 +229,7 @@ TEST_CASE("the limiter extension: the table inside, its last segment continued b
     }
 }
 
-TEST_CASE("decision 7 on the converged drive: beyond the table recorded by value; loud but inside runs ok") {
+TEST_CASE("decision 7 on the converged drive: beyond the table recorded by value, loud but inside runs ok") {
     const double top = sharedLimiterTables().band(2).drive.back();
     Engine comp;
     comp.prepare(2, 48000.0, sharedLimiterTables(), sharedStringTables());

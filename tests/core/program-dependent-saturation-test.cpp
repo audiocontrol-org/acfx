@@ -227,7 +227,7 @@ void configureStepCore(ProgramDependentSaturationCore& core, DetectMode mode,
 // THD floor -- the signature program-dependent contrast.
 // ===========================================================================
 
-TEST_CASE("dynamic drive depth makes THD rise with input level; static is flat-ish "
+TEST_CASE("dynamic drive depth makes THD rise with input level, static is flat-ish "
           "(T012/US1, SC-001)") {
     // Dynamic: base drive 0 dB, a strong positive drive depth, linear curve.
     ProgramDependentSaturationCore dyn;
@@ -342,7 +342,7 @@ TEST_CASE("a level step drives the modulation to ~63% of target within the attac
 // negative offset to pull drive down without clamping at 0 dB.
 // ===========================================================================
 
-TEST_CASE("negative drive depth decreases THD with level; +/- depths mirror about the "
+TEST_CASE("negative drive depth decreases THD with level, +/- depths mirror about the "
           "static base (T021/US5, SC-004)") {
     constexpr float kBaseDriveDb = 24.0f;
     constexpr float kDepthMag    = 0.7f;
@@ -459,7 +459,7 @@ TEST_CASE("linear/log/exp curves at equal depth give distinguishable THD traject
 // smoother, so it reaches the 63% crossing strictly LATER than peak.
 // ===========================================================================
 
-TEST_CASE("peak vs rms detection give different (characterized) step responses; peak "
+TEST_CASE("peak vs rms detection give different (characterized) step responses, peak "
           "hits ~63% in the attack time (T025/US7, SC-005)") {
     constexpr float       kAttackSeconds = 0.010f;                       // 10 ms
     constexpr double      kTauSamples    = kAttackSeconds * kSampleRate; // 480 samples

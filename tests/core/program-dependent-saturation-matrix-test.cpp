@@ -211,7 +211,7 @@ void configureBaseline(ProgramDependentSaturationCore& core) {
 // (symmetric) shape, so with no bias the even-harmonic content is ~0 at every
 // level -- the clean zero-depth reference.
 // ===========================================================================
-TEST_CASE("[T019][US4] bias depth shifts even-harmonic asymmetry with level; zero depth is flat (SC-003)") {
+TEST_CASE("[T019][US4] bias depth shifts even-harmonic asymmetry with level, zero depth is flat (SC-003)") {
     // Baseline symmetric even-harmonic ceiling: softClip with no bias leaks
     // essentially no 2nd harmonic (two decades above the ~1e-6 leakage floor).
     constexpr double kEvenFloor      = 0.02;
@@ -284,7 +284,7 @@ TEST_CASE("[T019][US4] bias depth shifts even-harmonic asymmetry with level; zer
 // high tone => tilt = mag(7000)/mag(250) BRIGHTENS with level. Only toneDepth
 // is engaged; tone is applied per-block via newBlock() in captureSteady().
 // ===========================================================================
-TEST_CASE("[T019][US4] tone depth brightens spectral tilt with level; zero depth is flat (SC-003)") {
+TEST_CASE("[T019][US4] tone depth brightens spectral tilt with level, zero depth is flat (SC-003)") {
     // Minimum level-driven brightening (actual modeled rise is far larger) and
     // the flat-band tolerance for the zero-depth (level-independent) reference.
     constexpr double kTiltRiseFactor = 1.15;  // tilt_hi > tilt_lo * this
@@ -356,7 +356,7 @@ TEST_CASE("[T019][US4] tone depth brightens spectral tilt with level; zero depth
 // output equals the dry input, larger as the wet path dominates. Only mixDepth
 // is engaged. At mixDepth=0 (staticMix=0) the output is byte-dry at all levels.
 // ===========================================================================
-TEST_CASE("[T019][US4] mix depth shifts the wet/dry blend with level; zero depth stays dry (SC-003)") {
+TEST_CASE("[T019][US4] mix depth shifts the wet/dry blend with level, zero depth stays dry (SC-003)") {
     constexpr double kWetPresent    = 0.10;   // high-level modulated output is clearly wet
     constexpr double kWetRiseMargin = 0.05;   // minimum level-driven wetness rise
     constexpr double kDryFloor      = 1.0e-4; // mix=0 => output == dry (near-exact)

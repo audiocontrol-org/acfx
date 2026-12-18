@@ -283,7 +283,7 @@ TEST_CASE("IN-GRAN: a 48-frame ring is not asked for a phantom 49th frame while 
 // IN4 — sink back-pressure: retried, not dropped
 // ============================================================================
 
-TEST_CASE("IN4: a partial accept is retried next pass; nothing is lost or duplicated") {
+TEST_CASE("IN4: a partial accept is retried next pass, nothing is lost or duplicated") {
     TestRing ring(0);
     pushFrames(
         ring, 4, [](int frame) { return static_cast<float>(frame + 1) / kInt16Scale; },

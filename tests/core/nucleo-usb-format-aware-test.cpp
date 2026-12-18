@@ -180,7 +180,7 @@ void checkRoundTrip(AudioFormat format, float tolerance) {
 // FA1: byte accounting is format-aware; the no-arg overload is untouched
 // ============================================================================
 
-TEST_CASE("FA1: maxPayloadBytes() is unchanged; maxPayloadBytes(format) agrees for Pcm16 "
+TEST_CASE("FA1: maxPayloadBytes() is unchanged, maxPayloadBytes(format) agrees for Pcm16 "
           "and returns the 294 B packed-24 worst case for Pcm24") {
     CHECK(UsbOutPath::maxPayloadBytes() == 196);
     CHECK(UsbOutPath::maxPayloadBytes(AudioFormat::Pcm16) == 196);
@@ -252,7 +252,7 @@ TEST_CASE("FA3: a torn Pcm24 payload truncates to whole 6-byte frames and counts
 // FA4 / FA5: UsbInPath::service(), Pcm24
 // ============================================================================
 
-TEST_CASE("FA4: service() encodes a room-bounded pull as packed-24 wire bytes; room->frames "
+TEST_CASE("FA4: service() encodes a room-bounded pull as packed-24 wire bytes, room->frames "
           "uses the ACTIVE format's 6 B/frame") {
     TestRing ring(0);
     pushFrames(

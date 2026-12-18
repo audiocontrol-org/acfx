@@ -61,7 +61,7 @@ void setPlain(ATypeEncoderEffect& e, acfx::ATypeEncoderParam p, float plain) {
 
 TEST_SUITE("a-type-encoder effect presets") {
 
-TEST_CASE("the four presets of design 9, labelled with their class; the default is the studio trick") {
+TEST_CASE("the four presets of design 9, labelled with their class, the default is the studio trick") {
     REQUIRE(fx::kPresets.size() == 4);
     const std::array<std::array<bool, 4>, 4> bands{{{true, true, true, true}, {false, false, true, true}, {false, false, true, false}, {false, false, false, true}}};
     for (std::size_t i = 0; i < 4; ++i) {

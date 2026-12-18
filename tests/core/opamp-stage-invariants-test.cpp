@@ -90,7 +90,7 @@ TEST_CASE("OpAmpClipperSolver - clipper saturates near the diode drop under larg
 // offset — the two populations are distinguishable by the same measurement.
 // ===========================================================================
 
-TEST_CASE("OpAmpClipperSolver - symmetric population is odd-symmetric; asymmetric shows DC offset (SC-004)") {
+TEST_CASE("OpAmpClipperSolver - symmetric population is odd-symmetric, asymmetric shows DC offset (SC-004)") {
     const DiodeSpec d = diodeSpec();
 
     double maxSymOffset = 0.0;

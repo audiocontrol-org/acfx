@@ -136,7 +136,7 @@ TEST_CASE("detector timing is log-skewed: the normalized midpoint is 1x") {
     CHECK(std::abs(timing.getDefaultValue() - 0.5f) <= 1e-6f);
 }
 
-TEST_CASE("plugin layouts: mono and stereo, the same in and out; nothing else") {
+TEST_CASE("plugin layouts: mono and stereo, the same in and out, nothing else") {
     PluginProcessor proc;
     auto layout = [](const juce::AudioChannelSet& in, const juce::AudioChannelSet& out) {
         juce::AudioProcessor::BusesLayout l;

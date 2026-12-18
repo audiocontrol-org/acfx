@@ -183,7 +183,7 @@ TEST_CASE("presetConfig() realizes the documented per-preset matrix (T029, US9, 
 // SC-008). No NaN/Inf in any case.
 // ---------------------------------------------------------------------------
 
-TEST_CASE("selecting `none` matches the zero-depth baseline; opto/variMu/tapeComp "
+TEST_CASE("selecting `none` matches the zero-depth baseline, opto/variMu/tapeComp "
           "diverge from it (T029, US9, SC-008)") {
     constexpr int kBlockSize = 4800; // 100 ms at 48 kHz
     constexpr float kSampleRate = 48000.0f;

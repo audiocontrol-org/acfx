@@ -205,7 +205,7 @@ TEST_CASE("Amount refuses a value outside 0-1 or not finite") {
     CHECK(enc.amount() == 0.0);
 }
 
-TEST_CASE("Amount 0: pin 4 is the direct branch alone; the control voltages do not depend on Amount") {
+TEST_CASE("Amount 0: pin 4 is the direct branch alone, the control voltages do not depend on Amount") {
     for (bool vector : paths()) {
         CAPTURE(vector);
         constexpr double rate = 48000.0;

@@ -218,7 +218,7 @@ TEST_CASE("decision 7: a drive beyond the table records the failure and returns 
     CHECK(h.limiterFailed());
 }
 
-TEST_CASE("the make-up section: a trial changes nothing; accepted outputs follow direct form I") {
+TEST_CASE("the make-up section: a trial changes nothing, accepted outputs follow direct form I") {
     for (double rate : {48000.0, 64000.0, 320000.0}) {
         for (int band = 1; band <= 4; ++band) {
             CAPTURE(rate);

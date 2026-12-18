@@ -278,7 +278,7 @@ TEST_CASE("[T017][US3] the zero-depth orthogonality identity is over non-silent 
 // with driveDepth = 0 it matches byte-for-byte. Proves the dynamic layer never
 // colors the sound until a depth is dialed in.
 // ---------------------------------------------------------------------------
-TEST_CASE("[T017][US3] a single non-zero drive depth diverges from static; zero depth matches (FR-007)") {
+TEST_CASE("[T017][US3] a single non-zero drive depth diverges from static, zero depth matches (FR-007)") {
     // A hot, sustained tone so the detected envelope climbs into the
     // normalization window and the drive modulation is unmistakable.
     const StaticConfig cfg = {"drive-mod base", 6.0f, 1 /*tape*/, 0.0f, 1.0f, 0.0f, 0.0f, 1 /*adaa*/};

@@ -97,7 +97,7 @@ TEST_CASE("the 16 band masks are generated, each once, the seven old ones first 
     CHECK(seen.size() == 16);
 }
 
-TEST_CASE("only stock is the hardware-reference baseline; every other combination is Estimated") {
+TEST_CASE("only stock is the hardware-reference baseline, every other combination is Estimated") {
     for (int c = 0; c < gen::kLineConfigurationCount; ++c) {
         const std::array<bool, 4> m = maskOf(c);
         CAPTURE(named(m));

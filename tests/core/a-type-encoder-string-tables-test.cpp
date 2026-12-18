@@ -340,7 +340,7 @@ TEST_CASE("an out-of-range evaluation whose exact law is not finite is counted (
     CHECK(stats.nonFinite == 0);
 }
 
-TEST_CASE("reading a table before build() throws; the unchecked accessors do not") {
+TEST_CASE("reading a table before build() throws, the unchecked accessors do not") {
     const lab::StringTables unbuilt;
     CHECK_FALSE(unbuilt.built());
     CHECK_THROWS_AS(unbuilt.pre(), std::logic_error);

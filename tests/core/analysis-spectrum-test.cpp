@@ -288,7 +288,7 @@ TEST_CASE("harmonicSpectrum: harmonics at/above Nyquist are NOT-MEASURED, never 
     }
 }
 
-TEST_CASE("harmonicSpectrum: at(k) is 1-based; out-of-range k is NOT-MEASURED, not fabricated 0.0 (FR-001)") {
+TEST_CASE("harmonicSpectrum: at(k) is 1-based, out-of-range k is NOT-MEASURED, not fabricated 0.0 (FR-001)") {
     constexpr std::size_t kN          = 4800;
     constexpr double      kFundHz     = 1000.0;
     constexpr double      kSampleRate = 48000.0;

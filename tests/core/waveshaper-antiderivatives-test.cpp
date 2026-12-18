@@ -38,7 +38,7 @@ float fdDeriv(F&& f, float u) {
 
 } // namespace
 
-TEST_CASE("tanhAntideriv: F'(u) = tanh(u); F = log(cosh(u)), F(0)=0") {
+TEST_CASE("tanhAntideriv: F'(u) = tanh(u), F = log(cosh(u)), F(0)=0") {
     CHECK(tanhAntideriv(0.0f) == doctest::Approx(0.0f).epsilon(kEps));
     for (int i = -30; i <= 30; ++i) {
         const float u = static_cast<float>(i) * 0.1f;
@@ -47,7 +47,7 @@ TEST_CASE("tanhAntideriv: F'(u) = tanh(u); F = log(cosh(u)), F(0)=0") {
     }
 }
 
-TEST_CASE("hardClipAntideriv: F'(u) = clamp(u,-1,1); continuous at |u|=1") {
+TEST_CASE("hardClipAntideriv: F'(u) = clamp(u,-1,1), continuous at |u|=1") {
     // Continuity at the |u|=1 corner: u²/2 = 1/2 and |u|-1/2 = 1/2.
     CHECK(hardClipAntideriv( 1.0f) == doctest::Approx(0.5f).epsilon(kEps));
     CHECK(hardClipAntideriv(-1.0f) == doctest::Approx(0.5f).epsilon(kEps));
@@ -59,7 +59,7 @@ TEST_CASE("hardClipAntideriv: F'(u) = clamp(u,-1,1); continuous at |u|=1") {
     }
 }
 
-TEST_CASE("cubicSoftClipAntideriv: F'(u) = cubicSoftClip(u); continuous at |u|=1") {
+TEST_CASE("cubicSoftClipAntideriv: F'(u) = cubicSoftClip(u), continuous at |u|=1") {
     // Core/limit join: u²/2 − u⁴/12 at |u|=1 = 5/12.
     CHECK(cubicSoftClipAntideriv( 1.0f) == doctest::Approx(5.0f / 12.0f).epsilon(kEps));
     CHECK(cubicSoftClipAntideriv(-1.0f) == doctest::Approx(5.0f / 12.0f).epsilon(kEps));
@@ -71,7 +71,7 @@ TEST_CASE("cubicSoftClipAntideriv: F'(u) = cubicSoftClip(u); continuous at |u|=1
     }
 }
 
-TEST_CASE("arctanAntideriv: F'(u) = (2/pi)atan(u); F(0)=0") {
+TEST_CASE("arctanAntideriv: F'(u) = (2/pi)atan(u), F(0)=0") {
     CHECK(arctanAntideriv(0.0f) == doctest::Approx(0.0f).epsilon(kEps));
     for (int i = -30; i <= 30; ++i) {
         const float u = static_cast<float>(i) * 0.1f;
@@ -80,7 +80,7 @@ TEST_CASE("arctanAntideriv: F'(u) = (2/pi)atan(u); F(0)=0") {
     }
 }
 
-TEST_CASE("algebraicAntideriv: F'(u) = u/sqrt(1+u^2); F = sqrt(1+u^2)") {
+TEST_CASE("algebraicAntideriv: F'(u) = u/sqrt(1+u^2), F = sqrt(1+u^2)") {
     CHECK(algebraicAntideriv(0.0f) == doctest::Approx(1.0f).epsilon(kEps));
     for (int i = -30; i <= 30; ++i) {
         const float u = static_cast<float>(i) * 0.1f;
@@ -89,7 +89,7 @@ TEST_CASE("algebraicAntideriv: F'(u) = u/sqrt(1+u^2); F = sqrt(1+u^2)") {
     }
 }
 
-TEST_CASE("softKneeAntideriv: F'(u) = softKnee(u); continuous at the seams") {
+TEST_CASE("softKneeAntideriv: F'(u) = softKnee(u), continuous at the seams") {
     // Seam values: F(|u|=0.5)=1/8, F(|u|=1.5)=23/24 (even function).
     CHECK(softKneeAntideriv( 0.5f) == doctest::Approx(0.125f).epsilon(kEps));
     CHECK(softKneeAntideriv(-0.5f) == doctest::Approx(0.125f).epsilon(kEps));
@@ -129,7 +129,7 @@ TEST_CASE("sineFoldAntideriv: F'(u) = sineFold(u, foldGain)") {
     CHECK(std::isfinite(sineFoldAntideriv(1.0f, 0.0f)));
 }
 
-TEST_CASE("triangleFoldAntideriv: F'(u) = triangleFold(u, foldGain); continuous wrap") {
+TEST_CASE("triangleFoldAntideriv: F'(u) = triangleFold(u, foldGain), continuous wrap") {
     // Triangle-wave corners (where F'' jumps) sit at k·u = pi/2 + n*pi.  For
     // foldGain=1, k=pi/2, corners at u = 1 + 2n; skip a neighbourhood of each.
     const float gains[] = {0.5f, 1.0f, 2.0f};
@@ -149,7 +149,7 @@ TEST_CASE("triangleFoldAntideriv: F'(u) = triangleFold(u, foldGain); continuous 
     CHECK(std::isfinite(triangleFoldAntideriv(1.0f, 0.0f)));
 }
 
-TEST_CASE("diodeCurveAntideriv: F'(u) = diodeCurve(u); continuous at u=0") {
+TEST_CASE("diodeCurveAntideriv: F'(u) = diodeCurve(u), continuous at u=0") {
     // Both branches are log(cosh) scaled, equal to 0 at u=0 → continuous.
     CHECK(diodeCurveAntideriv(0.0f) == doctest::Approx(0.0f).epsilon(kEps));
     for (int i = -30; i <= 30; ++i) {

@@ -83,7 +83,7 @@ TEST_CASE("setBandMask to the current mask changes nothing, bit for bit") {
     }
 }
 
-TEST_CASE("a mask change crossfades the line networks; the compressors run on untouched") {
+TEST_CASE("a mask change crossfades the line networks, the compressors run on untouched") {
     const std::vector<double> x = base::renderInput(base::BaselineInput::c3Ramp, kRate);
     const std::size_t at = x.size() / 2;
     for (bool vector : paths()) {

@@ -123,7 +123,7 @@ TEST_CASE("cubicSoftClip: f(0)=0, odd, closed-form anchors, hard-limit to +-2/3"
     }
 }
 
-TEST_CASE("cubicSoftClip: slope=1 at origin; C1 at |u|=1 (slope -> 0 from both sides)") {
+TEST_CASE("cubicSoftClip: slope=1 at origin, C1 at |u|=1 (slope -> 0 from both sides)") {
     constexpr float kH = 1.0e-4f;
 
     // f'(0) = 1 - u^2|_{u=0} = 1; central-difference estimate
