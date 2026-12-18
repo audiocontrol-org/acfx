@@ -109,8 +109,8 @@ public:
         status_.vectorPath = channels_state_[0].engine.vectorPath();
         // The pinned ceilings of this build, rate, path and channel count, resolved once (design §5):
         // the unlinked row, and in stereo the linked row too; updateStatus picks by the latched link.
-        ceilingUnlinked_ = a_type_encoder::realtimeCeilingDbv(ceilingBuild_, rate_, status_.vectorPath, channels_, false);
-        ceilingLinked_ = channels_ == 2 ? a_type_encoder::realtimeCeilingDbv(ceilingBuild_, rate_, status_.vectorPath, 2, true) : ceilingUnlinked_;
+        ceilingUnlinked_ = ceilingLookup_(ceilingBuild_, rate_, status_.vectorPath, channels_, false);
+        ceilingLinked_ = channels_ == 2 ? ceilingLookup_(ceilingBuild_, rate_, status_.vectorPath, 2, true) : ceilingUnlinked_;
         settle();
         prepared_ = true;
         updateStatus();
@@ -388,6 +388,9 @@ private:
     // The build whose pinned ceilings prepare reads: always this build's (ACFX_A_TYPE_ENCODER_BUILD,
     // detected by CMake); only the tests' friend names another, so no host can borrow figures.
     const char* ceilingBuild_ = a_type_encoder::thisBuild();
+    // The pinned table's lookup (the tests' friend may put a fixed table in its place).
+    using CeilingLookup = double (*)(const char*, double, bool, int, bool) noexcept;
+    CeilingLookup ceilingLookup_ = static_cast<CeilingLookup>(&a_type_encoder::realtimeCeilingDbv);
     double ceilingUnlinked_ = std::numeric_limits<double>::quiet_NaN(), ceilingLinked_ = std::numeric_limits<double>::quiet_NaN();
     friend struct ATypeEncoderEffectTestAccess;
     double rate_ = 0.0;

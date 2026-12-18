@@ -19,9 +19,10 @@
 //   - the build identity (operator decision "detect and use", 2026-12-17): this test target
 //     compiles baseline x86-64, so its identity is "x86_64" there, and the effect at its defaults
 //     reads that build's rows; elsewhere no identity and "unmeasured";
-//   - the effect reads the row for its channel count and its Stereo link setting, resolved at
-//     prepare (through a test-only access that names the build, since a production caller cannot
-//     pick one);
+//   - the effect reads the row for its channel count (the x86_64 rows at 48 kHz scalar, the build
+//     named through the test-only access, since a production caller cannot pick one) and for its
+//     Stereo link setting, resolved at prepare and switched by the latched link (a fixed table
+//     injected through the same access, so the proof holds on any machine and path);
 //   - a scalar stereo instance at 48 kHz at the defaults: a warning (design §5).
 // Omits: the measurement itself (a-type-encoder-effect-benchmark-test.cpp, in the shipping-flag
 //   targets); whether linked rows lie below unlinked ones (reported, not asserted: M4).
@@ -40,6 +41,7 @@ namespace acfx {
 // The test-only seam (a friend of the effect): the build whose rows the effect reads.
 struct ATypeEncoderEffectTestAccess {
     static void setCeilingBuild(ATypeEncoderEffect& e, const char* build) noexcept { e.ceilingBuild_ = build; }
+    static void setCeilingLookup(ATypeEncoderEffect& e, ATypeEncoderEffect::CeilingLookup lookup) noexcept { e.ceilingLookup_ = lookup; }
 };
 
 }  // namespace acfx
@@ -137,40 +139,44 @@ TEST_CASE("the effect reads the row for its channel count") {
     }
 }
 
+// A fixed table, the same on every path and machine: mono +40, stereo unlinked +20, stereo
+// linked −20 dBV (at the defaults: within, within, warning).
+double fixedCeiling(const char*, double, bool, int channels, bool linked) noexcept {
+    return channels == 1 ? (linked ? std::nan("") : 40.0) : linked ? -20.0 : 20.0;
+}
+
+ATypeEncoderEffect& preparedFixed(ATypeEncoderEffect& e, int channels, bool linked) {
+    ATypeEncoderEffectTestAccess::setCeilingLookup(e, &fixedCeiling);
+    if (linked) e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 1.0f);
+    e.prepare(acfx::ProcessContext{48000.0, 512, channels});
+    return e;
+}
+
 TEST_CASE("the effect reads the row for its Stereo link setting, and mono ignores the link") {
-    // A rate and path whose unlinked and linked stereo rows differ (the vector path only where this
-    // machine runs it), so the status shows which row was read.
-    double rate = 0.0;
-    bool vector = false;
-    for (bool v : {false, true}) {
-        if (v && !eng::vectorPathAvailable()) continue;
-        for (double r : ATypeEncoderEffect::kSupportedRatesHz) {
-            if (rate == 0.0 && eng::realtimeCeilingDbv("x86_64", r, v, 2, false) != eng::realtimeCeilingDbv("x86_64", r, v, 2, true)) {
-                rate = r;
-                vector = v;
-            }
-        }
-    }
-    REQUIRE_MESSAGE(rate != 0.0, "no x86_64 rate and path (that this machine runs) whose unlinked and linked stereo rows differ");
-    CAPTURE(rate);
-    CAPTURE(vector);
+    // Through a fixed table injected by the test-only access, so the proof holds on any machine
+    // and path.
     for (bool linked : {false, true}) {
         CAPTURE(linked);
         ATypeEncoderEffect stereo, mono;
-        preparedX86_64(stereo, rate, 2, linked, vector);
-        preparedX86_64(mono, rate, 1, linked, vector);
-        CHECK(stereo.status().ceilingDbv == eng::realtimeCeilingDbv("x86_64", rate, vector, 2, linked));
-        CHECK(mono.status().ceilingDbv == eng::realtimeCeilingDbv("x86_64", rate, vector, 1, false));
+        preparedFixed(stereo, 2, linked);
+        preparedFixed(mono, 1, linked);
+        CHECK(stereo.status().ceilingDbv == (linked ? -20.0 : 20.0));
+        CHECK(stereo.status().realtime == (linked ? fx::RealtimeWarning::warning : fx::RealtimeWarning::within));
+        CHECK(mono.status().ceilingDbv == 40.0);
+        CHECK(mono.status().realtime == fx::RealtimeWarning::within);
     }
-    // The link setting latched after prepare moves the status at the next block.
+    // The link setting latched after prepare moves the status at the next block, both ways.
     ATypeEncoderEffect e;
-    preparedX86_64(e, rate, 2, false, vector);
-    e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 1.0f);
+    preparedFixed(e, 2, false);
     std::vector<float> l(64, 0.0f), r(64, 0.0f);
     float* chans[2] = {l.data(), r.data()};
     acfx::AudioBlock io(chans, 2, 64);
+    e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 1.0f);
     e.process(io);
-    CHECK(e.status().ceilingDbv == eng::realtimeCeilingDbv("x86_64", rate, vector, 2, true));
+    CHECK(e.status().ceilingDbv == -20.0);
+    e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 0.0f);
+    e.process(io);
+    CHECK(e.status().ceilingDbv == 20.0);
 }
 
 TEST_CASE("a scalar stereo instance at 48 kHz at the defaults, from the pinned table") {
