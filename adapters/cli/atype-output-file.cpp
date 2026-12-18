@@ -43,19 +43,30 @@ std::string temporaryBeside(const std::string& target) {
 
 }  // namespace
 
-OutputFile::OutputFile(const std::string& target, const std::string& what) : target_(target), what_(what) {
+OutputFile::OutputFile(const std::string& target, const std::string& what) : target_(target), what_(what), path_(target) {
     std::error_code ec;
-    const fs::file_status st = fs::status(target, ec);
+    if (fs::is_symlink(fs::symlink_status(target, ec))) {
+        // Written through the link (re-review minor 1): the file it names is replaced, the link kept.
+        const fs::path named = fs::read_symlink(target, ec);
+        const fs::path resolved = fs::canonical(target, ec);
+        if (ec) {
+            const std::string why = ec == std::errc::no_such_file_or_directory ? "which does not exist" : "which cannot be followed (" + ec.message() + ")";
+            throw CliError(kExitUnwritableOutput,
+                           "the " + what + " '" + target + "' is a symbolic link to '" + named.string() + "', " + why + "; it is left as it is");
+        }
+        path_ = resolved.string();
+    }
+    const fs::file_status st = fs::status(path_, ec);
     if (fs::is_directory(st)) throw CliError(kExitUnwritableOutput, "the " + what + " '" + target + "' is a directory");
     if (fs::exists(st) && !fs::is_regular_file(st)) {
         // A device or a pipe: written in place.
-        file_ = std::fopen(target.c_str(), "wb");
+        file_ = std::fopen(path_.c_str(), "wb");
         if (file_ == nullptr) fail("cannot open");
         return;
     }
-    if (fs::exists(st) && !writable(target))
+    if (fs::exists(st) && !writable(path_))
         throw CliError(kExitUnwritableOutput, "the existing " + what + " '" + target + "' is not writable; it is left as it is");
-    temporary_ = temporaryBeside(target);
+    temporary_ = temporaryBeside(path_);
     file_ = std::fopen(temporary_.c_str(), "wbx");
     if (file_ == nullptr) {
         const std::string reason = std::strerror(errno);
@@ -98,7 +109,7 @@ void OutputFile::commit() {
         return;
     }
     std::error_code ec;
-    fs::rename(temporary_, target_, ec);
+    fs::rename(temporary_, path_, ec);
     if (ec) throw CliError(kExitUnwritableOutput, "replacing the " + what_ + " '" + target_ + "' failed (" + ec.message() + ")");
     committed_ = true;
 }

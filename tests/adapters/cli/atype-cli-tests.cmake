@@ -14,6 +14,7 @@ add_executable(acfx_atype_cli_tests
   adapters/cli/atype-cli-metadata-test.cpp
   adapters/cli/atype-cli-errors-test.cpp
   adapters/cli/atype-cli-outputs-test.cpp
+  adapters/cli/atype-cli-output-paths-test.cpp
   adapters/cli/atype-cli-failure-test.cpp
 )
 target_include_directories(acfx_atype_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

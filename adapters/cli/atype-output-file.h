@@ -14,6 +14,9 @@
 //   - an existing target that is neither a directory nor a regular file (a device such as /dev/null
 //     or /dev/full, a pipe) is written in place, since it cannot be replaced by a rename; nothing
 //     is removed if the run fails;
+//   - a target that is a symbolic link is written through it: the file it names is the target
+//     above (replaced by a temporary file beside it), and the link itself is kept; a link to a
+//     file that does not exist is refused (kExitUnwritableOutput) and left alone (re-review minor 1);
 //   - close() flushes and closes the stream and checks every step (fflush, ferror, fclose): a
 //     failed write is an error (kExitUnwritableOutput), never a silent short file.
 // Omits: what is written (atype-wav-file.h, atype-metadata.h).
@@ -44,7 +47,9 @@ public:
 private:
     [[noreturn]] void fail(const std::string& doing) const;
 
-    std::string target_, what_, temporary_;
+    // target_ as given (for messages); path_ the file written: the target, or the file its
+    // symbolic link names.
+    std::string target_, what_, path_, temporary_;
     std::FILE* file_ = nullptr;
     bool committed_ = false;
 };
