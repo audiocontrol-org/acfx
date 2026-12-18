@@ -48,3 +48,13 @@ else()
 endif()
 
 acfx_register_doctests(acfx_a_type_encoder_plugin_tests)
+
+# The three plugins' VST3 and CLAP modules hold no checkout path (Task 9 review; the modules must
+# be built first: the desktop build of all plugins).
+set(_plugin_modules "")
+foreach(_plugin acfx_plugin acfx_plugin_delay acfx_plugin_a_type_encoder)
+  list(APPEND _plugin_modules "$<TARGET_FILE:${_plugin}_VST3>" "$<TARGET_FILE:${_plugin}_CLAP>")
+endforeach()
+add_test(NAME plugin_modules_hold_no_checkout_path
+  COMMAND "${CMAKE_COMMAND}" "-DCHECKOUT=${CMAKE_SOURCE_DIR}" "-DBINARIES=${_plugin_modules}"
+          -P "${CMAKE_SOURCE_DIR}/tests/cmake/check-no-checkout-path.cmake")

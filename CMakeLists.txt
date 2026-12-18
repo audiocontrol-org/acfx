@@ -44,6 +44,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/dependencies.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-a-type-encoder-build.cmake)
 # The shipped binaries without the checkout's absolute path (acfx_map_checkout_paths).
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-checkout-paths.cmake)
+# DaisySP is linked into the shipped plugins (the SVF and the delay use it).
+acfx_map_checkout_paths(DaisySP)
 
 # ---------------------------------------------------------------------------
 # acfx_core — the platform-independent spine. Header-only (INTERFACE): the DSP

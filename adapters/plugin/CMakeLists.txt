@@ -70,3 +70,7 @@ acfx_use_a_type_encoder_measured_flags(acfx_plugin_a_type_encoder)
 target_link_libraries(acfx_plugin PRIVATE acfx_analysis)
 target_link_libraries(acfx_plugin_delay PRIVATE acfx_analysis)
 target_link_libraries(acfx_plugin_a_type_encoder PRIVATE acfx_analysis)
+
+# clap-juce-extensions' static library is linked into every .clap: no checkout path in it either
+# (cmake/acfx-checkout-paths.cmake; ctest plugin_modules_hold_no_checkout_path).
+acfx_map_checkout_paths(clap_juce_extensions)
