@@ -21,7 +21,10 @@
 //     through dr_wav with its own write and seek callbacks, so every failed write or seek is seen
 //     (CliError kExitUnwritableOutput); close() finalises the header and checks that nothing
 //     failed and, for a regular file, that the file holds exactly the expected bytes.
-// Omits: dr_wav itself (atype-wav-file.cpp holds its implementation, and nothing else includes it).
+// Omits: WAVE_FORMAT_EXTENSIBLE output (the WAV spec recommends it above 16 bits; review M9): dr_wav
+//   0.14.6's writer refuses that format (dr_wav.h, drwav_init_write__internal), so 24- and 32-bit
+//   integer output is written with the plain PCM fmt chunk, which readers accept. Extensible input
+//   is read. dr_wav itself (atype-wav-file.cpp holds its implementation, and nothing else includes it).
 
 #include <cstddef>
 #include <cstdint>
