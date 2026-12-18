@@ -13,7 +13,9 @@
 //     float is read and written as is;
 //   - WavReader: opens and checks an input (CliError kExitUnreadableInput when it cannot be read as
 //     RIFF WAV, kExitUnsupportedInput for any other format), reads float frames, and refuses a file
-//     holding fewer frames than its header declares (truncated) and a float sample that is NaN or
+//     holding fewer frames than its header declares (truncated), a data chunk declared with the
+//     streaming size 0xFFFFFFFF, declared empty with audio after it, or not a whole number of
+//     frames (review M5), and a float sample that is NaN or
 //     infinite (kExitUnsupportedInput, naming its frame and channel; review I4);
 //   - WavWriter: writes an output in a given format into a stream it does not own (an OutputFile's),
 //     through dr_wav with its own write and seek callbacks, so every failed write or seek is seen
@@ -61,6 +63,9 @@ public:
     std::size_t read(float* out, std::size_t maxFrames);
 
 private:
+    void checkDeclaredData(bool seen, std::uint64_t bytes) const;
+    bool chunkFollows() const;
+
     struct Impl;
     std::unique_ptr<Impl> impl_;
     std::string path_;

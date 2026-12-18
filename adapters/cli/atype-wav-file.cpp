@@ -94,8 +94,12 @@ struct WavReader::Impl {
 };
 
 WavReader::WavReader(const std::string& path) : impl_(std::make_unique<Impl>()), path_(path) {
-    std::error_code ec;
-    if (!std::filesystem::exists(path, ec)) throw CliError(kExitUnreadableInput, "cannot open the input " + inQuotes(path) + ": no such file");
+    // Opened once first, so a file that is missing or not readable says why (review M6).
+    if (std::FILE* probe = std::fopen(path.c_str(), "rb")) {
+        std::fclose(probe);
+    } else {
+        throw CliError(kExitUnreadableInput, "cannot open the input " + inQuotes(path) + " (" + std::strerror(errno) + ")");
+    }
     DeclaredData declared;
     if (!drwav_init_file_ex(&impl_->wav, path.c_str(), recordDataChunk, &declared, 0, nullptr))
         throw CliError(kExitUnreadableInput, "the input " + inQuotes(path) + " cannot be read as a RIFF WAV file");
@@ -123,11 +127,50 @@ WavReader::WavReader(const std::string& path) : impl_(std::make_unique<Impl>()),
     channels_ = static_cast<int>(w.channels);
     sampleRate_ = w.sampleRate;
     frames_ = w.totalPCMFrameCount;
+    checkDeclaredData(declared.seen, declared.bytes);
     const std::uint64_t declaredFrames = declared.bytes / w.fmt.blockAlign;
     if (declared.seen && declaredFrames > frames_) {
         throw CliError(kExitUnreadableInput, "the input " + inQuotes(path) + " is truncated: its header declares " +
                                                  std::to_string(declaredFrames) + " frames, the file holds " + std::to_string(frames_));
     }
+}
+
+// The data chunk's declared size against the file (review M5): the streaming placeholder
+// 0xFFFFFFFF, an empty chunk with audio after it, and a size that is not a whole number of frames
+// are each refused, naming the cause (dr_wav would read each as a shorter or empty file).
+void WavReader::checkDeclaredData(bool seen, std::uint64_t bytes) const {
+    if (!seen) return;
+    const drwav& w = impl_->wav;
+    if (bytes == 0xFFFFFFFFull) {
+        throw CliError(kExitUnreadableInput, "the input " + inQuotes(path_) +
+                                                 " declares its data size as 0xFFFFFFFF, a streaming writer's placeholder: the recording "
+                                                 "looks unfinished and its length is unknown");
+    }
+    std::error_code ec;
+    const std::uint64_t fileSize = std::filesystem::file_size(path_, ec);
+    const std::uint64_t after = !ec && fileSize > w.dataChunkDataPos ? fileSize - w.dataChunkDataPos : 0;
+    if (bytes == 0 && after > 0 && !chunkFollows()) {
+        throw CliError(kExitUnreadableInput, "the input " + inQuotes(path_) + " declares an empty data chunk, but " + std::to_string(after) +
+                                                 " bytes follow it (an unfinished header?)");
+    }
+    if (bytes % w.fmt.blockAlign != 0) {
+        throw CliError(kExitUnreadableInput, "the input " + inQuotes(path_) + " declares a data chunk of " + std::to_string(bytes) +
+                                                 " bytes, not a whole number of " + std::to_string(w.fmt.blockAlign) + "-byte frames");
+    }
+}
+
+// Whether the bytes after an empty data chunk start like another chunk (four ASCII characters of
+// a chunk ID, such as "LIST"), rather than audio.
+bool WavReader::chunkFollows() const {
+    std::FILE* f = std::fopen(path_.c_str(), "rb");
+    if (f == nullptr) return false;
+    unsigned char id[4] = {};
+    const bool read = std::fseek(f, static_cast<long>(impl_->wav.dataChunkDataPos), SEEK_SET) == 0 && std::fread(id, 1, 4, f) == 4;
+    std::fclose(f);
+    if (!read) return false;
+    for (unsigned char c : id)
+        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == ' ')) return false;
+    return true;
 }
 
 WavReader::~WavReader() = default;

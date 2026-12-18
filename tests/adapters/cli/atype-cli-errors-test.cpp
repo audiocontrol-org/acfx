@@ -4,7 +4,9 @@
 // message on stderr and a non-zero exit code, by kind:
 //   2  the command line (no command, an unknown command or flag, a missing or bad value, a value
 //      outside the parameter table's range, a repeated flag, the output naming the input);
-//   3  the input cannot be read (missing, not a RIFF WAV, truncated);
+//   3  the input cannot be read (missing or not openable, not a RIFF WAV, truncated, a data chunk
+//      declared empty with audio after it, the streaming size 0xFFFFFFFF, or a size that is not a
+//      whole number of frames; review M5, M6);
 //   4  the input is not supported (its sample format, more than two channels, its sample rate, a
 //      NaN or infinite float sample, review I4);
 //   5  an output cannot be written (the audio or the metadata).
@@ -18,6 +20,10 @@
 #include <limits>
 #include <string>
 #include <vector>
+
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 using namespace atype_cli_test;
 
@@ -116,12 +122,44 @@ TEST_CASE("atype cli: an input that cannot be read exits 3") {
     std::vector<std::uint8_t> truncated = wavBytes(makeWav(testSignal(1, 2000, 48000.0), 1, 48000, SampleFormat::pcm16));
     truncated.resize(44 + 400);
     writeBytes(dir / "truncated.wav", truncated);
-    const std::vector<ErrorCase> cases{
-        {"missing", {"encode", "absent.wav", "out.wav"}, 3, {"absent.wav"}},
+    // Review M5: the data chunk's declared size. setDataSize writes it into a 44-byte header.
+    const auto setDataSize = [](std::vector<std::uint8_t> b, std::uint32_t size) {
+        for (int i = 0; i < 4; ++i) b[40 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((size >> (8 * i)) & 0xff);
+        return b;
+    };
+    const std::vector<std::uint8_t> audio = wavBytes(makeWav(testSignal(1, 2000, 48000.0), 1, 48000, SampleFormat::pcm16));
+    writeBytes(dir / "zero-declared.wav", setDataSize(audio, 0));
+    writeBytes(dir / "streaming.wav", setDataSize(audio, 0xFFFFFFFFu));
+    std::vector<std::uint8_t> partial = setDataSize(audio, 3999);
+    partial.resize(44 + 3999);
+    writeBytes(dir / "partial-frame.wav", partial);
+    writeBytes(dir / "unreadable.wav", audio);
+    fs::permissions(dir / "unreadable.wav", fs::perms::none);
+    std::vector<ErrorCase> cases{
+        {"missing", {"encode", "absent.wav", "out.wav"}, 3, {"cannot open", "absent.wav", "No such file"}},
         {"not a WAV", {"encode", "text.wav", "out.wav"}, 3, {"text.wav", "WAV"}},
         {"truncated", {"encode", "truncated.wav", "out.wav"}, 3, {"truncated.wav", "truncated"}},
+        {"empty data chunk with audio after it", {"encode", "zero-declared.wav", "out.wav"}, 3,
+         {"zero-declared.wav", "declares an empty data chunk", "4000 bytes"}},
+        {"streaming size", {"encode", "streaming.wav", "out.wav"}, 3, {"streaming.wav", "0xFFFFFFFF", "unfinished"}},
+        {"partial frame", {"encode", "partial-frame.wav", "out.wav"}, 3,
+         {"partial-frame.wav", "3999 bytes", "not a whole number of 2-byte frames"}},
     };
+    // Review M6: a file that exists but cannot be opened says so (not as root, who can open it).
+#ifndef _WIN32
+    if (geteuid() != 0) cases.push_back({"unreadable", {"encode", "unreadable.wav", "out.wav"}, 3, {"cannot open", "unreadable.wav", "Permission denied"}});
+#endif
     for (const ErrorCase& c : cases) checkError(dir, c);
+    fs::permissions(dir / "unreadable.wav", fs::perms::owner_read | fs::perms::owner_write);
+}
+
+TEST_CASE("atype cli: an input with an empty data chunk encodes to an empty output") {
+    const fs::path dir = workDirectory("errors-empty-data");
+    writeBytes(dir / "empty.wav", wavBytes(makeWav({}, 1, 48000, SampleFormat::pcm16)));
+    const RunResult r = runAtype(dir, {"encode", "empty.wav", "out.wav"});
+    INFO(r.err);
+    CHECK(r.exitCode == 0);
+    CHECK(parseWav(readBytes(dir / "out.wav")).data.empty());
 }
 
 TEST_CASE("atype cli: an unsupported input exits 4") {
