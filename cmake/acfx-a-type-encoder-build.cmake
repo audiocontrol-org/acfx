@@ -27,12 +27,18 @@
 #       target's options on the command line, so the target's -O3 -ffp-contract=fast are in force);
 #     - no COMPILE_FLAGS string on the target, and no COMPILE_OPTIONS or COMPILE_FLAGS on any of its
 #       source files (they follow the target's options).
-#     Refused, wherever checked: -fsanitize*, -fno-inline*, -fno-tree-vectorize, -pg, --coverage,
+#     - no INTERPROCEDURAL_OPTIMIZATION (CMake's link-time optimisation) on the target, for any
+#       configuration, whether set on it or initialised from CMAKE_INTERPROCEDURAL_OPTIMIZATION;
+#     - no generator-expression source on the target and no INTERFACE_SOURCES from any of its
+#       dependencies, transitively (their own options cannot be checked).
+#     Refused, wherever checked: -fsanitize*, -flto*, -fno-inline*, -fno-tree-vectorize, -pg, --coverage,
 #     -fprofile-*, -finstrument-functions*, -Ofast, -ffast-math, -funsafe-math-optimizations,
 #     -fassociative-math, -freciprocal-math, -f[no-]finite-math-only, -f[no-]math-errno,
 #     -f[no-]signed-zeros, -f[no-]trapping-math, -f[no-]rounding-math, -fno-fast-math,
 #     -fno-unsafe-math-optimizations, -ffp-model=*, -fexcess-precision=*, -mfpmath=*, and any
 #     -march or -mtune other than -march=x86-64, -march=x86-64-v3 and -mtune=generic.
+#     Only CMake catches GCC's -fsanitize=undefined (GCC defines no macro for it) and link-time
+#     optimisation (no macro at all): the header below cannot see them.
 #     The identity itself (x86_64, x86_64_v3 or none) is then derived by the compiler from its own
 #     predefined macros under the target's real flags, in
 #     core/primitives/a-type-encoder/a-type-encoder-build-identity.h (which also refuses
@@ -46,12 +52,13 @@
 
 include_guard(GLOBAL)
 
-# Options that are never the measured build, wherever they appear (a sanitizer, instrumentation,
-# profiling or coverage, no inlining, no vectorisation, inexact or finite math, fast math, a
+# Options that are never the measured build, wherever they appear (a sanitizer, link-time
+# optimisation (the code is compiled again at link time, under flags this check never sees),
+# instrumentation, profiling or coverage, no inlining, no vectorisation, inexact or finite math, fast math, a
 # floating-point model or x87 math, an excess-precision mode, an -march or -mtune that is not
 # measured). One regular expression per option token.
 set(ACFX_A_TYPE_ENCODER_REFUSED_OPTION
-    "^(-fsanitize.*|-fno-inline.*|-fno-tree-vectorize|-pg|--coverage|-fprofile-.*|-finstrument-functions.*|-Ofast|-ffast-math|-funsafe-math-optimizations|-fassociative-math|-freciprocal-math|-f(no-)?finite-math-only|-f(no-)?(math-errno|signed-zeros|trapping-math|rounding-math)|-fno-fast-math|-fno-unsafe-math-optimizations|-ffp-model=.*|-fexcess-precision=.*|-mfpmath=.*|-march=.*|-mtune=.*)$")
+    "^(-fsanitize.*|-flto.*|-fno-inline.*|-fno-tree-vectorize|-pg|--coverage|-fprofile-.*|-finstrument-functions.*|-Ofast|-ffast-math|-funsafe-math-optimizations|-fassociative-math|-freciprocal-math|-f(no-)?finite-math-only|-f(no-)?(math-errno|signed-zeros|trapping-math|rounding-math)|-fno-fast-math|-fno-unsafe-math-optimizations|-ffp-model=.*|-fexcess-precision=.*|-mfpmath=.*|-march=.*|-mtune=.*)$")
 # The measured -march and -mtune, allowed among the refused ones above.
 set(ACFX_A_TYPE_ENCODER_ALLOWED_OPTION "^(-march=x86-64|-march=x86-64-v3|-mtune=generic)$")
 
@@ -68,6 +75,43 @@ function(_acfx_a_type_encoder_refused_flags flags out_var)
     endif()
   endforeach()
   set(${out_var} ${_refused} PARENT_SCOPE)
+endfunction()
+
+# _acfx_a_type_encoder_interface_sources(<target> <out-var>): the first dependency of <target>
+# (through its link libraries and theirs, transitively) that carries INTERFACE_SOURCES, or empty.
+# Such sources are added to the target at generate time, with options this check cannot see.
+function(_acfx_a_type_encoder_interface_sources target out_var)
+  set(_pending "")
+  get_target_property(_direct ${target} LINK_LIBRARIES)
+  if(_direct)
+    list(APPEND _pending ${_direct})
+  endif()
+  set(_seen "")
+  set(_found "")
+  while(_pending AND NOT _found)
+    list(POP_FRONT _pending _item)
+    # $<LINK_ONLY:x> (CMake's own wrapper) names x; CMake's "::@" directory markers name nothing.
+    if(_item MATCHES "^\\$<LINK_ONLY:([^>$]+)>$")
+      set(_item "${CMAKE_MATCH_1}")
+    endif()
+    if(_item MATCHES "^::@" OR NOT TARGET "${_item}" OR _item IN_LIST _seen)
+      continue()
+    endif()
+    list(APPEND _seen "${_item}")
+    get_target_property(_aliased "${_item}" ALIASED_TARGET)
+    if(_aliased)
+      set(_item "${_aliased}")
+    endif()
+    get_target_property(_interface_sources "${_item}" INTERFACE_SOURCES)
+    if(_interface_sources)
+      set(_found "${_item}")
+    endif()
+    get_target_property(_next "${_item}" INTERFACE_LINK_LIBRARIES)
+    if(_next)
+      list(APPEND _pending ${_next})
+    endif()
+  endwhile()
+  set(${out_var} "${_found}" PARENT_SCOPE)
 endfunction()
 
 # Run at the end of the top-level directory (every option, flag and source set by then): the
@@ -98,9 +142,17 @@ function(_acfx_a_type_encoder_check_outside_target target)
     endif()
   endforeach()
   set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED_CONFIGS "${_refused_configs}")
+  _acfx_a_type_encoder_interface_sources(${target} _with_sources)
+  if(_with_sources)
+    set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
+    message(STATUS "acfx A-type encoder build identity for ${target}: none (its dependency ${_with_sources} adds INTERFACE_SOURCES, whose options cannot be checked)")
+  endif()
   get_target_property(_sources ${target} SOURCES)
   foreach(_source IN LISTS _sources)
     if(_source MATCHES "\\$<")
+      # A generator-expression source: its own options cannot be checked here.
+      set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_REFUSED TRUE)
+      message(STATUS "acfx A-type encoder build identity for ${target}: none (a generator-expression source, ${_source}, whose options cannot be checked)")
       continue()
     endif()
     foreach(_property COMPILE_OPTIONS COMPILE_FLAGS)
@@ -133,7 +185,10 @@ function(acfx_set_a_type_encoder_build target)
   set(_relevant "^-O|^-ffp-|${ACFX_A_TYPE_ENCODER_REFUSED_OPTION}")
   set(_options "$<LIST:SORT,$<LIST:REMOVE_ITEM,$<LIST:REMOVE_DUPLICATES,$<LIST:FILTER,$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>,INCLUDE,${_relevant}>>,-march=x86-64,-march=x86-64-v3,-mtune=generic>>")
   set(_outside "$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},ACFX_A_TYPE_ENCODER_REFUSED>>>,$<NOT:$<IN_LIST:$<UPPER_CASE:$<CONFIG>>,$<TARGET_PROPERTY:${target},ACFX_A_TYPE_ENCODER_REFUSED_CONFIGS>>>")
-  set(_measured "$<AND:$<CXX_COMPILER_ID:GNU,Clang>,$<NOT:$<CONFIG:Debug>>,$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},COMPILE_FLAGS>>>,${_outside},$<STREQUAL:$<JOIN:${_options},|>,-O3|-ffp-contract=fast>>")
+  # CMake's own link-time optimisation, on the target or for the configuration (both initialised
+  # from CMAKE_INTERPROCEDURAL_OPTIMIZATION[_<CONFIG>]): never the measured build.
+  set(_no_ipo "$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},INTERPROCEDURAL_OPTIMIZATION>>>,$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},INTERPROCEDURAL_OPTIMIZATION_$<UPPER_CASE:$<CONFIG>>>>>")
+  set(_measured "$<AND:$<CXX_COMPILER_ID:GNU,Clang>,$<NOT:$<CONFIG:Debug>>,${_no_ipo},$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},COMPILE_FLAGS>>>,${_outside},$<STREQUAL:$<JOIN:${_options},|>,-O3|-ffp-contract=fast>>")
   target_compile_definitions(${target} PRIVATE "$<${_measured}:ACFX_A_TYPE_ENCODER_MEASURED_FLAGS=1>")
   # A deferred call's arguments are evaluated when it runs: the target's name is written in now.
   cmake_language(EVAL CODE

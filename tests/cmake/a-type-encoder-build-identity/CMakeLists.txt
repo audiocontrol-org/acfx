@@ -170,6 +170,7 @@ probe_flags_directory(directory_sanitize_address CMAKE_CXX_FLAGS "-fsanitize=add
 probe_flags_directory(directory_unsafe_math CMAKE_CXX_FLAGS "-funsafe-math-optimizations" none)
 probe_flags_directory(directory_no_inline_profiling CMAKE_CXX_FLAGS "-fno-inline -fno-tree-vectorize -pg" none)
 probe_flags_directory(directory_march_k8 CMAKE_CXX_FLAGS "-march=k8" none)
+probe_flags_directory(directory_lto CMAKE_CXX_FLAGS "-flto" none)
 probe_flags_directory(release_flags_inexact_math CMAKE_CXX_FLAGS_RELEASE "-fno-signed-zeros -fassociative-math -fno-trapping-math"
                       "$<IF:$<CONFIG:Release>,none,x86_64>")
 # The global -O level and contraction come before the target's options on the command line, so
@@ -203,6 +204,49 @@ foreach(_case IN ITEMS
   probe(${_name} none ${_parts})
   acfx_use_a_type_encoder_measured_flags(${_name})
 endforeach()
+# Link-time optimisation (Task 7 final review): the code is then compiled again at link time, under
+# flags this check never sees, so an LTO build is never the measured build. As an option on the
+# target, in the directory's flags, and through CMake's own INTERPROCEDURAL_OPTIMIZATION (on the
+# target, per configuration, and initialised from CMAKE_INTERPROCEDURAL_OPTIMIZATION).
+foreach(_case IN ITEMS "target_lto|-flto" "target_lto_auto|-flto=auto" "target_lto_thin|-flto=4")
+  string(REPLACE "|" ";" _parts "${_case}")
+  list(POP_FRONT _parts _name)
+  probe(${_name} none ${_parts})
+  acfx_use_a_type_encoder_measured_flags(${_name})
+endforeach()
+probe(ipo_property none)
+acfx_use_a_type_encoder_measured_flags(ipo_property)
+set_property(TARGET ipo_property PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+probe(ipo_release_property "$<IF:$<CONFIG:Release>,none,x86_64>")
+acfx_use_a_type_encoder_measured_flags(ipo_release_property)
+set_property(TARGET ipo_release_property PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+probe(ipo_variable none)
+unset(CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+acfx_use_a_type_encoder_measured_flags(ipo_variable)
+
+# Sources whose own options cannot be checked (Task 7 final review): a generator-expression source,
+# and a dependency's INTERFACE_SOURCES (added to the target only at generate time).
+probe(generator_expression_source none)
+acfx_use_a_type_encoder_measured_flags(generator_expression_source)
+target_sources(generator_expression_source PRIVATE "$<$<BOOL:1>:${CMAKE_CURRENT_LIST_DIR}/extra-source.cpp>")
+add_library(interface_with_sources INTERFACE)
+target_sources(interface_with_sources INTERFACE "${CMAKE_CURRENT_LIST_DIR}/extra-source.cpp")
+add_library(interface_through_sources INTERFACE)
+target_link_libraries(interface_through_sources INTERFACE interface_with_sources)
+probe(interface_sources_dependency none)
+acfx_use_a_type_encoder_measured_flags(interface_sources_dependency)
+target_link_libraries(interface_sources_dependency PRIVATE interface_with_sources)
+probe(interface_sources_transitive none)
+acfx_use_a_type_encoder_measured_flags(interface_sources_transitive)
+target_link_libraries(interface_sources_transitive PRIVATE interface_through_sources)
+# A dependency without sources of its own: still the measured build.
+add_library(interface_plain INTERFACE)
+target_compile_definitions(interface_plain INTERFACE ACFX_PROBE_INTERFACE_PLAIN=1)
+probe(interface_plain_dependency x86_64)
+acfx_use_a_type_encoder_measured_flags(interface_plain_dependency)
+target_link_libraries(interface_plain_dependency PRIVATE interface_plain)
+
 # The measured -march and -mtune spelled out: still the measured builds.
 probe(march_x86_64 x86_64 -march=x86-64)
 acfx_use_a_type_encoder_measured_flags(march_x86_64)
