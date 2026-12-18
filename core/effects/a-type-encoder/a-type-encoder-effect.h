@@ -61,7 +61,9 @@
 
 namespace acfx {
 
-struct ATypeEncoderEffectTestAccess;  // test-only (tests/core/a-type-encoder-effect-ceilings-test.cpp)
+#ifdef ACFX_A_TYPE_ENCODER_EFFECT_TEST_ACCESS
+struct ATypeEncoderEffectTestAccess;  // test targets only (tests/core/a-type-encoder-effect-test-access.h)
+#endif
 
 class ATypeEncoderEffect {
 public:
@@ -392,7 +394,9 @@ private:
     using CeilingLookup = double (*)(const char*, double, bool, int, bool) noexcept;
     CeilingLookup ceilingLookup_ = static_cast<CeilingLookup>(&a_type_encoder::realtimeCeilingDbv);
     double ceilingUnlinked_ = std::numeric_limits<double>::quiet_NaN(), ceilingLinked_ = std::numeric_limits<double>::quiet_NaN();
+#ifdef ACFX_A_TYPE_ENCODER_EFFECT_TEST_ACCESS
     friend struct ATypeEncoderEffectTestAccess;
+#endif
     double rate_ = 0.0;
     int channels_ = 0;
     int transitionSamples_ = 0;

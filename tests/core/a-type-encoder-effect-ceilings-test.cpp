@@ -29,22 +29,13 @@
 
 #include <doctest/doctest.h>
 
+#include "core/a-type-encoder-effect-test-access.h"
 #include "effects/a-type-encoder/a-type-encoder-effect.h"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <vector>
-
-namespace acfx {
-
-// The test-only seam (a friend of the effect): the build whose rows the effect reads.
-struct ATypeEncoderEffectTestAccess {
-    static void setCeilingBuild(ATypeEncoderEffect& e, const char* build) noexcept { e.ceilingBuild_ = build; }
-    static void setCeilingLookup(ATypeEncoderEffect& e, ATypeEncoderEffect::CeilingLookup lookup) noexcept { e.ceilingLookup_ = lookup; }
-};
-
-}  // namespace acfx
 
 namespace {
 
@@ -65,6 +56,19 @@ ATypeEncoderEffect& preparedX86_64(ATypeEncoderEffect& e, double rate, int chann
     e.setEnginePath(vector ? ATypeEncoderEffect::EnginePath::vector : ATypeEncoderEffect::EnginePath::scalar);
     if (linked) e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 1.0f);
     e.prepare(acfx::ProcessContext{rate, 512, channels});
+    return e;
+}
+
+// A fixed table, the same on every path and machine: mono +40, stereo unlinked +20, stereo
+// linked −20 dBV (at the defaults: within, within, warning).
+double fixedCeiling(const char*, double, bool, int channels, bool linked) noexcept {
+    return channels == 1 ? (linked ? std::nan("") : 40.0) : linked ? -20.0 : 20.0;
+}
+
+ATypeEncoderEffect& preparedFixed(ATypeEncoderEffect& e, int channels, bool linked) {
+    ATypeEncoderEffectTestAccess::setCeilingLookup(e, &fixedCeiling);
+    if (linked) e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 1.0f);
+    e.prepare(acfx::ProcessContext{48000.0, 512, channels});
     return e;
 }
 
@@ -137,19 +141,6 @@ TEST_CASE("the effect reads the row for its channel count") {
         CHECK(e.status().ceilingDbv == eng::realtimeCeilingDbv("x86_64", 48000.0, false, channels, false));
         CHECK(e.status().realtime == (channels == 1 ? fx::RealtimeWarning::within : fx::RealtimeWarning::warning));
     }
-}
-
-// A fixed table, the same on every path and machine: mono +40, stereo unlinked +20, stereo
-// linked −20 dBV (at the defaults: within, within, warning).
-double fixedCeiling(const char*, double, bool, int channels, bool linked) noexcept {
-    return channels == 1 ? (linked ? std::nan("") : 40.0) : linked ? -20.0 : 20.0;
-}
-
-ATypeEncoderEffect& preparedFixed(ATypeEncoderEffect& e, int channels, bool linked) {
-    ATypeEncoderEffectTestAccess::setCeilingLookup(e, &fixedCeiling);
-    if (linked) e.setParameter(acfx::ParamId{acfx::kATypeStereoLink}, 1.0f);
-    e.prepare(acfx::ProcessContext{48000.0, 512, channels});
-    return e;
 }
 
 TEST_CASE("the effect reads the row for its Stereo link setting, and mono ignores the link") {

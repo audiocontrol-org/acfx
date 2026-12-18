@@ -1,0 +1,23 @@
+#pragma once
+
+// a-type-encoder-effect-test-access.h: the A-type encoder effect's test-only seam (core effect plan
+// docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 7): the build whose pinned
+// ceilings the effect reads, and the lookup it reads them with, so a test can name a build or
+// inject a fixed table. A friend of the effect only where ACFX_A_TYPE_ENCODER_EFFECT_TEST_ACCESS is
+// defined (the lab's test target, tests/a-type-encoder-tests.cmake); a production caller cannot
+// pick a build.
+
+#include "effects/a-type-encoder/a-type-encoder-effect.h"
+
+#ifndef ACFX_A_TYPE_ENCODER_EFFECT_TEST_ACCESS
+#error "a-type-encoder-effect-test-access.h needs ACFX_A_TYPE_ENCODER_EFFECT_TEST_ACCESS (test targets only)"
+#endif
+
+namespace acfx {
+
+struct ATypeEncoderEffectTestAccess {
+    static void setCeilingBuild(ATypeEncoderEffect& e, const char* build) noexcept { e.ceilingBuild_ = build; }
+    static void setCeilingLookup(ATypeEncoderEffect& e, ATypeEncoderEffect::CeilingLookup lookup) noexcept { e.ceilingLookup_ = lookup; }
+};
+
+}  // namespace acfx
