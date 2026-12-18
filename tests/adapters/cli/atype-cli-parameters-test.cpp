@@ -192,3 +192,18 @@ TEST_CASE("atype cli: a number below the smallest double is taken as 0 (review M
     effect::PlainValues want = effect::defaultValues();
     checkParameters(meta, want);
 }
+
+TEST_CASE("atype cli: --bands reaches all 16 band combinations (review M8)") {
+    const fs::path dir = stereoInput("parameters-bands-all");
+    for (unsigned mask = 0; mask < 16; ++mask) {
+        std::string list;
+        for (unsigned b = 0; b < 4; ++b)
+            if (mask & (1u << b)) list += (list.empty() ? "" : ",") + std::to_string(b + 1);
+        if (list.empty()) list = "none";
+        CAPTURE(list);
+        const json meta = metadataFor(dir, {"--bands", list});
+        effect::PlainValues want = effect::defaultValues();
+        for (std::size_t b = 0; b < 4; ++b) want[acfx::kATypeBand1 + b] = (mask & (1u << b)) ? 1.0f : 0.0f;
+        checkParameters(meta, want);
+    }
+}
