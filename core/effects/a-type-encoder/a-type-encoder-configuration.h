@@ -77,6 +77,14 @@ public:
         for (std::size_t p = 0; p < v.size(); ++p) bits_[p].store(toBits(v[p]), std::memory_order_relaxed);
         commit();
     }
+    // The parameters `which` selects, as one transaction (a preset recall, which leaves Bypass).
+    template <typename Which>
+    void writeWhere(const PlainValues& v, Which which) noexcept {
+        begin();
+        for (std::size_t p = 0; p < v.size(); ++p)
+            if (which(p)) bits_[p].store(toBits(v[p]), std::memory_order_relaxed);
+        commit();
+    }
     // The audio thread: true, with the whole set in `out`, when something was committed since the
     // last latch and no transaction overlapped the read.
     bool latch(PlainValues& out) noexcept {

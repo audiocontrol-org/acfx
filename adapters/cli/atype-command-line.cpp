@@ -230,7 +230,9 @@ EncodeOptions parseEncode(const std::vector<std::string>& args, std::size_t firs
     if (sameFile(o.inputPath, o.outputPath)) usageError("the output file '" + o.outputPath + "' is the input file");
     if (o.metadataPath && (sameFile(*o.metadataPath, o.outputPath) || sameFile(*o.metadataPath, o.inputPath)))
         usageError("--metadata: '" + *o.metadataPath + "' is the input or the output file");
-    o.values = o.preset ? effect::presetValues(effect::kPresets[*o.preset]) : effect::defaultValues();
+    // --preset sets every parameter but Bypass, which keeps its base value, the default (presets
+    // leave Bypass alone, operator 2026-12-18; atype has no --bypass).
+    o.values = o.preset ? effect::presetValues(effect::kPresets[*o.preset], effect::defaultValues()) : effect::defaultValues();
     for (std::size_t p = 0; p < set.size(); ++p)
         if (set[p]) o.values[p] = *set[p];
     return o;

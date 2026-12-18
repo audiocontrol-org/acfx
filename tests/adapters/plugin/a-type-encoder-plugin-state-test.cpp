@@ -189,7 +189,7 @@ TEST_CASE("programs: the effect's four presets, each setting exactly its presetV
         runSine(*proc, 2, 1);
         counter.changes = 0;
         proc->setCurrentProgram(i);
-        CHECK(counter.changes == 15);  // the host is told of every parameter
+        CHECK(counter.changes == 14);  // the host is told of every parameter but Bypass
         CHECK(proc->getCurrentProgram() == i);
         runSine(*proc, 2, 1);
         const effect::Configuration want = effect::configurationFrom(effect::presetValues(preset));
@@ -246,4 +246,22 @@ TEST_CASE("the plugin's output is the effect's own, bit for bit, with subnormal 
                 if (b.getSample(ch, i) != want[static_cast<std::size_t>(ch)][static_cast<std::size_t>(start + i)]) ++differing;
     }
     CHECK(differing == 0);
+}
+
+TEST_CASE("programs leave Bypass alone: with bypass on, each program sets the other 14 and bypass stays on") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    proc->getBypassParameter()->setValueNotifyingHost(1.0f);
+    for (int i = 0; i < 4; ++i) {
+        INFO("program " << i);
+        const auto& preset = effect::kPresets[static_cast<std::size_t>(i)];
+        setNonDefaults(*proc, -7.0f);
+        runSine(*proc, 2, 1);
+        proc->setCurrentProgram(i);
+        CHECK(proc->getBypassParameter()->getValue() == 1.0f);
+        runSine(*proc, 2, 1);
+        effect::PlainValues want = effect::presetValues(preset);
+        want[acfx::kATypeBypass] = 1.0f;
+        CHECK(sameConfiguration(proc->effect().configuration(), effect::configurationFrom(want)));
+        CHECK(proc->effect().configuration().bypass);
+    }
 }

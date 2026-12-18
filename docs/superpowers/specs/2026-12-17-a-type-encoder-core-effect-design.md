@@ -391,7 +391,10 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
 | Presence (estimated) | 3 | Estimated, non-reference | |
 | Air (estimated) | 4 | Estimated, non-reference | |
 
-- Every preset sets every parameter, so a recall is one atomic configuration.
+- Every preset sets every parameter except Bypass, so a recall is one atomic configuration.
+  - **Operator decision, 2026-12-18:** presets leave Bypass alone. The plugin's Bypass is the DAW's bypass, so a
+    preset must never switch it. The rule lives in `presetSetsParameter` (`a-type-encoder-presets.h`), which the
+    effect's `applyPreset`, the plugin's programs and the CLI's `--preset` all follow.
 - The labels carry their class, so the hardware-reference preset and the others stay visibly apart.
 
 ## 10. The `atype` CLI (§8.2)

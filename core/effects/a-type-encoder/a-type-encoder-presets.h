@@ -10,9 +10,11 @@
 //   | Studio trick (estimated) | bands 3 4 | Estimated | the default; every advanced control at reference |
 //   | Presence (estimated) | band 3 | Estimated, non-reference | |
 //   | Air (estimated) | band 4 | Estimated, non-reference | |
-//   Each preset sets every parameter (every control other than the band switches at its reference
-//   position, which is its default), so a recall is one atomic configuration
-//   (ATypeEncoderEffect::setPlainValues, one transaction). Each label carries its class, so the
+//   Each preset sets every parameter except Bypass (operator decision 2026-12-18: a preset never
+//   switches the effect, or a host's bypass bound to it, on or off; presetSetsParameter is the one
+//   rule every applier follows): the band switches as listed, every other control at its
+//   reference position, which is its default. A recall is one atomic configuration
+//   (ATypeEncoderEffect::applyPreset, one transaction). Each label carries its class, so the
 //   hardware-reference preset and the estimated ones stay visibly apart; `id` is the CLI's name
 //   (design §10).
 // Omits: user presets (out of scope).
@@ -45,13 +47,21 @@ inline constexpr std::array<Preset, 4> kPresets{{
 // The default preset (design §9).
 inline constexpr std::size_t kDefaultPreset = 1;
 
-// Every parameter's plain value for a preset: its band switches, everything else at its reference
-// position (the parameter's default).
-inline PlainValues presetValues(const Preset& p) noexcept {
+// Whether a preset sets parameter p: every one but Bypass (operator decision 2026-12-18).
+constexpr bool presetSetsParameter(std::size_t p) noexcept { return p != kATypeBypass; }
+
+// The preset applied over `base`: every parameter it sets from the preset (its band switches,
+// everything else at its reference position, the parameter's default), Bypass from `base`.
+inline PlainValues presetValues(const Preset& p, const PlainValues& base) noexcept {
     PlainValues v = defaultValues();
     for (std::size_t b = 0; b < 4; ++b) v[kATypeBand1 + b] = p.bandsOn[b] ? 1.0f : 0.0f;
+    for (std::size_t i = 0; i < v.size(); ++i)
+        if (!presetSetsParameter(i)) v[i] = base[i];
     return v;
 }
+
+// The preset over the defaults (Bypass off).
+inline PlainValues presetValues(const Preset& p) noexcept { return presetValues(p, defaultValues()); }
 
 static_assert(
     [] {

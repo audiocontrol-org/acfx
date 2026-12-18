@@ -194,3 +194,33 @@ TEST_CASE("automation sweeps of the band switches, timing and link, every block"
 }
 
 }  // TEST_SUITE
+
+// Operator decision 2026-12-18 (design §9): a preset sets every parameter except Bypass.
+TEST_CASE("presets leave Bypass alone: every other parameter is the preset's, Bypass is kept") {
+    for (std::size_t p = 0; p < acfx::kATypeParamCount; ++p) CHECK(fx::presetSetsParameter(p) == (p != acfx::kATypeBypass));
+    for (const float bypass : {1.0f, 0.0f}) {
+        for (const fx::Preset& preset : fx::kPresets) {
+            INFO("preset " << preset.id << ", bypass " << bypass);
+            ATypeEncoderEffect e;
+            e.prepare(acfx::ProcessContext{kRate, 64, 2});
+            std::vector<float> l(64), r(64);
+            setPlain(e, acfx::kATypeBypass, bypass);
+            setPlain(e, acfx::kATypeAmount, 40.0f);
+            runBlock(e, l, r, 0);
+            e.applyPreset(preset);
+            runBlock(e, l, r, 64);
+            fx::PlainValues want = fx::presetValues(preset);
+            want[acfx::kATypeBypass] = bypass;
+            const fx::Configuration c = e.configuration(), w = fx::configurationFrom(want);
+            CHECK(c.bypass == (bypass >= 0.5f));
+            CHECK(c.bandsOn == w.bandsOn);
+            CHECK(c.amount == w.amount);
+            // Over an explicit base, only Bypass comes from the base.
+            fx::PlainValues base = fx::defaultValues();
+            base[acfx::kATypeBypass] = bypass;
+            base[acfx::kATypeAmount] = 40.0f;
+            const fx::PlainValues over = fx::presetValues(preset, base);
+            for (std::size_t p = 0; p < over.size(); ++p) CHECK(over[p] == (p == acfx::kATypeBypass ? bypass : fx::presetValues(preset)[p]));
+        }
+    }
+}

@@ -36,7 +36,7 @@
 //   prepare refuses anything else, naming what is supported. A block whose channel count differs
 //   from the prepared one is a precondition failure: nothing runs, the block is silent, and the
 //   status's channelMismatch flag (sticky until clearFailure) and counter record it.
-// Presets (a-type-encoder-presets.h): applyPreset writes every parameter as one transaction.
+// Presets (a-type-encoder-presets.h): applyPreset writes every parameter but Bypass as one transaction.
 // Omits: metering and the editor (Milestone 3).
 // Real-time: prepare may throw and allocate (it builds the shared tables once per process);
 //   process, setParameter and the accessors allocate, lock and throw nothing.
@@ -150,8 +150,10 @@ public:
     // Every parameter's plain value, as one transaction (a preset recall).
     void setPlainValues(const PlainValues& values) noexcept { pending_.writeAll(values); }
     // A preset (a-type-encoder-presets.h), recalled as one configuration.
+    // It sets every parameter but Bypass (presetSetsParameter; operator decision 2026-12-18).
     void applyPreset(const a_type_encoder_effect::Preset& preset) noexcept {
-        setPlainValues(a_type_encoder_effect::presetValues(preset));
+        pending_.writeWhere(a_type_encoder_effect::presetValues(preset),
+                            [](std::size_t p) { return a_type_encoder_effect::presetSetsParameter(p); });
     }
 
     void process(AudioBlock& io) noexcept {

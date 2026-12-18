@@ -60,7 +60,7 @@ public:
     juce::AudioProcessorParameter* getBypassParameter() const override;
 
     // Programs: the effect's presets when it declares them (EffectWithPresets), else one
-    // "Default". Selecting one sets every parameter through the host-parameter path, as one
+    // "Default". Selecting one sets every parameter but the bypass through the host-parameter path, as one
     // transaction.
     int getNumPrograms() override;
     int getCurrentProgram() override;
