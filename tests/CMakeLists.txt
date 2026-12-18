@@ -425,8 +425,9 @@ endif()
 # Task 9 review I2: ACFX_A_TYPE_ENCODER_MEASURED_FLAGS only where the identity helper was called
 # (tests/cmake/check-a-type-encoder-measured-flags-targets.cmake), read from compile_commands.json.
 # On a host that can be a measured build, outside Debug, with CMake 3.27 or later, the shipping
-# targets configured here must have it.
-if(CMAKE_EXPORT_COMPILE_COMMANDS)
+# targets configured here must have it. Only the Makefile and Ninja generators write
+# compile_commands.json.
+if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_GENERATOR MATCHES "Makefiles|Ninja")
   set(_measured_required "")
   acfx_a_type_encoder_measurable_host(_measured_host)
   if(_measured_host AND NOT CMAKE_VERSION VERSION_LESS 3.27 AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
