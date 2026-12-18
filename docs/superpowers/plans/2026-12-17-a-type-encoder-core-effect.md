@@ -260,6 +260,14 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - **Operator decision, 2026-12-17:** the x86_64 scalar mono 44.1 kHz row was re-measured, and pinned as measured
     (+36 dBV, clean), because the first run was disturbed by machine load (−31 to 0 dBV failed, then everything up to
     +36 passed; it had pinned −32). The measured tables are in design §5.
+  - **Operator decision "detect and use", 2026-12-17 (review I1):** every target that compiles the effect gets its
+    build identity from one CMake helper (`acfx_set_a_type_encoder_build`), from its architecture and flags; the
+    ceilings header `#error`s on a mismatch; elsewhere "unmeasured". Tasks 8 and 9 call the helper on their targets.
+  - **Review I2/M3:** no public way to pick a build; the ceiling is resolved once at `prepare`.
+  - **Operator decision "re-measure both ways", 2026-12-17 (review M1, M2):** stereo is measured per sample
+    alternating channels, as the effect runs it, unlinked and linked; the header gains a link column; the effect warns
+    against the row for its channel count and Stereo link. Every stereo row (56) is re-measured under the same rules;
+    mono rows are not.
 - [x] Commit and push.
 
 ### Task 8: The `atype` CLI

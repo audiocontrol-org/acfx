@@ -159,40 +159,79 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 | 96 kHz, AVX2 / scalar | +37 / −38 dBV | +7.54 | within / **warning** |
 | 192 kHz, any path | −27 dBV | +7.54 | **warning** |
 
-**Measured, 2026-12-17** (AMD Ryzen 3 3100, `a-type-encoder-ceilings.h`; every row re-measured under
-confirm-before-counting, mono and stereo, below; recorded for the operator, the table above unchanged). Ceilings in
-dBV, scalar / AVX2; "floor": −40 dBV itself fails.
+The Ceiling column above is the design-time estimate, superseded by the measured tables below (review M6); its
+statuses at the defaults, one channel on x86_64, are what the ceilings test pins.
 
-| Rate | x86_64 mono | x86_64_v3 mono | x86_64 stereo | x86_64_v3 stereo |
+**Measured, 2026-12-17** (AMD Ryzen 3 3100, `a-type-encoder-ceilings.h`, every row under confirm-before-counting;
+recorded for the operator, the table above unchanged). Ceilings in dBV, scalar / AVX2; "floor": −40 dBV itself fails.
+
+Mono:
+
+| Rate | x86_64 | x86_64_v3 |
+|---|---|---|
+| 44.1 kHz | +36† / +42 | +37 / +41 |
+| 48 kHz | +32 / +38 | +33 / +38 |
+| 64 kHz | −40 / +34 | −31\* / +34 |
+| 88.2 kHz | −38 / +37 | −37 / +36 |
+| 96 kHz | −38 / +38 | −36 / +37 |
+| 176.4 kHz | floor / −28 | floor / −27\* |
+| 192 kHz | floor / −28 | floor / −29 |
+
+Stereo, measured as the effect runs it (per sample alternating channels; operator decision "re-measure both ways"),
+unlinked and linked; every scalar stereo row, unlinked and linked, is at the floor on both builds, so only AVX2 is
+shown:
+
+| Rate | x86_64 unlinked | x86_64 linked | x86_64_v3 unlinked | x86_64_v3 linked |
 |---|---|---|---|---|
-| 44.1 kHz | +36† / +42 | +37 / +41 | floor / −20\* | floor / −20\* |
-| 48 kHz | +32 / +38 | +33 / +38 | floor / +27 | floor / +28 |
-| 64 kHz | −40 / +34 | −31\* / +34 | floor / −38 | floor / −38 |
-| 88.2 kHz | −38 / +37 | −37 / +36 | floor / −36 | floor / −36 |
-| 96 kHz | −38 / +38 | −36 / +37 | floor / −37 | floor / −37 |
-| 176.4 kHz | floor / −28 | floor / −27\* | floor / floor | floor / floor |
-| 192 kHz | floor / −28 | floor / −29 | floor / floor | floor / floor |
+| 44.1 kHz | +32 | +34 | +32 | −9\* |
+| 48 kHz | +29 | +33 | +29 | +32 |
+| 64 kHz | −37\* | −32\* | −35\* | −32\* |
+| 88.2 kHz | −36 | −36 | −36 | −36 |
+| 96 kHz | −36 | −36 | −36 | −36 |
+| 176.4 kHz | floor | floor | floor | floor |
+| 192 kHz | floor | floor | floor | floor |
+
+The earlier stereo rows (two engines each running its whole block, one after the other) were: scalar at the floor
+everywhere; AVX2 44.1 kHz −20\*, 48 kHz +27 (v3 +28), 64 kHz −38, 88.2 kHz −36, 96 kHz −37, 176.4 and 192 kHz at
+the floor. Linked rows are not below unlinked ones everywhere (AVX2 44.1, 48 and 64 kHz are higher linked); this is
+reported, not assumed.
 
 † Re-measured on 2026-12-17 by operator decision: the first run was disturbed by machine load (−31 to 0 dBV failed,
 then everything up to +36 passed, pinned −32). The re-run, at load 0.38, is clean: every level up to +36 passed at
 once, and +37 to +70 failed both their runs.
 
-\* Not monotonic: levels above the pinned ceiling passed again (x86_64_v3 scalar mono 64 kHz: 3, up to +14, as in the first measurement; vector stereo 44.1 kHz on both builds: one
-level, −19 dBV, fails, up to +31 passing above it, and it reproduced on a re-run; x86_64_v3 vector mono 176.4 kHz:
-one, −25). Pinned as the search found them; their treatment is the operator's call. At the defaults (FS +7.54 dBV)
-every mono status of the table above holds. Stereo at the defaults is within only at 48 kHz on
-the AVX2 path; every scalar stereo row is at the floor.
+\* Not monotonic: levels above the pinned ceiling passed again. Mono: x86_64_v3 scalar 64 kHz (3, up to +14),
+x86_64_v3 AVX2 176.4 kHz (one, −25). Stereo AVX2: 64 kHz unlinked (3, up to −29, both builds), 64 kHz linked
+(x86_64 15 up to +16; x86_64_v3 22 up to +25), x86_64_v3 44.1 kHz linked (42, up to +34). Pinned as the search found
+them; their treatment is the operator's call.
+
+At the defaults (FS +7.54 dBV) every mono status of the table above holds. Stereo at the defaults is within at 44.1
+and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−9\*, a warning); everywhere else it warns.
 
 - **The ceilings are per channel count.** In stereo two channels run, so the worst block of a stereo instance can be
   about twice one channel's. Decided (R5) as the per-channel ceiling with the stereo cost documented; **operator
-  amendment, 2026-12-17:** stereo limits are pinned too. The run measures a stereo instance (two channels, unlinked,
-  the same input on both, both timed within each block) per rate and path for each build, and the table carries a
-  channel-count column (mono rows and stereo rows). The effect warns against the stereo row when two channels run and
-  the mono row for one.
+  amendment, 2026-12-17:** stereo limits are pinned too. The run measures a stereo instance (two channels, the same
+  input on both) per rate and path for each build, and the table carries a channel-count column. **Operator decision
+  "re-measure both ways", 2026-12-17:** the stereo instance is run as the effect runs it, per sample alternating
+  channels (channel 0, then channel 1, inside each 32-sample block's timing window, each engine with its own taps),
+  and measured both unlinked and linked (the other channel's committed control voltage of the previous sample on every
+  band, then each commits its own: the effect's link fully on). Two bare engines do this work exactly as the effect
+  does: their output equals the effect's bit for bit, unlinked and linked, so the bare engines are measured. The table
+  carries a link column (mono rows are unlinked). The effect resolves, at `prepare`, the row for its channel count
+  (and in stereo both link rows), and warns against the row for its channel count and its latched Stereo link setting;
+  only FS is recomputed per block.
 - **Confirm before counting (operator, 2026-12-17).** In the ceiling search a level counts as failing only if it
   fails again when re-measured: a failing level is measured twice more, and it fails only if at least 2 of the 3 runs
   fail (once 2 have failed the third is not taken: it cannot change the outcome). The ceiling's definition is otherwise
   unchanged: the highest level from which every lower level passes. Every vote is logged by the run.
+- **Build identity: detect and use (operator, 2026-12-17).** `ACFX_A_TYPE_ENCODER_BUILD` is set on every target that
+  compiles the effect by one CMake helper, `acfx_set_a_type_encoder_build` (`cmake/acfx-a-type-encoder-build.cmake`),
+  from the target's architecture and flags: `x86_64_v3` only for Linux x86-64 GCC or Clang with `-march=x86-64-v3`
+  (the measured v3 flags) and no other instruction-set flag; `x86_64` only for the baseline (no `-march`, or
+  `-march=x86-64`), likewise; nothing elsewhere (macOS, ARM, Windows until measured, any other `-march` or `-m<isa>`
+  flag), which reads "unmeasured". The ceilings header `#error`s unless `x86_64` comes with `__x86_64__` (and no
+  AVX2) and `x86_64_v3` with `__x86_64__` and `__AVX2__`. The identity names the compiled build; the engine path
+  (scalar or AVX2) is still chosen at run time. No caller can pick another build's rows (only the tests' friend can).
 - **Where the ceilings live.** They are a measured, per-build table, `a-type-encoder-ceilings.h`, written by the
   benchmark's ceiling run and pinned by its test. The effect reads that table; it never measures at run time.
 - **Builds and platforms not measured** (macOS, Apple Silicon, Windows, ARM) get no pinned ceiling. On those the
