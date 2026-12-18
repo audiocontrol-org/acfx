@@ -24,6 +24,11 @@
 //     dBV itself fails the ceiling is at or below the floor. A level passes when every input's raw
 //     worst block is within budget, or, for an input whose raw worst is not, its 5-repeat median
 //     worst block is.
+//   - measureConfirmedCeiling, the effect's ceiling (core effect plan Task 7, operator amendments
+//     2026-12-17): the same definition, for one channel or a stereo instance (two unlinked
+//     encoders, the same input, both timed within each block), with every failing level confirmed
+//     by a 2-of-3 vote before it counts (a-type-encoder-ceiling-search.h). measureCeiling itself,
+//     the engine's own recorded ceilings, is unchanged.
 // Omits: the gate and the guaranteed worst sample (the benchmark); the recorded ceilings and the
 //   load check (the ceiling test).
 // Reference: core/primitives/a-type-encoder/realtime-encoder.h, string-tables.h;
@@ -31,6 +36,7 @@
 
 #include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
+#include "core/a-type-encoder-ceiling-search.h"
 
 #include <algorithm>
 #include <array>
@@ -109,24 +115,32 @@ struct InputCost {
     bool ok = true;
 };
 
-inline InputCost timeEncoder(double rate, const std::vector<double>& pin10, int repeats = kRepeats) {
+// channels: 1, or 2 for a stereo instance (two encoders, unlinked, the same input; a block's time
+// is both encoders' process() of it, one after the other, as the effect runs them).
+inline InputCost timeEncoder(double rate, const std::vector<double>& pin10, int repeats = kRepeats, int channels = 1) {
     const std::size_t blocks = (pin10.size() + kBlock - 1) / kBlock;
     std::vector<std::array<double, kRepeats>> ns(blocks);
     std::vector<double> tp33(pin10.size()), pin8(pin10.size()), pin4(pin10.size());
     InputCost out;
     out.samples = pin10.size();
     for (int r = 0; r < repeats; ++r) {
-        lab::RealtimeEncoder enc;
+        lab::RealtimeEncoder enc, second;
         enc.prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath());
+        if (channels == 2)
+            second.prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath());
         for (std::size_t b = 0; b < blocks; ++b) {
             const std::size_t at = b * kBlock, len = std::min(kBlock, pin10.size() - at);
             const Clock::time_point start = Clock::now();
-            const bool processed = enc.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
-                        acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len));
+            bool processed = enc.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
+                                         acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len));
+            if (channels == 2)
+                processed = second.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
+                                           acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len)) &&
+                            processed;
             ns[b][static_cast<std::size_t>(r)] = nsSince(start);
             out.ok = out.ok && processed;
         }
-        out.ok = out.ok && enc.status().ok();
+        out.ok = out.ok && enc.status().ok() && (channels == 1 || second.status().ok());
         if (r == 0) {
             for (int band = 1; band <= 4; ++band) {
                 const lab::RealtimeLoopStats& s = enc.compressor(band).stats();
@@ -166,15 +180,15 @@ struct Ceiling {
 
 // Whether every block of every onset input at this level stays within budget (header); the first
 // failing input and its share otherwise.
-inline bool levelPasses(double rate, double levelDbv, std::string& failing, double& share) {
+inline bool levelPasses(double rate, double levelDbv, std::string& failing, double& share, int channels = 1) {
     const double budget = kBlock * 1e9 / rate;
     std::set<double> freqs;
     for (double f : cmp::octavePoints(rate)) freqs.insert(f);
     for (const cmp::Group& g : cmp::edgeCases(rate, sharedLimiterTables())) freqs.insert(cmp::loudest(g.segments).frequencyHz);
     for (double f : freqs) {
         const std::vector<double> pin10 = cmp::render({{0.05, std::nan(""), f}, {0.1, levelDbv, f}}, rate);
-        if (timeEncoder(rate, pin10, 1).rawMaxBlockNs <= budget) continue;
-        const InputCost c = timeEncoder(rate, pin10);
+        if (timeEncoder(rate, pin10, 1, channels).rawMaxBlockNs <= budget) continue;
+        const InputCost c = timeEncoder(rate, pin10, kRepeats, channels);
         if (c.worstBlockNs <= budget) continue;
         failing = cmp::groupName("onset", rate, f, cmp::levelName(levelDbv));
         share = c.worstBlockNs / budget;
@@ -208,6 +222,42 @@ inline Ceiling measureCeiling(double rate) {
             c.failingShare = share;
         }
     }
+    return c;
+}
+
+// The effect's ceiling (core effect plan Task 7, operator amendments 2026-12-17): measureCeiling's
+// definition for 1 or 2 channels, with each level confirmed before it counts as failing
+// (a-type-encoder-ceiling-search.h); every level that needed confirmation is logged with its vote
+// (`log(level, verdict)`).
+template <class Log>
+Ceiling measureConfirmedCeiling(double rate, int channels, Log&& log) {
+    namespace cs = acfx::test_support::a_type_encoder_ceiling_search;
+    Ceiling c{-std::numeric_limits<double>::infinity(), "none", 0.0};
+    bool firstFailure = true;
+    const cs::ScanResult r = cs::scanCeiling(kCeilingFloorDbv, kCeilingTopDbv, [&](double level) {
+        std::string failing;
+        double share = 0.0;
+        const cs::LevelVerdict v = cs::confirmLevel([&] {
+            std::string f;
+            double sh = 0.0;
+            const bool passes = levelPasses(rate, level, f, sh, channels);
+            if (!passes && failing.empty()) {
+                failing = f;
+                share = sh;
+            }
+            return passes;
+        });
+        if (v.confirmed()) log(level, v);
+        if (!v.passes && firstFailure) {
+            firstFailure = false;
+            c.failingInput = failing;
+            c.failingShare = share;
+        }
+        return v.passes;
+    });
+    c.levelDbv = r.ceilingDbv;
+    c.passingAbove = r.passingAbove;
+    c.highestPassingAbove = r.highestPassingAbove;
     return c;
 }
 

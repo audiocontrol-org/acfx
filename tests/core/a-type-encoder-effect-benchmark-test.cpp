@@ -4,16 +4,21 @@
 //
 // Models, run on purpose in the shipping-flag measurement targets (tests/a-type-encoder-tests.cmake;
 // each skipped by default, -tc=<name> --no-skip, ACFX_REALTIME_ENGINE_PATH = scalar or vector):
-//   - "write the effect's ceilings": the engine's real-time ceiling (measureCeiling,
+//   - "write the effect's ceilings": the effect's real-time ceiling (measureConfirmedCeiling,
 //     a-type-encoder-realtime-benchmark-support.h: the highest level at which every 32-sample block
-//     of the stock engine stays within its budget, median of 5) at each rate the effect supports,
-//     written into core/primitives/a-type-encoder/a-type-encoder-ceilings.h as this build's and
-//     path's rows (every other row kept), with the machine, the load and the date in the row's
+//     of the stock engine stays within its budget, median of 5), for one channel and for a stereo
+//     instance (two unlinked engines, the same input; operator amendment to R5, 2026-12-17), each
+//     failing level counted only when it fails again: it is measured twice more and fails when at
+//     least 2 of the 3 runs fail ("confirm before counting", operator, 2026-12-17; every vote is
+//     logged), at each rate the effect supports, written into
+//     core/primitives/a-type-encoder/a-type-encoder-ceilings.h as this build's, path's and channel
+//     count's rows (every other row kept), with the machine, the load and the date in the row's
 //     comment. Refused when the one-minute load is above 1.5. ACFX_CEILING_RATES (comma-separated
-//     rates in Hz) limits a run to those rates, so a build and path can be measured rate by rate
-//     (the other rows of that build and path are kept);
-//   - "the effect's ceilings hold": a fresh measurement per rate is not lower than the pinned row
-//     minus 1 dB (as the engine's ceiling test); a row at or below the floor is not judged;
+//     rates in Hz) and ACFX_CEILING_CHANNELS (1, 2 or 1,2; both when unset) limit a run, so a build
+//     and path can be measured row by row (the other rows are kept);
+//   - "the effect's ceilings hold": a fresh confirmed measurement per rate and channel count is not
+//     lower than the pinned row minus 1 dB (as the engine's ceiling test); a row at or below the
+//     floor is not judged;
 //   - "the effect's cost": at 48 kHz, mean time per sample of the effect (mono, defaults, blocks of
 //     32 and of 512) against the bare engine's (process() in blocks of 32) on the same 10 s input
 //     (a 1 kHz sine ramp from −40 to +10 dBV, then −20 dBV noise), median of 5 runs; the overhead
@@ -81,6 +86,25 @@ std::vector<double> ratesToMeasure() {
         out.push_back(r);
     }
     return out;
+}
+
+// The channel counts to measure: ACFX_CEILING_CHANNELS (1, 2 or 1,2), or both.
+std::vector<int> channelsToMeasure() {
+    const char* env = std::getenv("ACFX_CEILING_CHANNELS");
+    if (env == nullptr) return {1, 2};
+    std::vector<int> out;
+    std::stringstream in(env);
+    for (std::string item; std::getline(in, item, ',');) {
+        REQUIRE_MESSAGE((item == "1" || item == "2"), "ACFX_CEILING_CHANNELS: " << item << " is not 1 or 2");
+        out.push_back(std::stoi(item));
+    }
+    return out;
+}
+
+// One confirmation vote, logged (a level whose first run failed).
+void logVote(double level, const acfx::test_support::a_type_encoder_ceiling_search::LevelVerdict& v) {
+    std::printf("  confirm %+.0f dBV: %d of %d runs failed: %s\n", level, v.failures, v.runs, v.passes ? "passes" : "fails");
+    std::fflush(stdout);
 }
 
 bool measuredVectorPath() {
@@ -170,21 +194,23 @@ TEST_CASE("write the effect's ceilings" * doctest::skip()) {
     const std::vector<double> rates = ratesToMeasure();
     std::vector<std::string> rateKeys;
     for (double rate : rates) {
-        const Clock::time_point t0 = Clock::now();
-        const Ceiling c = measureCeiling(rate);
-        std::printf("  (%.0f s)\n", nsSince(t0) * 1e-9);
-        std::printf("%s %s %.1f kHz: %s\n", buildName(), vector ? "vector" : "scalar", rate / 1000.0, ceilingText(c).c_str());
-        std::fflush(stdout);
-        char row[256];
-        std::snprintf(row, sizeof row, "    {\"%s\", %.1f, %s, %s},  // %s, load %.2f, %s", buildName(), rate, vector ? "true" : "false",
-                      dbvText(c.levelDbv).c_str(), cpuName().c_str(), load, date);
-        rows.emplace_back(row);
-        char key[64];
-        std::snprintf(key, sizeof key, ", %.1f, %s, ", rate, vector ? "true" : "false");
-        rateKeys.emplace_back(key);
+        for (int channels : channelsToMeasure()) {
+            const Clock::time_point t0 = Clock::now();
+            const Ceiling c = measureConfirmedCeiling(rate, channels, logVote);
+            std::printf("  (%.0f s)\n", nsSince(t0) * 1e-9);
+            std::printf("%s %s %s %.1f kHz: %s\n", buildName(), vector ? "vector" : "scalar", channels == 2 ? "stereo" : "mono", rate / 1000.0,
+                        ceilingText(c).c_str());
+            std::fflush(stdout);
+            char row[256];
+            std::snprintf(row, sizeof row, "    {\"%s\", %.1f, %s, %d, %s},  // %s, load %.2f, %s", buildName(), rate, vector ? "true" : "false",
+                          channels, dbvText(c.levelDbv).c_str(), cpuName().c_str(), load, date);
+            rows.emplace_back(row);
+            char key[64];
+            std::snprintf(key, sizeof key, ", %.1f, %s, %d, ", rate, vector ? "true" : "false", channels);
+            rateKeys.emplace_back(key);
+        }
     }
-    // Rewrite the table: this build's and path's rows replaced, the others kept, in build, path,
-    // rate order.
+    // Rewrite the table: the measured rows replaced, the others kept, in text order.
     std::ifstream in(ceilingsHeader());
     REQUIRE(in);
     std::stringstream whole;
@@ -222,14 +248,17 @@ TEST_CASE("the effect's ceilings hold" * doctest::skip()) {
     const bool vector = measuredVectorPath();
     const double load = loadAverage();
     REQUIRE_MESSAGE(load <= kMaxLoad, "the one-minute load is " << load << ": the ceiling is not judged on a busy machine");
-    for (double rate : ATypeEncoderEffect::kSupportedRatesHz) {
-        CAPTURE(rate);
-        const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(buildName(), rate, vector);
-        REQUIRE_MESSAGE(!std::isnan(pinned), "no pinned ceiling for " << buildName() << " at " << rate << " Hz");
-        if (std::isinf(pinned)) continue;
-        const Ceiling c = measureCeiling(rate);
-        std::printf("%.1f kHz: ceiling %s (pinned %+.0f dBV)\n", rate / 1000.0, ceilingText(c).c_str(), pinned);
-        CHECK(c.levelDbv >= pinned - 1.0);
+    for (double rate : ratesToMeasure()) {
+        for (int channels : channelsToMeasure()) {
+            CAPTURE(rate);
+            CAPTURE(channels);
+            const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(buildName(), rate, vector, channels);
+            REQUIRE_MESSAGE(!std::isnan(pinned), "no pinned ceiling for " << buildName() << " at " << rate << " Hz, " << channels << " channel(s)");
+            if (std::isinf(pinned)) continue;
+            const Ceiling c = measureConfirmedCeiling(rate, channels, logVote);
+            std::printf("%.1f kHz, %d channel(s): ceiling %s (pinned %+.0f dBV)\n", rate / 1000.0, channels, ceilingText(c).c_str(), pinned);
+            CHECK(c.levelDbv >= pinned - 1.0);
+        }
     }
 }
 
