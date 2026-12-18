@@ -55,64 +55,92 @@ struct RealtimeCeiling {
 inline constexpr double kAtOrBelowFloor = -std::numeric_limits<double>::infinity();
 
 // clang-format off
-inline constexpr std::array<RealtimeCeiling, 56> kRealtimeCeilings{{
+inline constexpr std::array<RealtimeCeiling, 84> kRealtimeCeilings{{
 // BEGIN PINNED CEILINGS
     {"x86_64", 176400.0, false, 1, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.40, 2026-12-17
-    {"x86_64", 176400.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.37, 2026-12-17
+    {"x86_64", 176400.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.13, 2026-12-17
+    {"x86_64", 176400.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.07, 2026-12-17
     {"x86_64", 176400.0, true, 1, false, -28.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.42, 2026-12-17
-    {"x86_64", 176400.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.44, 2026-12-17
+    {"x86_64", 176400.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.26, 2026-12-17
+    {"x86_64", 176400.0, true, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.33, 2026-12-17
     {"x86_64", 192000.0, false, 1, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.43, 2026-12-17
-    {"x86_64", 192000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 0.92, 2026-12-17
+    {"x86_64", 192000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.39, 2026-12-17
+    {"x86_64", 192000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.04, 2026-12-17
     {"x86_64", 192000.0, true, 1, false, -28.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
-    {"x86_64", 192000.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.38, 2026-12-17
+    {"x86_64", 192000.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.28, 2026-12-17
+    {"x86_64", 192000.0, true, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.38, 2026-12-17
     {"x86_64", 44100.0, false, 1, false, 36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 0.38, 2026-12-17
-    {"x86_64", 44100.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.33, 2026-12-17
+    {"x86_64", 44100.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
+    {"x86_64", 44100.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.25, 2026-12-17
     {"x86_64", 44100.0, true, 1, false, 42.0},  // AMD Ryzen 3 3100 4-Core Processor, load 0.76, 2026-12-17
-    {"x86_64", 44100.0, true, 2, false, -20.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
+    {"x86_64", 44100.0, true, 2, false, 32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.47, 2026-12-17
+    {"x86_64", 44100.0, true, 2, true, 34.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.35, 2026-12-17
     {"x86_64", 48000.0, false, 1, false, 32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
-    {"x86_64", 48000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.45, 2026-12-17
+    {"x86_64", 48000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.44, 2026-12-17
+    {"x86_64", 48000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.13, 2026-12-17
     {"x86_64", 48000.0, true, 1, false, 38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
-    {"x86_64", 48000.0, true, 2, false, 27.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.25, 2026-12-17
+    {"x86_64", 48000.0, true, 2, false, 29.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.26, 2026-12-17
+    {"x86_64", 48000.0, true, 2, true, 33.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.45, 2026-12-17
     {"x86_64", 64000.0, false, 1, false, -40.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.38, 2026-12-17
-    {"x86_64", 64000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.31, 2026-12-17
+    {"x86_64", 64000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.37, 2026-12-17
+    {"x86_64", 64000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.28, 2026-12-17
     {"x86_64", 64000.0, true, 1, false, 34.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.11, 2026-12-17
-    {"x86_64", 64000.0, true, 2, false, -38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
+    {"x86_64", 64000.0, true, 2, false, -37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.25, 2026-12-17
+    {"x86_64", 64000.0, true, 2, true, -32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.26, 2026-12-17
     {"x86_64", 88200.0, false, 1, false, -38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
-    {"x86_64", 88200.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
+    {"x86_64", 88200.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
+    {"x86_64", 88200.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.20, 2026-12-17
     {"x86_64", 88200.0, true, 1, false, 37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.44, 2026-12-17
-    {"x86_64", 88200.0, true, 2, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.42, 2026-12-17
+    {"x86_64", 88200.0, true, 2, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.36, 2026-12-17
+    {"x86_64", 88200.0, true, 2, true, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.41, 2026-12-17
     {"x86_64", 96000.0, false, 1, false, -38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.34, 2026-12-17
-    {"x86_64", 96000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.46, 2026-12-17
+    {"x86_64", 96000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.08, 2026-12-17
+    {"x86_64", 96000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.16, 2026-12-17
     {"x86_64", 96000.0, true, 1, false, 38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.40, 2026-12-17
-    {"x86_64", 96000.0, true, 2, false, -37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
+    {"x86_64", 96000.0, true, 2, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.36, 2026-12-17
+    {"x86_64", 96000.0, true, 2, true, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
     {"x86_64_v3", 176400.0, false, 1, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.12, 2026-12-17
-    {"x86_64_v3", 176400.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.28, 2026-12-17
+    {"x86_64_v3", 176400.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.48, 2026-12-17
+    {"x86_64_v3", 176400.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.48, 2026-12-17
     {"x86_64_v3", 176400.0, true, 1, false, -27.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
-    {"x86_64_v3", 176400.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.47, 2026-12-17
+    {"x86_64_v3", 176400.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
+    {"x86_64_v3", 176400.0, true, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.48, 2026-12-17
     {"x86_64_v3", 192000.0, false, 1, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.12, 2026-12-17
-    {"x86_64_v3", 192000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.12, 2026-12-17
+    {"x86_64_v3", 192000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.42, 2026-12-17
+    {"x86_64_v3", 192000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.07, 2026-12-17
     {"x86_64_v3", 192000.0, true, 1, false, -29.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.47, 2026-12-17
-    {"x86_64_v3", 192000.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.35, 2026-12-17
+    {"x86_64_v3", 192000.0, true, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
+    {"x86_64_v3", 192000.0, true, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.40, 2026-12-17
     {"x86_64_v3", 44100.0, false, 1, false, 37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.41, 2026-12-17
-    {"x86_64_v3", 44100.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.31, 2026-12-17
+    {"x86_64_v3", 44100.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.41, 2026-12-17
+    {"x86_64_v3", 44100.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.30, 2026-12-17
     {"x86_64_v3", 44100.0, true, 1, false, 41.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
-    {"x86_64_v3", 44100.0, true, 2, false, -20.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
+    {"x86_64_v3", 44100.0, true, 2, false, 32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.28, 2026-12-17
+    {"x86_64_v3", 44100.0, true, 2, true, -9.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.41, 2026-12-17
     {"x86_64_v3", 48000.0, false, 1, false, 33.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.15, 2026-12-17
-    {"x86_64_v3", 48000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.12, 2026-12-17
+    {"x86_64_v3", 48000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.19, 2026-12-17
+    {"x86_64_v3", 48000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.16, 2026-12-17
     {"x86_64_v3", 48000.0, true, 1, false, 38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.26, 2026-12-17
-    {"x86_64_v3", 48000.0, true, 2, false, 28.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.11, 2026-12-17
+    {"x86_64_v3", 48000.0, true, 2, false, 29.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.27, 2026-12-17
+    {"x86_64_v3", 48000.0, true, 2, true, 32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.18, 2026-12-17
     {"x86_64_v3", 64000.0, false, 1, false, -31.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.35, 2026-12-17
-    {"x86_64_v3", 64000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.06, 2026-12-17
+    {"x86_64_v3", 64000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.28, 2026-12-17
+    {"x86_64_v3", 64000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.16, 2026-12-17
     {"x86_64_v3", 64000.0, true, 1, false, 34.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.38, 2026-12-17
-    {"x86_64_v3", 64000.0, true, 2, false, -38.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
+    {"x86_64_v3", 64000.0, true, 2, false, -35.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.41, 2026-12-17
+    {"x86_64_v3", 64000.0, true, 2, true, -32.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.12, 2026-12-17
     {"x86_64_v3", 88200.0, false, 1, false, -37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.19, 2026-12-17
-    {"x86_64_v3", 88200.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.32, 2026-12-17
+    {"x86_64_v3", 88200.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.13, 2026-12-17
+    {"x86_64_v3", 88200.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.14, 2026-12-17
     {"x86_64_v3", 88200.0, true, 1, false, 36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
-    {"x86_64_v3", 88200.0, true, 2, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.44, 2026-12-17
+    {"x86_64_v3", 88200.0, true, 2, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.49, 2026-12-17
+    {"x86_64_v3", 88200.0, true, 2, true, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.22, 2026-12-17
     {"x86_64_v3", 96000.0, false, 1, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.48, 2026-12-17
-    {"x86_64_v3", 96000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
+    {"x86_64_v3", 96000.0, false, 2, false, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.43, 2026-12-17
+    {"x86_64_v3", 96000.0, false, 2, true, kAtOrBelowFloor},  // AMD Ryzen 3 3100 4-Core Processor, load 1.36, 2026-12-17
     {"x86_64_v3", 96000.0, true, 1, false, 37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.33, 2026-12-17
-    {"x86_64_v3", 96000.0, true, 2, false, -37.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.29, 2026-12-17
+    {"x86_64_v3", 96000.0, true, 2, false, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.34, 2026-12-17
+    {"x86_64_v3", 96000.0, true, 2, true, -36.0},  // AMD Ryzen 3 3100 4-Core Processor, load 1.47, 2026-12-17
 // END PINNED CEILINGS
 }};
 // clang-format on
