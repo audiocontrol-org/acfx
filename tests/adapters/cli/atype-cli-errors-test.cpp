@@ -74,6 +74,12 @@ TEST_CASE("atype cli: command-line errors exit 2 with a descriptive message") {
         {"trailing junk", {"encode", "in.wav", "out.wav", "--amount", "50%"}, 2, {"--amount", "50%", "not a number"}},
         {"not finite", {"encode", "in.wav", "out.wav", "--timing", "nan"}, 2, {"--timing", "not a number"}},
         {"out of range", {"encode", "in.wav", "out.wav", "--reference", "-5"}, 2, {"--reference", "-30 to -10", "Reference"}},
+        // Review M4: plain decimal numbers only; an overflow is out of the table's range.
+        {"leading space", {"encode", "in.wav", "out.wav", "--input-gain", " 3"}, 2, {"--input-gain", "not a number"}},
+        {"trailing space", {"encode", "in.wav", "out.wav", "--input-gain", "3 "}, 2, {"--input-gain", "not a number"}},
+        {"hex float", {"encode", "in.wav", "out.wav", "--input-gain", "0x1p2"}, 2, {"--input-gain", "0x1p2", "not a number"}},
+        {"infinity", {"encode", "in.wav", "out.wav", "--input-gain", "inf"}, 2, {"--input-gain", "not a number"}},
+        {"overflow", {"encode", "in.wav", "out.wav", "--input-gain", "1e999"}, 2, {"--input-gain", "1e999", "-24 to 24", "Input"}},
         {"repeated flag", {"encode", "in.wav", "out.wav", "--amount", "50", "--amount", "60"}, 2, {"--amount", "more than once"}},
         {"unknown preset", {"encode", "in.wav", "out.wav", "--preset", "vintage"}, 2,
          {"--preset", "vintage", "original", "studio-trick", "presence", "air"}},

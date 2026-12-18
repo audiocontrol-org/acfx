@@ -11,7 +11,6 @@
 #include "effects/a-type-encoder/a-type-encoder-presets.h"
 
 #include <array>
-#include <cerrno>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -58,14 +57,31 @@ const char* unitSuffix(ParamUnit u) {
     return "";
 }
 
-// A whole-string decimal number, finite.
+// A plain decimal number, the whole string: an optional sign, digits with an optional fraction
+// (or a fraction alone), an optional exponent. No whitespace, hexadecimal, infinity or NaN (review
+// M4). A magnitude beyond the largest double is ±infinity (out of every range); one below the
+// smallest double is 0.
 double number(const std::string& flag, const std::string& text) {
-    errno = 0;
-    char* end = nullptr;
-    const double v = std::strtod(text.c_str(), &end);
-    if (text.empty() || end != text.c_str() + text.size() || errno == ERANGE || !std::isfinite(v))
-        usageError(flag + ": '" + text + "' is not a number");
-    return v;
+    const auto digit = [](char c) { return c >= '0' && c <= '9'; };
+    std::size_t i = 0;
+    if (i < text.size() && (text[i] == '+' || text[i] == '-')) ++i;
+    std::size_t digits = 0;
+    while (i < text.size() && digit(text[i])) ++i, ++digits;
+    if (i < text.size() && text[i] == '.') {
+        ++i;
+        while (i < text.size() && digit(text[i])) ++i, ++digits;
+    }
+    bool ok = digits > 0;
+    if (ok && i < text.size() && (text[i] == 'e' || text[i] == 'E')) {
+        ++i;
+        if (i < text.size() && (text[i] == '+' || text[i] == '-')) ++i;
+        std::size_t exponent = 0;
+        while (i < text.size() && digit(text[i])) ++i, ++exponent;
+        ok = exponent > 0;
+    }
+    if (!ok || i != text.size()) usageError(flag + ": '" + text + "' is not a number");
+    const double v = std::strtod(text.c_str(), nullptr);
+    return v == 0.0 ? 0.0 : v;  // no negative zero
 }
 
 // A value for one row: inside the table's range, or an error naming the row and its range.

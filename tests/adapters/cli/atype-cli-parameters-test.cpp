@@ -161,3 +161,10 @@ TEST_CASE("atype cli: --link sets the Stereo link row") {
     want[acfx::kATypeStereoLink] = 1.0f;
     checkParameters(meta, want);
 }
+
+TEST_CASE("atype cli: a number below the smallest double is taken as 0 (review M4)") {
+    const fs::path dir = stereoInput("parameters-underflow");
+    const json meta = metadataFor(dir, {"--input-gain", "1e-400", "--output-gain", "-1e-400"});
+    effect::PlainValues want = effect::defaultValues();
+    checkParameters(meta, want);
+}
