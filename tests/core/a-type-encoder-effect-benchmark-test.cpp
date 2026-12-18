@@ -15,8 +15,12 @@
 //     build's, path's, channel count's and link's rows (every other row kept), with the machine,
 //     the load and the date in the row's comment. The one-minute load is checked (refused above
 //     1.5) and recorded just before each rate and layout is measured (M5). ACFX_CEILING_RATES
-//     (comma-separated rates in Hz) and ACFX_CEILING_LAYOUTS (mono, stereo, linked; all when unset)
-//     limit a run, so a build and path can be measured row by row (the other rows are kept);
+//     (comma-separated rates in Hz) and ACFX_CEILING_LAYOUTS (mono, stereo, linked,
+//     linked-differing; all when unset) limit a run, so a build and path can be measured row by
+//     row (the other rows are kept). A linked row holds two measurements, "linked" (the same
+//     signal on both channels) and "linked-differing" (the same sine, the right channel 10 dB
+//     lower), both recorded in its comment, and pins the lower (operator decision M-g,
+//     2026-12-18); measuring one keeps the other from the row's comment;
 //   - "the effect's ceilings hold": a fresh confirmed measurement per rate and layout is not lower
 //     than the pinned row minus 1 dB (as the engine's ceiling test); a row at or below the floor is
 //     not judged;
@@ -45,6 +49,8 @@
 #include <ctime>
 #include <fstream>
 #include <limits>
+#include <regex>
+#include <utility>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -92,20 +98,81 @@ std::vector<double> ratesToMeasure() {
     return out;
 }
 
-// The layouts to measure: ACFX_CEILING_LAYOUTS (comma-separated: mono, stereo, linked), or all.
+// The linked rows' differing-level material: the second channel this many dB below the first
+// (operator decision M-g, 2026-12-18).
+constexpr double kDifferingLevelDb = -10.0;
+
+// The layouts to measure: ACFX_CEILING_LAYOUTS (comma-separated: mono, stereo, linked,
+// linked-differing), or all.
 std::vector<Layout> layoutsToMeasure() {
     const char* env = std::getenv("ACFX_CEILING_LAYOUTS");
-    const std::string list = env == nullptr ? "mono,stereo,linked" : env;
+    const std::string list = env == nullptr ? "mono,stereo,linked,linked-differing" : env;
     std::vector<Layout> out;
     std::stringstream in(list);
     for (std::string item; std::getline(in, item, ',');) {
-        REQUIRE_MESSAGE((item == "mono" || item == "stereo" || item == "linked"), "ACFX_CEILING_LAYOUTS: " << item << " is not mono, stereo or linked");
-        out.push_back(item == "mono" ? Layout{1, false} : Layout{2, item == "linked"});
+        REQUIRE_MESSAGE((item == "mono" || item == "stereo" || item == "linked" || item == "linked-differing"),
+                        "ACFX_CEILING_LAYOUTS: " << item << " is not mono, stereo, linked or linked-differing");
+        if (item == "mono") out.push_back(Layout{1, false});
+        if (item == "stereo") out.push_back(Layout{2, false});
+        if (item == "linked") out.push_back(Layout{2, true});
+        if (item == "linked-differing") out.push_back(Layout{2, true, kDifferingLevelDb});
     }
     return out;
 }
 
-const char* layoutName(Layout l) { return l.channels == 1 ? "mono" : l.linked ? "stereo linked" : "stereo"; }
+const char* layoutName(Layout l) {
+    if (l.channels == 1) return "mono";
+    if (!l.linked) return "stereo";
+    return l.secondChannelDb == 0.0 ? "stereo linked" : "stereo linked, right 10 dB lower";
+}
+
+// A linked row holds two measurements, the same signal on both channels and the differing-level
+// material, and pins the lower (operator decision M-g, 2026-12-18); its comment records both:
+//   // same-signal +34 dBV (load 1.35, 2026-12-17), differing-level +30 dBV (load 1.20, 2026-12-18); <CPU>
+// A row from before M-g (comment "<CPU>, load L, D") holds the same-signal measurement alone.
+struct LinkedMeasurement {
+    bool present = false;
+    double dbv = 0.0;
+    std::string load, date;
+};
+
+std::string ceilingWord(double v) {
+    if (std::isinf(v)) return "floor";
+    char t[16];
+    std::snprintf(t, sizeof t, "%+.0f dBV", v);
+    return t;
+}
+
+double rowValue(const std::string& line) {
+    const std::size_t close = line.find("},");
+    const std::size_t comma = line.rfind(", ", close);
+    const std::string v = line.substr(comma + 2, close - comma - 2);
+    return v == "kAtOrBelowFloor" ? -std::numeric_limits<double>::infinity() : std::stod(v);
+}
+
+LinkedMeasurement parseMeasurement(const std::string& line, const std::string& tag) {
+    const std::regex re(tag + R"( (floor|[+-]\d+ dBV) \(load ([0-9.]+), ([0-9-]+)\))");
+    std::smatch m;
+    if (!std::regex_search(line, m, re)) return {};
+    const double v = m[1] == "floor" ? -std::numeric_limits<double>::infinity() : std::stod(m[1].str());
+    return {true, v, m[2].str(), m[3].str()};
+}
+
+// The same-signal and differing-level measurements an existing linked row holds.
+std::pair<LinkedMeasurement, LinkedMeasurement> linkedMeasurements(const std::string& line) {
+    if (line.empty()) return {};
+    if (line.find("same-signal ") != std::string::npos || line.find("differing-level ") != std::string::npos)
+        return {parseMeasurement(line, "same-signal"), parseMeasurement(line, "differing-level")};
+    std::smatch m;
+    const std::regex legacy(R"(load ([0-9.]+), ([0-9-]+)$)");
+    LinkedMeasurement same;
+    if (std::regex_search(line, m, legacy)) same = {true, rowValue(line), m[1].str(), m[2].str()};
+    return {same, {}};
+}
+
+std::string measurementText(const char* tag, const LinkedMeasurement& m) {
+    return std::string(tag) + " " + ceilingWord(m.dbv) + " (load " + m.load + ", " + m.date + ")";
+}
 
 // The one-minute load, required at or below kMaxLoad just before a measurement.
 double loadBeforeMeasuring() {
@@ -218,6 +285,21 @@ TEST_CASE("write the effect's ceilings" * doctest::skip()) {
     std::vector<std::string> rows;
     const std::vector<double> rates = ratesToMeasure();
     std::vector<std::string> rateKeys;
+    const std::string mine = std::string("    {\"") + buildName() + "\", ";
+    std::ifstream in(ceilingsHeader());
+    REQUIRE(in);
+    std::stringstream whole;
+    whole << in.rdbuf();
+    const std::string text = whole.str();
+    // This build's existing row for a key, or "" (rows already rewritten in this run first).
+    auto existingRow = [&](const std::string& key) {
+        for (auto r = rows.rbegin(); r != rows.rend(); ++r)
+            if (r->find(key) != std::string::npos) return *r;
+        std::istringstream lines(text);
+        for (std::string line; std::getline(lines, line);)
+            if (line.rfind(mine, 0) == 0 && line.find(key) != std::string::npos) return line;
+        return std::string();
+    };
     for (double rate : rates) {
         for (const Layout layout : layoutsToMeasure()) {
             const double load = loadBeforeMeasuring();
@@ -227,29 +309,38 @@ TEST_CASE("write the effect's ceilings" * doctest::skip()) {
             std::printf("  (%.0f s)\n", nsSince(t0) * 1e-9);
             std::printf("%s %s %s %.1f kHz: %s\n", buildName(), vector ? "vector" : "scalar", layoutName(layout), rate / 1000.0, ceilingText(c).c_str());
             std::fflush(stdout);
-            char row[256];
-            std::snprintf(row, sizeof row, "    {\"%s\", %.1f, %s, %d, %s, %s},  // %s, load %.2f, %s", buildName(), rate,
-                          vector ? "true" : "false", layout.channels, layout.linked ? "true" : "false", dbvText(c.levelDbv).c_str(),
-                          cpuName().c_str(), load, date);
-            rows.emplace_back(row);
             char key[64];
             std::snprintf(key, sizeof key, ", %.1f, %s, %d, %s, ", rate, vector ? "true" : "false", layout.channels, layout.linked ? "true" : "false");
+            char loadText[16];
+            std::snprintf(loadText, sizeof loadText, "%.2f", load);
+            double value = c.levelDbv;
+            std::string comment = cpuName() + ", load " + loadText + ", " + date;
+            if (layout.linked) {
+                auto [same, differing] = linkedMeasurements(existingRow(key));
+                LinkedMeasurement& measured = layout.secondChannelDb == 0.0 ? same : differing;
+                measured = {true, c.levelDbv, loadText, date};
+                value = same.present && differing.present ? std::min(same.dbv, differing.dbv) : c.levelDbv;
+                comment.clear();
+                if (same.present) comment += measurementText("same-signal", same);
+                if (differing.present) comment += (comment.empty() ? "" : ", ") + measurementText("differing-level", differing);
+                comment += "; " + cpuName();
+                std::printf("  linked row: %s, pinned %s\n", comment.c_str(), ceilingWord(value).c_str());
+            }
+            char row[384];
+            std::snprintf(row, sizeof row, "    {\"%s\", %.1f, %s, %d, %s, %s},  // %s", buildName(), rate, vector ? "true" : "false",
+                          layout.channels, layout.linked ? "true" : "false", dbvText(value).c_str(), comment.c_str());
+            for (auto r = rows.begin(); r != rows.end();) r = r->find(key) != std::string::npos ? rows.erase(r) : r + 1;
+            rows.emplace_back(row);
             rateKeys.emplace_back(key);
         }
     }
     // Rewrite the table: the measured rows replaced, the others kept, in text order.
-    std::ifstream in(ceilingsHeader());
-    REQUIRE(in);
-    std::stringstream whole;
-    whole << in.rdbuf();
-    const std::string text = whole.str();
     const std::string open = "// BEGIN PINNED CEILINGS\n", close = "// END PINNED CEILINGS\n";
     const std::size_t a = text.find(open), b = text.find(close);
     REQUIRE(a != std::string::npos);
     REQUIRE(b != std::string::npos);
     std::vector<std::string> kept;
     std::istringstream body(text.substr(a + open.size(), b - a - open.size()));
-    const std::string mine = std::string("    {\"") + buildName() + "\", ";
     for (std::string line; std::getline(body, line);) {
         if (line.rfind("    {\"", 0) != 0) continue;
         bool replaced = false;

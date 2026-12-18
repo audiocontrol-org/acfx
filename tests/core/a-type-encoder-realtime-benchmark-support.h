@@ -26,8 +26,10 @@
 //     worst block is.
 //   - measureConfirmedCeiling, the effect's ceiling (core effect plan Task 7, operator amendments
 //     2026-12-17): the same definition, for one channel or a stereo instance, unlinked or linked
-//     (the engine pair of a-type-encoder-stereo-pair.h, the same input on both channels, per sample
-//     alternating channels as the effect runs them, both inside each block's timing window), with
+//     (the engine pair of a-type-encoder-stereo-pair.h, the same input on both channels, or the
+//     second 10 dB lower for the linked rows' differing-level material (operator decision M-g,
+//     2026-12-18), per sample alternating channels as the effect runs them, both inside each
+//     block's timing window), with
 //     every failing level confirmed by a 2-of-3 vote before it counts
 //     (a-type-encoder-ceiling-search.h). measureCeiling itself, the engine's own recorded
 //     ceilings, is unchanged.
@@ -124,9 +126,12 @@ struct InputCost {
 // ceiling), or a stereo instance, unlinked or linked: a-type-encoder-stereo-pair.h's pair, per
 // sample alternating channels as the effect runs them, both inside each block's timing window,
 // each engine writing its own taps (operator decision "re-measure both ways", 2026-12-17).
+// The second channel's material: the same signal (secondChannelDb 0), or the same signal that many
+// dB lower (the linked rows' differing-level material, operator decision M-g, 2026-12-18: −10 dB).
 struct Layout {
     int channels = 1;
     bool linked = false;
+    double secondChannelDb = 0.0;
 };
 
 namespace detail {
@@ -161,12 +166,20 @@ inline void timeRepeat(double rate, const std::vector<double>& pin10, Layout lay
         return;
     }
     std::vector<lab::EncoderTaps> taps0(pin10.size()), taps1(pin10.size());
+    // The second channel's input, built outside the timing; the same signal reads pin10 itself.
+    std::vector<double> lower;
+    if (layout.secondChannelDb != 0.0) {
+        const double gain = std::pow(10.0, layout.secondChannelDb / 20.0);
+        lower.reserve(pin10.size());
+        for (double x : pin10) lower.push_back(x * gain);
+    }
+    const std::vector<double>& second = layout.secondChannelDb != 0.0 ? lower : pin10;
     const std::unique_ptr<sp::StereoPair> pair = std::make_unique<sp::StereoPair>();
     pair->prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath(), layout.linked);
     for (std::size_t b = 0; b < blocks; ++b) {
         const std::size_t at = b * kBlock, end = std::min(at + kBlock, pin10.size());
         const Clock::time_point start = Clock::now();
-        for (std::size_t i = at; i < end; ++i) pair->step(pin10[i], pin10[i], taps0[i], taps1[i]);
+        for (std::size_t i = at; i < end; ++i) pair->step(pin10[i], second[i], taps0[i], taps1[i]);
         ns[b][static_cast<std::size_t>(r)] = nsSince(start);
     }
     out.ok = out.ok && pair->ok();
