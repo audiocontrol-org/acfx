@@ -25,6 +25,10 @@
 //     commitOutputs, which may leave a backup;
 //   - close() flushes and closes the stream and checks every step (fflush, ferror, fclose): a
 //     failed write is an error (kExitUnwritableOutput), never a silent short file.
+// Consequences of the rename (re-review minor 7): the target's directory must be writable (a
+// writable file in a read-only directory is refused: its temporary file cannot be created); the
+// new file gets the old one's permission bits, but not its owner and group, ACLs or extended
+// attributes, and other hard links to the old file keep the old contents.
 // Omits: what is written (atype-wav-file.h, atype-metadata.h).
 
 #include <cstdio>

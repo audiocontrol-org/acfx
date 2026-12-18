@@ -4,6 +4,22 @@
 // line, runs the encode, prints a one-line summary on stdout (and, on stderr, any engine failure the
 // effect recorded: the failed channel's wet output was silenced for the rest of its block, design
 // §8, and the run exits 6 with its output kept), and maps every error to its message ("atype: ...", on stderr) and exit code (atype-errors.h).
+//
+// How the outputs are written (atype-output-file.h; Task 8 reviews C1 and re-review minors 1, 3, 4,
+// 5, 6, 7), which differs from writing a file in place:
+//   - each output is written to a temporary file beside it and renamed over it only when the whole
+//     run has succeeded; the audio and the metadata are committed together (if either cannot
+//     replace its target, both are put back). A failed or interrupted (SIGINT, SIGTERM) run leaves
+//     every existing file as it was; SIGKILL can leave a ".<name>.atype-tmp-<pid>-<n>" file;
+//   - so the output's directory must be writable: a writable file in a read-only directory is
+//     refused (exit 5), as is a file that is not writable, or a directory;
+//   - the replaced file is a new file: it keeps the old one's permission bits (copied), but not its
+//     owner and group (it belongs to the user running atype), ACLs or extended attributes, and
+//     other hard links to the old file keep the old contents;
+//   - an output that is a symbolic link is written through it (the file it names is replaced, the
+//     link kept); a link to a file that does not exist is refused (exit 5);
+//   - a device (/dev/null, which may take both outputs) is written in place; an audio output that
+//     cannot be seeked in (a FIFO, a socket, a terminal) is refused before encoding (exit 5).
 
 #include "atype-command-line.h"
 #include "atype-encode.h"

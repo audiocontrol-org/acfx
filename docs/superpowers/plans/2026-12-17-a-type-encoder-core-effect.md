@@ -340,7 +340,12 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - the link law and its lag;
   - failure handling;
   - presets and classes;
-  - known limits (192 kHz, scalar 96 kHz, unmeasured platforms).
+  - known limits (192 kHz, scalar 96 kHz, unmeasured platforms);
+  - the `atype` CLI's output files (Task 8 re-review minor 7, from `adapters/cli/atype-main.cpp`'s header): written to
+    a temporary file and renamed, audio and metadata committed together; a writable file in a read-only directory
+    is refused; the replaced file keeps the permission bits but not the owner, ACLs or extended attributes, and
+    other hard links keep the old contents; symbolic links written through, a dangling one refused; SIGINT and
+    SIGTERM remove the temporary files, SIGKILL leaves them; /dev/null may take both outputs; a FIFO is refused.
 - [ ] The design gets a §13 outcome; tick the plan.
 - [ ] A hand-off to the operator.
 - [ ] Commit and push.

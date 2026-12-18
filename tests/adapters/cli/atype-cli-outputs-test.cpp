@@ -6,7 +6,8 @@
 //     (a previous output, a previous metadata file, a read-only output) and leaves no temporary
 //     file behind (C1);
 //   - an output path that is a directory, or an existing output that is not writable, is refused
-//     with exit 5 and left alone (C1);
+//     with exit 5 and left alone (C1), as is a writable output in a read-only directory (re-review
+//     minor 7);
 //   - an output that is the input under another name (a hard link) is refused with exit 2, and
 //     the input is left intact (I3);
 //   - a write failure is detected (/dev/full, where the system has it), exit 5 (I1);
@@ -130,6 +131,25 @@ TEST_CASE("atype cli: an existing read-only output is refused and left alone") {
     }
     checkNoTemporaryFiles(dir);
     fs::permissions(dir / "out.wav", fs::perms::owner_write, fs::perm_options::add);
+}
+
+TEST_CASE("atype cli: a writable output in a read-only directory is refused and left alone") {
+    if (runningAsRoot()) {
+        MESSAGE("skipped: running as root, so a read-only directory is still writable");
+        return;
+    }
+    // Re-review minor 7: the temporary file beside it cannot be created.
+    const fs::path dir = directoryWithInputs("outputs-read-only-directory");
+    fs::create_directory(dir / "locked");
+    writeText(dir / "locked" / "out.wav", "a writable output");
+    fs::permissions(dir / "locked", fs::perms::owner_read | fs::perms::owner_exec);
+    const RunResult r = runAtype(dir, {"encode", "in.wav", "locked/out.wav"});
+    fs::permissions(dir / "locked", fs::perms::owner_all);
+    INFO(r.err);
+    CHECK(r.exitCode == 5);
+    CHECK(r.err.find("locked/out.wav") != std::string::npos);
+    CHECK(fileText(dir / "locked" / "out.wav") == "a writable output");
+    checkNoTemporaryFiles(dir / "locked");
 }
 
 TEST_CASE("atype cli: an output that is a hard link to the input is refused, and the input kept") {
