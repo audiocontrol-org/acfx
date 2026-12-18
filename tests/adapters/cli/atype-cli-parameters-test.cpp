@@ -76,7 +76,8 @@ void checkParameters(const json& meta, const effect::PlainValues& want) {
         CAPTURE(acfx::kATypeEncoderParams[p].name);
         CHECK(rows[p].at("id").get<int>() == static_cast<int>(p));
         CHECK(rows[p].at("name").get<std::string>() == std::string(acfx::kATypeEncoderParams[p].name));
-        CHECK(rows[p].at("value").get<double>() == static_cast<double>(want[p]));
+        // The value is written as the shortest text that reads back as the same float (review M10).
+        CHECK(static_cast<float>(rows[p].at("value").get<double>()) == want[p]);
         if (acfx::kATypeEncoderParams[p].kind == acfx::ParamKind::discrete) {
             CHECK(rows[p].at("label").get<std::string>() ==
                   std::string(acfx::kATypeEncoderParams[p].choices[static_cast<std::size_t>(want[p])]));
@@ -206,4 +207,16 @@ TEST_CASE("atype cli: --bands reaches all 16 band combinations (review M8)") {
         for (std::size_t b = 0; b < 4; ++b) want[acfx::kATypeBand1 + b] = (mask & (1u << b)) ? 1.0f : 0.0f;
         checkParameters(meta, want);
     }
+}
+
+TEST_CASE("atype cli: parameter values are written as the shortest text of their float (review M10)") {
+    const fs::path dir = stereoInput("parameters-float-text");
+    const json meta = metadataFor(dir, {"--input-gain", "0.1", "--amount", "33.3"});
+    const std::string text = fileText(dir / "meta.json");
+    CHECK(text.find("\"value\": 0.1,") != std::string::npos);
+    CHECK(text.find("\"value\": 33.3,") != std::string::npos);
+    effect::PlainValues want = effect::defaultValues();
+    want[acfx::kATypeInput] = 0.1f;
+    want[acfx::kATypeAmount] = 33.3f;
+    checkParameters(meta, want);
 }

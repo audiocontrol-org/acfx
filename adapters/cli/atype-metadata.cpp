@@ -32,6 +32,8 @@ public:
     void endArray() { close(']'); }
     void string(std::string_view key, std::string_view v) { item(key, quoted(v)); }
     void number(std::string_view key, double v) { item(key, numberText(v)); }
+    // A float as the shortest text that reads back as the same float (review M10).
+    void number(std::string_view key, float v) { item(key, floatText(v)); }
     void integer(std::string_view key, long long v) { item(key, std::to_string(v)); }
     void boolean(std::string_view key, bool v) { item(key, v ? "true" : "false"); }
     void null(std::string_view key) { item(key, "null"); }
@@ -109,6 +111,12 @@ private:
         const auto r = std::to_chars(buf, buf + sizeof buf, v);
         return std::string(buf, r.ptr);
     }
+    static std::string floatText(float v) {
+        if (!std::isfinite(v)) return "null";
+        char buf[64];
+        const auto r = std::to_chars(buf, buf + sizeof buf, v);
+        return std::string(buf, r.ptr);
+    }
     void prefix(std::string_view key) {
         if (!first_) text += ",";
         if (depth_ > 0) text += "\n" + std::string(static_cast<std::size_t>(depth_) * 2, ' ');
@@ -180,7 +188,7 @@ void configuration(Json& j, const EncodeReport& r) {
         j.beginObject();
         j.integer("id", static_cast<long long>(d.id.value));
         j.string("name", d.name);
-        j.number("value", static_cast<double>(v));
+        j.number("value", v);
         j.string("unit", unitName(d.unit));
         if (d.kind == ParamKind::discrete) j.string("label", d.choices[static_cast<std::size_t>(v)]);
         j.endObject();
