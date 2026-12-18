@@ -159,24 +159,38 @@ FS = −10.46 − R + G dBV RMS at pin 10.
 | 96 kHz, AVX2 / scalar | +37 / −38 dBV | +7.54 | within / **warning** |
 | 192 kHz, any path | −27 dBV | +7.54 | **warning** |
 
-**Measured, 2026-12-17** (AMD Ryzen 3 3100, `a-type-encoder-ceilings.h`; recorded for the operator, the table above
-unchanged). Ceilings in dBV, scalar / AVX2; "floor": −40 dBV itself fails.
+**Measured, 2026-12-17** (AMD Ryzen 3 3100, `a-type-encoder-ceilings.h`; every row re-measured under
+confirm-before-counting, mono and stereo, below; recorded for the operator, the table above unchanged). Ceilings in
+dBV, scalar / AVX2; "floor": −40 dBV itself fails.
 
-| Rate | x86_64 | x86_64_v3 |
-|---|---|---|
-| 44.1 kHz | +36 / +41 | +37 / +41 |
-| 48 kHz | +32 / +38 | +33 / +38 |
-| 64 kHz | −40 / +34 | −31* / +34 |
-| 88.2 kHz | −38 / +37 | −37 / +36 |
-| 96 kHz | −39 / +37 | −36 / −5* |
-| 176.4 kHz | floor / −28 | floor / −29* |
-| 192 kHz | floor / −28 | floor / −29 |
+| Rate | x86_64 mono | x86_64_v3 mono | x86_64 stereo | x86_64_v3 stereo |
+|---|---|---|---|---|
+| 44.1 kHz | −32\* / +42 | +37 / +41 | floor / −20\* | floor / −20\* |
+| 48 kHz | +32 / +38 | +33 / +38 | floor / +27 | floor / +28 |
+| 64 kHz | −40 / +34 | −31\* / +34 | floor / −38 | floor / −38 |
+| 88.2 kHz | −38 / +37 | −37 / +36 | floor / −36 | floor / −36 |
+| 96 kHz | −38 / +38 | −36 / +37 | floor / −37 | floor / −37 |
+| 176.4 kHz | floor / −28 | floor / −27\* | floor / floor | floor / floor |
+| 192 kHz | floor / −28 | floor / −29 | floor / floor | floor / floor |
 
-\* Not monotonic: levels above the pinned ceiling passed again (re-runs gave −29, +37 and −28). Pinned as the
-search found them; their treatment is the operator's call.
+\* Not monotonic: levels above the pinned ceiling passed again (x86_64 scalar mono 44.1 kHz: 36 levels, up to +36,
+after a run of 32 failing levels from −31 to 0 dBV, each failing both its runs; a single re-run gave a clean +36;
+x86_64_v3 scalar mono 64 kHz: 3, up to +14, as in the first measurement; vector stereo 44.1 kHz on both builds: one
+level, −19 dBV, fails, up to +31 passing above it, and it reproduced on a re-run; x86_64_v3 vector mono 176.4 kHz:
+one, −25). Pinned as the search found them; their treatment is the operator's call. Against the table above, at the
+defaults (FS +7.54 dBV), mono 44.1 kHz scalar on x86_64 now warns. Stereo at the defaults is within only at 48 kHz on
+the AVX2 path; every scalar stereo row is at the floor.
 
-- **The ceilings are per channel.** In stereo two channels run, so the worst block of a stereo instance can be about
-  twice one channel's. The warning uses the per-channel ceiling, and the docs state the stereo cost. Decided (R5).
+- **The ceilings are per channel count.** In stereo two channels run, so the worst block of a stereo instance can be
+  about twice one channel's. Decided (R5) as the per-channel ceiling with the stereo cost documented; **operator
+  amendment, 2026-12-17:** stereo limits are pinned too. The run measures a stereo instance (two channels, unlinked,
+  the same input on both, both timed within each block) per rate and path for each build, and the table carries a
+  channel-count column (mono rows and stereo rows). The effect warns against the stereo row when two channels run and
+  the mono row for one.
+- **Confirm before counting (operator, 2026-12-17).** In the ceiling search a level counts as failing only if it
+  fails again when re-measured: a failing level is measured twice more, and it fails only if at least 2 of the 3 runs
+  fail (once 2 have failed the third is not taken: it cannot change the outcome). The ceiling's definition is otherwise
+  unchanged: the highest level from which every lower level passes. Every vote is logged by the run.
 - **Where the ceilings live.** They are a measured, per-build table, `a-type-encoder-ceilings.h`, written by the
   benchmark's ceiling run and pinned by its test. The effect reads that table; it never measures at run time.
 - **Builds and platforms not measured** (macOS, Apple Silicon, Windows, ARM) get no pinned ceiling. On those the
@@ -294,6 +308,8 @@ search found them; their treatment is the operator's call.
 - **R4 — warning margin** (§5). *Decided: 6 dB below the pinned ceiling.*
 - **R5 — stereo cost** (§5). Warn against the per-channel ceiling and document the stereo cost, or pin and warn
   against stereo ceilings measured with two channels. *Decided: the per-channel ceiling, with the stereo cost documented.*
+  *Amended by the operator, 2026-12-17: stereo ceilings are pinned as well, and the effect warns against the row for
+  its channel count (§5).*
 - **R6 — off bands keep running** (§6). Their compressors run, so band switches are click-free and the off rule holds.
   This costs the studio trick as much as stock. The alternative halves the studio trick's cost but needs each band
   switched on to start from rest, with a fade-in. *Decided: off bands keep running.*

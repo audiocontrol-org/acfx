@@ -247,6 +247,16 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   the design's target (under 5% of the engine's mean); exceeding the target is reported, not a stop.
   - Also report a stereo instance's worst block, against one channel's (R5).
 - [x] **Test:** the warning's state at the design §5 table's rows, using the pinned table.
+- **Operator amendments, 2026-12-17:**
+  - **Confirm before counting:** in the ceiling search a failing level is measured twice more and fails only if at
+    least 2 of the 3 runs fail; the ceiling is otherwise defined as before. The vote is a pure function with a unit
+    test (1 of 3 failing passes, 2 of 3 fails); the writer and the pin test use it, and the run logs every vote.
+  - **Stereo limits (amending R5):** the run also measures a stereo instance (two channels, unlinked, the same input)
+    per rate and path for both builds, under the same rule; `a-type-encoder-ceilings.h` gains a channel-count column;
+    the effect warns against the stereo row when two channels run and the mono row for one. Tests: the lookup by
+    channel count, and the warning state for a scalar stereo instance at 48 kHz at the defaults, from the pinned table.
+  - All 28 mono rows and the 28 stereo rows are (re-)measured rate by rate, each after the one-minute load falls below
+    1.5, nothing compiled meanwhile.
 - [x] Commit and push.
 
 ### Task 8: The `atype` CLI
