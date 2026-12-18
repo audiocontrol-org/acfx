@@ -25,6 +25,9 @@
 //     (a 1 kHz sine ramp from −40 to +10 dBV, then −20 dBV noise), median of 5 runs; the overhead
 //     is reported against the design's target (under 5% of the engine's mean; a report, not a
 //     gate). Also a stereo instance's worst 32-sample block against a mono one's (R5).
+//   - "the measurement build is the build it measures" (not skipped): the compiler-derived build
+//     identity is the target's variant (operator decisions "detect and use", "only the measured
+//     flags", 2026-12-17); the writer checks it too.
 // Omits: the warning's state at the design §5 rows (a-type-encoder-effect-ceilings-test.cpp, in
 //   the regular tests, from the pinned table).
 
@@ -193,7 +196,21 @@ EffectCost timeEffect(const std::vector<double>& pin10, double rate, int channel
 
 TEST_SUITE("a-type-encoder effect benchmark") {
 
+// Not skipped: the effect in this target must carry the identity of the build it measures, as the
+// compiler derives it (a-type-encoder-build-identity.h), or its rows would be another build's.
+TEST_CASE("the measurement build is the build it measures") {
+    const char* identity = acfx::a_type_encoder::thisBuild();
+    REQUIRE_MESSAGE(identity != nullptr, "this measurement build (" << buildName() << ") has no build identity");
+    CHECK(std::string(identity) == buildName());
+    // And the effect, at its defaults, reads this build's row for its path.
+    ATypeEncoderEffect effect;
+    effect.prepare(acfx::ProcessContext{48000.0, 512, 1});
+    CHECK(effect.status().ceilingDbv == acfx::a_type_encoder::realtimeCeilingDbv(identity, 48000.0, effect.status().vectorPath, 1, false));
+}
+
 TEST_CASE("write the effect's ceilings" * doctest::skip()) {
+    REQUIRE(acfx::a_type_encoder::thisBuild() != nullptr);
+    REQUIRE(std::string(acfx::a_type_encoder::thisBuild()) == buildName());
     const bool vector = measuredVectorPath();
     std::time_t now = std::time(nullptr);
     char date[16];

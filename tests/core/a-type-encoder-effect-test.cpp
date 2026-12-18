@@ -35,6 +35,7 @@
 #include <doctest/doctest.h>
 
 #include "dsp/effect.h"
+#include "core/a-type-encoder-effect-test-access.h"
 #include "effects/a-type-encoder/a-type-encoder-effect.h"
 
 #include <array>
@@ -195,18 +196,20 @@ TEST_CASE("prepare refuses an unsupported rate or channel count, naming what is 
     for (double rate : ATypeEncoderEffect::kSupportedRatesHz) CHECK_NOTHROW(fx.prepare(acfx::ProcessContext{rate, 512, 2}));
 }
 
-TEST_CASE("status: reference only for all bands on at reference, not while crossfading; real time from this build's row") {
+TEST_CASE("status: reference only for all bands on at reference, not while crossfading; real time from the build's row") {
     ATypeEncoderEffect fx;
+    // This target has no build identity (not the measured flags), so the build is named through
+    // the test-only seam: the x86_64 rows, read for this path, one channel, unlinked.
+    acfx::ATypeEncoderEffectTestAccess::setCeilingBuild(fx, "x86_64");
     prepareMono(fx, 512);
     CHECK_FALSE(fx.status().reference);  // the studio trick is Estimated
-    const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(acfx::a_type_encoder::thisBuild(), kRate, fx.status().vectorPath, 1, false);
-    if (acfx::a_type_encoder::thisBuild() == nullptr) {
-        CHECK(fx.status().realtime == fx::RealtimeWarning::unmeasured);
-        CHECK(std::isnan(fx.status().ceilingDbv));
-    } else {
-        CHECK(fx.status().ceilingDbv == pinned);
-        CHECK(fx.status().realtime == fx::realtimeWarningFor(fx.status().fullScaleDbv, pinned));
-    }
+    const double pinned = acfx::a_type_encoder::realtimeCeilingDbv("x86_64", kRate, fx.status().vectorPath, 1, false);
+    REQUIRE_FALSE(std::isnan(pinned));
+    CHECK(fx.status().ceilingDbv == pinned);
+    CHECK(fx.status().realtime == fx::realtimeWarningFor(fx.status().fullScaleDbv, pinned));
+    ATypeEncoderEffect unnamed;
+    prepareMono(unnamed, 512);
+    CHECK(unnamed.status().realtime == fx::RealtimeWarning::unmeasured);  // this target's own build: none
     setPlain(fx, acfx::kATypeBand1, 1.0f);
     setPlain(fx, acfx::kATypeBand2, 1.0f);
     std::vector<float> x = sine(-20.0, 1000.0, 512);

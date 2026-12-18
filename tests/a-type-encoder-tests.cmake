@@ -119,7 +119,8 @@ target_link_libraries(acfx_a_type_encoder_tests PRIVATE acfx_core doctest::docte
 target_compile_features(acfx_a_type_encoder_tests PRIVATE cxx_std_20)
 # No fused multiply-adds anywhere in this target (decision 3).
 target_compile_options(acfx_a_type_encoder_tests PRIVATE -ffp-contract=off)
-# The effect's build identity, detected from the flags above (operator, 2026-12-17).
+# The effect's build identity: none here (contraction off is not the measured flags, operator
+# 2026-12-17), so real time reads "unmeasured"; the ceilings tests use the test-only seam.
 acfx_set_a_type_encoder_build(acfx_a_type_encoder_tests)
 # The effect's test-only seam (tests/core/a-type-encoder-effect-test-access.h): this target only.
 target_compile_definitions(acfx_a_type_encoder_tests PRIVATE ACFX_A_TYPE_ENCODER_EFFECT_TEST_ACCESS=1)
@@ -144,42 +145,68 @@ endif()
 # The real-time engine under shipping flags (plan docs/superpowers/plans/
 # 2026-12-16-a-type-encoder-real-time-engine.md, Task 7's optimisation pass, operator 2026-12-16):
 # two measurement builds, run on purpose and not registered with ctest (the v3 build needs AVX2
-# and FMA at run time). Each carries Task 7's benchmark, its ceiling pin and Task 6's fidelity test, so decision 2
-# is checked under the flags that are measured, and the core effect's ceiling writer, pin and cost
-# (core effect plan Task 7; ACFX_A_TYPE_ENCODER_BUILD names the build for the effect's lookup):
-#   acfx_a_type_encoder_realtime_x86_64     -O3, the x86-64 baseline (SSE2), contraction on;
-#   acfx_a_type_encoder_realtime_x86_64_v3  -O3 -march=x86-64-v3 (AVX2, FMA, BMI2), contraction
-#                                           on, so the compiler fuses multiply-adds.
+# and FMA at run time). Each carries Task 7's benchmark, its ceiling pin and Task 6's fidelity
+# test, so decision 2 is checked under the flags that are measured, and the core effect's ceiling
+# writer, pin and cost (core effect plan Task 7), under the measured flags
+# (acfx_use_a_type_encoder_measured_flags: -O3 -ffp-contract=fast, so the compiler fuses
+# multiply-adds), which give the effect its build identity:
+#   acfx_a_type_encoder_realtime_x86_64     the x86-64 baseline (SSE2);
+#   acfx_a_type_encoder_realtime_x86_64_v3  -march=x86-64-v3 (AVX2, FMA, BMI2, F16C, LZCNT, MOVBE).
+# The identity is derived by the compiler; the benchmark's "the measurement build is the build it
+# measures" case fails (at run time, never the build) if it is not the variant's name
+# (ACFX_REALTIME_BUILD), as on a compiler whose default -march is not the baseline.
 # The engine's bound is decision 2, not bit-identity, so it may contract; the lab's own tests
 # (acfx_a_type_encoder_tests) keep -ffp-contract=off. In these builds the lab, used only as the
 # fidelity reference and to derive the edges, is compiled with the same flags (a rounding-level
 # change to the reference, far below decision 2's bound). -march=native is never used: a shipping
 # binary targets the baseline, with the v3 path chosen at run time.
-foreach(_variant x86_64 x86_64_v3)
-  set(_target acfx_a_type_encoder_realtime_${_variant})
-  add_executable(${_target}
-    core/test-main.cpp
-    support/allocation-sentinel.cpp
-    core/a-type-encoder-realtime-benchmark-test.cpp
-    core/a-type-encoder-realtime-ceiling-test.cpp
-    core/a-type-encoder-realtime-fidelity-test.cpp
-    core/a-type-encoder-effect-benchmark-test.cpp)
-  target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-  target_link_libraries(${_target} PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
-  target_compile_features(${_target} PRIVATE cxx_std_20)
-  target_compile_options(${_target} PRIVATE -O3 -ffp-contract=fast)
-  target_compile_definitions(${_target} PRIVATE "ACFX_REALTIME_BUILD=\"${_variant}\"" "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
-  if(_variant STREQUAL "x86_64_v3")
-    target_compile_options(${_target} PRIVATE -march=x86-64-v3)
+# Only on a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit); elsewhere they
+# are skipped, as is the detection probe below.
+acfx_a_type_encoder_measurable_host(_measurable_host)
+if(_measurable_host)
+  foreach(_variant x86_64 x86_64_v3)
+    set(_target acfx_a_type_encoder_realtime_${_variant})
+    add_executable(${_target}
+      core/test-main.cpp
+      support/allocation-sentinel.cpp
+      core/a-type-encoder-realtime-benchmark-test.cpp
+      core/a-type-encoder-realtime-ceiling-test.cpp
+      core/a-type-encoder-realtime-fidelity-test.cpp
+      core/a-type-encoder-effect-benchmark-test.cpp)
+    target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(${_target} PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
+    target_compile_features(${_target} PRIVATE cxx_std_20)
+    acfx_use_a_type_encoder_measured_flags(${_target})
+    if(_variant STREQUAL "x86_64_v3")
+      target_compile_options(${_target} PRIVATE -march=x86-64-v3)
+    endif()
+    target_compile_definitions(${_target} PRIVATE
+      "ACFX_REALTIME_BUILD=\"${_variant}\""
+      "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
+      "ACFX_A_TYPE_ENCODER_FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/a-type-encoder/adopted-model-reference\""
+      "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/a-type-encoder/reference\""
+      "ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR=\"${CMAKE_SOURCE_DIR}/docs/a-type-encoder/research/data\"")
+  endforeach()
+
+  # The build identity's detection (cmake/acfx-a-type-encoder-build.cmake with
+  # core/primitives/a-type-encoder/a-type-encoder-build-identity.h), on the probe project
+  # tests/cmake/a-type-encoder-build-identity: per case and configuration (single- and, with
+  # ninja, multi-config), the identity derived against the expected one.
+  find_program(ACFX_NINJA_FOR_PROBE NAMES ninja)
+  set(_probe_ninja "")
+  if(ACFX_NINJA_FOR_PROBE)
+    set(_probe_ninja "-DMULTI_CONFIG_MAKE_PROGRAM=${ACFX_NINJA_FOR_PROBE}")
   endif()
-  # The effect's build identity, detected from the flags (it must name the variant measured).
-  acfx_set_a_type_encoder_build(${_target})
-  get_target_property(_definitions ${_target} COMPILE_DEFINITIONS)
-  if(NOT "ACFX_A_TYPE_ENCODER_BUILD=\"${_variant}\"" IN_LIST _definitions)
-    message(FATAL_ERROR "${_target}: the detected A-type encoder build identity is not ${_variant}")
-  endif()
-  target_compile_definitions(${_target} PRIVATE
-    "ACFX_A_TYPE_ENCODER_FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/a-type-encoder/adopted-model-reference\""
-    "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures/a-type-encoder/reference\""
-    "ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR=\"${CMAKE_SOURCE_DIR}/docs/a-type-encoder/research/data\"")
-endforeach()
+  add_test(NAME a_type_encoder_build_identity_detection
+    COMMAND "${CMAKE_COMMAND}"
+      "-DACFX_SOURCE_DIR=${CMAKE_SOURCE_DIR}"
+      "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/a-type-encoder-build-identity-probe"
+      "-DGENERATOR=${CMAKE_GENERATOR}"
+      "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+      "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+      ${_probe_ninja}
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/a-type-encoder-build-identity/check-build-identity.cmake")
+else()
+  message(STATUS "acfx A-type encoder measurement targets and build identity probe skipped: "
+                 "not a Linux x86-64 GCC/Clang 64-bit host (${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR} ${CMAKE_CXX_COMPILER_ID})")
+endif()

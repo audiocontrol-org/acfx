@@ -1,0 +1,144 @@
+# ============================================================================
+# THE acfx COMMANDMENTS (repeated by design): commit & push early/often; ZERO git
+# hooks ever; descriptive names, never numeric/ordinal prefixes (datestamps OK).
+# ============================================================================
+#
+# The build identity probe project (cmake/acfx-a-type-encoder-build.cmake and
+# core/primitives/a-type-encoder/a-type-encoder-build-identity.h; operator decisions "detect and
+# use" and "only the measured flags", 2026-12-17). check-build-identity.cmake configures it per
+# configuration and builds each case alone: one object library per case, compiling probe.cpp,
+# which fails unless the derived identity is the case's expectation. Debug never has an identity.
+# Needs a Linux x86-64 GCC or Clang host (the cases use x86 -march options).
+cmake_minimum_required(VERSION 3.21)
+project(acfx_a_type_encoder_build_identity_probe LANGUAGES CXX)
+
+if(NOT DEFINED ACFX_SOURCE_DIR)
+  message(FATAL_ERROR "ACFX_SOURCE_DIR (the acfx checkout) is required")
+endif()
+include("${ACFX_SOURCE_DIR}/cmake/acfx-a-type-encoder-build.cmake")
+
+# probe(<case> <expected outside Debug: x86_64, x86_64_v3, none or rejected> [compile options...])
+# Gives the case the measured flags and its identity, then its own options (added after the
+# helper's call, so a late option is the ordinary case here).
+function(probe case expected)
+  add_library(${case} OBJECT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/probe.cpp")
+  target_include_directories(${case} PRIVATE "${ACFX_SOURCE_DIR}/core")
+  set_property(TARGET ${case} PROPERTY CXX_STANDARD 20)
+  set_property(GLOBAL APPEND PROPERTY ACFX_PROBE_CASES "${case}=${expected}")
+  if(NOT expected STREQUAL "rejected")
+    target_compile_definitions(${case} PRIVATE
+      "ACFX_PROBE_CASE=${case}" "ACFX_PROBE_EXPECTED=\"$<IF:$<CONFIG:Debug>,none,${expected}>\"")
+  endif()
+  if(ARGN)
+    target_compile_options(${case} PRIVATE ${ARGN})
+  endif()
+endfunction()
+
+# probe_bare(<case> <expected>): the case alone, no flags and no helper call; the caller adds
+# its options and calls the helper (cases whose options are not the measured flags).
+function(probe_bare case expected)
+  add_library(${case} OBJECT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/probe.cpp")
+  target_include_directories(${case} PRIVATE "${ACFX_SOURCE_DIR}/core")
+  set_property(TARGET ${case} PROPERTY CXX_STANDARD 20)
+  set_property(GLOBAL APPEND PROPERTY ACFX_PROBE_CASES "${case}=${expected}")
+  target_compile_definitions(${case} PRIVATE
+    "ACFX_PROBE_CASE=${case}" "ACFX_PROBE_EXPECTED=\"$<IF:$<CONFIG:Debug>,none,${expected}>\"")
+endfunction()
+
+# The measured builds.
+probe(plain x86_64)
+acfx_use_a_type_encoder_measured_flags(plain)
+probe(v3 x86_64_v3 -march=x86-64-v3)
+acfx_use_a_type_encoder_measured_flags(v3)
+
+# Instruction sets that are not exactly a measured one.
+foreach(_case IN ITEMS
+    "v2|-march=x86-64-v2" "sandybridge|-march=sandybridge" "avx|-mavx" "v4|-march=x86-64-v4"
+    "native|-march=native" "avx2|-mavx2" "haswell|-march=haswell" "v3_aes|-march=x86-64-v3;-maes"
+    "v3_without_fma|-march=x86-64-v3;-mno-fma" "sse3|-msse3" "popcnt|-mpopcnt"
+    "m32|-m32" "mx32|-mx32")
+  string(REPLACE "|" ";" _parts "${_case}")
+  list(POP_FRONT _parts _name)
+  probe(${_name} none ${_parts})
+  acfx_use_a_type_encoder_measured_flags(${_name})
+endforeach()
+
+# Options from a dependency's interface, and options added after the helper's call.
+add_library(interface_avx2 INTERFACE)
+target_compile_options(interface_avx2 INTERFACE -mavx2)
+probe(interface_avx2_dependency none)
+acfx_use_a_type_encoder_measured_flags(interface_avx2_dependency)
+target_link_libraries(interface_avx2_dependency PRIVATE interface_avx2)
+
+add_library(interface_v3 INTERFACE)
+target_compile_options(interface_v3 INTERFACE -march=x86-64-v3)
+probe(interface_v3_dependency x86_64_v3)
+acfx_use_a_type_encoder_measured_flags(interface_v3_dependency)
+target_link_libraries(interface_v3_dependency PRIVATE interface_v3)
+
+add_library(interface_o2 INTERFACE)
+target_compile_options(interface_o2 INTERFACE -O2)
+probe(interface_o2_dependency none)
+acfx_use_a_type_encoder_measured_flags(interface_o2_dependency)
+target_link_libraries(interface_o2_dependency PRIVATE interface_o2)
+
+probe(late_v3 x86_64_v3)
+acfx_use_a_type_encoder_measured_flags(late_v3)
+target_compile_options(late_v3 PRIVATE -march=x86-64-v3)
+
+probe(late_avx2 none)
+acfx_use_a_type_encoder_measured_flags(late_avx2)
+target_compile_options(late_avx2 PRIVATE -mavx2)
+
+probe(late_o2 none)
+acfx_use_a_type_encoder_measured_flags(late_o2)
+target_compile_options(late_o2 PRIVATE -O2)
+
+probe(late_contraction_off none)
+acfx_use_a_type_encoder_measured_flags(late_contraction_off)
+target_compile_options(late_contraction_off PRIVATE -ffp-contract=off)
+
+# A configuration-dependent option: v3 in Release only.
+probe(release_only_v3 "$<IF:$<CONFIG:Release>,x86_64_v3,x86_64>" "$<$<CONFIG:Release>:-march=x86-64-v3>")
+acfx_use_a_type_encoder_measured_flags(release_only_v3)
+
+# Optimisation and contraction other than the measured flags (helper only, own options).
+foreach(_case IN ITEMS
+    "o2|-O2;-ffp-contract=fast" "o0|-O0;-ffp-contract=fast" "og|-Og;-ffp-contract=fast"
+    "os|-Os;-ffp-contract=fast" "o3_contraction_off|-O3;-ffp-contract=off"
+    "o3_contraction_on|-O3;-ffp-contract=on" "o3_contraction_unset|-O3"
+    "contraction_fast_unoptimised|-ffp-contract=fast" "o3_fast_math|-O3;-ffp-contract=fast;-ffast-math"
+    "ofast|-O3;-ffp-contract=fast;-Ofast" "o3_no_signed_zeros|-O3;-ffp-contract=fast;-fno-signed-zeros"
+    "o3_x87_math|-O3;-ffp-contract=fast;-mfpmath=387"
+    "regular_tests|-ffp-contract=off")
+  string(REPLACE "|" ";" _parts "${_case}")
+  list(POP_FRONT _parts _name)
+  probe_bare(${_name} none)
+  target_compile_options(${_name} PRIVATE ${_parts})
+  acfx_set_a_type_encoder_build(${_name})
+endforeach()
+
+# The measured flags given twice, and in the other order: still the measured flags.
+probe_bare(measured_flags_repeated x86_64)
+target_compile_options(measured_flags_repeated PRIVATE -ffp-contract=fast -O3 -O3)
+acfx_set_a_type_encoder_build(measured_flags_repeated)
+
+# The old-style COMPILE_FLAGS string.
+probe(compile_flags_string none)
+acfx_use_a_type_encoder_measured_flags(compile_flags_string)
+set_property(TARGET compile_flags_string PROPERTY COMPILE_FLAGS "-O2")
+
+# Fast math in the directory's CMAKE_CXX_FLAGS.
+add_subdirectory(fast-math-directory)
+
+# The macro hand-set on an unoptimised compile: the compiler's own macros still refuse it.
+probe_bare(hand_set_measured_unoptimised none)
+target_compile_definitions(hand_set_measured_unoptimised PRIVATE ACFX_A_TYPE_ENCODER_MEASURED_FLAGS=1)
+target_compile_options(hand_set_measured_unoptimised PRIVATE -O0)
+
+# The identity itself set by hand: refused at compile time.
+probe(hand_set_identity rejected)
+target_compile_definitions(hand_set_identity PRIVATE "ACFX_A_TYPE_ENCODER_BUILD=\"x86_64\"")
+
+get_property(_cases GLOBAL PROPERTY ACFX_PROBE_CASES)
+file(WRITE "${CMAKE_BINARY_DIR}/probe-cases.txt" "${_cases}")

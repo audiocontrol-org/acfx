@@ -16,9 +16,10 @@
 //   - every rate the effect supports is pinned on both paths for both builds: mono, and stereo
 //     unlinked and linked (operator amendments to R5, 2026-12-17); a stereo row is no higher than
 //     its mono row (M4);
-//   - the build identity (operator decision "detect and use", 2026-12-17): this test target
-//     compiles baseline x86-64, so its identity is "x86_64" there, and the effect at its defaults
-//     reads that build's rows; elsewhere no identity and "unmeasured";
+//   - the build identity (operator decisions "detect and use" and "only the measured flags",
+//     2026-12-17): this target compiles with contraction off, not the measured flags, so it has
+//     none and the effect reads "unmeasured" (the measurement targets check theirs:
+//     a-type-encoder-effect-benchmark-test.cpp);
 //   - the effect reads the row for its channel count (the x86_64 rows at 48 kHz scalar, the build
 //     named through the test-only access, since a production caller cannot pick one) and for its
 //     Stereo link setting, resolved at prepare and switched by the latched link (a fixed table
@@ -110,18 +111,18 @@ TEST_CASE("every supported rate is pinned on both paths for both builds: mono, s
     }
 }
 
-TEST_CASE("the build identity: baseline x86-64 here is x86_64, and the effect reads its rows") {
-#if defined(__x86_64__) && !defined(__AVX2__) && defined(__linux__)
-    REQUIRE(eng::thisBuild() != nullptr);
-    CHECK(std::strcmp(eng::thisBuild(), "x86_64") == 0);
-    ATypeEncoderEffect e;
-    e.setEnginePath(ATypeEncoderEffect::EnginePath::scalar);
-    e.prepare(acfx::ProcessContext{48000.0, 512, 1});
-    CHECK(e.status().ceilingDbv == eng::realtimeCeilingDbv("x86_64", 48000.0, false, 1, false));
-    CHECK(e.status().realtime == fx::RealtimeWarning::within);
-#else
-    CHECK(eng::thisBuild() == nullptr);
+TEST_CASE("the build identity: none in this target, so real time reads unmeasured") {
+    // This target compiles with -ffp-contract=off, not the measured flags (-O3
+    // -ffp-contract=fast), so neither CMake (ACFX_A_TYPE_ENCODER_MEASURED_FLAGS) nor the compiler
+    // (a-type-encoder-build-identity.h) gives it an identity, on any platform or configuration.
+#if defined(ACFX_A_TYPE_ENCODER_MEASURED_FLAGS) || defined(ACFX_A_TYPE_ENCODER_BUILD)
+    FAIL("the lab's tests are not the measured flags, yet carry a build identity");
 #endif
+    CHECK(eng::thisBuild() == nullptr);
+    ATypeEncoderEffect atDefaultsHere;
+    atDefaultsHere.prepare(acfx::ProcessContext{48000.0, 512, 1});
+    CHECK(atDefaultsHere.status().realtime == fx::RealtimeWarning::unmeasured);
+    CHECK(std::isnan(atDefaultsHere.status().ceilingDbv));
     ATypeEncoderEffect unmeasured;
     ATypeEncoderEffectTestAccess::setCeilingBuild(unmeasured, nullptr);
     unmeasured.prepare(acfx::ProcessContext{48000.0, 512, 1});

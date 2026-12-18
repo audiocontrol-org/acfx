@@ -3,53 +3,74 @@
 # hooks ever; descriptive names, never numeric/ordinal prefixes (datestamps OK).
 # ============================================================================
 #
-# The A-type encoder's build identity (operator decision "detect and use", 2026-12-17; design
-# docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5).
+# The A-type encoder's build identity (operator decisions "detect and use" and "only the measured
+# flags", 2026-12-17; design docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md
+# §5).
+#
+#   acfx_use_a_type_encoder_measured_flags(<target>)
+#     Compiles the target with the measured flags, -O3 -ffp-contract=fast (GCC and Clang), and
+#     gives it its build identity (below). The release CLI and plugin (core effect plan Tasks 8
+#     and 9) and the measurement targets call this.
 #
 #   acfx_set_a_type_encoder_build(<target>)
-#
-# Call it on every target that compiles the A-type encoder effect, after the target's compile
-# options are set. It names the build whose pinned real-time ceilings
-# (core/primitives/a-type-encoder/a-type-encoder-ceilings.h) the effect reads:
-#   - "x86_64_v3": Linux, x86-64, GCC or Clang, compiled with -march=x86-64-v3 (AVX2, FMA, BMI2), the
-#     measured v3 flags, and no other instruction-set flag;
-#   - "x86_64": Linux, x86-64, GCC or Clang, compiled for the baseline (no -march, or
-#     -march=x86-64), and no other instruction-set flag;
-#   - anything else (macOS, ARM, Windows, other -march or -m<isa> flags): no identity, so the effect
-#     reads "real time unmeasured on this platform".
-# The identity names the compiled build only; the engine path (scalar or AVX2) is still chosen at
-# run time. It defines ACFX_A_TYPE_ENCODER_BUILD (the name, quoted) and one token macro,
-# ACFX_A_TYPE_ENCODER_BUILD_X86_64 or ACFX_A_TYPE_ENCODER_BUILD_X86_64_V3, which the ceilings header
-# checks against the compiler's own macros (#error on a mismatch). The flags are read from
-# CMAKE_CXX_FLAGS, CMAKE_CXX_FLAGS_<CONFIG> and the target's COMPILE_OPTIONS (generator expressions
-# are not evaluated).
+#     Call it on every target that compiles the A-type encoder effect. It defines
+#     ACFX_A_TYPE_ENCODER_MEASURED_FLAGS only when the target compiles with the measured flags:
+#     GCC or Clang, not the Debug configuration, its effective compile options (its own and its
+#     dependencies' interface options, evaluated per configuration at generate time, so options
+#     added after this call and generator expressions count) holding -O3 and -ffp-contract=fast
+#     and nothing else that sets optimisation or floating-point behaviour (no other -O level, no
+#     other -ffp-*, no fast, unsafe or finite math, no -f[no-]math-errno, signed-zeros,
+#     trapping-math, rounding-math, no -fexcess-precision or -mfpmath), no old-style
+#     COMPILE_FLAGS string, CMake 3.27 or later; and CMAKE_CXX_FLAGS holding neither -ffast-math nor
+#     -Ofast (the header also refuses __FAST_MATH__, unoptimised and size-optimised compiles). A target's options follow CMAKE_CXX_FLAGS and
+#     CMAKE_CXX_FLAGS_<CONFIG> on the command line, so its -O3 and -ffp-contract=fast are the
+#     ones in force.
+#     The identity itself (x86_64, x86_64_v3 or none) is then derived by the compiler from its own
+#     predefined macros under the target's real flags, in
+#     core/primitives/a-type-encoder/a-type-encoder-build-identity.h: a target whose instruction
+#     set is not exactly a measured one, or not Linux x86-64 with 64-bit pointers, gets none and
+#     reads "real time unmeasured", never a broken build.
+#   Windows (MSVC) gets none: if it is ever measured, it needs _M_X64 and its /arch option read
+#   (the header's GCC/Clang macros say nothing there).
+#   tests/cmake/a-type-encoder-build-identity/ checks the detection (the
+#   a_type_encoder_build_identity_* tests).
 
 include_guard(GLOBAL)
 
 function(acfx_set_a_type_encoder_build target)
-  set(_identity "")
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$"
-     AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
-    get_target_property(_options ${target} COMPILE_OPTIONS)
-    if(NOT _options)
-      set(_options "")
-    endif()
-    string(TOUPPER "${CMAKE_BUILD_TYPE}" _config)
-    set(_flags "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${_config}} ${_options}")
-    # Every instruction-set flag: -march=..., and -m<feature> / -mno-<feature> (not -mtune).
-    string(REGEX MATCHALL "-march=[^ ;]+|-m(no-)?(avx[^ ;]*|fma[^ ;]*|bmi[^ ;]*|sse[^ ;]*|f16c|popcnt|lzcnt|movbe|xsave[^ ;]*)" _isa "${_flags}")
-    list(REMOVE_DUPLICATES _isa)
-    if(_isa STREQUAL "" OR _isa STREQUAL "-march=x86-64")
-      set(_identity "x86_64")
-    elseif(_isa STREQUAL "-march=x86-64-v3")
-      set(_identity "x86_64_v3")
-    endif()
-  endif()
-  if(_identity STREQUAL "")
-    message(STATUS "acfx A-type encoder build identity for ${target}: none (real time unmeasured)")
+  if(CMAKE_VERSION VERSION_LESS 3.27)
+    message(STATUS "acfx A-type encoder build identity for ${target}: none (CMake ${CMAKE_VERSION}; the check needs 3.27's $<LIST:...>)")
     return()
   endif()
-  string(TOUPPER "${_identity}" _token)
-  target_compile_definitions(${target} PRIVATE "ACFX_A_TYPE_ENCODER_BUILD=\"${_identity}\"" "ACFX_A_TYPE_ENCODER_BUILD_${_token}=1")
-  message(STATUS "acfx A-type encoder build identity for ${target}: ${_identity}")
+  if(CMAKE_CXX_FLAGS MATCHES "(^| )(-ffast-math|-Ofast)( |$)")
+    message(STATUS "acfx A-type encoder build identity for ${target}: none (CMAKE_CXX_FLAGS is not the measured flags)")
+    return()
+  endif()
+  # The effective options that decide optimisation and contraction, deduplicated and sorted, must
+  # be exactly -O3 and -ffp-contract=fast. One evaluation only: CMake adds a dependency's
+  # interface options to the first evaluation of a target's transitive COMPILE_OPTIONS alone.
+  set(_relevant "^-(O|ffp-|ffast-math|fno-fast-math|funsafe-math|fno-unsafe-math|fassociative-math|freciprocal-math|ffinite-math|f(no-)?(math-errno|signed-zeros|trapping-math|rounding-math)|fexcess-precision|mfpmath)")
+  set(_options "$<LIST:SORT,$<LIST:REMOVE_DUPLICATES,$<LIST:FILTER,$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>,INCLUDE,${_relevant}>>>")
+  set(_measured "$<AND:$<CXX_COMPILER_ID:GNU,Clang>,$<NOT:$<CONFIG:Debug>>,$<NOT:$<BOOL:$<TARGET_PROPERTY:${target},COMPILE_FLAGS>>>,$<STREQUAL:$<JOIN:${_options},|>,-O3|-ffp-contract=fast>>")
+  target_compile_definitions(${target} PRIVATE "$<${_measured}:ACFX_A_TYPE_ENCODER_MEASURED_FLAGS=1>")
+endfunction()
+
+function(acfx_use_a_type_encoder_measured_flags target)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+    target_compile_options(${target} PRIVATE -O3 -ffp-contract=fast)
+  endif()
+  acfx_set_a_type_encoder_build(${target})
+endfunction()
+
+# acfx_a_type_encoder_measurable_host(<out-var>): TRUE when this configuration can be a measured
+# build at all (Linux, x86-64, GCC or Clang, 64-bit pointers): the measurement targets and the
+# detection probe need one. Elsewhere (macOS, Windows/MSVC, Linux arm64, 32-bit) FALSE, and the
+# callers skip with a STATUS message.
+function(acfx_a_type_encoder_measurable_host out_var)
+  set(_measurable FALSE)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$"
+     AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(_measurable TRUE)
+  endif()
+  set(${out_var} ${_measurable} PARENT_SCOPE)
 endfunction()
