@@ -24,6 +24,7 @@ add_executable(acfx_a_type_encoder_plugin_tests
   adapters/plugin/a-type-encoder-plugin-test.cpp
   adapters/plugin/a-type-encoder-plugin-host-parameters-test.cpp
   adapters/plugin/a-type-encoder-plugin-state-test.cpp
+  adapters/plugin/plugin-typed-text-test.cpp
 )
 target_include_directories(acfx_a_type_encoder_plugin_tests PRIVATE
   "${CMAKE_SOURCE_DIR}/adapters/plugin"
@@ -58,3 +59,15 @@ endforeach()
 add_test(NAME plugin_modules_hold_no_checkout_path
   COMMAND "${CMAKE_COMMAND}" "-DCHECKOUT=${CMAKE_SOURCE_DIR}" "-DBINARIES=${_plugin_modules}"
           -P "${CMAKE_SOURCE_DIR}/tests/cmake/check-no-checkout-path.cmake")
+
+# The SVF and Modulated Delay plugins' own tests (Task 9 re-review minor 5): the shared adapter's
+# typed-text reading, against each plugin's shared code, linked as the A-type test links its own.
+foreach(_plugin acfx_plugin acfx_plugin_delay)
+  add_executable(${_plugin}_tests
+    adapters/plugin/plugin-test-main.cpp
+    adapters/plugin/plugin-typed-text-test.cpp)
+  target_include_directories(${_plugin}_tests PRIVATE $<TARGET_PROPERTY:${_plugin},INCLUDE_DIRECTORIES>)
+  target_link_libraries(${_plugin}_tests PRIVATE ${_plugin} doctest::doctest)
+  target_compile_features(${_plugin}_tests PRIVATE cxx_std_20)
+  acfx_register_doctests(${_plugin}_tests "${_plugin}: ")
+endforeach()
