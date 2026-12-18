@@ -15,6 +15,7 @@ option(ACFX_BUILD_DESKTOP "Build the JUCE workbench + plugin adapters"       OFF
 option(ACFX_BUILD_DAISY   "Build the Daisy (libDaisy) adapter"               OFF)
 option(ACFX_BUILD_TEENSY  "Build the Teensy adapter"                         OFF)
 option(ACFX_BUILD_NUCLEO  "Build the NUCLEO-F446RE adapter"                  OFF)
+option(ACFX_BUILD_CLI     "Build the atype command-line adapter (adapters/cli)" OFF)
 
 # Keep CPM's source cache inside the repo (gitignored) for reproducible fetches.
 # Set as a cache entry, and also when the cache holds a false value: CPM itself caches
@@ -129,6 +130,12 @@ endif()
 if(ACFX_BUILD_NUCLEO)
   include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-effect-targets.cmake)
   add_subdirectory(adapters/nucleo)
+endif()
+
+# The atype CLI (adapters/cli): under the cli preset, and under the test preset, whose
+# tests/adapters/cli run it.
+if(ACFX_BUILD_CLI OR ACFX_BUILD_TESTS)
+  add_subdirectory(adapters/cli)
 endif()
 
 if(ACFX_BUILD_TESTS)

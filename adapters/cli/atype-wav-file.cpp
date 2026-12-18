@@ -1,0 +1,211 @@
+// atype-wav-file.cpp: the atype CLI's WAV input and output over dr_wav, and the one translation
+// unit holding dr_wav's implementation (core effect plan
+// docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design
+// docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §10). See atype-wav-file.h.
+
+#define DR_WAV_IMPLEMENTATION
+#include <dr_wav.h>
+
+#include "atype-wav-file.h"
+
+#include "atype-errors.h"
+
+#include <cmath>
+#include <cstring>
+#include <filesystem>
+
+namespace acfx::atype_cli {
+namespace {
+
+constexpr const char* kSupported = "supported: 16-, 24- and 32-bit integer PCM and 32-bit float";
+
+int bitsOf(SampleFormat f) noexcept {
+    return f == SampleFormat::pcm16 ? 16 : f == SampleFormat::pcm24 ? 24 : 32;
+}
+
+std::string inQuotes(const std::string& path) {
+    return "'" + path + "'";
+}
+
+// dr_wav's chunk callback: records the data chunk's size as its header declares it (dr_wav itself
+// shortens it to what the file holds, so a truncated file would otherwise read as a shorter one).
+struct DeclaredData {
+    bool seen = false;
+    std::uint64_t bytes = 0;
+};
+drwav_uint64 recordDataChunk(void* user, drwav_read_proc, drwav_seek_proc, void*, const drwav_chunk_header* header, drwav_container container,
+                             const drwav_fmt*) {
+    if (container == drwav_container_riff && std::memcmp(header->id.fourcc, "data", 4) == 0) {
+        auto* d = static_cast<DeclaredData*>(user);
+        d->seen = true;
+        d->bytes = header->sizeInBytes;
+    }
+    return 0;
+}
+
+}  // namespace
+
+const char* sampleFormatName(SampleFormat f) noexcept {
+    switch (f) {
+        case SampleFormat::pcm16: return "pcm16";
+        case SampleFormat::pcm24: return "pcm24";
+        case SampleFormat::pcm32: return "pcm32";
+        case SampleFormat::float32: return "float32";
+    }
+    return "?";
+}
+
+std::optional<SampleFormat> sampleFormatFromName(const std::string& name) noexcept {
+    for (SampleFormat f : {SampleFormat::pcm16, SampleFormat::pcm24, SampleFormat::pcm32, SampleFormat::float32})
+        if (name == sampleFormatName(f)) return f;
+    return std::nullopt;
+}
+
+std::string sampleFormatNames() {
+    return "pcm16, pcm24, pcm32, float32";
+}
+
+const char* drWavVersion() noexcept {
+    return DRWAV_VERSION_STRING;
+}
+
+// ---------------------------------------------------------------------------------------------
+// WavReader
+
+struct WavReader::Impl {
+    drwav wav{};
+    bool open = false;
+    ~Impl() {
+        if (open) drwav_uninit(&wav);
+    }
+};
+
+WavReader::WavReader(const std::string& path) : impl_(std::make_unique<Impl>()), path_(path) {
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec)) throw CliError(kExitUnreadableInput, "cannot open the input " + inQuotes(path) + ": no such file");
+    DeclaredData declared;
+    if (!drwav_init_file_ex(&impl_->wav, path.c_str(), recordDataChunk, &declared, 0, nullptr))
+        throw CliError(kExitUnreadableInput, "the input " + inQuotes(path) + " cannot be read as a RIFF WAV file");
+    impl_->open = true;
+    const drwav& w = impl_->wav;
+    if (w.container != drwav_container_riff)
+        throw CliError(kExitUnsupportedInput, "the input " + inQuotes(path) + " is not a RIFF WAV file (only RIFF WAV is supported)");
+    const unsigned bits = w.bitsPerSample;
+    if (w.translatedFormatTag == DR_WAVE_FORMAT_PCM) {
+        if (bits != 16 && bits != 24 && bits != 32)
+            throw CliError(kExitUnsupportedInput, "the input " + inQuotes(path) + " is " + std::to_string(bits) + "-bit integer PCM; " + kSupported);
+        format_ = bits == 16 ? SampleFormat::pcm16 : bits == 24 ? SampleFormat::pcm24 : SampleFormat::pcm32;
+    } else if (w.translatedFormatTag == DR_WAVE_FORMAT_IEEE_FLOAT) {
+        if (bits != 32)
+            throw CliError(kExitUnsupportedInput, "the input " + inQuotes(path) + " is " + std::to_string(bits) + "-bit float; " + kSupported);
+        format_ = SampleFormat::float32;
+    } else {
+        throw CliError(kExitUnsupportedInput, "the input " + inQuotes(path) + " has WAV format tag " + std::to_string(w.translatedFormatTag) +
+                                                  " (neither integer PCM nor IEEE float); " + kSupported);
+    }
+    if (w.channels < 1 || w.fmt.blockAlign != w.channels * bits / 8)
+        throw CliError(kExitUnsupportedInput, "the input " + inQuotes(path) + " has a block alignment of " + std::to_string(w.fmt.blockAlign) +
+                                                  " bytes for " + std::to_string(w.channels) + " channels of " + std::to_string(bits) +
+                                                  " bits (packed samples are supported)");
+    channels_ = static_cast<int>(w.channels);
+    sampleRate_ = w.sampleRate;
+    frames_ = w.totalPCMFrameCount;
+    const std::uint64_t declaredFrames = declared.bytes / w.fmt.blockAlign;
+    if (declared.seen && declaredFrames > frames_) {
+        throw CliError(kExitUnreadableInput, "the input " + inQuotes(path) + " is truncated: its header declares " +
+                                                 std::to_string(declaredFrames) + " frames, the file holds " + std::to_string(frames_));
+    }
+}
+
+WavReader::~WavReader() = default;
+
+std::size_t WavReader::read(float* out, std::size_t maxFrames) {
+    const std::size_t bytesPerSample = static_cast<std::size_t>(bitsOf(format_) / 8);
+    const std::size_t samplesPerFrame = static_cast<std::size_t>(channels_);
+    raw_.resize(maxFrames * samplesPerFrame * bytesPerSample);
+    const std::size_t n = static_cast<std::size_t>(drwav_read_pcm_frames(&impl_->wav, maxFrames, raw_.data()));
+    framesRead_ += n;
+    if (n < maxFrames && framesRead_ < frames_) {
+        throw CliError(kExitUnreadableInput, "the input " + inQuotes(path_) + " is truncated: its header declares " + std::to_string(frames_) +
+                                                 " frames, the file holds " + std::to_string(framesRead_));
+    }
+    const std::uint8_t* p = raw_.data();
+    const int bits = bitsOf(format_);
+    const double scale = std::ldexp(1.0, bits - 1);
+    for (std::size_t i = 0; i < n * samplesPerFrame; ++i, p += bytesPerSample) {
+        if (format_ == SampleFormat::float32) {
+            std::memcpy(&out[i], p, sizeof(float));
+            continue;
+        }
+        std::uint32_t u = 0;
+        for (std::size_t b = 0; b < bytesPerSample; ++b) u |= static_cast<std::uint32_t>(p[b]) << (8 * b);
+        const int shift = 32 - bits;
+        const std::int32_t s = static_cast<std::int32_t>(u << shift) >> shift;  // sign-extended
+        out[i] = static_cast<float>(static_cast<double>(s) / scale);
+    }
+    return n;
+}
+
+// ---------------------------------------------------------------------------------------------
+// WavWriter
+
+struct WavWriter::Impl {
+    drwav wav{};
+    bool open = false;
+    ~Impl() {
+        if (open) drwav_uninit(&wav);
+    }
+};
+
+WavWriter::WavWriter(const std::string& path, SampleFormat format, int channels, std::uint32_t sampleRate)
+    : impl_(std::make_unique<Impl>()), path_(path), format_(format), channels_(channels) {
+    drwav_data_format f{};
+    f.container = drwav_container_riff;
+    f.format = format == SampleFormat::float32 ? DR_WAVE_FORMAT_IEEE_FLOAT : DR_WAVE_FORMAT_PCM;
+    f.channels = static_cast<drwav_uint32>(channels);
+    f.sampleRate = sampleRate;
+    f.bitsPerSample = static_cast<drwav_uint32>(bitsOf(format));
+    if (!drwav_init_file_write(&impl_->wav, path.c_str(), &f, nullptr))
+        throw CliError(kExitUnwritableOutput, "cannot create the output " + inQuotes(path));
+    impl_->open = true;
+}
+
+WavWriter::~WavWriter() = default;
+
+void WavWriter::write(const float* in, std::size_t frames) {
+    const std::size_t samples = frames * static_cast<std::size_t>(channels_);
+    const std::size_t bytesPerSample = static_cast<std::size_t>(bitsOf(format_) / 8);
+    raw_.resize(samples * bytesPerSample);
+    std::uint8_t* p = raw_.data();
+    const int bits = bitsOf(format_);
+    const double scale = std::ldexp(1.0, bits - 1);
+    for (std::size_t i = 0; i < samples; ++i, p += bytesPerSample) {
+        if (std::isnan(in[i]))
+            throw CliError(kExitInternal, "the effect produced a NaN (sample " + std::to_string(i) + " of a block); nothing more is written");
+        if (format_ == SampleFormat::float32) {
+            std::memcpy(p, &in[i], sizeof(float));
+            continue;
+        }
+        double v = std::round(static_cast<double>(in[i]) * scale);  // ties away from zero
+        if (v < -scale) {
+            v = -scale;
+            ++clipped_;
+        } else if (v > scale - 1.0) {
+            v = scale - 1.0;
+            ++clipped_;
+        }
+        const auto u = static_cast<std::uint32_t>(static_cast<std::int32_t>(v));
+        for (std::size_t b = 0; b < bytesPerSample; ++b) p[b] = static_cast<std::uint8_t>((u >> (8 * b)) & 0xff);
+    }
+    if (drwav_write_pcm_frames(&impl_->wav, frames, raw_.data()) != frames)
+        throw CliError(kExitUnwritableOutput, "writing the output " + inQuotes(path_) + " failed");
+}
+
+void WavWriter::close() {
+    if (!impl_->open) return;
+    impl_->open = false;
+    if (drwav_uninit(&impl_->wav) != DRWAV_SUCCESS)
+        throw CliError(kExitUnwritableOutput, "finishing the output " + inQuotes(path_) + " failed");
+}
+
+}  // namespace acfx::atype_cli

@@ -31,6 +31,16 @@
       }
     },
     {
+      "name": "cli",
+      "inherits": "base",
+      "displayName": "The atype command-line encoder, release build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "ACFX_BUILD_CLI": "ON",
+        "CMAKE_CXX_STANDARD": "20"
+      }
+    },
+    {
       "name": "daisy",
       "inherits": "base",
       "displayName": "Daisy firmware (arm-none-eabi-gcc)",
@@ -63,6 +73,7 @@
   "buildPresets": [
     { "name": "test", "configurePreset": "test" },
     { "name": "desktop", "configurePreset": "desktop" },
+    { "name": "cli", "configurePreset": "cli" },
     { "name": "daisy", "configurePreset": "daisy" },
     { "name": "teensy", "configurePreset": "teensy" },
     { "name": "nucleo", "configurePreset": "nucleo" }
