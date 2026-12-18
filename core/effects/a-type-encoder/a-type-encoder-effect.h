@@ -59,6 +59,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace acfx {
 
@@ -78,6 +79,18 @@ public:
     static constexpr double kTransitionSeconds = 0.020;
 
     static constexpr span<const ParameterDescriptor> parameters() noexcept { return kATypeEncoderParams; }
+
+    // For host adapters (the plugin, Task 9 review 2026-12-18): the click-free Bypass parameter,
+    // the presets (design §9) by index with their labels and plain values, and that the engine
+    // flushes its own subnormals (a host must not set FTZ/DAZ for the output to be this effect's).
+    static constexpr ParamId bypassParameter() noexcept { return ParamId{kATypeBypass}; }
+    static constexpr std::size_t presetCount() noexcept { return a_type_encoder_effect::kPresets.size(); }
+    static constexpr std::string_view presetName(std::size_t i) noexcept { return a_type_encoder_effect::kPresets[i].label; }
+    static PlainValues presetPlainValues(std::size_t i) noexcept {
+        return a_type_encoder_effect::presetValues(a_type_encoder_effect::kPresets[i]);
+    }
+    static constexpr std::size_t defaultPreset() noexcept { return a_type_encoder_effect::kDefaultPreset; }
+    static constexpr bool kFlushesSubnormals = true;
 
     ATypeEncoderEffect() noexcept { config_ = a_type_encoder_effect::configurationFrom(a_type_encoder_effect::defaultValues()); }
 
@@ -110,6 +123,7 @@ public:
         }
         status_ = Status{};
         status_.vectorPath = channels_state_[0].engine.vectorPath();
+        status_.build = ceilingBuild_;
         // The pinned ceilings of this build, rate, path and channel count, resolved once (design §5):
         // the unlinked row, and in stereo the linked row too; updateStatus picks by the latched link.
         ceilingUnlinked_ = ceilingLookup_(ceilingBuild_, rate_, status_.vectorPath, channels_, false);

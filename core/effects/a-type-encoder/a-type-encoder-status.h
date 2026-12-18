@@ -41,6 +41,8 @@ struct EffectStatus {
     double fullScaleDbv = std::numeric_limits<double>::quiet_NaN();
     double ceilingDbv = std::numeric_limits<double>::quiet_NaN();
     bool vectorPath = false;
+    // The build identity the ceilings were looked up for (x86_64, x86_64_v3), nullptr for none.
+    const char* build = nullptr;
     bool failed = false;
     int failedChannel = -1;
     // The first failure's record; its sampleIndex counts from the channel's last restore (or
