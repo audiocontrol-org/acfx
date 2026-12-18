@@ -26,6 +26,13 @@
 #   acfx_add_effect_plugin(NAME <target> EFFECT_TYPE <type> EFFECT_HEADER <path>
 #                          PRODUCT <"Display Name"> PLUGIN_CODE <4char>
 #                          CLAP_ID <reverse.dns> CLAP_FEATURES <feat>... SOURCES <src>...)
+#
+# The plugin's shared-code target <NAME> compiles the adapter sources and the effect; the format
+# targets <NAME>_VST3 and <NAME>_CLAP compile only their wrappers and link it. JUCE re-exports
+# the shared code's compile definitions to them (_juce_configure_plugin_targets); the effect's
+# own (ACFX_EFFECT_TYPE, ACFX_EFFECT_HEADER and the A-type encoder's
+# ACFX_A_TYPE_ENCODER_MEASURED_FLAGS) are kept out of that re-export: they describe the shared
+# code's own compile, not its users' (Task 9 review I2).
 
 # Idempotent: a build that enables more than one adapter surface (e.g. desktop +
 # daisy) includes this file from each branch; the guard defines the functions once.
@@ -129,6 +136,23 @@ function(acfx_add_effect_plugin)
     CLAP_ID "${ARG_CLAP_ID}"
     CLAP_FEATURES ${ARG_CLAP_FEATURES}
   )
+
+  # The effect's own definitions stay with the shared code (see the header above). JUCE
+  # re-exports them through one generator expression, a filter over the shared code's
+  # COMPILE_DEFINITIONS that already drops its own JucePlugin_Build_* and JUCE_SHARED_CODE; the
+  # effect's are added to what it drops. Read and rewritten as one string: the other entries are
+  # generator expressions holding ';' themselves.
+  get_target_property(_interface_definitions ${ARG_NAME} INTERFACE_COMPILE_DEFINITIONS)
+  set(_juce_filter ",EXCLUDE,JucePlugin_Build_|JUCE_SHARED_CODE>")
+  string(FIND "${_interface_definitions}" "${_juce_filter}" _at)
+  if(_at EQUAL -1)
+    message(FATAL_ERROR "acfx_add_effect_plugin(${ARG_NAME}): JUCE's re-export of the shared code's compile "
+                        "definitions was not found; the effect's definitions would reach the format wrappers")
+  endif()
+  string(REPLACE "${_juce_filter}"
+    ",EXCLUDE,JucePlugin_Build_|JUCE_SHARED_CODE|^ACFX_EFFECT_TYPE=|^ACFX_EFFECT_HEADER=|^ACFX_A_TYPE_ENCODER_MEASURED_FLAGS>"
+    _interface_definitions "${_interface_definitions}")
+  set_property(TARGET ${ARG_NAME} PROPERTY INTERFACE_COMPILE_DEFINITIONS "${_interface_definitions}")
 endfunction()
 
 # ============================================================================

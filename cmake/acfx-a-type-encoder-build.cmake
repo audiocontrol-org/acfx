@@ -55,6 +55,15 @@
 
 include_guard(GLOBAL)
 
+# Every target the helper below was called on, written at the end of the configure to
+# <build>/a-type-encoder-build-targets.txt: the ctest a_type_encoder_measured_flags_targets checks
+# that no other target compiles with ACFX_A_TYPE_ENCODER_MEASURED_FLAGS (Task 9 review I2).
+function(_acfx_a_type_encoder_write_build_targets)
+  get_property(_targets GLOBAL PROPERTY ACFX_A_TYPE_ENCODER_BUILD_TARGETS)
+  file(WRITE "${CMAKE_BINARY_DIR}/a-type-encoder-build-targets.txt" "${_targets}")
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _acfx_a_type_encoder_write_build_targets)
+
 # Options that are never the measured build, wherever they appear (a sanitizer, link-time
 # optimisation (the code is compiled again at link time, under flags this check never sees),
 # instrumentation, profiling or coverage, no inlining, no vectorisation, inexact or finite math, fast math, a
@@ -188,6 +197,7 @@ function(acfx_set_a_type_encoder_build target)
                         "target's dependencies' interface options. Call it (or acfx_use_a_type_encoder_measured_flags) once.")
   endif()
   set_property(TARGET ${target} PROPERTY ACFX_A_TYPE_ENCODER_BUILD_CALLED TRUE)
+  set_property(GLOBAL APPEND PROPERTY ACFX_A_TYPE_ENCODER_BUILD_TARGETS ${target})
   if(CMAKE_VERSION VERSION_LESS 3.27)
     message(STATUS "acfx A-type encoder build identity for ${target}: none (CMake ${CMAKE_VERSION}; the check needs 3.27's $<LIST:...>)")
     return()

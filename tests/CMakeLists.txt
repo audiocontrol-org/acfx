@@ -416,3 +416,26 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/cli/atype-cli-tests.cmake")
 if(ACFX_BUILD_DESKTOP)
   include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/plugin/a-type-encoder-plugin-tests.cmake")
 endif()
+
+# Task 9 review I2: ACFX_A_TYPE_ENCODER_MEASURED_FLAGS only where the identity helper was called
+# (tests/cmake/check-a-type-encoder-measured-flags-targets.cmake), read from compile_commands.json.
+# On a host that can be a measured build, outside Debug, with CMake 3.27 or later, the shipping
+# targets configured here must have it.
+if(CMAKE_EXPORT_COMPILE_COMMANDS)
+  set(_measured_required "")
+  acfx_a_type_encoder_measurable_host(_measured_host)
+  if(_measured_host AND NOT CMAKE_VERSION VERSION_LESS 3.27 AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    if(TARGET atype)
+      list(APPEND _measured_required atype)
+    endif()
+    if(TARGET acfx_plugin_a_type_encoder)
+      list(APPEND _measured_required acfx_plugin_a_type_encoder)
+    endif()
+  endif()
+  add_test(NAME a_type_encoder_measured_flags_targets
+    COMMAND "${CMAKE_COMMAND}"
+            "-DCOMPILE_COMMANDS=${CMAKE_BINARY_DIR}/compile_commands.json"
+            "-DBUILD_TARGETS=${CMAKE_BINARY_DIR}/a-type-encoder-build-targets.txt"
+            "-DREQUIRED_TARGETS=${_measured_required}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check-a-type-encoder-measured-flags-targets.cmake")
+endif()

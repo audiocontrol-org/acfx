@@ -55,8 +55,9 @@ acfx_add_effect_plugin(
 # The measured flags and the build identity (design
 # docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5): -O3
 # -ffp-contract=fast on the shared-code target, the one target that compiles the effect (the VST3
-# and CLAP wrapper targets compile only their wrappers and link it). One call per target. No
-# link-time optimisation (juce_recommended_lto_flags is not linked): it reads "unmeasured".
+# and CLAP wrapper targets compile only their wrappers and link it, without the effect's
+# definitions: acfx_add_effect_plugin keeps them out of JUCE's re-export). One call per target.
+# No link-time optimisation (juce_recommended_lto_flags is not linked): it reads "unmeasured".
 acfx_use_a_type_encoder_measured_flags(acfx_plugin_a_type_encoder)
 
 # Live harmonic readout (T031, US5, FR-014/FR-016): every plugin target includes
