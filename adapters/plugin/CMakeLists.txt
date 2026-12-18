@@ -50,6 +50,7 @@ acfx_add_effect_plugin(
   PLUGIN_CODE Aate
   CLAP_ID org.acfx.a-type-encoder
   CLAP_FEATURES audio-effect
+  VST3_CATEGORIES Fx Dynamics
   SOURCES ${_acfx_plugin_sources}
 )
 # The measured flags and the build identity (design

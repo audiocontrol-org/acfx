@@ -25,7 +25,8 @@
 #                             PRODUCT <"Display Name"> SOURCES <src>...)
 #   acfx_add_effect_plugin(NAME <target> EFFECT_TYPE <type> EFFECT_HEADER <path>
 #                          PRODUCT <"Display Name"> PLUGIN_CODE <4char>
-#                          CLAP_ID <reverse.dns> CLAP_FEATURES <feat>... SOURCES <src>...)
+#                          CLAP_ID <reverse.dns> CLAP_FEATURES <feat>... SOURCES <src>...
+#                          [VST3_CATEGORIES <category>...])
 #
 # The plugin's shared-code target <NAME> compiles the adapter sources and the effect; the format
 # targets <NAME>_VST3 and <NAME>_CLAP compile only their wrappers and link it. JUCE re-exports
@@ -90,8 +91,12 @@ endfunction()
 function(acfx_add_effect_plugin)
   set(options "")
   set(oneValue NAME EFFECT_TYPE EFFECT_HEADER PRODUCT PLUGIN_CODE CLAP_ID)
-  set(multiValue SOURCES CLAP_FEATURES)
+  set(multiValue SOURCES CLAP_FEATURES VST3_CATEGORIES)
   cmake_parse_arguments(ARG "${options}" "${oneValue}" "${multiValue}" ${ARGN})
+  set(_vst3_categories "")
+  if(ARG_VST3_CATEGORIES)
+    set(_vst3_categories VST3_CATEGORIES ${ARG_VST3_CATEGORIES})
+  endif()
 
   # AU is Apple-only; request it only on Apple so the desktop preset stays buildable
   # on Linux/Windows (VST3 + CLAP there, VST3 + AU + CLAP on macOS).
@@ -110,6 +115,7 @@ function(acfx_add_effect_plugin)
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
+    ${_vst3_categories}
   )
 
   target_sources(${ARG_NAME} PRIVATE ${ARG_SOURCES})
@@ -153,6 +159,9 @@ function(acfx_add_effect_plugin)
     ",EXCLUDE,JucePlugin_Build_|JUCE_SHARED_CODE|^ACFX_EFFECT_TYPE=|^ACFX_EFFECT_HEADER=|^ACFX_A_TYPE_ENCODER_MEASURED_FLAGS>"
     _interface_definitions "${_interface_definitions}")
   set_property(TARGET ${ARG_NAME} PROPERTY INTERFACE_COMPILE_DEFINITIONS "${_interface_definitions}")
+
+  # No checkout path in the shipped binaries (cmake/acfx-checkout-paths.cmake).
+  acfx_map_checkout_paths(${ARG_NAME} ${ARG_NAME}_VST3 ${ARG_NAME}_AU ${ARG_NAME}_CLAP)
 endfunction()
 
 # ============================================================================

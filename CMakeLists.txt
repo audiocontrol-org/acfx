@@ -42,6 +42,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/dependencies.cmake)
 # The A-type encoder's build identity (acfx_set_a_type_encoder_build), for every target that
 # compiles its effect.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-a-type-encoder-build.cmake)
+# The shipped binaries without the checkout's absolute path (acfx_map_checkout_paths).
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-checkout-paths.cmake)
 
 # ---------------------------------------------------------------------------
 # acfx_core — the platform-independent spine. Header-only (INTERFACE): the DSP
