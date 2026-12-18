@@ -25,10 +25,12 @@
 //     worst block is within budget, or, for an input whose raw worst is not, its 5-repeat median
 //     worst block is.
 //   - measureConfirmedCeiling, the effect's ceiling (core effect plan Task 7, operator amendments
-//     2026-12-17): the same definition, for one channel or a stereo instance (two unlinked
-//     encoders, the same input, both timed within each block), with every failing level confirmed
-//     by a 2-of-3 vote before it counts (a-type-encoder-ceiling-search.h). measureCeiling itself,
-//     the engine's own recorded ceilings, is unchanged.
+//     2026-12-17): the same definition, for one channel or a stereo instance, unlinked or linked
+//     (the engine pair of a-type-encoder-stereo-pair.h, the same input on both channels, per sample
+//     alternating channels as the effect runs them, both inside each block's timing window), with
+//     every failing level confirmed by a 2-of-3 vote before it counts
+//     (a-type-encoder-ceiling-search.h). measureCeiling itself, the engine's own recorded
+//     ceilings, is unchanged.
 // Omits: the gate and the guaranteed worst sample (the benchmark); the recorded ceilings and the
 //   load check (the ceiling test).
 // Reference: core/primitives/a-type-encoder/realtime-encoder.h, string-tables.h;
@@ -37,6 +39,7 @@
 #include "primitives/a-type-encoder/realtime-encoder.h"
 #include "support/a-type-encoder-comparison-set.h"
 #include "core/a-type-encoder-ceiling-search.h"
+#include "core/a-type-encoder-stereo-pair.h"
 
 #include <algorithm>
 #include <array>
@@ -46,6 +49,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -56,6 +60,7 @@ namespace acfx::test_support::a_type_encoder_realtime_benchmark {
 namespace lab = acfx::a_type_encoder;
 namespace gen = acfx::a_type_encoder::generated;
 namespace cmp = acfx::test_support::a_type_encoder_comparison;
+namespace sp = acfx::test_support::a_type_encoder_stereo_pair;
 using Clock = std::chrono::steady_clock;
 
 inline constexpr int kRepeats = 5;
@@ -115,41 +120,70 @@ struct InputCost {
     bool ok = true;
 };
 
-// channels: 1, or 2 for a stereo instance (two encoders, unlinked, the same input; a block's time
-// is both encoders' process() of it, one after the other, as the effect runs them).
-inline InputCost timeEncoder(double rate, const std::vector<double>& pin10, int repeats = kRepeats, int channels = 1) {
-    const std::size_t blocks = (pin10.size() + kBlock - 1) / kBlock;
-    std::vector<std::array<double, kRepeats>> ns(blocks);
-    std::vector<double> tp33(pin10.size()), pin8(pin10.size()), pin4(pin10.size());
-    InputCost out;
-    out.samples = pin10.size();
-    for (int r = 0; r < repeats; ++r) {
-        lab::RealtimeEncoder enc, second;
+// What is measured: one channel (the engine's process() over each block, as the engine's own
+// ceiling), or a stereo instance, unlinked or linked: a-type-encoder-stereo-pair.h's pair, per
+// sample alternating channels as the effect runs them, both inside each block's timing window,
+// each engine writing its own taps (operator decision "re-measure both ways", 2026-12-17).
+struct Layout {
+    int channels = 1;
+    bool linked = false;
+};
+
+namespace detail {
+
+inline void addStats(InputCost& out, const lab::RealtimeEncoder& enc) {
+    for (int band = 1; band <= 4; ++band) {
+        const lab::RealtimeLoopStats& s = enc.compressor(band).stats();
+        out.iterations += s.totalIterations;
+        out.bandSamples += s.samples;
+        out.maxIterations = std::max(out.maxIterations, s.maxIterations);
+    }
+}
+
+// One repeat over every block, its block times into ns[b][r].
+inline void timeRepeat(double rate, const std::vector<double>& pin10, Layout layout, int r, std::vector<std::array<double, kRepeats>>& ns,
+                       InputCost& out) {
+    const std::size_t blocks = ns.size();
+    if (layout.channels == 1) {
+        std::vector<double> tp33(pin10.size()), pin8(pin10.size()), pin4(pin10.size());
+        lab::RealtimeEncoder enc;
         enc.prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath());
-        if (channels == 2)
-            second.prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath());
         for (std::size_t b = 0; b < blocks; ++b) {
             const std::size_t at = b * kBlock, len = std::min(kBlock, pin10.size() - at);
             const Clock::time_point start = Clock::now();
-            bool processed = enc.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
-                                         acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len));
-            if (channels == 2)
-                processed = second.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
-                                           acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len)) &&
-                            processed;
+            const bool processed = enc.process(acfx::span<const double>(pin10.data() + at, len), acfx::span<double>(tp33.data() + at, len),
+                                               acfx::span<double>(pin8.data() + at, len), acfx::span<double>(pin4.data() + at, len));
             ns[b][static_cast<std::size_t>(r)] = nsSince(start);
             out.ok = out.ok && processed;
         }
-        out.ok = out.ok && enc.status().ok() && (channels == 1 || second.status().ok());
-        if (r == 0) {
-            for (int band = 1; band <= 4; ++band) {
-                const lab::RealtimeLoopStats& s = enc.compressor(band).stats();
-                out.iterations += s.totalIterations;
-                out.bandSamples += s.samples;
-                out.maxIterations = std::max(out.maxIterations, s.maxIterations);
-            }
-        }
+        out.ok = out.ok && enc.status().ok();
+        if (r == 0) addStats(out, enc);
+        return;
     }
+    std::vector<lab::EncoderTaps> taps0(pin10.size()), taps1(pin10.size());
+    const std::unique_ptr<sp::StereoPair> pair = std::make_unique<sp::StereoPair>();
+    pair->prepare(rate, cmp::kStock, sharedLimiterTables(), sharedStringTables(), lab::RealtimeNewtonOptions{}, enginePath(), layout.linked);
+    for (std::size_t b = 0; b < blocks; ++b) {
+        const std::size_t at = b * kBlock, end = std::min(at + kBlock, pin10.size());
+        const Clock::time_point start = Clock::now();
+        for (std::size_t i = at; i < end; ++i) pair->step(pin10[i], pin10[i], taps0[i], taps1[i]);
+        ns[b][static_cast<std::size_t>(r)] = nsSince(start);
+    }
+    out.ok = out.ok && pair->ok();
+    if (r == 0) {
+        addStats(out, pair->engine(0));
+        addStats(out, pair->engine(1));
+    }
+}
+
+}  // namespace detail
+
+inline InputCost timeEncoder(double rate, const std::vector<double>& pin10, int repeats = kRepeats, Layout layout = {}) {
+    const std::size_t blocks = (pin10.size() + kBlock - 1) / kBlock;
+    std::vector<std::array<double, kRepeats>> ns(blocks);
+    InputCost out;
+    out.samples = pin10.size();
+    for (int r = 0; r < repeats; ++r) detail::timeRepeat(rate, pin10, layout, r, ns, out);
     for (auto& b : ns) {
         for (int r = repeats; r < kRepeats; ++r) b[static_cast<std::size_t>(r)] = b[0];  // fewer repeats: the first's
         const double m = median(b);
@@ -180,15 +214,15 @@ struct Ceiling {
 
 // Whether every block of every onset input at this level stays within budget (header); the first
 // failing input and its share otherwise.
-inline bool levelPasses(double rate, double levelDbv, std::string& failing, double& share, int channels = 1) {
+inline bool levelPasses(double rate, double levelDbv, std::string& failing, double& share, Layout layout = {}) {
     const double budget = kBlock * 1e9 / rate;
     std::set<double> freqs;
     for (double f : cmp::octavePoints(rate)) freqs.insert(f);
     for (const cmp::Group& g : cmp::edgeCases(rate, sharedLimiterTables())) freqs.insert(cmp::loudest(g.segments).frequencyHz);
     for (double f : freqs) {
         const std::vector<double> pin10 = cmp::render({{0.05, std::nan(""), f}, {0.1, levelDbv, f}}, rate);
-        if (timeEncoder(rate, pin10, 1, channels).rawMaxBlockNs <= budget) continue;
-        const InputCost c = timeEncoder(rate, pin10, kRepeats, channels);
+        if (timeEncoder(rate, pin10, 1, layout).rawMaxBlockNs <= budget) continue;
+        const InputCost c = timeEncoder(rate, pin10, kRepeats, layout);
         if (c.worstBlockNs <= budget) continue;
         failing = cmp::groupName("onset", rate, f, cmp::levelName(levelDbv));
         share = c.worstBlockNs / budget;
@@ -230,7 +264,7 @@ inline Ceiling measureCeiling(double rate) {
 // (a-type-encoder-ceiling-search.h); every level that needed confirmation is logged with its vote
 // (`log(level, verdict)`).
 template <class Log>
-Ceiling measureConfirmedCeiling(double rate, int channels, Log&& log) {
+Ceiling measureConfirmedCeiling(double rate, Layout layout, Log&& log) {
     namespace cs = acfx::test_support::a_type_encoder_ceiling_search;
     Ceiling c{-std::numeric_limits<double>::infinity(), "none", 0.0};
     bool firstFailure = true;
@@ -240,7 +274,7 @@ Ceiling measureConfirmedCeiling(double rate, int channels, Log&& log) {
         const cs::LevelVerdict v = cs::confirmLevel([&] {
             std::string f;
             double sh = 0.0;
-            const bool passes = levelPasses(rate, level, f, sh, channels);
+            const bool passes = levelPasses(rate, level, f, sh, layout);
             if (!passes && failing.empty()) {
                 failing = f;
                 share = sh;

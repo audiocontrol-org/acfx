@@ -96,6 +96,8 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-effect-ceilings-test.cpp
   # Task 7 amendment (operator, 2026-12-17): the ceiling search's confirm-before-counting vote.
   core/a-type-encoder-ceiling-search-test.cpp
+  # Task 7 (operator, 2026-12-17, "re-measure both ways"): the stereo measurement's engine pair is the effect's work.
+  core/a-type-encoder-stereo-pair-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.
