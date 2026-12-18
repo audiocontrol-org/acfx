@@ -159,6 +159,8 @@ EncodeOptions parseEncode(const std::vector<std::string>& args, std::size_t firs
                                                    "--input-gain", "--output-gain", "--reference", "--amount", "--timing"};
         if (kValued.count(a) == 0) usageError("unknown option '" + a + "'");
         if (i + 1 >= args.size()) usageError(a + " needs a value");
+        // A value is never another option (review M3): `--metadata --link` is a missing value.
+        if (args[i + 1].rfind("--", 0) == 0) usageError(a + " needs a value, not the option '" + args[i + 1] + "'");
         const std::string& v = args[++i];
         if (a == "--band-gain") {
             const std::size_t eq = v.find('=');

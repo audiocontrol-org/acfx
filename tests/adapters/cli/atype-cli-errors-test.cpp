@@ -93,6 +93,9 @@ TEST_CASE("atype cli: command-line errors exit 2 with a descriptive message") {
         {"link with a value", {"encode", "in.wav", "out.wav", "--link=yes"}, 2, {"unknown option", "--link=yes"}},
         {"output is the input", {"encode", "in.wav", "in.wav"}, 2, {"output", "input"}},
         {"metadata is the output", {"encode", "in.wav", "out.wav", "--metadata", "out.wav"}, 2, {"--metadata", "output"}},
+        // Review M3: a flag's value is never another flag.
+        {"value is a flag", {"encode", "in.wav", "out.wav", "--metadata", "--link"}, 2, {"--metadata", "needs a value", "--link"}},
+        {"preset value is a flag", {"encode", "in.wav", "out.wav", "--preset", "--bands", "3"}, 2, {"--preset", "needs a value", "--bands"}},
     };
     for (const ErrorCase& c : cases) checkError(dir, c);
 }
