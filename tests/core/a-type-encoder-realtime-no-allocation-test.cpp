@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-no-allocation-test.cpp: the real-time engine's audio path allocates
 // nothing (plan docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 8; the
 // lab's a-type-encoder-no-allocation-test.cpp extended to the engine; repo standard: no heap

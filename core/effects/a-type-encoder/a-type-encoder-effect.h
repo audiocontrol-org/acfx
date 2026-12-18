@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-effect.h: the A-type encoder as an acfx::Effect (core effect plan

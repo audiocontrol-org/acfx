@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // atype-metadata.h: the atype CLI's metadata JSON (core effect plan

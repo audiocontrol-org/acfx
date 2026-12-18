@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-equivalence-detector-test.cpp: the C++ lab's detector against the TypeScript
 // reference fixture, the rests and the 64 kHz replays (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 14).

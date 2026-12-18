@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-hot-path-test.cpp: the real-time engine's optimisation pass (operator,
 // 2026-12-16, after Task 7's gate miss; plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 7): each faster path

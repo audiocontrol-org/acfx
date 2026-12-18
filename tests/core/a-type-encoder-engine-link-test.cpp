@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-engine-link-test.cpp: the real-time engine's linked control voltage (plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 3; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md decision 6, §7, R7).

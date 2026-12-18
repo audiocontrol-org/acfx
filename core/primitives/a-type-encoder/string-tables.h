@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // string-tables.h: the detector's three junction strings as tabulated one-port laws, for the

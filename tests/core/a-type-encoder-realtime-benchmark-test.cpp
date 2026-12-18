@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-benchmark-test.cpp: the real-time engine's cost and its gate (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 7; design
 // docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md decisions 1, 4, 6).

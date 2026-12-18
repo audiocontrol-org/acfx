@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-gain-stage-test.cpp: the A-type encoder lab's gain stage and limiter tables
 // (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 10).
 //

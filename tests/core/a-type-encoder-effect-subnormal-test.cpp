@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-effect-subnormal-test.cpp: the A-type encoder effect's float I/O and the engine's
 // subnormal flush (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md,
 // Task 4, operator amendment 2026-12-17; core/primitives/a-type-encoder/subnormal-flush.h).

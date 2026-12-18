@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-scoring-rules-test.cpp: the C1-C5 scoring rules in tools/a-type-encoder-scoring
 // on hand-built inputs with analytic answers (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, Task 1).

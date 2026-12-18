@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-corner-snapping-test.cpp: the real-time engine's robustness amendment
 // (operator, 2026-12-16; plan docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md,
 // Task 6 amendment; design docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md

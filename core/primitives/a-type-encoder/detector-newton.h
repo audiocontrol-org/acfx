@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // detector-newton.h: the Newton solve of the A-type encoder lab's detector system, and the solver

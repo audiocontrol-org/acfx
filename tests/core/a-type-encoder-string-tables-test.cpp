@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-string-tables-test.cpp: the detector strings as tables (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 2).
 //

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-reference.h: the reference fixture as the equivalence tests read it, the

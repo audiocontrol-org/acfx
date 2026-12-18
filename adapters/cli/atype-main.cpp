@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // atype-main.cpp: the atype CLI's entry point (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §10). Parses the command

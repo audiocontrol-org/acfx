@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-band-compressor.h: one band compressor of the real-time engine, the loop's line solved

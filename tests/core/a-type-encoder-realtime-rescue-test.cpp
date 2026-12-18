@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-rescue-test.cpp: the real-time engine's one rescue
 // (operator, 2026-12-16, after Task 9's stop; design
 // docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md §4b; plan

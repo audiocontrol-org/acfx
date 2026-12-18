@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-detector-hand.h: hand-written laws and scalar bisections for the A-type encoder

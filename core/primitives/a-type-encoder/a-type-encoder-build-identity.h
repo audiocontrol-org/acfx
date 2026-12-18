@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-build-identity.h: the build whose pinned real-time ceilings the effect reads

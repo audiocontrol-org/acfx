@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // atype-cli-encode-test.cpp: the `atype` CLI's audio path (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §10):

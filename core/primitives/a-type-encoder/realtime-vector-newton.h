@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-vector-newton.h: the AVX2 four-band path's Newton solve, the four bands in lockstep per

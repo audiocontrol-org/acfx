@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // summing-networks.h: the A-type encoder lab's two linear summing networks, stepped by their

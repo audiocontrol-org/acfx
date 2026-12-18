@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-detector-newton.h: the real-time engine's Newton solve of the reduced detector system

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // detector-elements.h: one band's detector circuit for the A-type encoder lab, under the adopted

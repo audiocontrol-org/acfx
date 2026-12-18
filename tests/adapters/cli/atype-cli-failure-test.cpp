@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // atype-cli-failure-test.cpp: an engine failure during an `atype` run (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §8; operator decision

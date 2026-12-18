@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-fidelity-test.cpp: the real-time engine against the exact lab (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 6, with the operator's
 // reference decision of 2026-12-16; design §5a and §6.1).

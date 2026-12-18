@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-bit-identity-test.cpp: with WARM off, the C++ lab equals the TypeScript reference
 // fixture bit for bit (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 14
 // amendment, operator 2026-12-16).

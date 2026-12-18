@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-stereo-pair.h: two real-time engines run as the core effect runs a stereo

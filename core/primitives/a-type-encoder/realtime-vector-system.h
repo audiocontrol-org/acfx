@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-vector-system.h: the reduced detector system (realtime-detector-system.h) on four

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-parameters.h: the A-type encoder effect's parameter table (core effect plan

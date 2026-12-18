@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // atype-command-line.cpp: the atype CLI's command line, mapped through the effect's parameter table
 // (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design
 // docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §4.1, §9, §10). See

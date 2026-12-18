@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-band-compressor-test.cpp: the real-time engine's band compressor, the
 // loop's line solved jointly with the reduced detector (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 4).

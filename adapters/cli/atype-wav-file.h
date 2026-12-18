@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // atype-wav-file.h: the atype CLI's WAV input and output, over dr_wav (core effect plan

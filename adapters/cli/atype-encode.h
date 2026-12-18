@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // atype-encode.h: the atype CLI's encode command (core effect plan

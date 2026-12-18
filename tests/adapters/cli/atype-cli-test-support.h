@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // atype-cli-test-support.h: test support for the `atype` CLI's tests (core effect plan

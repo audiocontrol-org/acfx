@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-parameters-test.cpp: the A-type encoder lab's generated headers checked against
 // the vendored data they come from (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md,
 // Task 4).

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-effect-ceilings-test.cpp: the real-time warning's state from the pinned ceilings
 // (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 7;
 // design docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5, R4, R5).

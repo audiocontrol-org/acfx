@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-ceiling-search.h: the effect's ceiling search rules, free of any timing (core

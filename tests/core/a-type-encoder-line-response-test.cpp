@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-line-response-test.cpp: every generated line configuration's frequency response
 // against the TypeScript block model (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 2; review, 2026-12-17: the

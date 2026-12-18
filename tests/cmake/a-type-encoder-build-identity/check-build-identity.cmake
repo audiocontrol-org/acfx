@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # ============================================================================
 # THE acfx COMMANDMENTS (repeated by design): commit & push early/often; ZERO git
 # hooks ever; descriptive names, never numeric/ordinal prefixes (datestamps OK).

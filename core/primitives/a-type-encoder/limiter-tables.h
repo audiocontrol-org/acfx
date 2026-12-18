@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // limiter-tables.h: the A-type encoder lab's in-band limiter, tabulated once per band.

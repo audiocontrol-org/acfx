@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-ceilings.h: the real-time engine's pinned real-time ceilings, per build, rate and

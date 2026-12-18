@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-line-configurations-test.cpp: all 16 band combinations as generated line
 // configurations, under the band-off rule (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 2; design

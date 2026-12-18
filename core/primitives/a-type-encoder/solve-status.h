@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // solve-status.h: the A-type encoder's failure record, shared by the exact lab

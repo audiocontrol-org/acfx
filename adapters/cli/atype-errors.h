@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // atype-errors.h: the atype CLI's errors and exit codes (core effect plan

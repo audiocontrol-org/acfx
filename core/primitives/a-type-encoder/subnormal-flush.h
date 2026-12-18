@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // subnormal-flush.h: the real-time engine's flush of subnormal values (core effect plan

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-detector-speedups-test.cpp: the A-type encoder lab's two detector speed-ups the
 // operator chose after Task 9's cost gate (plan docs/superpowers/plans/
 // 2026-12-16-a-type-encoder-cpp-lab.md, the notes after Task 9).

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // generated-filter.h: a generated filter table (a-type-encoder-filter-table-types.h) run in direct

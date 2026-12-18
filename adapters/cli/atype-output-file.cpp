@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // atype-output-file.cpp: one file the atype CLI writes, committed only when the run succeeds (core
 // effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; Task 8
 // review C1, I1). See atype-output-file.h.

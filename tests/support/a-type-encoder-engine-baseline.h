@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-engine-baseline.h: the real-time engine's bit-identity baseline for the core

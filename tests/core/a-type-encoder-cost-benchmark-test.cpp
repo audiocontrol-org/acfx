@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-cost-benchmark-test.cpp: the cost gate of the A-type encoder lab (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 9), measured once the detector
 // step exists and before the gain stage, compressor and encoder are built.

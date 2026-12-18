@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-sensitivity-floor-test.cpp: the C++ lab's own sensitivity floor per trace of the
 // reference fixture (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 13,
 // decision 2).

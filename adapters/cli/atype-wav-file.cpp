@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // atype-wav-file.cpp: the atype CLI's WAV input and output over dr_wav, and the one translation
 // unit holding dr_wav's implementation (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; design

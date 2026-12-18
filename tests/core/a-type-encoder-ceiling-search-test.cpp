@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-ceiling-search-test.cpp: the effect's ceiling search rules, as pure functions
 // (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 7,
 // operator amendment 2026-12-17 "confirm before counting"; design §5).

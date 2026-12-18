@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // atype-output-file.h: one file the atype CLI writes, committed only when the run succeeds (core

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-no-allocation-test.cpp: the A-type encoder lab's audio path allocates nothing
 // and stays finite (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 15;
 // repo standard: no heap allocation or locks in any per-sample path).

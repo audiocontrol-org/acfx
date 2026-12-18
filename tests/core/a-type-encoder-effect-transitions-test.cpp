@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-effect-transitions-test.cpp: the A-type encoder effect's transitions, for clicks
 // and for allocation (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 6; design

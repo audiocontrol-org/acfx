@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-detector-step-test.cpp: the A-type encoder lab's detector step, trial and accept
 // (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 8).
 //

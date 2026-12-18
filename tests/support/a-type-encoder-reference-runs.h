@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-reference-runs.h: the C++ lab driven with the reference fixture's inputs, trace by

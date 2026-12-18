@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # The A-type encoder C++ lab's host-side doctest executable (plan
 # docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md). Kept apart from acfx_core_tests
 # so that only the lab's tests compile with -ffp-contract=off (operator, 2026-12-16, decision 3):

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-encoder-test.cpp: the A-type encoder lab's summing networks and whole encoder
 // (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 12).
 //

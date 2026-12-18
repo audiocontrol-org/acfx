@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The build identity probe (tests/cmake/a-type-encoder-build-identity): compiled once per case, it
 // prints the identity the compiler derives (a-type-encoder-build-identity.h) and fails to compile
 // unless it is the case's ACFX_PROBE_EXPECTED ("none" for no identity). No other includes, so it

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-calibration.h: the A-type encoder effect's level mapping (core effect plan

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-detector-test.cpp: the real-time engine's reduced detector system and its
 // Newton solve (plan docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 3).
 //

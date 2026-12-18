@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-realtime-benchmark-support.h: the real-time engine's measurement helpers, shared by

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-vector-lanes.h: the four-lane vector type of the AVX2 four-band path, its exp, and the

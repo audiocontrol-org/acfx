@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-joint-rescue.h: the real-time engine's one rescue, the full joint system for a sample

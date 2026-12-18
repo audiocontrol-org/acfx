@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-realtime-comparison.h: the real-time engine run beside the exact lab on one group

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-encoder.h: the real-time engine's whole encoder: the lab encoder's structure with the

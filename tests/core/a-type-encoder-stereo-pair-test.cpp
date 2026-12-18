@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-stereo-pair-test.cpp: the stereo ceiling measurement's engine pair runs as the
 // effect runs a stereo instance (core effect plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 7, operator decision

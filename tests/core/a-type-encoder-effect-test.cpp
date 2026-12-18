@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-effect-test.cpp: the A-type encoder effect's parameters, mapping, latch, ramps and
 // status (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 4;
 // design docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §4-§6).

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-scoring-c6-test.cpp: C6's timing rules in tools/a-type-encoder-scoring/c6-timing.h
 // on hand-built inputs with analytic answers, and the vendored C6 fixture's cells (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, Task 1).

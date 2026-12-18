@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-engine-baseline-test.cpp: the live real-time engine equals its frozen copy from
 // before the core effect plan, bit for bit (plan
 // docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 0: the bit-identity

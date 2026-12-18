@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-ceiling-test.cpp: the real-time engine's ceilings pinned (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 7's re-gate; design
 // docs/superpowers/specs/2026-12-16-a-type-encoder-real-time-encoder-design.md §4a).

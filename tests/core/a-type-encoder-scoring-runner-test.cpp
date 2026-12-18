@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-scoring-runner-test.cpp: the C1-C6 run list and the run pool in
 // tools/a-type-encoder-scoring (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md,
 // Task 2).

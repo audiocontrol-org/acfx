@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // detector-system.h: the A-type encoder lab's detector as one system of equations per sample:

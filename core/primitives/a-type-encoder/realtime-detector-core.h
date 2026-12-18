@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-detector-core.h: the reduced detector as the real-time band compressor's core (split

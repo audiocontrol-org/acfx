@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-scoring-measurement-test.cpp: the two window measurements the operator ruled on
 // 2026-12-16 (plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, "Operator,
 // 2026-12-16"), on analytic signals.

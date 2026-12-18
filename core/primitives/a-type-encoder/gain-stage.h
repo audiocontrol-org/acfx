@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // gain-stage.h: one band's gain stage in the A-type encoder lab: the FET attenuator's law, the

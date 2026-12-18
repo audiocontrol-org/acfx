@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-equivalence-compressor-test.cpp: the C++ lab's band compressor against the
 // TypeScript reference fixture's tone bursts (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md, Task 14).

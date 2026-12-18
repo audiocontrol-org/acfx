@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // realtime-gain-stage.h: one band's gain stage for the real-time engine's joint solve (split from

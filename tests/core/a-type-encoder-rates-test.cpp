@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-rates-test.cpp: the A-type encoder lab at every generated sample rate (plan
 // docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, Task 1 and its amendment).
 //

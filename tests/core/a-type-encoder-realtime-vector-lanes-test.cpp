@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // a-type-encoder-realtime-vector-lanes-test.cpp: the AVX2 four-band path's vector exp and CPU query
 // (plan docs/superpowers/plans/2026-12-16-a-type-encoder-real-time-engine.md, "The AVX2 four-band
 // path"; design §4a).

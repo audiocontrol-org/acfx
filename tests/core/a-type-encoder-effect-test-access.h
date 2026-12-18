@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // a-type-encoder-effect-test-access.h: the A-type encoder effect's test-only seam (core effect plan

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 // detector-rest.h: the A-type encoder lab's detector rest, its DC operating point at zero drive
