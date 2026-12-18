@@ -8,8 +8,9 @@
 //   parameters set as one transaction before prepare (so nothing ramps), in blocks of 512 frames
 //   (the last one shorter), into the output WAV; then the metadata, when asked for. The effect
 //   checks the rate and the channel count (its prepare refuses what it does not support; that
-//   becomes kExitUnsupportedInput). On any error no output is left behind: the audio and the
-//   metadata files are removed.
+//   becomes kExitUnsupportedInput). The audio and the metadata are written to temporary files and
+//   renamed over their targets only when everything has succeeded (atype-output-file.h, review
+//   C1): on any error every existing file is left as it was and no new one is left behind.
 // Omits: the metadata's layout (atype-metadata.h); the DSP (the effect).
 
 #include "atype-command-line.h"

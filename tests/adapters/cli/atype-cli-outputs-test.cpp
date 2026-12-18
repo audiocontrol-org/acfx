@@ -1,0 +1,143 @@
+// atype-cli-outputs-test.cpp: how the `atype` CLI treats the files it writes (core effect plan
+// docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; Task 8 review C1, I3):
+//   - the audio and the metadata are written to temporary files beside their targets and renamed
+//     over them only when the run succeeds; a failed run leaves every existing file as it was
+//     (a previous output, a previous metadata file, a read-only output) and leaves no temporary
+//     file behind (C1);
+//   - an output path that is a directory, or an existing output that is not writable, is refused
+//     with exit 5 and left alone (C1);
+//   - an output that is the input under another name (a hard link) is refused with exit 2, and
+//     the input is left intact (I3).
+
+#include "atype-cli-test-support.h"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
+using namespace atype_cli_test;
+
+namespace {
+
+fs::path directoryWithInputs(const std::string& name) {
+    const fs::path dir = workDirectory(name);
+    writeBytes(dir / "in.wav", wavBytes(makeWav(testSignal(2, 1500, 48000.0), 2, 48000, SampleFormat::pcm16)));
+    // A float input with a NaN in its middle: the run fails after it has started writing.
+    std::vector<float> x = testSignal(1, 3000, 48000.0);
+    x[2000] = std::nanf("");
+    writeBytes(dir / "fails-midway.wav", wavBytes(makeWav(x, 1, 48000, SampleFormat::float32)));
+    return dir;
+}
+
+void writeText(const fs::path& p, const std::string& text) {
+    std::ofstream f(p, std::ios::binary);
+    f << text;
+}
+
+// The directory's entries, by name.
+std::vector<std::string> entries(const fs::path& dir) {
+    std::vector<std::string> names;
+    for (const fs::directory_entry& e : fs::directory_iterator(dir)) names.push_back(e.path().filename().string());
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
+void checkNoTemporaryFiles(const fs::path& dir) {
+    for (const std::string& n : entries(dir)) {
+        CAPTURE(n);
+        CHECK(n.find("atype-tmp") == std::string::npos);
+    }
+}
+
+bool runningAsRoot() {
+#ifndef _WIN32
+    return geteuid() == 0;
+#else
+    return false;
+#endif
+}
+
+}  // namespace
+
+TEST_CASE("atype cli: a failed run leaves an existing output and metadata file as they were") {
+    const fs::path dir = directoryWithInputs("outputs-failed-run-keeps-files");
+    writeText(dir / "out.wav", "a previous output");
+    writeText(dir / "meta.json", "a previous metadata file");
+    const RunResult r = runAtype(dir, {"encode", "fails-midway.wav", "out.wav", "--metadata", "meta.json"});
+    INFO(r.err);
+    CHECK(r.exitCode != 0);
+    CHECK(fileText(dir / "out.wav") == "a previous output");
+    CHECK(fileText(dir / "meta.json") == "a previous metadata file");
+    checkNoTemporaryFiles(dir);
+}
+
+TEST_CASE("atype cli: a successful run replaces an existing output and leaves no temporary file") {
+    const fs::path dir = directoryWithInputs("outputs-success-replaces");
+    writeText(dir / "out.wav", "a previous output");
+    writeText(dir / "meta.json", "a previous metadata file");
+    const RunResult r = runAtype(dir, {"encode", "in.wav", "out.wav", "--metadata", "meta.json"});
+    INFO(r.err);
+    REQUIRE(r.exitCode == 0);
+    CHECK(parseWav(readBytes(dir / "out.wav")).channels == 2);
+    CHECK(fileText(dir / "meta.json").find("\"tool\": \"atype\"") != std::string::npos);
+    checkNoTemporaryFiles(dir);
+}
+
+TEST_CASE("atype cli: an output path that is a directory is refused and left alone") {
+    const fs::path dir = directoryWithInputs("outputs-directory");
+    fs::create_directory(dir / "out.wav");
+    writeText(dir / "out.wav" / "inside", "kept");
+    fs::create_directory(dir / "meta.json");
+    for (const std::vector<std::string>& args : {std::vector<std::string>{"encode", "in.wav", "out.wav"},
+                                                 std::vector<std::string>{"encode", "in.wav", "o.wav", "--metadata", "meta.json"}}) {
+        const RunResult r = runAtype(dir, args);
+        INFO(r.err);
+        CHECK(r.exitCode == 5);
+        CHECK(r.err.find("is a directory") != std::string::npos);
+    }
+    CHECK(fs::is_directory(dir / "out.wav"));
+    CHECK(fileText(dir / "out.wav" / "inside") == "kept");
+    CHECK(fs::is_directory(dir / "meta.json"));
+    CHECK_FALSE(fs::exists(dir / "o.wav"));
+    checkNoTemporaryFiles(dir);
+}
+
+TEST_CASE("atype cli: an existing read-only output is refused and left alone") {
+    if (runningAsRoot()) {
+        MESSAGE("skipped: running as root, so a read-only file is still writable");
+        return;
+    }
+    const fs::path dir = directoryWithInputs("outputs-read-only");
+    writeText(dir / "out.wav", "a read-only output");
+    fs::permissions(dir / "out.wav", fs::perms::owner_read | fs::perms::group_read | fs::perms::others_read);
+    for (const char* input : {"in.wav", "fails-midway.wav"}) {
+        const RunResult r = runAtype(dir, {"encode", input, "out.wav"});
+        INFO(r.err);
+        CHECK(r.exitCode == 5);
+        CHECK(r.err.find("not writable") != std::string::npos);
+        CHECK(fileText(dir / "out.wav") == "a read-only output");
+    }
+    checkNoTemporaryFiles(dir);
+    fs::permissions(dir / "out.wav", fs::perms::owner_write, fs::perm_options::add);
+}
+
+TEST_CASE("atype cli: an output that is a hard link to the input is refused, and the input kept") {
+    const fs::path dir = directoryWithInputs("outputs-hard-link");
+    const std::vector<std::uint8_t> before = readBytes(dir / "in.wav");
+    fs::create_hard_link(dir / "in.wav", dir / "linked.wav");
+    const RunResult r = runAtype(dir, {"encode", "in.wav", "linked.wav"});
+    INFO(r.err);
+    CHECK(r.exitCode == 2);
+    CHECK(r.err.find("is the input file") != std::string::npos);
+    CHECK(readBytes(dir / "in.wav") == before);
+    const RunResult m = runAtype(dir, {"encode", "in.wav", "out.wav", "--metadata", "linked.wav"});
+    CHECK(m.exitCode == 2);
+    CHECK(readBytes(dir / "in.wav") == before);
+}

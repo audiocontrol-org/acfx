@@ -6,9 +6,9 @@
 
 #include "atype-errors.h"
 #include "atype-metadata.h"
+#include "atype-output-file.h"
 
-#include <filesystem>
-#include <fstream>
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -38,11 +38,6 @@ void processAll(WavReader& reader, ATypeEncoderEffect& fx, WavWriter& writer) {
     }
 }
 
-void removeQuietly(const std::string& path) {
-    std::error_code ec;
-    std::filesystem::remove(path, ec);
-}
-
 }  // namespace
 
 EncodeReport runEncode(const EncodeOptions& options) {
@@ -63,32 +58,29 @@ EncodeReport runEncode(const EncodeOptions& options) {
         throw CliError(kExitUnsupportedInput, "the input '" + options.inputPath + "': " + e.what());
     }
 
-    std::ofstream metadata;
-    if (options.metadataPath) {
-        metadata.open(*options.metadataPath, std::ios::out | std::ios::trunc);
-        if (!metadata) throw CliError(kExitUnwritableOutput, "cannot create the metadata file '" + *options.metadataPath + "'");
+    // Each output goes to a temporary file beside its target and replaces it only once everything
+    // has succeeded (review C1): a failed run leaves every existing file as it was.
+    std::optional<OutputFile> metadata;
+    if (options.metadataPath) metadata.emplace(*options.metadataPath, "metadata file");
+    OutputFile audio(options.outputPath, "output");
+    {
+        WavWriter writer(audio.file(), options.outputPath, audio.regularFile(), report.outputFormat, report.channels, report.sampleRate);
+        processAll(reader, *fx, writer);
+        writer.close();
+        report.clippedSamples = writer.clippedSamples();
     }
-    try {
-        {
-            WavWriter writer(options.outputPath, report.outputFormat, report.channels, report.sampleRate);
-            processAll(reader, *fx, writer);
-            writer.close();
-            report.clippedSamples = writer.clippedSamples();
-        }
-        report.frames = reader.frames();
-        report.configuration = fx->configuration();
-        report.status = fx->status();
-        if (options.metadataPath) {
-            metadata << metadataJson(report);
-            metadata.close();
-            if (!metadata) throw CliError(kExitUnwritableOutput, "writing the metadata file '" + *options.metadataPath + "' failed");
-        }
-    } catch (...) {
-        if (metadata.is_open()) metadata.close();
-        removeQuietly(options.outputPath);
-        if (options.metadataPath) removeQuietly(*options.metadataPath);
-        throw;
+    audio.close();
+    report.frames = reader.frames();
+    report.configuration = fx->configuration();
+    report.status = fx->status();
+    if (metadata) {
+        const std::string json = metadataJson(report);
+        if (std::fwrite(json.data(), 1, json.size(), metadata->file()) != json.size())
+            throw CliError(kExitUnwritableOutput, "writing the metadata file '" + *options.metadataPath + "' failed");
+        metadata->close();
     }
+    audio.commit();
+    if (metadata) metadata->commit();
     return report;
 }
 

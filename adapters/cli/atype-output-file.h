@@ -1,0 +1,52 @@
+#pragma once
+
+// atype-output-file.h: one file the atype CLI writes, committed only when the run succeeds (core
+// effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 8; Task 8
+// review C1, I1).
+//
+// Models:
+//   - a target that is a directory is refused (CliError kExitUnwritableOutput), as is an existing
+//     regular file that is not writable: neither is touched;
+//   - a target that does not exist, or is a writable regular file, is written through a new
+//     temporary file beside it (".<name>.atype-tmp-<pid>-<n>", created exclusively, with an
+//     existing target's permissions), renamed over the target by commit(); if the run fails, the
+//     temporary file is removed and the target is left as it was;
+//   - an existing target that is neither a directory nor a regular file (a device such as /dev/null
+//     or /dev/full, a pipe) is written in place, since it cannot be replaced by a rename; nothing
+//     is removed if the run fails;
+//   - close() flushes and closes the stream and checks every step (fflush, ferror, fclose): a
+//     failed write is an error (kExitUnwritableOutput), never a silent short file.
+// Omits: what is written (atype-wav-file.h, atype-metadata.h).
+
+#include <cstdio>
+#include <string>
+
+namespace acfx::atype_cli {
+
+class OutputFile {
+public:
+    // `what` names the file in messages ("output", "metadata file").
+    OutputFile(const std::string& target, const std::string& what);
+    // Removes the temporary file unless committed.
+    ~OutputFile();
+    OutputFile(const OutputFile&) = delete;
+    OutputFile& operator=(const OutputFile&) = delete;
+
+    std::FILE* file() const noexcept { return file_; }
+    const std::string& target() const noexcept { return target_; }
+    // True when the data goes to a regular (temporary) file, whose size can be checked.
+    bool regularFile() const noexcept { return !temporary_.empty(); }
+    // Flushes and closes, checking each step. Throws CliError.
+    void close();
+    // The temporary file renamed over the target. Throws CliError.
+    void commit();
+
+private:
+    [[noreturn]] void fail(const std::string& doing) const;
+
+    std::string target_, what_, temporary_;
+    std::FILE* file_ = nullptr;
+    bool committed_ = false;
+};
+
+}  // namespace acfx::atype_cli

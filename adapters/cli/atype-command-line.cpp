@@ -123,10 +123,13 @@ std::size_t presetIndex(const std::string& name) {
     usageError("--preset: unknown preset '" + name + "' (" + names + ")");
 }
 
+// The same file: the same path once resolved, or (both existing) the same file under two names, a
+// hard link (review I3).
 bool sameFile(const std::string& a, const std::string& b) {
-    std::error_code ea, eb;
+    std::error_code ea, eb, ee;
     const std::filesystem::path pa = std::filesystem::weakly_canonical(a, ea), pb = std::filesystem::weakly_canonical(b, eb);
-    return !ea && !eb && pa == pb;
+    if (!ea && !eb && pa == pb) return true;
+    return std::filesystem::exists(a, ee) && std::filesystem::exists(b, ee) && std::filesystem::equivalent(a, b, ee) && !ee;
 }
 
 EncodeOptions parseEncode(const std::vector<std::string>& args, std::size_t first, bool& help) {

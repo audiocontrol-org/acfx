@@ -10,6 +10,7 @@
 
 #include "atype-errors.h"
 
+#include <cerrno>
 #include <cmath>
 #include <cstring>
 #include <filesystem>
@@ -156,24 +157,43 @@ std::size_t WavReader::read(float* out, std::size_t maxFrames) {
 // ---------------------------------------------------------------------------------------------
 // WavWriter
 
+// The writer's stream and whether any write or seek on it failed.
 struct WavWriter::Impl {
     drwav wav{};
     bool open = false;
+    std::FILE* stream = nullptr;
+    bool failed = false;
     ~Impl() {
         if (open) drwav_uninit(&wav);
     }
+    static size_t onWrite(void* user, const void* data, size_t bytes) {
+        auto* self = static_cast<Impl*>(user);
+        const size_t written = std::fwrite(data, 1, bytes, self->stream);
+        if (written != bytes) self->failed = true;
+        return written;
+    }
+    static drwav_bool32 onSeek(void* user, int offset, drwav_seek_origin origin) {
+        auto* self = static_cast<Impl*>(user);
+        const int whence = origin == DRWAV_SEEK_SET ? SEEK_SET : origin == DRWAV_SEEK_CUR ? SEEK_CUR : SEEK_END;
+        if (std::fseek(self->stream, offset, whence) != 0) {
+            self->failed = true;
+            return DRWAV_FALSE;
+        }
+        return DRWAV_TRUE;
+    }
 };
 
-WavWriter::WavWriter(const std::string& path, SampleFormat format, int channels, std::uint32_t sampleRate)
-    : impl_(std::make_unique<Impl>()), path_(path), format_(format), channels_(channels) {
+WavWriter::WavWriter(std::FILE* stream, const std::string& name, bool regularFile, SampleFormat format, int channels, std::uint32_t sampleRate)
+    : impl_(std::make_unique<Impl>()), path_(name), regularFile_(regularFile), format_(format), channels_(channels) {
     drwav_data_format f{};
     f.container = drwav_container_riff;
     f.format = format == SampleFormat::float32 ? DR_WAVE_FORMAT_IEEE_FLOAT : DR_WAVE_FORMAT_PCM;
     f.channels = static_cast<drwav_uint32>(channels);
     f.sampleRate = sampleRate;
     f.bitsPerSample = static_cast<drwav_uint32>(bitsOf(format));
-    if (!drwav_init_file_write(&impl_->wav, path.c_str(), &f, nullptr))
-        throw CliError(kExitUnwritableOutput, "cannot create the output " + inQuotes(path));
+    impl_->stream = stream;
+    if (!drwav_init_write(&impl_->wav, &f, &Impl::onWrite, &Impl::onSeek, impl_.get(), nullptr) || impl_->failed)
+        throw CliError(kExitUnwritableOutput, "writing the header of the output " + inQuotes(name) + " failed");
     impl_->open = true;
 }
 
@@ -204,15 +224,26 @@ void WavWriter::write(const float* in, std::size_t frames) {
         const auto u = static_cast<std::uint32_t>(static_cast<std::int32_t>(v));
         for (std::size_t b = 0; b < bytesPerSample; ++b) p[b] = static_cast<std::uint8_t>((u >> (8 * b)) & 0xff);
     }
-    if (drwav_write_pcm_frames(&impl_->wav, frames, raw_.data()) != frames)
+    if (drwav_write_pcm_frames(&impl_->wav, frames, raw_.data()) != frames || impl_->failed)
         throw CliError(kExitUnwritableOutput, "writing the output " + inQuotes(path_) + " failed");
+    framesWritten_ += frames;
 }
 
 void WavWriter::close() {
     if (!impl_->open) return;
     impl_->open = false;
-    if (drwav_uninit(&impl_->wav) != DRWAV_SUCCESS)
+    if (drwav_uninit(&impl_->wav) != DRWAV_SUCCESS || impl_->failed)
         throw CliError(kExitUnwritableOutput, "finishing the output " + inQuotes(path_) + " failed");
+    if (std::fflush(impl_->stream) != 0 || std::ferror(impl_->stream) != 0)
+        throw CliError(kExitUnwritableOutput, "writing the output " + inQuotes(path_) + " failed (" + std::strerror(errno) + ")");
+    if (regularFile_) {
+        // RIFF header (44 bytes) and the data, padded to an even length.
+        const std::uint64_t data = framesWritten_ * static_cast<std::uint64_t>(channels_) * static_cast<std::uint64_t>(bitsOf(format_) / 8);
+        const std::uint64_t expected = 44 + data + (data & 1);
+        if (std::fseek(impl_->stream, 0, SEEK_END) != 0 || std::ftell(impl_->stream) != static_cast<long>(expected))
+            throw CliError(kExitUnwritableOutput, "the output " + inQuotes(path_) + " does not hold the " + std::to_string(expected) +
+                                                      " bytes written to it");
+    }
 }
 
 }  // namespace acfx::atype_cli

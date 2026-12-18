@@ -19,6 +19,7 @@ add_executable(atype
   atype-command-line.cpp
   atype-encode.cpp
   atype-metadata.cpp
+  atype-output-file.cpp
   atype-wav-file.cpp
 )
 target_link_libraries(atype PRIVATE acfx_core)

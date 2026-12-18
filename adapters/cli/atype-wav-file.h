@@ -15,12 +15,15 @@
 //     RIFF WAV, kExitUnsupportedInput for any other format), reads float frames, and refuses a file
 //     holding fewer frames than its header declares (truncated) and a float sample that is NaN or
 //     infinite (kExitUnsupportedInput, naming its frame and channel; review I4);
-//   - WavWriter: creates an output in a given format (CliError kExitUnwritableOutput when it
-//     cannot), writes float frames, and finalises the header on close.
+//   - WavWriter: writes an output in a given format into a stream it does not own (an OutputFile's),
+//     through dr_wav with its own write and seek callbacks, so every failed write or seek is seen
+//     (CliError kExitUnwritableOutput); close() finalises the header and checks that nothing
+//     failed and, for a regular file, that the file holds exactly the expected bytes.
 // Omits: dr_wav itself (atype-wav-file.cpp holds its implementation, and nothing else includes it).
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <string>
@@ -66,14 +69,16 @@ private:
 
 class WavWriter {
 public:
-    WavWriter(const std::string& path, SampleFormat format, int channels, std::uint32_t sampleRate);
+    // `name` is the target's name in messages; `regularFile`: the stream is a regular file, whose
+    // size close() checks.
+    WavWriter(std::FILE* stream, const std::string& name, bool regularFile, SampleFormat format, int channels, std::uint32_t sampleRate);
     ~WavWriter();
     WavWriter(const WavWriter&) = delete;
     WavWriter& operator=(const WavWriter&) = delete;
 
     // `frames` interleaved float frames. Throws CliError on a write failure or a NaN sample.
     void write(const float* in, std::size_t frames);
-    // Finalises the header and closes the file. Throws CliError on failure.
+    // Finalises the header (the stream stays open: its owner closes it). Throws CliError on failure.
     void close();
     std::int64_t clippedSamples() const noexcept { return clipped_; }
 
@@ -81,9 +86,11 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
     std::string path_;
+    bool regularFile_;
     SampleFormat format_;
     int channels_;
     std::int64_t clipped_ = 0;
+    std::uint64_t framesWritten_ = 0;
     std::vector<std::uint8_t> raw_;
 };
 

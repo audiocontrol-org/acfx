@@ -13,6 +13,7 @@ add_executable(acfx_atype_cli_tests
   adapters/cli/atype-cli-parameters-test.cpp
   adapters/cli/atype-cli-metadata-test.cpp
   adapters/cli/atype-cli-errors-test.cpp
+  adapters/cli/atype-cli-outputs-test.cpp
 )
 target_include_directories(acfx_atype_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(acfx_atype_cli_tests PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
