@@ -453,3 +453,86 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
   effect's output.
 - **Plugin.** The target builds on this Linux machine (VST3 and CLAP; AU is macOS-only). A host-free load test runs
   through the existing plugin tests, if there are any.
+
+## 13. Outcome (2026-12-18)
+
+**Built** (plan `docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md`, Tasks 0–10; the user's view is
+`core/effects/a-type-encoder/README.md`):
+- **The engine** was promoted to `core/primitives/a-type-encoder/` (R1).
+- **New tables:** filter and summing tables at 88.2 and 176.4 kHz, and summing tables for all 16 band combinations
+  under the band-off rule.
+- **`acfx::ATypeEncoderEffect`** (`core/effects/a-type-encoder/`), with:
+  - the §4.1 table and the reference indicator;
+  - the §5 mapping and the real-time warning;
+  - atomic configuration with 20 ms ramps and crossfades;
+  - the linked law with its one-sample lag;
+  - §8 failure handling;
+  - the four presets.
+- **The ceilings table** `a-type-encoder-ceilings.h`: two builds, 7 rates, both paths, mono and stereo, unlinked and
+  linked. It comes with its writer, its pin test and the compile-time build identity.
+- **The `atype` CLI** (`adapters/cli/`, dr_wav), with its own tests.
+- **The plugin** "acfx A-Type Encoder" (`adapters/plugin/`, VST3 and CLAP built on Linux), with its own tests in
+  `tests/adapters/plugin/` (desktop build, local only). It adds:
+  - session state;
+  - the presets as programs;
+  - the host's bypass mapped to the effect's Bypass;
+  - typed text read in each parameter's units;
+  - no checkout path in its binaries.
+
+**Operator decisions, 2026-12-17:**
+- §2's scope and decisions 1–5.
+- The recommendation on R1–R7.
+- Reference positions are snapped within 1e-5 of the range.
+- Stereo link is ignored in mono.
+- The link crossfades over 20 ms.
+- Failure silences only the wet part.
+- The C6 set at 64 samples per cycle runs at 1 kHz only through the effect.
+- The plan's no-click bound.
+- The ceiling search confirms each failing level before counting it (2 of 3).
+- Stereo ceilings are pinned (amending R5) and measured both ways, per sample alternating, unlinked and linked.
+- Two rows were re-measured: x86_64 scalar mono 44.1 kHz and x86_64_v3 AVX2 stereo-linked 44.1 kHz.
+- Build identity is detected and used.
+- No `--bypass` in `atype`.
+- An engine failure makes `atype` exit non-zero (6, with the output kept).
+- `THIRD-PARTY-LICENSES.md` lists every dependency.
+
+**Operator decisions, 2026-12-18:**
+- Only `-O3 -ffp-contract=fast` is the measured build (I-B).
+- The linked rows are measured on differing levels too (M-g), but x86_64_v3 192 kHz differing-level is not measured.
+- JUCE 8's AGPL-3.0: proceed and record it. The plugin binaries carry AGPL-3.0 terms.
+- acfx is GPL-3.0-or-later.
+- The firmware targets' licence issues (libDaisy ST files, Teensy) are recorded as open issues for the firmware
+  work in `THIRD-PARTY-LICENSES.md`, and are not pursued here.
+- At a refused sample rate the plugin outputs silence.
+- The presets are exposed as the plugin's programs.
+- The plugin saves and restores its state.
+- The plugin tests run locally only, not in CI.
+- Presets leave Bypass alone (§9).
+- The 3 test failures exposed by the test-name fix are investigated after this plan.
+
+**Measured** (AMD Ryzen 3 3100):
+- C1–C6 through the effect: every verdict equals the lab's (`docs/a-type-encoder/research/data/effect-scores.txt`).
+- Bit-identity with the bare engine holds at every rate and path. Block-size independence holds. No allocation, no
+  NaN.
+- The ceilings and statuses at the defaults are in §5.
+- The effect's overhead over the bare engine at 48 kHz, x86_64 (2026-12-18, under machine load 9.6, so indicative):
+
+| Path | Blocks of 32 | Blocks of 512 | Stereo / mono worst 32-sample block |
+|---|---|---|---|
+| AVX2 | +0.21 % | +6.84 % | 1.81× |
+| Scalar | +0.72 % | +0.65 % | 0.89× |
+
+  The +6.84 % is over the 5 % target. It is reported, not a stop (plan Task 7), and was taken under load.
+
+**Open items:**
+- **Three newly running tests fail**, in other effects. The operator wants them investigated after this plan:
+  - compressor sidechain high-pass, ctest 106 and 107 (`compressor-sidechain-test.cpp`:259, :277, :306);
+  - saturation presets, ctest 743 (`program-dependent-saturation-presets-test.cpp`:229).
+- **Non-monotonic ceiling rows** (§5, \*). They are pinned as the search found them, and their treatment is the
+  operator's call.
+- **CLAP bypass.** clap-juce-extensions never marks a parameter `CLAP_PARAM_IS_BYPASS`, so CLAP hosts show their own
+  bypass as well. VST3 and AU map correctly. No upstream work is planned.
+- **M9.** `atype` writes integer WAV with the plain PCM header, not WAVE_FORMAT_EXTENSIBLE, because dr_wav 0.14.6's
+  writer refuses it.
+- **Milestone 3:** the dedicated UI, metering and the editor selection point (record §7, through `/frontend-design`).
+- Builds and platforms without the measured flags read "unmeasured" (§5).

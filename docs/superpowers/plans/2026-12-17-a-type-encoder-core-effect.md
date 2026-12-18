@@ -355,10 +355,21 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
       Fx|Dynamics, no checkout path in the plugins or atype (`-ffile-prefix-map`).
     - A refused sample rate stays silent (operator). Plugin tests are local only (operator).
     - A ctest that matches no doctest case now fails; 53 test case names with ';' were renamed so they run.
+    - Re-review, 2026-12-18:
+      - presets leave Bypass alone (operator; `presetSetsParameter`);
+      - one writer at a time across each parameter transaction;
+      - no checkout path in clap_juce_extensions or DaisySP either (ctest `plugin_modules_hold_no_checkout_path`);
+      - typed text that is not a number in the parameter's units is rejected, for every plugin, with SVF and
+        Modulated Delay typed-text tests;
+      - `invalidate()` in `prepareToPlay` is kept as defensive;
+      - the measured-flags check runs only under the Makefile and Ninja generators;
+      - the FTZ/DAZ claim now says that a host's own DAZ changes only subnormal inputs.
+    - **CLAP bypass (known limit):** clap-juce-extensions never marks a parameter `CLAP_PARAM_IS_BYPASS`, so CLAP
+      hosts still show their own bypass besides the effect's Bypass. VST3 and AU map it correctly. No upstream work.
 
 ### Task 10: Docs and hand-off
 
-- [ ] `core/effects/a-type-encoder/README.md`:
+- [x] `core/effects/a-type-encoder/README.md`:
   - parameters and their reference positions;
   - the mapping, with FS for the defaults;
   - the ceilings table and the warning;
@@ -372,6 +383,10 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
     is refused; the replaced file keeps the permission bits but not the owner, ACLs or extended attributes, and
     other hard links keep the old contents; symbolic links written through, a dangling one refused; SIGINT and
     SIGTERM remove the temporary files, SIGKILL leaves them; /dev/null may take both outputs; a FIFO is refused.
-- [ ] The design gets a §13 outcome; tick the plan.
-- [ ] A hand-off to the operator.
-- [ ] Commit and push.
+- [x] The design gets a §13 outcome; tick the plan.
+- [x] A hand-off to the operator.
+- [x] Commit and push.
+- **Done 2026-12-18:** the README (`core/effects/a-type-encoder/README.md`), design §13, and the hand-off
+  `docs/a-type-encoder/handoff-2026-12-18.md`. The effect's cost was re-run for the README (x86_64, 48 kHz, under
+  load 9.6): overhead +0.21 % / +6.84 % (AVX2, blocks of 32 / 512) and +0.72 % / +0.65 % (scalar); the stereo
+  instance's worst block 1.81× mono's (AVX2) and 0.89× (scalar).
