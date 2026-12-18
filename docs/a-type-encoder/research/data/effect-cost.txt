@@ -1,0 +1,26 @@
+The A-type encoder effect's cost against the bare real-time engine (core effect plan Task 7 "Cost", re-run for Task 10)
+TAKEN UNDER LOAD: the one-minute load average was 9.6 on a shared 4-core machine. These figures are indicative only.
+
+Date: 2026-12-18, 15:20 local. Branch feature/dolby-a-encoder, head 96c577b.
+Machine: AMD Ryzen 3 3100 4-Core Processor, Linux x86-64.
+Build: x86_64 (the measured flags -O3 -ffp-contract=fast, no -march), build/test.
+Command, run once per path, from build/test:
+  ACFX_REALTIME_ENGINE_PATH=vector ./tests/acfx_a_type_encoder_realtime_x86_64 -tc="the effect's cost*" --no-skip
+  ACFX_REALTIME_ENGINE_PATH=scalar ./tests/acfx_a_type_encoder_realtime_x86_64 -tc="the effect's cost*" --no-skip
+Test: tests/core/a-type-encoder-effect-benchmark-test.cpp, "the effect's cost against the bare engine, and a stereo
+instance's worst block". 48 kHz; the overhead target is under 5 % of the engine's mean (design §12).
+
+Path vector (AVX2), load 9.64:
+  bare engine (blocks of 32): mean 4150.7 ns per sample, worst block 289618 ns
+  effect mono (blocks of 32): mean 4159.3 ns per sample, overhead +0.21% of the engine's mean
+  effect mono (blocks of 512): mean 4434.7 ns per sample, overhead +6.84% of the engine's mean
+  worst 32-sample block: mono 304335 ns, stereo 551843 ns (1.81x), budget 666667 ns
+
+Path scalar:
+  bare engine (blocks of 32): mean 9559.7 ns per sample, worst block 566752 ns
+  effect mono (blocks of 32): mean 9628.6 ns per sample, overhead +0.72% of the engine's mean
+  effect mono (blocks of 512): mean 9621.5 ns per sample, overhead +0.65% of the engine's mean
+  worst 32-sample block: mono 1752295 ns, stereo 1553769 ns (0.89x), budget 666667 ns
+
+Note: scalar mono at 48 kHz is pinned at +32 dBV (a-type-encoder-ceilings.h), so the mono worst block over the
+budget here points to machine load, not to the ceilings. The stereo/mono ratio below 1 has the same cause.

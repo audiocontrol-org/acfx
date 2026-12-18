@@ -33,13 +33,15 @@ One table drives the plugin and the CLI.
 | Input | −24 to +24 dB | 0 dB | 0 dB |
 | Output | −24 to +24 dB | 0 dB | 0 dB |
 | Reference | −30 to −10 dBFS RMS | −18 | −18 |
-| Band 1 to 4 | off / on | off, off, on, on (Studio trick) | all on (the hardware-reference combination) |
+| Band 1 to 4 | off / on | off, off, on, on (Studio trick) | none (see below) |
 | Amount | 0 to 100 % | 100 % | 100 % |
 | Stereo link | independent / linked | independent | independent |
 | Bypass | off / on | off | off |
 | Band 1 to 4 correction gain | −12 to +6 dB | 0 dB | 0 dB |
 | Detector timing | 0.25× to 4×, logarithmic | 1× | 1× |
 
+- **The band switches** have no reference position of their own. The reference indicator instead requires a
+  hardware-reference band combination, which today is all four bands on.
 - **Reference positions under float automation.** A continuous value within 1e-5 of its range of its reference
   position is taken as that position (operator, 2026-12-17).
 - **Amount** scales the correction term (tp61) in the output sum. At 100 % the engine is unchanged.
@@ -123,7 +125,7 @@ channel 0.
 - **Where it is used:** the `atype` CLI and the plugin's shared code call the helper. The desktop and cli presets set
   no `-march`, so they are `x86_64`. The effect reports its identity in `status().build`.
 - **Where it can't leak:** ctest `a_type_encoder_measured_flags_targets` checks that no other target compiles with
-  the macro.
+  the macro. It is registered only with the Makefile and Ninja generators, which write `compile_commands.json`.
 
 ## Stereo cost
 
@@ -132,7 +134,8 @@ ceilings above are measured as the effect runs: per sample, alternating channels
 
 The effect's own cost over the bare engine was measured at 48 kHz on x86_64 (2026-12-18, `the effect's cost…` in
 `tests/core/a-type-encoder-effect-benchmark-test.cpp`). The machine was shared and heavily loaded (load 9.6), so
-these figures are indicative only.
+these figures are indicative only. The full output, command and machine are recorded in
+`docs/a-type-encoder/research/data/effect-cost.txt`.
 
 | Measure | AVX2 | Scalar |
 |---|---|---|
@@ -142,7 +145,9 @@ these figures are indicative only.
 
 - The target for the overhead is under 5 %. The +6.84 % at blocks of 512 is the only figure over it, and it was
   taken under load.
-- The scalar run's worst blocks exceeded the 32-sample budget, as its ceilings at the floor already say.
+- In the scalar run the mono worst block (1.75 ms) exceeded the 32-sample budget (0.67 ms). Scalar mono at 48 kHz
+  is pinned at +32 dBV, not at the floor, so this points to the machine load, not to the ceilings. The 0.89×
+  stereo/mono ratio has the same cause.
 
 ## Stereo link (design §7)
 
@@ -190,8 +195,12 @@ these figures are indicative only.
 
 - **What a preset sets.** Every parameter except Bypass: its bands as listed, everything else at its reference
   position. A recall is one atomic configuration.
-- **Bypass.** Operator decision, 2026-12-18: presets leave Bypass alone. The rule is `presetSetsParameter`, which the
-  effect's `applyPreset`, the plugin's programs and `atype --preset` all follow.
+- **Bypass.** Operator decision, 2026-12-18: presets leave Bypass alone. The one rule is `presetSetsParameter`
+  (`a-type-encoder-presets.h`):
+  - the effect's `applyPreset` writes only the parameters it names;
+  - `atype --preset` starts from `presetValues(preset, defaults)`, which takes Bypass from the defaults;
+  - the plugin's programs set only the parameters the effect's `presetSetsParameter` hook names
+    (`forEachProgramValue`, `adapters/plugin/plugin-effect-traits.h`).
 - **Labels** carry their class.
 
 ## Known limits
@@ -200,8 +209,8 @@ these figures are indicative only.
   is at the floor, and the warning is raised at the defaults.
 - **The scalar path at 64 kHz and above** (96 kHz among them) is −31 dBV or below in mono and at the floor in stereo,
   so it warns. A CPU without AVX2 runs the scalar path.
-- **Unmeasured platforms** (macOS, Apple Silicon, Windows, ARM, and any build without the measured flags) read
-  "unmeasured".
+- **Unmeasured platforms** read "unmeasured": macOS (Intel and Apple Silicon, arm64), Windows, other ARM, and any
+  build without the measured flags.
 - **Ceiling rows that are not monotonic** (marked \*): levels above the pinned ceiling passed again. They are pinned
   as the search found them, and their treatment is open (design §13).
 
@@ -226,12 +235,12 @@ atype encode in.wav out.wav [--preset original|studio-trick|presence|air] [--ban
 |---|---|
 | 0 | Success |
 | 1 | Internal error |
-| 2 | Usage error |
+| 2 | Usage error (a bad flag or value, including an unknown `--format`) |
 | 3 | Input unreadable |
 | 4 | Input unsupported |
 | 5 | Output unwritable |
 | 6 | Engine failure (the output is kept) |
-| 7 | Output format unsupported |
+| 7 | The output would exceed RIFF WAV's 4 GiB (RF64 is not written) |
 
 How the outputs are written (`adapters/cli/atype-main.cpp`):
 - **Committed together.** Each output is written to a temporary file beside it and renamed over it only when the
@@ -249,7 +258,8 @@ How the outputs are written (`adapters/cli/atype-main.cpp`):
 
 ## The plugin (`adapters/plugin/`)
 
-"acfx A-Type Encoder": VST3 and CLAP, plus AU on macOS (built and tested here on Linux only). PLUGIN_CODE `Aate`, CLAP id
+"acfx A-Type Encoder": VST3 and CLAP, built and tested here on Linux. AU is requested on macOS only and has not been
+built or tested here. PLUGIN_CODE `Aate`, CLAP id
 `org.acfx.a-type-encoder`, VST3 sub-category Fx|Dynamics.
 
 - **Parameters.** The host sees the table above. The IDs are the parameter names (version 1), and they are pinned by
@@ -262,7 +272,8 @@ How the outputs are written (`adapters/cli/atype-main.cpp`):
   - missing or unknown values take their defaults;
   - a restore is applied as one transaction, safely while audio runs.
 - **Bypass.** The host's bypass is the effect's own click-free Bypass (`getBypassParameter`):
-  - **VST3 and AU:** the DAW's bypass button drives it.
+  - **VST3:** the DAW's bypass button drives it.
+  - **AU:** JUCE's AU wrapper maps it in the same way as VST3, but AU is not built or tested here (macOS only).
   - **CLAP:** hosts still show their own bypass as well. clap-juce-extensions never marks a parameter
     `CLAP_PARAM_IS_BYPASS`, so in a CLAP host the host's bypass is a hard switch and "Bypass" is an ordinary
     parameter.

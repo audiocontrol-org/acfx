@@ -362,10 +362,13 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
       - typed text that is not a number in the parameter's units is rejected, for every plugin, with SVF and
         Modulated Delay typed-text tests;
       - `invalidate()` in `prepareToPlay` is kept as defensive;
+      - the plugin's programs follow the effect's `presetSetsParameter` hook (`forEachProgramValue`), not a
+        bypass-id check of their own (Task 10 docs review);
       - the measured-flags check runs only under the Makefile and Ninja generators;
       - the FTZ/DAZ claim now says that a host's own DAZ changes only subnormal inputs.
     - **CLAP bypass (known limit):** clap-juce-extensions never marks a parameter `CLAP_PARAM_IS_BYPASS`, so CLAP
-      hosts still show their own bypass besides the effect's Bypass. VST3 and AU map it correctly. No upstream work.
+      hosts still show their own bypass besides the effect's Bypass. VST3 maps it correctly. JUCE's AU wrapper maps it in the
+      same way as VST3, but AU is not built or tested here (macOS only). No upstream work.
 
 ### Task 10: Docs and hand-off
 
@@ -388,5 +391,5 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
 - [x] Commit and push.
 - **Done 2026-12-18:** the README (`core/effects/a-type-encoder/README.md`), design §13, and the hand-off
   `docs/a-type-encoder/handoff-2026-12-18.md`. The effect's cost was re-run for the README (x86_64, 48 kHz, under
-  load 9.6): overhead +0.21 % / +6.84 % (AVX2, blocks of 32 / 512) and +0.72 % / +0.65 % (scalar); the stereo
+  load 9.6, indicative; recorded in `docs/a-type-encoder/research/data/effect-cost.txt`): overhead +0.21 % / +6.84 % (AVX2, blocks of 32 / 512) and +0.72 % / +0.65 % (scalar); the stereo
   instance's worst block 1.81× mono's (AVX2) and 0.89× (scalar).

@@ -480,7 +480,7 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
   - no checkout path in its binaries.
 
 **Operator decisions, 2026-12-17:**
-- §2's scope and decisions 1–5.
+- §2's scope and decisions 1–7.
 - The recommendation on R1–R7.
 - Reference positions are snapped within 1e-5 of the range.
 - Stereo link is ignored in mono.
@@ -492,12 +492,12 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
 - Stereo ceilings are pinned (amending R5) and measured both ways, per sample alternating, unlinked and linked.
 - Two rows were re-measured: x86_64 scalar mono 44.1 kHz and x86_64_v3 AVX2 stereo-linked 44.1 kHz.
 - Build identity is detected and used.
-- No `--bypass` in `atype`.
-- An engine failure makes `atype` exit non-zero (6, with the output kept).
-- `THIRD-PARTY-LICENSES.md` lists every dependency.
 
 **Operator decisions, 2026-12-18:**
 - Only `-O3 -ffp-contract=fast` is the measured build (I-B).
+- No `--bypass` in `atype`.
+- An engine failure makes `atype` exit non-zero (6, with the output kept).
+- `THIRD-PARTY-LICENSES.md` lists every dependency.
 - The linked rows are measured on differing levels too (M-g), but x86_64_v3 192 kHz differing-level is not measured.
 - JUCE 8's AGPL-3.0: proceed and record it. The plugin binaries carry AGPL-3.0 terms.
 - acfx is GPL-3.0-or-later.
@@ -515,7 +515,8 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
 - Bit-identity with the bare engine holds at every rate and path. Block-size independence holds. No allocation, no
   NaN.
 - The ceilings and statuses at the defaults are in §5.
-- The effect's overhead over the bare engine at 48 kHz, x86_64 (2026-12-18, under machine load 9.6, so indicative):
+- The effect's overhead over the bare engine at 48 kHz, x86_64 (2026-12-18, under machine load 9.6, so indicative;
+  `docs/a-type-encoder/research/data/effect-cost.txt`):
 
 | Path | Blocks of 32 | Blocks of 512 | Stereo / mono worst 32-sample block |
 |---|---|---|---|
@@ -531,8 +532,16 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
 - **Non-monotonic ceiling rows** (§5, \*). They are pinned as the search found them, and their treatment is the
   operator's call.
 - **CLAP bypass.** clap-juce-extensions never marks a parameter `CLAP_PARAM_IS_BYPASS`, so CLAP hosts show their own
-  bypass as well. VST3 and AU map correctly. No upstream work is planned.
+  bypass as well. VST3 maps correctly. JUCE's AU wrapper maps it in the same way as VST3, but AU is not built or
+  tested here (macOS only). No upstream work is planned.
 - **M9.** `atype` writes integer WAV with the plain PCM header, not WAVE_FORMAT_EXTENSIBLE, because dr_wav 0.14.6's
   writer refuses it.
 - **Milestone 3:** the dedicated UI, metering and the editor selection point (record §7, through `/frontend-design`).
-- Builds and platforms without the measured flags read "unmeasured" (§5).
+- **Known Linux failures from before this work:**
+  - ctest 335, "templated float default reproduces the pre-template golden bit-exactly";
+  - ctest 459, "AR2+AR3: overflow and underflow in sequence";
+  - ctest 499, "FR-046a/FR-046b: one full arrival-to-reply pass allocates nothing across all five named stages".
+- **High rates are not real time on this machine.** 176.4 and 192 kHz, and the scalar path from 64 kHz up, warn at
+  the defaults (§5).
+- **Unmeasured platforms.** Apple Silicon (arm64 macOS), Intel macOS, Windows, and any build without the measured
+  flags read "unmeasured" (§5).
