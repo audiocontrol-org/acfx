@@ -271,6 +271,18 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - **Operator decision, 2026-12-17:** the x86_64_v3 AVX2 stereo-linked 44.1 kHz row was re-measured and pinned as
     measured (−28 dBV, 60 levels above it passing again, isolated failures at −27 and −8), because the first run
     (−9, everything from −8 to +34 passing above it) looked load-disturbed. At the defaults it still warns.
+  - **Re-review C1, I-A, M-a (2026-12-18):** the identity is derived by the compiler from its predefined macros under
+    the target's real flags (`a-type-encoder-build-identity.h`), exactly the v3 set or the baseline, Linux x86-64
+    64-bit; a mismatch gives none, never a broken build. The measurement targets exist only on a Linux x86-64
+    GCC/Clang 64-bit host. A probe project tests the detection (ctest `a_type_encoder_build_identity_detection`).
+  - **Operator decision I-B, 2026-12-18:** only `-O3 -ffp-contract=fast` (not Debug) counts as the measured build
+    (`acfx_use_a_type_encoder_measured_flags`); the lab's tests and the scoring runner read "unmeasured", and the
+    tests name a build through the test-only seam (now a friend only under a test-only macro, M-d). The exact rule
+    is in design §5.
+  - **Operator decision M-g, 2026-12-18:** the linked AVX2 rows (both builds, 7 rates) are re-measured on differing
+    material (the scanned level on channel 0, the same sine 10 dB lower on channel 1); each linked row pins the lower
+    of the same-signal and differing-level ceilings and records both. The stereo pair is proven bit-identical to the
+    effect on that material, and on the AVX2 path where the CPU has it (M-e).
 - [x] Commit and push.
 
 ### Task 8: The `atype` CLI
@@ -285,6 +297,9 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - the output format is the input's unless `--format` says otherwise.
 - [ ] **Metadata JSON:** the configuration, reference status, rate, path, ceiling and warning, counters, and build
   stamps.
+- [ ] **Build flags:** the release `atype` target calls `acfx_use_a_type_encoder_measured_flags` (`-O3
+  -ffp-contract=fast`, the measured flags; design §5), so a baseline or v3 build reads its pinned ceilings; any other
+  flags read "unmeasured".
 - [ ] **Tests** (`tests/adapters/cli/`):
   - a round trip in each format;
   - the CLI output equals the effect's output on the same input, in 512-sample blocks;
@@ -301,6 +316,8 @@ Files: `core/effects/a-type-encoder/` with `-parameters.h`, `-configuration.h`, 
   - a unique PLUGIN_CODE and CLAP_ID `org.acfx.a-type-encoder`;
   - CLAP features audio-effect.
   - Development builds use the harmonic-readout editor (record §7).
+  - The plugin's targets that compile the effect call `acfx_use_a_type_encoder_measured_flags` (`-O3
+    -ffp-contract=fast`, the measured flags; design §5); any other flags read "unmeasured".
 - [ ] Build the target under the `desktop` preset on this machine (VST3 and CLAP; AU is macOS only). If JUCE cannot
   build here, **stop and report**; do not work around it.
 - [ ] **Tests:**

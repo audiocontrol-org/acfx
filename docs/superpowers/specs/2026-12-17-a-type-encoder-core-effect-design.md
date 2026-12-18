@@ -229,14 +229,35 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
   fails again when re-measured: a failing level is measured twice more, and it fails only if at least 2 of the 3 runs
   fail (once 2 have failed the third is not taken: it cannot change the outcome). The ceiling's definition is otherwise
   unchanged: the highest level from which every lower level passes. Every vote is logged by the run.
-- **Build identity: detect and use (operator, 2026-12-17).** `ACFX_A_TYPE_ENCODER_BUILD` is set on every target that
-  compiles the effect by one CMake helper, `acfx_set_a_type_encoder_build` (`cmake/acfx-a-type-encoder-build.cmake`),
-  from the target's architecture and flags: `x86_64_v3` only for Linux x86-64 GCC or Clang with `-march=x86-64-v3`
-  (the measured v3 flags) and no other instruction-set flag; `x86_64` only for the baseline (no `-march`, or
-  `-march=x86-64`), likewise; nothing elsewhere (macOS, ARM, Windows until measured, any other `-march` or `-m<isa>`
-  flag), which reads "unmeasured". The ceilings header `#error`s unless `x86_64` comes with `__x86_64__` (and no
-  AVX2) and `x86_64_v3` with `__x86_64__` and `__AVX2__`. The identity names the compiled build; the engine path
-  (scalar or AVX2) is still chosen at run time. No caller can pick another build's rows (only the tests' friend can).
+- **Build identity: detect and use; only the measured flags (operator, 2026-12-17; re-review C1, I-A, I-B).** The
+  identity is derived by the compiler, from its own predefined macros under the target's real flags, in
+  `a-type-encoder-build-identity.h`; CMake only says whether the flags are the measured ones. A target gets an
+  identity only when all of the following hold, and otherwise none ("real time unmeasured", never a broken build):
+  - **The measured flags.** `acfx_set_a_type_encoder_build` (`cmake/acfx-a-type-encoder-build.cmake`) defines
+    `ACFX_A_TYPE_ENCODER_MEASURED_FLAGS` only for GCC or Clang, not the Debug configuration, CMake 3.27 or later,
+    when the target's effective compile options (its own, its dependencies' interface options and options added
+    after the call, evaluated per configuration, multi-config generators included), filtered to those that set
+    optimisation or floating-point behaviour (`-O*`, `-ffp-*`, fast, unsafe or finite math, `-f[no-]math-errno`,
+    `signed-zeros`, `trapping-math`, `rounding-math`, `-fexcess-precision`, `-mfpmath`), are exactly **`-O3
+    -ffp-contract=fast`**; with no `COMPILE_FLAGS` string, and no `-ffast-math` or `-Ofast` in `CMAKE_CXX_FLAGS`.
+    `acfx_use_a_type_encoder_measured_flags(<target>)` adds those two options and calls it: the measurement targets
+    and the release CLI and plugin (Tasks 8 and 9) use it.
+  - **The compiler agrees.** `__OPTIMIZE__`, not `__OPTIMIZE_SIZE__`, not `__FAST_MATH__`; Linux, GCC or Clang,
+    `__x86_64__` with 64-bit pointers (no `-m32`, no `-mx32`), `__SSE2_MATH__`.
+  - **`x86_64_v3`**: `__AVX2__`, `__FMA__`, `__BMI2__`, `__F16C__`, `__LZCNT__`, `__MOVBE__` and none of
+    `__AVX512F__`, `__AES__`, `__PCLMUL__`, `__SHA__`, `__RDRND__`, `__RDSEED__`, `__ADX__`, `__XSAVEOPT__`,
+    `__FSGSBASE__`, `__SSE4A__`, `__CLFLUSHOPT__`, `__PRFCHW__` (that is `-march=x86-64-v3`; not `-march=haswell` or
+    `native`). **`x86_64`**: none of `__SSE3__`, `__SSSE3__`, `__SSE4_1__`, `__SSE4_2__`, `__POPCNT__`, `__AVX__`,
+    `__AVX2__`, `__FMA__`, `__BMI__`, `__BMI2__`, `__F16C__`, `__LZCNT__`, `__MOVBE__`, `__AVX512F__`, `__AES__`,
+    `__PCLMUL__`, `__SHA__`, `__SSE4A__` (the baseline, no `-march`).
+
+  So the lab's tests and the scoring runner (RelWithDebInfo `-O2`, contraction off) read "unmeasured"; the tests name
+  a build through the test-only seam. A hand-set `ACFX_A_TYPE_ENCODER_BUILD` is refused at compile time. The
+  measurement targets (and the detection probe, ctest `a_type_encoder_build_identity_detection`, 41 cases in every
+  configuration) exist only on a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit); elsewhere
+  configure skips them with a message. The identity names the compiled build; the engine path (scalar or AVX2) is
+  still chosen at run time. No caller can pick another build's rows (only the tests' friend can, under a test-only
+  macro). Windows, if ever measured, needs `_M_X64` and its `/arch` option read instead.
 - **Where the ceilings live.** They are a measured, per-build table, `a-type-encoder-ceilings.h`, written by the
   benchmark's ceiling run and pinned by its test. The effect reads that table; it never measures at run time.
 - **Builds and platforms not measured** (macOS, Apple Silicon, Windows, ARM) get no pinned ceiling. On those the
