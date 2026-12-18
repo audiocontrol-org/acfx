@@ -17,8 +17,9 @@
 //     effect's presets, offered as the host's programs; each value array holds a
 //     plain value per parameter, in the order of parameters();
 //   - kFlushesSubnormals: the effect flushes its own subnormals, so the plugin
-//     leaves the host's floating-point mode alone (no FTZ/DAZ) and its output is
-//     the effect's own, bit for bit.
+//     sets no FTZ/DAZ of its own. Its output is then the effect's own unless the
+//     host itself runs with DAZ, which changes only subnormal inputs (below about
+//     -750 dBFS); the plugin does not clear a host's bits.
 
 namespace acfx::plugin {
 

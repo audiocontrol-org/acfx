@@ -9,8 +9,9 @@
 //   - programs: the effect's four presets (design §9), by their labels; each sets exactly the
 //     effect's presetValues, through the host-parameter path (the host is told);
 //   - reset(): the effect's reset (output afterwards equals a fresh instance's);
-//   - the output equals the effect's own, bit for bit, on input with subnormal samples (no
-//     FTZ/DAZ in the plugin for this effect).
+//   - the plugin sets no FTZ/DAZ for this effect: in a thread without them (as here) its output
+//     equals the effect's own, bit for bit, even on subnormal input samples. A host that sets DAZ
+//     itself changes only such inputs (below about -750 dBFS); the plugin leaves its bits alone.
 
 #include "a-type-encoder-plugin-test-support.h"
 
@@ -220,7 +221,7 @@ TEST_CASE("reset(): the effect's reset, so the output afterwards is a fresh inst
     }
 }
 
-TEST_CASE("the plugin's output is the effect's own, bit for bit, with subnormal input samples") {
+TEST_CASE("the plugin sets no FTZ/DAZ: without them in the thread, its output is the effect's own, even on subnormal input") {
     const int n = 512 * 94;  // about 1 s
     Channels input(2, std::vector<float>(static_cast<std::size_t>(n)));
     const double amp = std::pow(10.0, -18.0 / 20.0) * std::sqrt(2.0);

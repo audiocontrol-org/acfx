@@ -74,7 +74,8 @@ void PluginProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
         return;
     }
     // FTZ/DAZ for effects that rely on it; an effect that flushes its own subnormals runs in the
-    // host's floating-point mode, so its output is exactly its own (plugin-effect-traits.h).
+    // host's floating-point mode, so its output is its own unless the host sets DAZ, which
+    // touches only subnormal inputs (plugin-effect-traits.h).
     if constexpr (effectFlushesSubnormals<AppEffect>()) {
         processEffect(buffer);
     } else {
