@@ -24,6 +24,14 @@ target_compile_definitions(acfx_atype_cli_tests PRIVATE
   "ACFX_ATYPE_EXECUTABLE=\"$<TARGET_FILE:atype>\""
   "ACFX_ATYPE_FORCED_FAILURE_EXECUTABLE=\"$<TARGET_FILE:atype_forced_failure>\""
   "ACFX_ATYPE_TEST_WORK_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/atype-cli-test-work\"")
+# Review I5: on a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit), with
+# CMake 3.27 or later and outside Debug, atype must have a build identity and the measured flags.
+acfx_a_type_encoder_measurable_host(_atype_measurable_host)
+if(_atype_measurable_host AND NOT CMAKE_VERSION VERSION_LESS 3.27)
+  target_compile_definitions(acfx_atype_cli_tests PRIVATE "ACFX_ATYPE_EXPECT_IDENTITY=$<IF:$<CONFIG:Debug>,0,1>")
+else()
+  target_compile_definitions(acfx_atype_cli_tests PRIVATE ACFX_ATYPE_EXPECT_IDENTITY=0)
+endif()
 add_dependencies(acfx_atype_cli_tests atype atype_forced_failure)
 
 set(_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")

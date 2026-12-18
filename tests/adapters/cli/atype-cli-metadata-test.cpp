@@ -10,7 +10,8 @@
 //     measured flags, as `atype` is, so it has the same build identity);
 //   - the failure flag and the counters (failures, resets, rescues, channel mismatches);
 //   - the build's provenance stamps (identity, measured flags, git commit and state, compiler,
-//     configuration, dr_wav's version).
+//     configuration, dr_wav's version); on a measurable host outside Debug the identity is a
+//     measured build's and the measured flags are on (review I5).
 
 #include "atype-cli-test-support.h"
 
@@ -128,6 +129,13 @@ TEST_CASE("atype cli: the metadata holds every field with its value") {
     CHECK(b.at("measuredFlags").get<bool>() == true);
 #else
     CHECK(b.at("measuredFlags").get<bool>() == false);
+#endif
+#if ACFX_ATYPE_EXPECT_IDENTITY
+    // Review I5: on a measurable host, outside Debug, atype has a measured build's identity.
+    REQUIRE(b.at("identity").is_string());
+    const std::string id = b.at("identity").get<std::string>();
+    CHECK((id == "x86_64" || id == "x86_64_v3"));
+    CHECK(b.at("measuredFlags").get<bool>() == true);
 #endif
     const std::string commit = b.at("gitCommit").get<std::string>();
     CHECK(commit.size() == 40);
