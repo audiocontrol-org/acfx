@@ -1,0 +1,32 @@
+# The atype CLI's tests (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md,
+# Task 8; design docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §10). They run
+# the built `atype` executable on WAV files they write themselves, and compare its output with the
+# effect's own, run in-process. Included from tests/CMakeLists.txt.
+#
+# Build flags: the same as atype's (acfx_use_a_type_encoder_measured_flags: -O3
+# -ffp-contract=fast), so the effect compiled here is the code atype runs, bit for bit, and has the
+# same build identity (its metadata's real-time fields are checked against this target's effect).
+
+add_executable(acfx_atype_cli_tests
+  core/test-main.cpp
+  adapters/cli/atype-cli-encode-test.cpp
+  adapters/cli/atype-cli-parameters-test.cpp
+  adapters/cli/atype-cli-metadata-test.cpp
+  adapters/cli/atype-cli-errors-test.cpp
+)
+target_include_directories(acfx_atype_cli_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(acfx_atype_cli_tests PRIVATE acfx_core doctest::doctest nlohmann_json::nlohmann_json)
+target_compile_features(acfx_atype_cli_tests PRIVATE cxx_std_20)
+acfx_use_a_type_encoder_measured_flags(acfx_atype_cli_tests)
+target_compile_definitions(acfx_atype_cli_tests PRIVATE
+  "ACFX_ATYPE_EXECUTABLE=\"$<TARGET_FILE:atype>\""
+  "ACFX_ATYPE_TEST_WORK_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/atype-cli-test-work\"")
+add_dependencies(acfx_atype_cli_tests atype)
+
+set(_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
+if(EXISTS "${_doctest_module}")
+  include("${_doctest_module}")
+  doctest_discover_tests(acfx_atype_cli_tests)
+else()
+  add_test(NAME acfx_atype_cli_tests COMMAND acfx_atype_cli_tests)
+endif()

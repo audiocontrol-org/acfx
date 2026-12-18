@@ -396,3 +396,6 @@ endif()
 
 # The A-type encoder C++ lab's own test executable (tests/a-type-encoder-tests.cmake).
 include("${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder-tests.cmake")
+
+# The atype CLI's tests (tests/adapters/cli/atype-cli-tests.cmake).
+include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/cli/atype-cli-tests.cmake")
