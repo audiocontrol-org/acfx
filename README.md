@@ -1,5 +1,11 @@
 # acfx
 
+> **Licence:** acfx is free software, licensed under the GNU General Public License, version 3 or
+> (at your option) any later version (`SPDX-License-Identifier: GPL-3.0-or-later`); the full text is in
+> [`LICENSE`](LICENSE). Third-party code and its licences are listed in
+> [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md): the plugin and workbench binaries, built on JUCE 8,
+> are distributed under AGPL-3.0 terms.
+
 A cross-platform audio DSP platform: one platform-independent core, many thin
 target adapters. Effects are written once and run as a desktop standalone
 workbench, a DAW plugin (VST3 / AU / CLAP), and microcontroller firmware
