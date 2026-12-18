@@ -7,7 +7,9 @@
 //     after the preset;
 //   - each continuous flag sets its own row, accepted at the table's minimum and maximum and
 //     refused just beyond either, the refusal naming the table's range;
-//   - without flags every parameter is at the table's default.
+//   - without flags every parameter is at the table's default;
+//   - in every case the effect's own latched configuration (reported from the effect) is the one
+//     the table's values give (review M7).
 
 #include "atype-cli-test-support.h"
 
@@ -44,8 +46,30 @@ json metadataFor(const fs::path& dir, const std::vector<std::string>& flags) {
     return json::parse(fileText(dir / "meta.json"));
 }
 
-// The metadata's parameter rows equal `want`, row for row, by the table's names and order.
+// The effect's latched configuration, as the metadata reports it from the effect, equals the one
+// the effect builds from `want` (review M7: the values reached the effect, not only the copy).
+void checkLatched(const json& meta, const effect::PlainValues& want) {
+    const effect::Configuration c = effect::configurationFrom(want);
+    const json& l = meta.at("configuration").at("latched");
+    for (std::size_t b = 0; b < 4; ++b) {
+        CHECK(l.at("bandsOn")[b].get<bool>() == c.bandsOn[b]);
+        CHECK(l.at("bandGains")[b].get<double>() == c.bandGains[b]);
+    }
+    CHECK(l.at("inputGain").get<double>() == c.inputGain);
+    CHECK(l.at("inputDb").get<double>() == c.inputDb);
+    CHECK(l.at("outputGain").get<double>() == c.outputGain);
+    CHECK(l.at("referenceDbfs").get<double>() == c.referenceDbfs);
+    CHECK(l.at("amount").get<double>() == c.amount);
+    CHECK(l.at("timing").get<double>() == c.timing);
+    CHECK(l.at("linked").get<bool>() == c.linked);
+    CHECK(l.at("bypass").get<bool>() == c.bypass);
+    CHECK(l.at("referencePositions").get<bool>() == c.referencePositions);
+}
+
+// The metadata's parameter rows equal `want`, row for row, by the table's names and order, and the
+// effect latched the configuration they give.
 void checkParameters(const json& meta, const effect::PlainValues& want) {
+    checkLatched(meta, want);
     const json& rows = meta.at("configuration").at("parameters");
     REQUIRE(rows.size() == acfx::kATypeEncoderParams.size());
     for (std::size_t p = 0; p < acfx::kATypeEncoderParams.size(); ++p) {

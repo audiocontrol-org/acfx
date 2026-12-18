@@ -8,7 +8,9 @@
 //   input {path, format, channels, sampleRateHz, frames}; output {path, format, clippedSamples};
 //   configuration {preset, presetLabel (null without --preset), parameters [{id, name, value, unit,
 //     label for the discrete rows}] in the table's order, bandsOn, bandClass
-//     ("hardware-reference" or "estimated")};
+//     ("hardware-reference" or "estimated"), latched {the effect's own latched configuration:
+//     bandsOn, bandGains, inputGain, inputDb, outputGain, referenceDbfs, amount, timing, linked,
+//     bypass, referencePositions}};
 //   reference (design §4.3);
 //   enginePath {requested, used ("avx2" or "scalar")};
 //   realtime {status ("within", "warning", "unmeasured"), fullScaleDbv, ceiling ("pinned",

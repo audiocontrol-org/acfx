@@ -190,6 +190,25 @@ void configuration(Json& j, const EncodeReport& r) {
     for (bool on : r.configuration.bandsOn) j.boolean({}, on);
     j.endArray();
     j.string("bandClass", bandClassName(r.configuration.bandsOn));
+    // The configuration the effect latched (its own record, review M7): gains as linear factors.
+    const ATypeEncoderEffect::Configuration& c = r.configuration;
+    j.beginObject("latched");
+    j.beginArray("bandsOn");
+    for (bool on : c.bandsOn) j.boolean({}, on);
+    j.endArray();
+    j.beginArray("bandGains");
+    for (double g : c.bandGains) j.number({}, g);
+    j.endArray();
+    j.number("inputGain", c.inputGain);
+    j.number("inputDb", c.inputDb);
+    j.number("outputGain", c.outputGain);
+    j.number("referenceDbfs", c.referenceDbfs);
+    j.number("amount", c.amount);
+    j.number("timing", c.timing);
+    j.boolean("linked", c.linked);
+    j.boolean("bypass", c.bypass);
+    j.boolean("referencePositions", c.referencePositions);
+    j.endObject();
     j.endObject();
 }
 
