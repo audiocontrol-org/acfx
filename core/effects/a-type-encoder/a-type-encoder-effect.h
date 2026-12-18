@@ -80,6 +80,10 @@ public:
     // (the tests' hook for forced failures, design §8).
     void setEnginePath(EnginePath path) noexcept { path_ = path; }
     void setEngineOptions(const a_type_encoder::RealtimeNewtonOptions& options) noexcept { options_ = options; }
+    // Before prepare: the build whose pinned ceilings the status reads (default: this build's,
+    // ACFX_A_TYPE_ENCODER_BUILD; the tests' hook to read a named build's rows). The pointer must
+    // outlive the effect (a string literal).
+    void setCeilingBuild(const char* build) noexcept { ceilingBuild_ = build; }
 
     void prepare(const ProcessContext& ctx) {
         prepared_ = false;
@@ -358,7 +362,7 @@ private:
         status_.reference = config_.referencePositions && !(config_.linked && channels_ == 2) && !config_.bypass &&
                             hardwareReference(config_.bandsOn) && !ramping;
         status_.fullScaleDbv = a_type_encoder_effect::fullScaleDbv(config_.referenceDbfs, config_.inputDb);
-        status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(rate_, status_.vectorPath, channels_);
+        status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(ceilingBuild_, rate_, status_.vectorPath, channels_);
         status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
     }
 
@@ -376,6 +380,7 @@ private:
     Configuration config_{};
     EnginePath path_ = EnginePath::automatic;
     a_type_encoder::RealtimeNewtonOptions options_{};
+    const char* ceilingBuild_ = a_type_encoder::thisBuild();
     double rate_ = 0.0;
     int channels_ = 0;
     int transitionSamples_ = 0;

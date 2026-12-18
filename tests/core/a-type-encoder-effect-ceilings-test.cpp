@@ -35,9 +35,6 @@ fx::RealtimeWarning atDefaults(double rate, bool vector, int channels = 1) {
     return fx::realtimeWarningFor(fx::fullScaleDbv(-18.0, 0.0), eng::realtimeCeilingDbv("x86_64", rate, vector, channels));
 }
 
-// Equal, or both NaN (this test build pins nothing: both lookups are NaN).
-bool sameValue(double a, double b) { return a == b || (std::isnan(a) && std::isnan(b)); }
-
 }  // namespace
 
 TEST_SUITE("a-type-encoder effect ceilings") {
@@ -76,12 +73,20 @@ TEST_CASE("the lookup is by channel count, and the effect reads the stereo row w
             CHECK(eng::realtimeCeilingDbv("x86_64", rate, vector, 2) <= eng::realtimeCeilingDbv("x86_64", rate, vector, 1));
         }
     }
-    ATypeEncoderEffect mono, stereo;
-    mono.prepare(acfx::ProcessContext{48000.0, 512, 1});
-    stereo.prepare(acfx::ProcessContext{48000.0, 512, 2});
-    const bool vector = mono.status().vectorPath;
-    CHECK(sameValue(mono.status().ceilingDbv, eng::realtimeCeilingDbv(eng::thisBuild(), 48000.0, vector, 1)));
-    CHECK(sameValue(stereo.status().ceilingDbv, eng::realtimeCeilingDbv(eng::thisBuild(), 48000.0, vector, 2)));
+    // The x86_64 rows read through the effect (the build injected, so no timing and no build flag
+    // is involved): at 48 kHz on the scalar path the mono row is within at the defaults and the
+    // stereo row warns, so the status shows which row the effect read.
+    REQUIRE(atDefaults(48000.0, false, 1) == fx::RealtimeWarning::within);
+    REQUIRE(atDefaults(48000.0, false, 2) == fx::RealtimeWarning::warning);
+    for (int channels : {1, 2}) {
+        CAPTURE(channels);
+        ATypeEncoderEffect effect;
+        effect.setCeilingBuild("x86_64");
+        effect.setEnginePath(ATypeEncoderEffect::EnginePath::scalar);
+        effect.prepare(acfx::ProcessContext{48000.0, 512, channels});
+        CHECK(effect.status().ceilingDbv == eng::realtimeCeilingDbv("x86_64", 48000.0, false, channels));
+        CHECK(effect.status().realtime == (channels == 1 ? fx::RealtimeWarning::within : fx::RealtimeWarning::warning));
+    }
 }
 
 TEST_CASE("a scalar stereo instance at 48 kHz at the defaults, from the pinned table") {
