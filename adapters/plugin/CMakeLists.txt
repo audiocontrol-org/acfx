@@ -38,10 +38,32 @@ acfx_add_effect_plugin(
   SOURCES ${_acfx_plugin_sources}
 )
 
-# Live harmonic readout (T031, US5, FR-014/FR-016): both plugin targets include
+# A-type encoder (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md,
+# Task 9). No "Dolby" in the product (record docs/superpowers/specs/2026-12-08-a-type-encoder-acfx-design.md
+# §3). Until Milestone 3 it opens the harmonic-readout editor like the others (record §7); every
+# parameter is reachable through the host's own parameter list.
+acfx_add_effect_plugin(
+  NAME acfx_plugin_a_type_encoder
+  EFFECT_TYPE acfx::ATypeEncoderEffect
+  EFFECT_HEADER effects/a-type-encoder/a-type-encoder-effect.h
+  PRODUCT "acfx A-Type Encoder"
+  PLUGIN_CODE Aate
+  CLAP_ID org.acfx.a-type-encoder
+  CLAP_FEATURES audio-effect
+  SOURCES ${_acfx_plugin_sources}
+)
+# The measured flags and the build identity (design
+# docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5): -O3
+# -ffp-contract=fast on the shared-code target, the one target that compiles the effect (the VST3
+# and CLAP wrapper targets compile only their wrappers and link it). One call per target. No
+# link-time optimisation (juce_recommended_lto_flags is not linked): it reads "unmeasured".
+acfx_use_a_type_encoder_measured_flags(acfx_plugin_a_type_encoder)
+
+# Live harmonic readout (T031, US5, FR-014/FR-016): every plugin target includes
 # plugin-editor.{h,cpp}, which reaches host/analysis/live-readout.h (the shared
 # engine) and core/primitives/analysis/capture-probe.h (the RT probe). acfx_core
 # is already linked by acfx_add_effect_plugin above; acfx_analysis is the one
 # addition this feature needs (mirrors adapters/workbench/CMakeLists.txt exactly).
 target_link_libraries(acfx_plugin PRIVATE acfx_analysis)
 target_link_libraries(acfx_plugin_delay PRIVATE acfx_analysis)
+target_link_libraries(acfx_plugin_a_type_encoder PRIVATE acfx_analysis)

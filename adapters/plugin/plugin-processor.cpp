@@ -1,5 +1,7 @@
 #include "plugin-processor.h"
 
+#include <exception>
+
 #include "dsp/audio-block.h"
 #include "dsp/process-context.h"
 #include "dsp/span.h"
@@ -15,7 +17,22 @@ PluginProcessor::PluginProcessor()
 
 void PluginProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     const ProcessContext ctx{sampleRate, samplesPerBlock, getTotalNumOutputChannels()};
-    node_.prepare(ctx);
+    // An effect's prepare may refuse the host's setup by throwing (the A-type encoder refuses a
+    // sample rate it has no tables for). Never let it reach the host: keep the effect's message,
+    // log it, and silence the output until a later prepareToPlay succeeds.
+    prepared_.store(false, std::memory_order_release);
+    std::string error;
+    try {
+        node_.prepare(ctx);
+    } catch (const std::exception& e) {
+        error = e.what();
+        juce::Logger::writeToLog(juce::String(JucePlugin_Name) + ": " + juce::String(error));
+    }
+    {
+        const std::lock_guard<std::mutex> lock(prepareErrorMutex_);
+        prepareError_ = error;
+    }
+    prepared_.store(error.empty(), std::memory_order_release);
 
     // (Re)configure the shared live harmonic readout for the host's actual sample
     // rate (T031, US5, FR-014/FR-016). This call itself never touches the audio
@@ -35,6 +52,12 @@ bool PluginProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
 
 void PluginProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
+
+    // The effect refused the last prepareToPlay (prepareError()): silence, not unprocessed audio.
+    if (!prepared_.load(std::memory_order_acquire)) {
+        buffer.clear();
+        return;
+    }
 
     // Push current host-automation values to the effect (same normalized mapping
     // as the workbench). Allocation-free.

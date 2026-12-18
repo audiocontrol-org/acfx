@@ -399,3 +399,9 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder-tests.cmake")
 
 # The atype CLI's tests (tests/adapters/cli/atype-cli-tests.cmake).
 include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/cli/atype-cli-tests.cmake")
+
+# The A-type encoder plugin's tests (tests/adapters/plugin/a-type-encoder-plugin-tests.cmake), when
+# the desktop (JUCE) adapters are configured too.
+if(ACFX_BUILD_DESKTOP)
+  include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/plugin/a-type-encoder-plugin-tests.cmake")
+endif()

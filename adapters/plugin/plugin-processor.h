@@ -3,6 +3,8 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <mutex>
+#include <string>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -68,6 +70,18 @@ public:
         return currentSampleRate_.load(std::memory_order_relaxed);
     }
 
+    // NOT the audio thread: why the effect refused the last prepareToPlay (its own message, e.g.
+    // a sample rate it does not support), or empty when it accepted it. An effect's prepare may
+    // throw (acfx::Effect); the exception never leaves prepareToPlay, and until a later
+    // prepareToPlay succeeds every block is silent (no unprocessed audio passes as if processed).
+    std::string prepareError() const {
+        const std::lock_guard<std::mutex> lock(prepareErrorMutex_);
+        return prepareError_;
+    }
+
+    // The effect itself, for its status (tests; the Milestone 3 editor). Read-only.
+    const AppEffect& effect() const noexcept { return node_.effect(); }
+
 private:
     static constexpr int kMaxChannels = 8;
 
@@ -80,6 +94,11 @@ private:
     // LiveReadout. Never touched by the offline/embedded analysis engine itself.
     HarmonicProbe harmonicProbe_;
     std::atomic<double> currentSampleRate_{48000.0};
+
+    // Whether the effect accepted the last prepareToPlay (read by processBlock), and if not, why.
+    std::atomic<bool> prepared_{false};
+    mutable std::mutex prepareErrorMutex_;
+    std::string prepareError_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PluginProcessor)
 };

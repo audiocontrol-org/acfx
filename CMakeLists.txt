@@ -141,8 +141,11 @@ endif()
 if(ACFX_BUILD_TESTS)
   enable_testing()
   # host/processor-node is desktop-only host code, but it is pure C++ (no JUCE),
-  # so the test build includes it to exercise the EffectNode boundary too.
-  add_subdirectory(host/processor-node)
+  # so the test build includes it to exercise the EffectNode boundary too (once: a desktop
+  # configuration with the tests, for the plugin's tests, has added it already).
+  if(NOT TARGET acfx_host)
+    add_subdirectory(host/processor-node)
+  endif()
   add_subdirectory(tests)
 endif()
 
