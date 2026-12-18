@@ -30,7 +30,7 @@
 //     channel; at the next block the channel's engine is restored from its rest copy (both
 //     channels when linked), counted as a reset; failures and rescues are counted;
 //   - status (a-type-encoder-status.h): the reference indicator, the real-time warning against
-//     the pinned ceiling of this build, rate and path, the flag and the counters.
+//     the pinned ceiling of this build, rate, path and channel count, the flag and the counters.
 // Supported: 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz (design decision 4), 1 or 2 channels;
 //   prepare refuses anything else, naming what is supported. A block whose channel count differs
 //   from the prepared one is a precondition failure: nothing runs, the block is silent, and the
@@ -358,7 +358,7 @@ private:
         status_.reference = config_.referencePositions && !(config_.linked && channels_ == 2) && !config_.bypass &&
                             hardwareReference(config_.bandsOn) && !ramping;
         status_.fullScaleDbv = a_type_encoder_effect::fullScaleDbv(config_.referenceDbfs, config_.inputDb);
-        status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(rate_, status_.vectorPath);
+        status_.ceilingDbv = a_type_encoder::realtimeCeilingDbv(rate_, status_.vectorPath, channels_);
         status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
     }
 

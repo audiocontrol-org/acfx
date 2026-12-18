@@ -9,7 +9,8 @@
 //     position at it, link independent, bypass off, a band combination of the hardware-reference
 //     class (today only all on), and nothing ramping or crossfading (§4.3);
 //   - the real-time warning (§5, R4, R5): FS = 20·log10(0.3) − R + G dBV at pin 10 against the
-//     pinned per-channel ceiling C of this build, rate and path: warning when FS > C − 6 dB, within
+//     pinned ceiling C of this build, rate, path and channel count (the stereo row when two
+//     channels run, operator amendment to R5, 2026-12-17): warning when FS > C − 6 dB, within
 //     otherwise, unmeasured when no ceiling is pinned;
 //   - the sticky failure flag (§8): the first failure's SolveStatus (its sampleIndex counted from
 //     that channel's last restore or prepare) and its channel, until cleared or reset; counters of
