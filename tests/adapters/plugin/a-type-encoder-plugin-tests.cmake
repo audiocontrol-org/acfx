@@ -2,27 +2,43 @@
 # The "acfx A-Type Encoder" plugin's tests (core effect plan
 # docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md, Task 9). Included from
 # tests/CMakeLists.txt when the desktop (JUCE) adapters are configured with the tests
-# (cmake --preset desktop -DACFX_BUILD_TESTS=ON).
+# (cmake --preset desktop -DACFX_BUILD_TESTS=ON). Local only (operator, 2026-12-18): no CI job.
 #
 # The test links the plugin's shared-code target (acfx_plugin_a_type_encoder), as JUCE's own VST3
 # and CLAP wrapper targets do: the shared code's include directories re-exported, its library
-# linked. JUCE's modules are compiled once, in the shared code. This target does not get the
-# measured flags: the build identity it checks is the one compiled into the shared code.
+# linked. JUCE's modules are compiled once, in the shared code. The test's own translation units
+# do not get the measured flags, nor ACFX_A_TYPE_ENCODER_MEASURED_FLAGS (the shared code keeps it
+# to itself), and never construct the effect: the effect they read is the plugin's.
+#
+# The effect's own output, to compare the plugin's with, comes from a small library compiled as
+# the shared code is (the measured flags, one helper call), so the two compile the effect alike.
+
+add_library(acfx_a_type_encoder_plugin_test_reference STATIC
+  adapters/plugin/a-type-encoder-plugin-test-reference.cpp)
+target_link_libraries(acfx_a_type_encoder_plugin_test_reference PRIVATE acfx_core)
+target_compile_features(acfx_a_type_encoder_plugin_test_reference PRIVATE cxx_std_20)
+acfx_use_a_type_encoder_measured_flags(acfx_a_type_encoder_plugin_test_reference)
 
 add_executable(acfx_a_type_encoder_plugin_tests
   adapters/plugin/plugin-test-main.cpp
   adapters/plugin/a-type-encoder-plugin-test.cpp
+  adapters/plugin/a-type-encoder-plugin-host-parameters-test.cpp
+  adapters/plugin/a-type-encoder-plugin-state-test.cpp
 )
 target_include_directories(acfx_a_type_encoder_plugin_tests PRIVATE
   "${CMAKE_SOURCE_DIR}/adapters/plugin"
+  "${CMAKE_CURRENT_SOURCE_DIR}/adapters/plugin"
   $<TARGET_PROPERTY:acfx_plugin_a_type_encoder,INCLUDE_DIRECTORIES>)
-target_link_libraries(acfx_a_type_encoder_plugin_tests PRIVATE acfx_plugin_a_type_encoder doctest::doctest)
+target_link_libraries(acfx_a_type_encoder_plugin_tests PRIVATE
+  acfx_plugin_a_type_encoder acfx_a_type_encoder_plugin_test_reference doctest::doctest)
 target_compile_features(acfx_a_type_encoder_plugin_tests PRIVATE cxx_std_20)
-# plugin-processor.h names the effect through the same definitions the shared code gets.
+# plugin-processor.h names the effect through the definitions the shared code gets (which it does
+# not re-export).
 _acfx_inject_effect(acfx_a_type_encoder_plugin_tests acfx::ATypeEncoderEffect
   effects/a-type-encoder/a-type-encoder-effect.h)
 # On a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit), with CMake 3.27 or
-# later and outside Debug, the plugin's effect must have the baseline build's identity.
+# later and outside Debug, the plugin's effect must have a measured build's identity (which one,
+# the test reads from the effect: the identity the shared code was compiled with).
 acfx_a_type_encoder_measurable_host(_plugin_measurable_host)
 if(_plugin_measurable_host AND NOT CMAKE_VERSION VERSION_LESS 3.27)
   target_compile_definitions(acfx_a_type_encoder_plugin_tests PRIVATE

@@ -11,24 +11,27 @@
 //     measurable host outside Debug, the x86_64 rows (the desktop preset sets no -march);
 //   - a sample rate the effect refuses (prepare throws) does not escape prepareToPlay: the plugin
 //     keeps the effect's message and its output is silent until a supported rate is prepared;
-//   - audio through the plugin is finite and not silent.
-// This test target does not get the measured flags: the identity it checks is the one compiled
-// into the plugin's shared code, where the effect is constructed and prepared.
+//   - audio through the plugin is finite and not silent;
+//   - the parameter IDs are pinned (a host stores automation by them), the host's bypass is the
+//     effect's own Bypass, Detector timing reads in ×, typed text is read in each parameter's
+//     units, and the VST3 sub-category is Fx|Dynamics (Task 9 review I3, M5, M11).
+// The identity checked is the one the effect inside the plugin reports (status().build), compiled
+// into the plugin's shared code; this test's own translation units are compiled without it.
 
-#include "plugin-processor.h"
+#include "a-type-encoder-plugin-test-support.h"
 
 #include "primitives/a-type-encoder/a-type-encoder-ceilings.h"
 
-#include <doctest/doctest.h>
-
 #include <cmath>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
 
+using namespace plugin_test;
+
 namespace {
 
-using acfx::plugin::PluginProcessor;
 namespace effect = acfx::a_type_encoder_effect;
 
 struct ContinuousRow {
@@ -72,29 +75,13 @@ std::vector<Row> designTable() {
         cont("Band 2 correction gain", -12.0, 6.0, 0.0, " dB"),
         cont("Band 3 correction gain", -12.0, 6.0, 0.0, " dB"),
         cont("Band 4 correction gain", -12.0, 6.0, 0.0, " dB"),
-        cont("Detector timing", 0.25, 4.0, 1.0, ""),
+        cont("Detector timing", 0.25, 4.0, 1.0, " \xc3\x97"),  // ×
     };
 }
 
 // The plain value the host displays for a normalized value (two decimals).
 double displayed(juce::AudioProcessorParameter& p, float normalized) {
     return p.getText(normalized, 32).getDoubleValue();
-}
-
-std::unique_ptr<PluginProcessor> makeProcessor(const juce::AudioChannelSet& layout) {
-    auto proc = std::make_unique<PluginProcessor>();
-    juce::AudioProcessor::BusesLayout l;
-    l.inputBuses.add(layout);
-    l.outputBuses.add(layout);
-    REQUIRE(proc->setBusesLayout(l));
-    return proc;
-}
-
-void fillSine(juce::AudioBuffer<float>& b, double rate, int offset) {
-    const double amp = std::pow(10.0, -18.0 / 20.0) * std::sqrt(2.0);  // −18 dBFS RMS
-    for (int ch = 0; ch < b.getNumChannels(); ++ch)
-        for (int i = 0; i < b.getNumSamples(); ++i)
-            b.setSample(ch, i, static_cast<float>(amp * std::sin(2.0 * M_PI * 850.0 * (offset + i) / rate)));
 }
 
 }  // namespace
@@ -112,7 +99,7 @@ TEST_CASE("plugin parameters match the design §4.1 table: names, ranges, units,
             CHECK(p.getName(64) == juce::String(row.c.name));
             auto* f = dynamic_cast<juce::AudioParameterFloat*>(&p);
             REQUIRE(f != nullptr);
-            CHECK(p.getLabel() == juce::String(row.c.label));
+            CHECK(p.getLabel() == juce::String::fromUTF8(row.c.label));
             CHECK(std::abs(displayed(p, 0.0f) - row.c.min) <= 0.005);
             CHECK(std::abs(displayed(p, 1.0f) - row.c.max) <= 0.005);
             CHECK(std::abs(displayed(p, p.getDefaultValue()) - row.c.defaultValue) <= 0.005);
@@ -137,7 +124,8 @@ TEST_CASE("detector timing is log-skewed: the normalized midpoint is 1x") {
 }
 
 TEST_CASE("plugin layouts: mono and stereo, the same in and out, nothing else") {
-    PluginProcessor proc;
+    auto owned = makeProcessor(juce::AudioChannelSet::stereo());
+    PluginProcessor& proc = *owned;
     auto layout = [](const juce::AudioChannelSet& in, const juce::AudioChannelSet& out) {
         juce::AudioProcessor::BusesLayout l;
         l.inputBuses.add(in);
@@ -160,14 +148,23 @@ TEST_CASE("the plugin's effect reads the pinned ceilings of its build (design §
         const effect::EffectStatus& s = proc->effect().status();
         const int channels = set.size();
         INFO("channels " << channels << ", vector path " << s.vectorPath);
+        // The identity is the effect's own (compiled into the shared code); its ceiling must be
+        // that identity's pinned row.
+        const double pinned = acfx::a_type_encoder::realtimeCeilingDbv(s.build, 48000.0, s.vectorPath, channels, false);
+        if (std::isnan(pinned)) {
+            CHECK(std::isnan(s.ceilingDbv));
+        } else {
+            CHECK(s.ceilingDbv == pinned);
+        }
 #if ACFX_PLUGIN_EXPECT_IDENTITY
-        // The desktop preset sets no -march: the baseline x86-64 build's rows.
-        const double pinned = acfx::a_type_encoder::realtimeCeilingDbv("x86_64", 48000.0, s.vectorPath, channels, false);
-        REQUIRE(!std::isnan(pinned));
-        CHECK(s.ceilingDbv == pinned);
+        // On a measurable host outside Debug, the shared code is a measured build.
+        REQUIRE(s.build != nullptr);
+        MESSAGE("the plugin's effect identifies as " << std::string(s.build));
+        CHECK((std::strcmp(s.build, "x86_64") == 0 || std::strcmp(s.build, "x86_64_v3") == 0));
+        CHECK(!std::isnan(s.ceilingDbv));
         CHECK(s.realtime != effect::RealtimeWarning::unmeasured);
 #else
-        CHECK(std::isnan(s.ceilingDbv));
+        CHECK(s.build == nullptr);
         CHECK(s.realtime == effect::RealtimeWarning::unmeasured);
 #endif
     }
@@ -209,4 +206,40 @@ TEST_CASE("audio through the plugin is finite and not silent, mono and stereo") 
         CHECK(peak > 0.01f);
         CHECK_FALSE(proc->effect().status().failed);
     }
+}
+
+TEST_CASE("plugin parameter IDs are pinned (version 1, the table's names)") {
+    auto proc = makeProcessor(juce::AudioChannelSet::stereo());
+    const std::vector<std::string> ids{"Input", "Output", "Reference", "Band 1", "Band 2", "Band 3", "Band 4", "Amount",
+                                       "Stereo link", "Bypass", "Band 1 correction gain", "Band 2 correction gain",
+                                       "Band 3 correction gain", "Band 4 correction gain", "Detector timing"};
+    const auto& params = proc->getParameters();
+    REQUIRE(params.size() == static_cast<int>(ids.size()));
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(params[static_cast<int>(i)]);
+        REQUIRE(p != nullptr);
+        CHECK(p->paramID == juce::String(ids[i]));
+        CHECK(p->getVersionHint() == 1);
+    }
+}
+
+TEST_CASE("the host's bypass is the effect's own Bypass parameter") {
+    auto proc = makeProcessor(juce::AudioChannelSet::stereo());
+    juce::AudioProcessorParameter* bypass = proc->getBypassParameter();
+    REQUIRE(bypass != nullptr);
+    CHECK(bypass == proc->getParameters()[9]);
+    CHECK(bypass->getName(64) == juce::String("Bypass"));
+}
+
+TEST_CASE("units, typed text and the VST3 sub-category") {
+    auto proc = makeProcessor(juce::AudioChannelSet::stereo());
+    auto& timing = parameterNamed(*proc, "Detector timing");
+    CHECK(timing.getLabel() == juce::String::fromUTF8(" \xc3\x97"));
+    // Typed text is read in the parameter's own units (log skew for the timing).
+    CHECK(std::abs(displayed(timing, timing.getValueForText("2")) - 2.0) <= 0.005);
+    auto& output = parameterNamed(*proc, "Output");
+    CHECK(std::abs(displayed(output, output.getValueForText("-6")) + 6.0) <= 0.005);
+    auto& reference = parameterNamed(*proc, "Reference");
+    CHECK(std::abs(displayed(reference, reference.getValueForText("-20")) + 20.0) <= 0.005);
+    CHECK(juce::String(JucePlugin_Vst3Category) == juce::String("Fx|Dynamics"));
 }

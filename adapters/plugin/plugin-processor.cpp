@@ -2,6 +2,8 @@
 
 #include <exception>
 
+#include "plugin-state.h"
+
 #include "dsp/audio-block.h"
 #include "dsp/process-context.h"
 #include "dsp/span.h"
@@ -13,6 +15,21 @@ PluginProcessor::PluginProcessor()
                                .withInput("Input", juce::AudioChannelSet::stereo(), true)
                                .withOutput("Output", juce::AudioChannelSet::stereo(), true)) {
     parameters_.build(*this, node_.parameters());
+    currentProgram_.store(defaultProgramOf<AppEffect>(), std::memory_order_relaxed);
+}
+
+std::string PluginProcessor::prepareError() const {
+    const std::lock_guard<std::mutex> lock(prepareErrorMutex_);
+    return prepareError_;
+}
+
+const AppEffect& PluginProcessor::effect() const noexcept { return node_.effect(); }
+
+void PluginProcessor::setPrepareError(const std::string& error) {
+    if (!error.empty())
+        juce::Logger::writeToLog(juce::String(JucePlugin_Name) + ": " + juce::String(error));
+    const std::lock_guard<std::mutex> lock(prepareErrorMutex_);
+    prepareError_ = error;
 }
 
 void PluginProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
@@ -26,12 +43,11 @@ void PluginProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
         node_.prepare(ctx);
     } catch (const std::exception& e) {
         error = e.what();
-        juce::Logger::writeToLog(juce::String(JucePlugin_Name) + ": " + juce::String(error));
     }
-    {
-        const std::lock_guard<std::mutex> lock(prepareErrorMutex_);
-        prepareError_ = error;
-    }
+    setPrepareError(error);
+    // The effect's pending values persist across prepare; push every host value at the next
+    // block regardless (a fresh effect, or one whose values a refused prepare never took).
+    parameters_.invalidate();
     prepared_.store(error.empty(), std::memory_order_release);
 
     // (Re)configure the shared live harmonic readout for the host's actual sample
@@ -51,17 +67,25 @@ bool PluginProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
 }
 
 void PluginProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
-    juce::ScopedNoDenormals noDenormals;
-
     // The effect refused the last prepareToPlay (prepareError()): silence, not unprocessed audio.
     if (!prepared_.load(std::memory_order_acquire)) {
         buffer.clear();
         return;
     }
+    // FTZ/DAZ for effects that rely on it; an effect that flushes its own subnormals runs in the
+    // host's floating-point mode, so its output is exactly its own (plugin-effect-traits.h).
+    if constexpr (effectFlushesSubnormals<AppEffect>()) {
+        processEffect(buffer);
+    } else {
+        const juce::ScopedNoDenormals noDenormals;
+        processEffect(buffer);
+    }
+}
 
+void PluginProcessor::processEffect(juce::AudioBuffer<float>& buffer) noexcept {
     // Push current host-automation values to the effect (same normalized mapping
     // as the workbench). Allocation-free.
-    parameters_.apply([this](ParamId id, float normalized) {
+    lastParameterPushes_ = parameters_.apply([this](ParamId id, float normalized) {
         node_.setParameter(id, normalized);
     });
 
@@ -82,6 +106,55 @@ void PluginProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
             acfx::span<const float>(buffer.getReadPointer(0),
                                      static_cast<std::size_t>(buffer.getNumSamples())));
     }
+}
+
+void PluginProcessor::reset() {
+    if (!prepared_.load(std::memory_order_acquire)) return;
+    try {
+        node_.reset();
+    } catch (const std::exception& e) {
+        prepared_.store(false, std::memory_order_release);
+        setPrepareError(e.what());
+    }
+}
+
+juce::AudioProcessorParameter* PluginProcessor::getBypassParameter() const {
+    const std::optional<ParamId> id = bypassParameterOf<AppEffect>();
+    if (!id) return nullptr;
+    const std::size_t i = parameters_.indexOf(*id);
+    return i < parameters_.size() ? parameters_.parameter(i) : nullptr;
+}
+
+int PluginProcessor::getNumPrograms() { return programCountOf<AppEffect>(); }
+
+int PluginProcessor::getCurrentProgram() { return currentProgram_.load(std::memory_order_relaxed); }
+
+void PluginProcessor::setCurrentProgram(int index) {
+    if (index < 0 || index >= programCountOf<AppEffect>()) return;
+    parameters_.beginTransaction();
+    const bool any = forEachProgramValue<AppEffect>(index, parameters_.size(), [this](std::size_t i, float plain) {
+        parameters_.setPlainValue(i, plain);
+    });
+    parameters_.endTransaction();
+    if (any) currentProgram_.store(index, std::memory_order_relaxed);
+}
+
+const juce::String PluginProcessor::getProgramName(int index) {
+    const std::string_view name = programNameOf<AppEffect>(index);
+    return juce::String::fromUTF8(name.data(), static_cast<int>(name.size()));
+}
+
+void PluginProcessor::getStateInformation(juce::MemoryBlock& dest) {
+    writePluginState(parameters_, getCurrentProgram(), dest);
+}
+
+void PluginProcessor::setStateInformation(const void* data, int sizeInBytes) {
+    int program = -1;
+    if (!readPluginState(parameters_, data, sizeInBytes, program)) {
+        juce::Logger::writeToLog(juce::String(JucePlugin_Name) + ": a saved state in an unknown format was refused");
+        return;
+    }
+    if (program >= 0 && program < getNumPrograms()) currentProgram_.store(program, std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor() {

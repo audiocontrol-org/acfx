@@ -11,6 +11,7 @@
 set(_acfx_plugin_sources
   ${CMAKE_CURRENT_SOURCE_DIR}/plugin-processor.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/plugin-parameters.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/plugin-state.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/plugin-editor.cpp
 )
 
