@@ -3,6 +3,23 @@
 # sentinel, links the core spine + the host boundary, and registers with ctest so
 # `ctest --preset test` runs everything.
 
+# acfx_register_doctests(<target>): registers a doctest executable with ctest, one ctest per test
+# case when doctest's CMake helper exists (the whole binary otherwise). A ctest whose filter matches
+# no test case fails ("test cases: 0 |"): a name that ctest or doctest's filter splits (a ';' in a
+# test case name, for one) would otherwise pass while running nothing (Task 9 review I1).
+set(_acfx_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
+if(EXISTS "${_acfx_doctest_module}")
+  include("${_acfx_doctest_module}")
+endif()
+function(acfx_register_doctests target)
+  if(COMMAND doctest_discover_tests)
+    doctest_discover_tests(${target} PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+  else()
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+  endif()
+endfunction()
+
 add_executable(acfx_core_tests
   core/test-main.cpp
   core/parameter-test.cpp
@@ -386,13 +403,7 @@ target_compile_definitions(acfx_core_tests PRIVATE
 
 # Per-test-case ctest registration when doctest ships its CMake helper; otherwise
 # register the whole binary as a single test (still satisfies the test preset).
-set(_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
-if(EXISTS "${_doctest_module}")
-  include("${_doctest_module}")
-  doctest_discover_tests(acfx_core_tests)
-else()
-  add_test(NAME acfx_core_tests COMMAND acfx_core_tests)
-endif()
+acfx_register_doctests(acfx_core_tests)
 
 # The A-type encoder C++ lab's own test executable (tests/a-type-encoder-tests.cmake).
 include("${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder-tests.cmake")

@@ -135,13 +135,7 @@ target_compile_definitions(acfx_a_type_encoder_tests PRIVATE
   "ACFX_A_TYPE_ENCODER_RESEARCH_DATA_DIR=\"${CMAKE_SOURCE_DIR}/docs/a-type-encoder/research/data\"")
 
 # Registered with ctest as acfx_core_tests is: per test case when doctest's helper exists.
-set(_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
-if(EXISTS "${_doctest_module}")
-  include("${_doctest_module}")
-  doctest_discover_tests(acfx_a_type_encoder_tests)
-else()
-  add_test(NAME acfx_a_type_encoder_tests COMMAND acfx_a_type_encoder_tests)
-endif()
+acfx_register_doctests(acfx_a_type_encoder_tests)
 
 # The real-time engine under shipping flags (plan docs/superpowers/plans/
 # 2026-12-16-a-type-encoder-real-time-engine.md, Task 7's optimisation pass, operator 2026-12-16):
