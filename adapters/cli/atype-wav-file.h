@@ -81,9 +81,9 @@ private:
 
 class WavWriter {
 public:
-    // `name` is the target's name in messages; `regularFile`: the stream is a regular file, whose
-    // size close() checks.
-    WavWriter(std::FILE* stream, const std::string& name, bool regularFile, SampleFormat format, int channels, std::uint32_t sampleRate);
+    // `name` is the target's name in messages; `regularFile`: the path of the regular file the
+    // stream writes, whose size close() checks, or empty for a device.
+    WavWriter(std::FILE* stream, const std::string& name, const std::string& regularFile, SampleFormat format, int channels, std::uint32_t sampleRate);
     ~WavWriter();
     WavWriter(const WavWriter&) = delete;
     WavWriter& operator=(const WavWriter&) = delete;
@@ -98,7 +98,7 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
     std::string path_;
-    bool regularFile_;
+    std::string regularFile_;
     SampleFormat format_;
     int channels_;
     std::int64_t clipped_ = 0;

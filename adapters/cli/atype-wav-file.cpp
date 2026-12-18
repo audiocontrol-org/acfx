@@ -246,7 +246,7 @@ struct WavWriter::Impl {
     }
 };
 
-WavWriter::WavWriter(std::FILE* stream, const std::string& name, bool regularFile, SampleFormat format, int channels, std::uint32_t sampleRate)
+WavWriter::WavWriter(std::FILE* stream, const std::string& name, const std::string& regularFile, SampleFormat format, int channels, std::uint32_t sampleRate)
     : impl_(std::make_unique<Impl>()), path_(name), regularFile_(regularFile), format_(format), channels_(channels) {
     drwav_data_format f{};
     f.container = drwav_container_riff;
@@ -299,11 +299,14 @@ void WavWriter::close() {
         throw CliError(kExitUnwritableOutput, "finishing the output " + inQuotes(path_) + " failed");
     if (std::fflush(impl_->stream) != 0 || std::ferror(impl_->stream) != 0)
         throw CliError(kExitUnwritableOutput, "writing the output " + inQuotes(path_) + " failed (" + std::strerror(errno) + ")");
-    if (regularFile_) {
-        // RIFF header (44 bytes) and the data, padded to an even length.
+    if (!regularFile_.empty()) {
+        // RIFF header (44 bytes) and the data, padded to an even length; the file's size read by
+        // std::filesystem (64-bit everywhere, unlike ftell's long; re-review minor 8).
         const std::uint64_t data = framesWritten_ * static_cast<std::uint64_t>(channels_) * static_cast<std::uint64_t>(bitsOf(format_) / 8);
         const std::uint64_t expected = 44 + data + (data & 1);
-        if (std::fseek(impl_->stream, 0, SEEK_END) != 0 || std::ftell(impl_->stream) != static_cast<long>(expected))
+        std::error_code ec;
+        const std::uintmax_t size = std::filesystem::file_size(regularFile_, ec);
+        if (ec || size != expected)
             throw CliError(kExitUnwritableOutput, "the output " + inQuotes(path_) + " does not hold the " + std::to_string(expected) +
                                                       " bytes written to it");
     }

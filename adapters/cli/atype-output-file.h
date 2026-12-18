@@ -47,8 +47,9 @@ public:
 
     std::FILE* file() const noexcept { return file_; }
     const std::string& target() const noexcept { return target_; }
-    // True when the data goes to a regular (temporary) file, whose size can be checked.
-    bool regularFile() const noexcept { return !temporary_.empty(); }
+    // The regular (temporary) file the data goes to, whose size can be checked; empty when the
+    // target is written in place (a device).
+    const std::string& regularFile() const noexcept { return temporary_; }
     // Flushes and closes, checking each step. Throws CliError.
     void close();
 
