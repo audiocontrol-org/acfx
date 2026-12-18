@@ -34,7 +34,12 @@
 #error "ACFX_A_TYPE_ENCODER_BUILD is derived in a-type-encoder-build-identity.h; it is never set by hand or by CMake"
 #endif
 
-// Sanitizers, as Clang reports them (GCC reports address and thread through macros below).
+// Sanitizers, as Clang reports them (GCC reports address and thread through macros below). GCC
+// defines no macro for -fsanitize=undefined (nor for leak or the other UBSan checks): those are
+// caught only in CMake (cmake/acfx-a-type-encoder-build.cmake refuses every -fsanitize* option), so
+// a hand-written GCC command line with -fsanitize=undefined and the measured-flags macro would not
+// be caught here. Link-time optimisation (-flto, INTERPROCEDURAL_OPTIMIZATION) has no macro either
+// and is likewise refused only in CMake.
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer) || \
     __has_feature(undefined_behavior_sanitizer)

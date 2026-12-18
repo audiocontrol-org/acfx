@@ -269,9 +269,14 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
       level and `-ffp-contract` are allowed: they come before the target's options on the command line, so the
       target's `-O3 -ffp-contract=fast` are the ones in force (RelWithDebInfo's `-O2 -g` stays allowed);
     - no `COMPILE_FLAGS` string on the target, and no `COMPILE_OPTIONS` or `COMPILE_FLAGS` on any of its source files
-      (they follow the target's options).
+      (they follow the target's options);
+    - no generator-expression source on the target, and no `INTERFACE_SOURCES` from any of its dependencies,
+      transitively (their own options cannot be checked; Task 7 final review, 2026-12-18);
+    - no link-time optimisation: no `INTERPROCEDURAL_OPTIMIZATION` on the target, for any configuration (set on it or
+      initialised from `CMAKE_INTERPROCEDURAL_OPTIMIZATION`), and `-flto*` is refused (the code is compiled again at
+      link time, under flags this check never sees; Task 7 final review, 2026-12-18).
 
-    Refused wherever checked: `-fsanitize*`, `-fno-inline*`, `-fno-tree-vectorize`, `-pg`, `--coverage`,
+    Refused wherever checked: `-fsanitize*`, `-flto*`, `-fno-inline*`, `-fno-tree-vectorize`, `-pg`, `--coverage`,
     `-fprofile-*`, `-finstrument-functions*`, `-Ofast`, `-ffast-math`, `-funsafe-math-optimizations`,
     `-fassociative-math`, `-freciprocal-math`, `-f[no-]finite-math-only`, `-f[no-]math-errno`, `-f[no-]signed-zeros`,
     `-f[no-]trapping-math`, `-f[no-]rounding-math`, `-fno-fast-math`, `-fno-unsafe-math-optimizations`,
@@ -280,7 +285,8 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
     -ffp-contract=fast` and calls it: the measurement targets and the release CLI and plugin (Tasks 8 and 9) use it.
   - **The compiler agrees.** `__OPTIMIZE__`; not `__OPTIMIZE_SIZE__`, `__FAST_MATH__`, `__NO_INLINE__`,
     `__FINITE_MATH_ONLY__` 1, `__SANITIZE_ADDRESS__`, `__SANITIZE_THREAD__`, nor (where `__has_feature` exists)
-    the address, thread, memory or undefined-behaviour sanitizer; Linux, GCC or Clang, `__x86_64__` with 64-bit
+    the address, thread, memory or undefined-behaviour sanitizer (GCC defines no macro for `-fsanitize=undefined`
+    or for link-time optimisation: those are caught only by the CMake check above); Linux, GCC or Clang, `__x86_64__` with 64-bit
     pointers (no `-m32`, no `-mx32`), `__SSE2_MATH__`.
   - **`x86_64_v3`**: `__AVX2__`, `__FMA__`, `__BMI2__`, `__F16C__`, `__LZCNT__`, `__MOVBE__` and none of
     `__AVX512F__`, `__AES__`, `__PCLMUL__`, `__SHA__`, `__RDRND__`, `__RDSEED__`, `__ADX__`, `__XSAVEOPT__`,
@@ -291,7 +297,7 @@ and 48 kHz on AVX2, unlinked and linked, except x86_64_v3 44.1 kHz linked (−28
 
   So the lab's tests and the scoring runner (RelWithDebInfo `-O2`, contraction off) read "unmeasured"; the tests name
   a build through the test-only seam. A hand-set `ACFX_A_TYPE_ENCODER_BUILD` is refused at compile time. The
-  measurement targets (and the detection probe, ctest `a_type_encoder_build_identity_detection`, 68 cases in every
+  measurement targets (and the detection probe, ctest `a_type_encoder_build_identity_detection`, 78 cases in every
   configuration plus three double-call configures; registered with CMake 3.27 or later) exist only on a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit); elsewhere
   configure skips them with a message. The identity names the compiled build; the engine path (scalar or AVX2) is
   still chosen at run time. No caller can pick another build's rows (only the tests' friend can, under a test-only
