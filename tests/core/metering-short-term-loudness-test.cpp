@@ -29,7 +29,7 @@ TEST_CASE("short-term loudness: a 997 Hz sine at peak 0.1 in one channel reads -
     m.prepare(kRate, 1);
     feedSine(m, 1, 4 * 48000);
     CHECK(m.hasReading());
-    CHECK(m.lufs() == doctest::Approx(-23.01).epsilon(0.05 / 23.01));
+    CHECK(std::abs(m.lufs() + 23.01) < 0.05);
 }
 
 TEST_CASE("short-term loudness: the same sine in both channels reads 3 dB louder") {
@@ -65,23 +65,36 @@ TEST_CASE("short-term loudness: no reading before the first hop completes") {
     CHECK_FALSE(m.hopEnded());
 }
 
-TEST_CASE("short-term loudness: hop boundaries do not depend on how samples are grouped") {
-    acfx::metering::ShortTermLoudness<2> a;
-    acfx::metering::ShortTermLoudness<2> b;
-    a.prepare(kRate, 2);
-    b.prepare(kRate, 2);
-    const int total = 48000;
-    // Meter a is fed in blocks of 7 samples, meter b in blocks of 512; both see
-    // the same per-sample push/endSample sequence, checked after every sample.
-    for (int n = 0; n < total; ++n) {
-        for (int c = 0; c < 2; ++c) {
-            a.push(c, sine(n) * (c + 1));
-            b.push(c, sine(n) * (c + 1));
-        }
-        a.endSample();
-        b.endSample();
-        CHECK(a.lufs() == b.lufs());
-        CHECK(a.hopEnded() == b.hopEnded());
+// The API is per-sample (push per channel, then endSample), so how a caller
+// groups samples into blocks cannot affect hop boundaries by construction; what
+// is left to check is that hops fall exactly every hop-length samples.
+TEST_CASE("short-term loudness: hopEnded() fires every hop samples") {
+    acfx::metering::ShortTermLoudness<2> m;
+    m.prepare(kRate, 1);
+    const int hop = 4800;
+    for (int n = 1; n <= 35 * hop; ++n) {
+        m.push(0, sine(n));
+        m.endSample();
+        CHECK(m.hopEnded() == (n % hop == 0));
+    }
+}
+
+TEST_CASE("short-term loudness: reset() then refeed reads as a fresh meter") {
+    acfx::metering::ShortTermLoudness<2> reused;
+    acfx::metering::ShortTermLoudness<2> fresh;
+    reused.prepare(kRate, 1);
+    fresh.prepare(kRate, 1);
+    feedSine(reused, 1, 2 * 48000);
+    reused.reset();
+    for (int n = 0; n < 4 * 48000; ++n) {
+        const double x = 0.3 * sine(n);
+        reused.push(0, x);
+        reused.endSample();
+        fresh.push(0, x);
+        fresh.endSample();
+        CHECK(reused.hasReading() == fresh.hasReading());
+        CHECK(reused.hopEnded() == fresh.hopEnded());
+        if (fresh.hopEnded()) CHECK(reused.lufs() == fresh.lufs());
     }
 }
 

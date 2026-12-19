@@ -9,7 +9,8 @@
 // integrated one. The caller drives it per sample: push() once per channel, then
 // endSample() once. Hops are counted in samples, so grouping into blocks cannot
 // change the result. push/endSample/lufs are noexcept and allocation-free; the
-// storage is fixed at compile time. Portable core: stdlib only.
+// storage is fixed at compile time. Contract: push()'s channel must be in
+// 0..channels-1 as given to prepare(); it is unchecked in the noexcept hot path. Portable core: stdlib only.
 
 #include <array>
 #include <cmath>
