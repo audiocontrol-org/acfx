@@ -1,6 +1,8 @@
 # A-Type Encoder panel: visual design
 
 Status: approved by the operator, 2026-12-18, with the chain-link icon change folded in (§15).
+§16 (Level match, 2026-12-19) extends it within the approved language; the operator has not yet
+reviewed §16.
 Source: produced through `/frontend-design` from the panel design record
 (`docs/superpowers/specs/2026-12-18-a-type-encoder-plugin-panel-design.md`, §1, §3, §4, §5, §6.4, §6.5).
 Mockups: `panel-mockup.svg` (main face, 800 × 460) and `panel-mockup-advanced.svg` (advanced open,
@@ -128,7 +130,8 @@ Values use a true minus sign (U+2212) and a space before units: "+4.0 dB", "−1
    │  █ -36 │   [■■]   │ [■■]     [■■]     [▓▓]     [▓▓]            │ -36 █       │
    │  █ -60 │   white  │  red     amber    green    blue            │ -60 █       │
    │        │          below 80  80-3k   above 3k  above 9k          │             │
-   │  ( ◜ ) │                    ( ◜ )                              │   ( ◝ )     │
+   │        │ (● level match)                                       │             │
+   │  ( ◜ ) │  match +3.1 dB     ( ◜ )                              │   ( ◝ )     │
    │  input │                    amount                             │  output     │
    │ +4.0 dB│                    100 %                              │ -4.0 dB     │
    │   └────────────────────────( ⛓ link )──────────────────────────────┘        │
@@ -176,6 +179,8 @@ each correction gain under its band button (same `x` centre), stereo link under 
 | Calibration pointer | triangle under the 0 mark, `y 121–128`, 9 wide |
 | NR in-out button | bezel `x 208, y 176`, 60 × 60; label centred `x 238`, baseline 168 |
 | NR / bands separator | engraved vertical rule `x 286, y 170–244` |
+| Level match toggle | pill `x 192, y 264, 92 × 22`, radius 11 (§16) |
+| Level match readout | centred `x 238`, baseline 302 (§16) |
 | Bands group rule | `y 148.5` from `x 304` to `x 592`, 3.5 px end ticks down, gap `x 430–466` for "bands" (baseline 152) |
 | Band buttons | bezels at `x 304, 380, 456, 532`, `y 176`, 60 × 60 (centres 334, 410, 486, 562); numbers baseline 168; frequency sublabels baseline 254 |
 | Amount knob | centre `(400, 308)`, cap radius 30; name baseline 360, value baseline 376 |
@@ -372,7 +377,8 @@ text 12 Medium `legend` at `x 16`, baseline 67: "Silent at 22.05 kHz. The encode
   click). Knobs: a circle at track radius + 6. Buttons: a rounded square 4 px outside the bezel,
   radius 8. Preset box, pill, segmented control: their own outline grown by 3 px, radius + 3.
   The advanced mockup shows it on detector timing.
-- Focus order: preset, NR in-out, band 1–4, input, amount, output, link, advanced disclosure, then the
+- Focus order: preset, NR in-out, level match, level match gain (the readout, §16), band 1–4, input,
+  amount, output, link, advanced disclosure, then the
   drawer (reference, detector timing, correction gain 1–4, stereo link), then clear failure when
   shown.
 - Space or Enter toggles buttons, the link and the disclosure; arrow keys move knobs and the
@@ -406,3 +412,71 @@ Status: approved by the operator on 2026-12-18. No open choices remain.
    (§9.4, §9.5, §11) but not drawn (operator, 2026-12-18).
 6. **Change requested:** the link toggle uses the standard linked-chain icon instead of a dot
    (§11, drawn in both mockups).
+
+## 16. Level match (2026-12-19)
+
+Source: `/frontend-design`, from the level-match design record
+(`docs/superpowers/specs/2026-12-19-a-type-encoder-level-match-design.md`, §4 Panel). Level match plays
+the dry (NR-out) signal at the encoded signal's loudness, so switching NR in and out compares like
+with like. The panel gets its switch and a readout of the gain it applies. Not drawn in the SVG
+mockups; the plugin test's snapshots show it (`a-type-encoder-panel-*.png`). The window size is
+unchanged.
+
+### 16.1 Design calls
+
+- **It belongs to NR in-out, so it sits under it,** in the NR column (`x 176–286`, left of the
+  NR / bands separator), in the empty space between the NR button and the amount knob. No new
+  column, no new rule: the toggle reads as a qualifier of the master switch, the way each advanced
+  control sits under the control it qualifies (§5.2).
+- **Not a sixth lens.** The lenses are the panel's only saturated light and each one is a signal
+  path (§1). Level match is a listening aid, not a path, so it uses the panel's other switch, the
+  pill of the gain link (§11): `field`, 1 px `rule`, radius 11, a Medium legend.
+- **One deliberate tie to NR:** the pill's indicator is a small lamp in the NR lens's white
+  (`#FFFBF0`, the NR lit core), glowing like the link's chain when on. It says "this is part of the
+  white switch" without competing with the lens itself.
+- **The readout uses the panel's idle / active value inks,** `legend2` and `legend` (§3, value
+  text): dim while you hear NR in (the gain is not in play), bright while you hear NR out (the gain
+  is what you are hearing). No new colour; the change of ink is the signal.
+- Lower case throughout, true minus, a space before the unit, as everywhere else (§3).
+
+### 16.2 Toggle
+
+- Pill `x 192, y 264, 92 × 22`, radius 11, fill `field`, 1 px `rule` stroke (inset 0.5). Centred on the
+  NR button's centre line (`x 238`).
+- Lamp: circle centre `(pill x + 12, pill centre y)`, radius 3.5.
+  - **On:** fill `#FFFBF0` (`kChainOn`), glow the same colour at 70 %, σ 3 (as §11's chain).
+  - **Off:** fill NR's unlit tint `#3E3C35`, 1 px `#0E1312` stroke (as §9.3's dark lamp), no glow.
+- Legend "level match", 12 Medium, at `pill x + 22`, baseline `pill y + 15.5`; `legend` when on,
+  `legend2` when off.
+- No hover change (as the link pill). Click, Space or Return toggles the `Level match` parameter as
+  one complete gesture; the drawn state always follows the parameter (host automation, a restore).
+- Focus ring: the pill grown by 3 px, radius 14 (§13).
+- Hit area and component: the pill plus 6 px all round (`x 186–290, y 258–292`), as the link toggle.
+
+### 16.3 Readout
+
+- Text 12 Regular, centred on `x 238`, baseline 302; component `x 188–288, y 288–308`.
+- Text by state:
+
+| State | Text |
+|---|---|
+| No meter frame yet since the panel opened | "match —" (em dash: not known yet) |
+| Level match off (newest frame's `levelMatchOn` false) | "match off" |
+| Level match on | "match " + the newest frame's `levelMatchDb`, one decimal, signed, " dB": "match +3.1 dB", "match −1.2 dB"; a value that rounds to zero reads "match 0.0 dB" (the knobs' convention, `formatDecibels`) |
+
+- Ink: `legend2` while NR is in (Bypass off), `legend` while NR is out (Bypass on), whatever the text.
+- A tick with no new frame keeps the text shown (a stopped transport does not blank it).
+- The string is rebuilt only when the shown value (tenths of a dB), the on / off state or the ink
+  changes, never per tick.
+- Focus ring: the component's box reduced by 2 px, radius 3.
+
+### 16.4 Accessibility and keyboard
+
+- Toggle: title "level match", toggleable (reports on / off), description "lit: NR out plays at the
+  encoded loudness", tooltip "level match: lit: NR out plays at the encoded loudness" (the lit
+  buttons' "name: what lit means" form, §13).
+- Readout: title "level match gain", a read-only static text whose value is the shown text
+  ("match +3.1 dB"); tooltip "Gain on the dry signal while NR is out, so it plays at the encoded
+  loudness." It takes keyboard focus so a screen reader user can reach it by Tab; no announcements
+  while playing (as the meters, §13).
+- Tab order: preset, NR in-out, **level match, level match gain**, band 1–4, … (§13).
