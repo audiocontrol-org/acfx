@@ -7,15 +7,17 @@
 //   - metering only reads: an effect drained after every block writes the same output, bit for bit,
 //     as one never drained (the effect's existing goldens show the metering changed no output);
 //   - one MeterFrame per block, carrying the block's sample count;
-//   - levels: a −20 dBFS RMS 1 kHz sine (RMS 0.1, peak 0.1414) with Bypass on and settled reads
-//     −20 dB RMS (10·log10(sum/samples), within 0.05 dB) in and out, its peak 0.1414 (within 1e-4;
-//     the plan's 2·sum/samples form reads 3.01 dB higher for this tone); the card level
+//   - levels, on the AES17 scale (a-type-encoder-calibration.h: a full-scale sine is 0 dBFS RMS, the
+//     level 10·log10(2·sum/samples); ruling R3): a −20 dBFS RMS 1 kHz sine (peak 0.1) with Bypass on
+//     and settled reads −20 dB (within 0.05 dB) in and out, its peak 0.1 (within 1e-4); the card level
 //     (x·g_in) reads 6 dB above the input at Input +6 dB; stereo takes the louder channel; mono
 //     fills its frames from channel 0 alone (ruling R2: the levels equal those computed from
 //     channel 0's input and output);
 //   - band activity (the attenuator factor at the band's running control voltage): band 4 alone,
 //     a 10 kHz tone 40 dB below Reference reads at least 0.5 and more than twice the activity of
-//     one 10 dB above; a band that is off reads exactly 0;
+//     one 10 dB above; a band that is off reads exactly 0; linked (ruling R4), the factor is at the
+//     attenuator's effective control voltage, max(linked, own), so with a loud left and a quiet
+//     right channel the frame reads the loud channel's factor, not the quiet channel's own;
 //   - status bits: reference, failed and channelMismatch as EffectStatus has them after the block;
 //     requestClearFailure clears the flag at the start of the next block (clearFailureRequested
 //     true until then, ruling R1); a mismatched block pushes a flagged frame with no levels;
@@ -43,9 +45,9 @@ namespace eng = acfx::a_type_encoder;
 constexpr double kRate = 48000.0;
 constexpr double kPi = 3.14159265358979323846;
 
-// A sine at `dbfsRms` dB RMS relative to full scale (peak √2 times the RMS).
+// A sine at `dbfsRms` dBFS RMS, AES17 (a-type-encoder-calibration.h): peak 10^(dBFS/20).
 std::vector<float> sineRms(double dbfsRms, double hz, int samples) {
-    const double a = std::sqrt(2.0) * std::pow(10.0, dbfsRms / 20.0);
+    const double a = std::pow(10.0, dbfsRms / 20.0);
     std::vector<float> x(static_cast<std::size_t>(samples));
     for (int n = 0; n < samples; ++n) x[static_cast<std::size_t>(n)] = static_cast<float>(a * std::sin(2.0 * kPi * hz * n / kRate));
     return x;
@@ -73,9 +75,8 @@ std::vector<fx::MeterFrame> drainAll(ATypeEncoderEffect& e) {
     return frames;
 }
 
-// dB RMS relative to full scale (1.0): 10·log10(sum/samples). A full-scale-sine-relative reading
-// (10·log10(2·sum/samples)) is 3.01 dB higher.
-double levelDb(double sumSquares, int samples) { return 10.0 * std::log10(sumSquares / samples); }
+// dBFS RMS, AES17 (a full-scale sine reads 0): 10·log10(2·sum/samples).
+double levelDb(double sumSquares, int samples) { return 10.0 * std::log10(2.0 * sumSquares / samples); }
 
 bool sameBits(float a, float b) { return std::memcmp(&a, &b, sizeof a) == 0; }
 
@@ -117,7 +118,7 @@ TEST_CASE("meters: input and output levels") {
     REQUIRE(frames.size() == 2);
     const fx::MeterFrame& f = frames.back();
     CHECK(std::fabs(levelDb(f.inputSumSquares, f.samples) + 20.0) <= 0.05);
-    CHECK(std::fabs(f.inputPeak - 0.1414f) <= 1e-4f);
+    CHECK(std::fabs(f.inputPeak - 0.1f) <= 1e-4f);
     CHECK(std::fabs(levelDb(f.outputSumSquares, f.samples) - levelDb(f.inputSumSquares, f.samples)) <= 0.05);
     CHECK(std::fabs(f.outputPeak - f.inputPeak) <= 1e-6f);
 }
@@ -154,6 +155,30 @@ TEST_CASE("meters: a quiet band reads high activity and a loud one low") {
     CHECK(quiet > 2.0f * loud);
 }
 
+TEST_CASE("meters: linked, band activity is at the effective control voltage") {
+    ATypeEncoderEffect e;
+    e.applyPreset(fx::kPresets[3]);  // Air: band 4 alone
+    setPlain(e, acfx::kATypeStereoLink, 1.0f);  // before prepare: settled
+    e.prepare(acfx::ProcessContext{kRate, 480, 2});
+    const int n = static_cast<int>(0.5 * kRate);
+    std::vector<float> l = sineRms(-18.0 + 10.0, 10000.0, n), r = sineRms(-18.0 - 40.0, 10000.0, n);
+    runBlocks(e, l, &r, 480, [] {});
+    REQUIRE_FALSE(e.status().failed);
+    const std::vector<fx::MeterFrame> frames = drainAll(e);
+    REQUIRE_FALSE(frames.empty());
+    const float activity = frames.back().bandActivity[3];
+    const auto& loud = e.engine(0).compressor(4);
+    const auto& quiet = e.engine(1).compressor(4);
+    const double loudOwn = loud.attenuatorFactor(loud.controlVolts());
+    const double quietOwn = quiet.attenuatorFactor(quiet.controlVolts());
+    const double effective = std::max(e.engine(0).bandAttenuatorFactor(4), e.engine(1).bandAttenuatorFactor(4));
+    MESSAGE("linked band 4: frame " << activity << ", loud channel's own " << loudOwn << ", quiet channel's own " << quietOwn);
+    CHECK(activity == static_cast<float>(effective));
+    CHECK(static_cast<double>(activity) == doctest::Approx(loudOwn).epsilon(0.01));
+    CHECK(quietOwn > 0.5);
+    CHECK(static_cast<double>(activity) < 0.1 * quietOwn);
+}
+
 TEST_CASE("meters: a band that is off reads 0") {
     ATypeEncoderEffect e;  // the default preset: bands 3 and 4
     e.prepare(acfx::ProcessContext{kRate, 480, 1});
@@ -177,7 +202,7 @@ TEST_CASE("meters: stereo takes the louder channel") {
     const std::vector<fx::MeterFrame> frames = drainAll(e);
     REQUIRE(frames.size() == 1);
     CHECK(std::fabs(levelDb(frames[0].inputSumSquares, frames[0].samples) + 20.0) <= 0.05);
-    CHECK(std::fabs(frames[0].inputPeak - 0.1414f) <= 1e-4f);
+    CHECK(std::fabs(frames[0].inputPeak - 0.1f) <= 1e-4f);
 }
 
 TEST_CASE("meters: mono fills one channel only") {

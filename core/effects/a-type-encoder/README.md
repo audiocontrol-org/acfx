@@ -195,18 +195,21 @@ The message thread drains it.
   - the card level, x·g_in, which feeds the reference-level meter;
   - the written output.
 
-  The frame's peak is the maximum over channels. Each sum of squares comes from the louder channel. The level in
-  dB RMS relative to full scale is 10·log10(sum/samples). Relative to a full-scale sine it is 10·log10(2·sum/samples),
-  3.01 dB higher.
-- **Band activity.** For each band, the attenuator factor at the band's running control voltage
-  (`RealtimeEncoder::bandAttenuatorFactor`), read once per channel at the end of the block:
+  The frame's peak is the maximum over channels. Each sum of squares comes from the louder channel. Levels use
+  the AES17 scale of `a-type-encoder-calibration.h`: a full-scale sine is 0 dBFS RMS, and the level is
+  10·log10(2·sum/samples) dBFS. A −20 dBFS RMS sine has peak 0.1.
+- **Band activity.** For each band, the attenuator factor at the band's effective control voltage
+  (`RealtimeEncoder::bandAttenuatorFactor`), read once per channel at the end of the block. The effective voltage
+  is the one the attenuator uses: the band's own running control voltage, or its linked control voltage when the
+  stereo link is on and that is higher. So with the link on, both channels read the louder channel's clamping.
+  The factor is:
   - near 1 when the band passes quiet material at full enhancement;
   - falling towards 0 as the band's compressor clamps;
   - clamped to [0, 1], taking the maximum over channels;
   - 0 for a band that is off. A failed channel, not yet restored, adds nothing.
 
-  Measured with band 4 alone and a 10 kHz tone, after 0.5 s at 48 kHz: 1.00000 at Reference −40 dB and 0.00778 at
-  Reference +10 dB.
+  Measured with band 4 alone and a 10 kHz tone, after 0.5 s at 48 kHz: 1.00000 at Reference −40 dB and 0.00978 at
+  Reference +10 dB (AES17 levels: −58 and −8 dBFS RMS).
 - **Status bits.** Each frame copies the status after its block: reference, the real-time warning, failed and
   channel mismatch. A channel-mismatched block pushes a frame with no levels.
 - **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.

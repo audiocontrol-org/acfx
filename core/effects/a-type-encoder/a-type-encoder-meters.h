@@ -10,10 +10,11 @@
 //   - levels: per channel, a running peak and sum of squares of the input before Input gain (x),
 //     of the card level (x·g_in, the reference-level meter's input) and of the written output;
 //     the frame takes the peak as the maximum over channels and each sum of squares from the
-//     louder channel (the larger sum). Level in dB RMS relative to a full-scale sine is
-//     10·log10(2·sum/samples);
-//   - band activity: per band, the attenuator factor at the band's running control voltage
-//     (RealtimeEncoder::bandAttenuatorFactor), read once per channel at the block's end: 1 when
+//     louder channel (the larger sum). The level is AES17 (a-type-encoder-calibration.h: a
+//     full-scale sine is 0 dBFS RMS): 10·log10(2·sum/samples) dBFS;
+//   - band activity: per band, the attenuator factor at the band's effective control voltage
+//     (its own, or its linked one when higher: RealtimeEncoder::bandAttenuatorFactor), read once
+//     per channel at the block's end: 1 when
 //     the band passes quiet material at full enhancement, falling towards 0 as its compressor
 //     clamps. Clamped to [0, 1]; the maximum over channels; 0 for a band that is off, and a
 //     channel whose factor is not a number (a failed engine, before its restore) adds nothing;
