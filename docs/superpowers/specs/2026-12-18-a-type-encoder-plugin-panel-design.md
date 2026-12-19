@@ -169,9 +169,11 @@ Per acfx design record §7 and its review:
   synchronisation; the panel must read it through this feed, never directly.
 - **Clearing a failure** from the panel is a request the audio thread honours at the next block (a flag),
   not a direct call from the message thread.
-- **Cost:** computing the meter values adds work per sample. It must stay within what the measured
-  real-time ceilings allow; the builder measures the effect's cost with metering on, against the
-  existing cost benchmark, and reports it.
+- **Cost:** keep the meters cheap (operator, 2026-12-18). Per sample, at most a running level sum;
+  band activity read once per block from state the engine already tracks. The pinned real-time
+  ceilings are **not** re-measured this round, and the cost is not a pass/fail gate: "we can optimize
+  later if it becomes an issue" (operator). The ceilings table may therefore read slightly optimistic
+  with metering on; record that in the effect README's known limits.
 - **Lives in** `core/` (for example `core/primitives/` or `core/effects/a-type-encoder/`); the exact
   placement is the builder's call.
 
