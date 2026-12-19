@@ -1,6 +1,6 @@
 # A-Type Encoder panel: visual design
 
-Status: draft for operator approval (plugin panel plan, Task 6).
+Status: approved by the operator, 2026-12-18, with the chain-link icon change folded in (§15).
 Source: produced through `/frontend-design` from the panel design record
 (`docs/superpowers/specs/2026-12-18-a-type-encoder-plugin-panel-design.md`, §1, §3, §4, §5, §6.4, §6.5).
 Mockups: `panel-mockup.svg` (main face, 800 × 460) and `panel-mockup-advanced.svg` (advanced open,
@@ -131,7 +131,7 @@ Values use a true minus sign (U+2212) and a space before units: "+4.0 dB", "−1
    │  ( ◜ ) │                    ( ◜ )                              │   ( ◝ )     │
    │  input │                    amount                             │  output     │
    │ +4.0 dB│                    100 %                              │ -4.0 dB     │
-   │   └────────────────────────( ● link )──────────────────────────────┘        │
+   │   └────────────────────────( ⛓ link )──────────────────────────────┘        │
 424├──────────────────────────────────────────────────────────────────────────────┤
    │ real-time: unmeasured on this machine                              advanced >│
 460└──────────────────────────────────────────────────────────────────────────────┘
@@ -180,7 +180,7 @@ each correction gain under its band button (same `x` centre), stereo link under 
 | Band buttons | bezels at `x 304, 380, 456, 532`, `y 176`, 60 × 60 (centres 334, 410, 486, 562); numbers baseline 168; frequency sublabels baseline 254 |
 | Amount knob | centre `(400, 308)`, cap radius 30; name baseline 360, value baseline 376 |
 | Link bus | 1.5 px; stubs `x 96` and `x 704` from `y 386` to `y 404.5`, bus `y 404.5` |
-| Link pill | `x 368, y 394, 64 × 22`, radius 11; LED centre `(384, 405)`, radius 3; "link" at `x 394`, baseline 409.5 |
+| Link pill | `x 368, y 394, 64 × 22`, radius 11; chain icon centre `(384, 405)` (§11); "link" at `x 399`, baseline 409.5 |
 | Footer | rule `y 424`; status at `x 16`, baseline 447; "advanced" right-aligned at `x 764`, chevron `x 770–780` |
 
 Frequency sublabels ("below 80 Hz", "80 Hz to 3 kHz", "above 3 kHz", "above 9 kHz") are the A-type
@@ -304,12 +304,24 @@ text 12 Medium `legend` at `x 16`, baseline 67: "Silent at 22.05 kHz. The encode
 
 ## 11. Gain link
 
-- **Toggle:** a pill `64 × 22`, radius 11, `field`, 1 px `rule`; LED radius 3 at 16 px from the
-  left; "link" 13 Medium.
-- **Off:** LED `refOff`, no glow; text `legend2`; bus line 1.5 px `rule` (it nearly disappears, the
-  columns read as unconnected).
-- **On:** LED `#FFFBF0` with glow (σ 3, 70 %); text `legend`; bus 1.5 px `legend2`.
-- **Mismatch** (the follower is pinned at its ±24 dB rail): LED `amber` with glow; bus `amber`, with
+- **Toggle:** a pill `64 × 22`, radius 11, `field`, 1 px `rule`; the chain icon (below) centred
+  at `(384, 405)`; "link" 13 Medium at `x 399`, baseline 409.5.
+- **Chain icon:** the standard linked-chain glyph, two interlocking links, drawn as strokes only
+  (`fill` none, round joins), stroke 1.5 px. Each link is a stadium (rounded rectangle) `9.5 × 6.5`
+  with corner radius 3.25 (path centreline, so each draws 11 × 8 with its stroke). Link A has its
+  centreline box at `x 376.75, y 401.75`; link B at `x 381.75, y 401.75` (5 px right of A, so the
+  links overlap by 4.5 px and the open centres show the interlock). The whole icon spans
+  `x 376–392`, `y 401–409`, centre `(384, 405)`. In JUCE: two `juce::Path::addRoundedRectangle`
+  calls (`cornerSize 3.25`) stroked with `PathStrokeType(1.5f)`, translated to the toggle's
+  top-left plus `(8.75, 7.75)`. Glow: the same strokes drawn first at 70 % under a σ 3 blur.
+- **Off:** the chain drawn **broken**: the same two stadiums pulled apart, A at `x 373.75`, B at
+  `x 386.25` (3 px between centrelines, 1.5 px clear between strokes; spans `x 373–397`; all other
+  geometry unchanged), stroke `legend2`, no glow;
+  text `legend2`; bus line 1.5 px `rule` (it nearly disappears, the columns read as unconnected).
+- **On:** the chain whole, stroke `#FFFBF0` with glow (σ 3, 70 %); text `legend`; bus 1.5 px
+  `legend2`.
+- **Mismatch** (the follower is pinned at its ±24 dB rail): the whole chain in `amber` with glow
+  (the same treatment as the on state, in the caution colour); bus `amber`, with
   an 8 px gap in the bus next to the pinned knob's stub; under the pill, 11 Regular `amber`, centred,
   baseline 428 (inside the footer gap): "output at limit" or "input at limit". Ends when the follower
   leaves the rail.
@@ -362,15 +374,16 @@ activity), knob (value, reference position, size), level meter, ref meter, lamp,
 segmented control, preset box, panel background and rules. The image-based skin later replaces those
 painters; geometry (§6, §12) and behaviour stay.
 
-## 15. Open choices for the operator
+## 15. Operator review (2026-12-18)
 
-1. **Advanced as a drawer that grows the window** (chosen) versus a second page swapped into the same
-   800 × 460 footprint (no host resize, but the band buttons leave view while adjusting their
-   correction gains).
-2. **Lens colour order** (red, amber, green, blue from band 1 to band 4, white for NR in-out) is a
-   design call; the original unit's own colour per function could be matched instead if preferred.
-3. **Mismatch end:** the link's mismatch mark ends when the follower leaves its rail (chosen);
-   alternatively it could stay until the operator toggles the link off and on.
-4. **Resizing** by uniform scale 75–200 % (chosen) versus a fixed size.
-5. **Failure, mismatch and unsupported-rate states** are specified (§9.4, §9.5, §11) but not drawn in
-   the mockups; a third mockup of those states can be added if wanted before Task 7.
+Status: approved by the operator on 2026-12-18. No open choices remain.
+
+1. **Advanced section:** the drawer that grows the window (operator, 2026-12-18).
+2. **Lens colours:** keep the current colours (operator, 2026-12-18).
+3. **Gain-link mismatch mark:** ends when the follower leaves its rail (controller's ruling,
+   2026-12-18; the operator did not know).
+4. **Resizing:** resizable, uniform scale 75–200 % (operator, 2026-12-18).
+5. **Further mockups:** none wanted; failure, mismatch and unsupported-rate states are specified
+   (§9.4, §9.5, §11) but not drawn (operator, 2026-12-18).
+6. **Change requested:** the link toggle uses the standard linked-chain icon instead of a dot
+   (§11, drawn in both mockups).
