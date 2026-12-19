@@ -239,6 +239,7 @@ void deliverPostedKey(juce::TextEditor& entry, int commandId) {
 }
 constexpr int kTextEditorReturnMessage = 0x10003002;
 constexpr int kTextEditorEscapeMessage = 0x10003003;
+constexpr int kTextEditorFocusLossMessage = 0x10003004;
 
 TEST_CASE("Return on a focused knob opens its value entry; committing returns focus to the knob") {
     auto proc = makePrepared(juce::AudioChannelSet::stereo());
@@ -275,6 +276,30 @@ TEST_CASE("Return on a focused knob opens its value entry; committing returns fo
     CHECK_FALSE(value.isBeingEdited());
     CHECK(plainOf(*proc, "Input") == doctest::Approx(6.0f).epsilon(1.0e-4));
     CHECK(slider.hasKeyboardFocus(false));
+
+    // Moving the focus elsewhere while the entry is open closes it and leaves the focus there.
+    CHECK(slider.keyPressed(juce::KeyPress(juce::KeyPress::returnKey)));
+    REQUIRE(value.isBeingEdited());
+    entry = value.getCurrentTextEditor();
+    REQUIRE(entry != nullptr);
+    juce::Slider& other = boundNamed<acfx::plugin::PanelKnob>(*editor, "Output").slider();
+    other.grabKeyboardFocus();
+    deliverPostedKey(*entry, kTextEditorFocusLossMessage);
+    CHECK_FALSE(value.isBeingEdited());
+    CHECK(other.hasKeyboardFocus(false));
+    CHECK_FALSE(slider.hasKeyboardFocus(false));
+    // And a band button.
+    slider.grabKeyboardFocus();
+    CHECK(slider.keyPressed(juce::KeyPress(juce::KeyPress::returnKey)));
+    REQUIRE(value.isBeingEdited());
+    entry = value.getCurrentTextEditor();
+    REQUIRE(entry != nullptr);
+    auto& band = boundNamed<acfx::plugin::LitButton>(*editor, "Band 3");
+    band.grabKeyboardFocus();
+    deliverPostedKey(*entry, kTextEditorFocusLossMessage);
+    CHECK_FALSE(value.isBeingEdited());
+    CHECK(band.hasKeyboardFocus(false));
+    CHECK_FALSE(slider.hasKeyboardFocus(false));
     editor->removeFromDesktop();
 }
 

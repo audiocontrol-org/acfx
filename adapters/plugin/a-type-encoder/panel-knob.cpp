@@ -129,10 +129,13 @@ PanelKnob::PanelKnob(PanelLookAndFeel& lookAndFeel, juce::RangedAudioParameter& 
         keyboardEntry_ = true;
         value_.showEditor();
     };
+    // Only a close from within the entry (Return or Escape: the focus is still in this knob) gives
+    // the focus back; a close because the user moved the focus elsewhere leaves it there.
     value_.onEditorHide = [this] {
         if (!keyboardEntry_) return;
         keyboardEntry_ = false;
-        slider_.grabKeyboardFocus();
+        juce::Component* focused = juce::Component::getCurrentlyFocusedComponent();
+        if (focused == nullptr || isParentOf(focused)) slider_.grabKeyboardFocus();
     };
     value_.setColour(juce::Label::textWhenEditingColourId, kLegend);
     value_.setColour(juce::Label::backgroundWhenEditingColourId, kWell);
