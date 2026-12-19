@@ -464,11 +464,22 @@ unchanged.
 | No meter frame yet since the panel opened | "match —" (em dash: not known yet) |
 | Level match off (newest frame's `levelMatchOn` false) | "match off" |
 | Level match on | "match " + the newest frame's `levelMatchDb`, one decimal, signed, " dB": "match +3.1 dB", "match −1.2 dB"; a value that rounds to zero reads "match 0.0 dB" (the knobs' convention, `formatDecibels`) |
+| Level match on, held at the limit (newest frame's `levelMatchClamped`: the gain at ±12 dB, the measured gap beyond it) | "limit " + the gain as above: "limit +12.0 dB", "limit −12.0 dB" |
 
+- **Held at the limit (final review, 2026-12-19, through `/frontend-design`).** The match is
+  incomplete there: NR out plays quieter (or louder) than NR in by the part of the gap beyond 12 dB,
+  and the listener must know the comparison is no longer level. The call: **the leading word
+  changes, "match" to "limit"**, and nothing else does. Why the word and not a suffix or a colour:
+  "match +12.0 dB max" does not fit the 100 px box at 12 Regular, and "limit +12.0 dB" is the same
+  length as "match +12.0 dB", so the readout keeps its centre and never reflows; a new ink would be
+  the panel's first warning colour outside the status line (§1 keeps saturated light for signal
+  paths), and the change of word is legible at a glance in either ink, the way the change of ink
+  already carries NR in against NR out. The value stays the applied gain, so the number still says
+  what you hear. Snapshot: `a-type-encoder-panel-level-match-limit-2x.png`.
 - Ink: `legend2` while NR is in (Bypass off), `legend` while NR is out (Bypass on), whatever the text.
 - A tick with no new frame keeps the text shown (a stopped transport does not blank it).
-- The string is rebuilt only when the shown value (tenths of a dB), the on / off state or the ink
-  changes, never per tick.
+- The string is rebuilt only when the shown value (tenths of a dB), the off / match / limit state or
+  the ink changes, never per tick.
 - Focus ring: the component's box reduced by 2 px, radius 3.
 
 ### 16.4 Accessibility and keyboard
@@ -477,7 +488,8 @@ unchanged.
   encoded loudness", tooltip "level match: lit: NR out plays at the encoded loudness" (the lit
   buttons' "name: what lit means" form, §13).
 - Readout: title "level match gain", a read-only static text whose value is the shown text
-  ("match +3.1 dB"); tooltip "Gain on the dry signal while NR is out, so it plays at the encoded
+  ("match +3.1 dB"); held at the limit, the value spells it out: "match held at its limit, +12.0 dB;
+  the gap is larger". Tooltip "Gain on the dry signal while NR is out, so it plays at the encoded
   loudness." It takes keyboard focus so a screen reader user can reach it by Tab; no announcements
   while playing (as the meters, §13).
 - Tab order: preset, NR in-out, **level match, level match gain**, band 1–4, … (§13).

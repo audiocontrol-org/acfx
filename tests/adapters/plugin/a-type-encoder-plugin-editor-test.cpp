@@ -14,9 +14,11 @@
 
 #include "a-type-encoder/advanced-section.h"
 #include "a-type-encoder/lit-button.h"
+#include "a-type-encoder/meter-display.h"
 #include "a-type-encoder/panel-face.h"
 #include "a-type-encoder/panel-knob.h"
 
+#include <array>
 #include <set>
 #include <string>
 
@@ -454,6 +456,19 @@ TEST_CASE("snapshot") {
         editor->tick(kTick);
     }
     writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-nr-out-2x.png");
+    {
+        // Held at the limit (final review finding 3): "limit +12.0 dB", a reading made as the timer would.
+        std::array<acfx::a_type_encoder_effect::MeterFrame, 1> frames{};
+        frames[0].samples = 64;
+        frames[0].failedChannel = -1;
+        frames[0].levelMatchDb = 12.0f;
+        frames[0].levelMatchOn = true;
+        frames[0].levelMatchClamped = true;
+        editor->face().update(acfx::plugin::combineFrames(acfx::span<const acfx::a_type_encoder_effect::MeterFrame>(frames.data(), 1)),
+                              kTick, "", 48000.0);
+        REQUIRE(editor->face().levelMatchText() == "limit +12.0 dB");
+        writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-level-match-limit-2x.png");
+    }
     setPlain(*proc, "Level match", 0.0f);
     (void)runSine(*proc, 2, 3, 512);
     editor->tick(kTick);

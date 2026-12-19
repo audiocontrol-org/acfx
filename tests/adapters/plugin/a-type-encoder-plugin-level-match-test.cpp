@@ -5,8 +5,9 @@
 //   - the plugin: a host parameter, default on; a session saved before it existed restores it on;
 //     a program change leaves it alone;
 //   - the panel: the toggle follows the parameter and reports it to accessibility; the readout
-//     shows the meter feed's gain ("match +3.1 dB", "match off"), dim while NR is in and bright
-//     while NR is out; the toggle and the readout come right after NR in-out in the Tab order.
+//     shows the meter feed's gain ("match +3.1 dB", "match off", "limit +12.0 dB" when the gain is
+//     held at the limit), dim while NR is in and bright while NR out; on the live feed it equals
+//     the effect's levelMatchDb to one decimal; the toggle and the readout come right after NR in-out in the Tab order.
 
 #include "a-type-encoder-plugin-editor-test-support.h"
 
@@ -17,6 +18,8 @@
 #include "a-type-encoder/panel-face.h"
 
 #include <array>
+#include <cmath>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -27,13 +30,14 @@ namespace {
 
 bool levelMatchParameterOn(PluginProcessor& proc) { return parameterNamed(proc, "Level match").getValue() >= 0.5f; }
 
-// A reading as the timer would make it from one frame carrying `db` and `on`.
-acfx::plugin::MeterReading readingWith(float db, bool on) {
+// A reading as the timer would make it from one frame carrying `db`, `on` and `clamped`.
+acfx::plugin::MeterReading readingWith(float db, bool on, bool clamped = false) {
     std::array<effect::MeterFrame, 1> frames{};
     frames[0].samples = 64;
     frames[0].failedChannel = -1;
     frames[0].levelMatchDb = db;
     frames[0].levelMatchOn = on;
+    frames[0].levelMatchClamped = clamped;
     return acfx::plugin::combineFrames(acfx::span<const effect::MeterFrame>(frames.data(), frames.size()));
 }
 
@@ -56,6 +60,14 @@ void accessibilityToggle(juce::Component& c) {
 }
 
 const juce::String kMinus = juce::String::charToString(static_cast<juce::juce_wchar>(0x2212));
+
+// The readout's expected text for a gain, built independently of the panel: one decimal, "+" for
+// a positive value, a true minus for a negative one, none for a value that rounds to zero.
+juce::String expectedGainText(double db) {
+    const long tenths = std::lround(db * 10.0);
+    const juce::String sign = tenths > 0 ? "+" : tenths < 0 ? kMinus : "";
+    return "match " + sign + juce::String(static_cast<double>(std::labs(tenths)) / 10.0, 1) + " dB";
+}
 
 }  // namespace
 
@@ -146,6 +158,16 @@ TEST_CASE("panel: the readout shows the feed's gain") {
     show(*editor, readingWith(3.14f, false));
     CHECK(face.levelMatchText() == "match off");
     CHECK(accessibleValue(face.levelMatchReadout()) == "match off");
+    // Held at the limit: the word says so, the value is the gain; the accessible value spells it out.
+    show(*editor, readingWith(12.0f, true, true));
+    CHECK(face.levelMatchText() == "limit +12.0 dB");
+    CHECK(accessibleValue(face.levelMatchReadout()) == "match held at its limit, +12.0 dB; the gap is larger");
+    show(*editor, readingWith(-12.0f, true, true));
+    CHECK(face.levelMatchText() == "limit " + kMinus + "12.0 dB");
+    show(*editor, readingWith(12.0f, true, false));  // at 12 dB but not clamped: a plain match
+    CHECK(face.levelMatchText() == "match +12.0 dB");
+    CHECK(accessibleValue(face.levelMatchReadout()) == "match +12.0 dB");
+    show(*editor, readingWith(3.14f, false));
     // A tick with no frame keeps what is shown.
     const std::array<effect::MeterFrame, 1> unused{};
     show(*editor, acfx::plugin::combineFrames(acfx::span<const effect::MeterFrame>(unused.data(), 0)));
@@ -165,13 +187,13 @@ TEST_CASE("panel: the readout shows the feed's gain") {
 TEST_CASE("panel: the readout follows the effect's own feed") {
     auto proc = makePrepared(juce::AudioChannelSet::stereo());
     auto editor = openEditor(*proc);
-    (void)runSine(*proc, 2, 4, 512);
+    (void)runSine(*proc, 2, 120, 512);  // 1.28 s: past the first 100 ms hop, so the gain is measured
     editor->tick(kTick);
     REQUIRE(editor->lastReading().frames > 0);
     CHECK(editor->lastReading().levelMatchOn);
     CHECK(editor->face().levelMatchText() != juce::String("match ") + juce::String::charToString(static_cast<juce::juce_wchar>(0x2014)));
-    CHECK(editor->face().levelMatchText().startsWith("match "));
-    CHECK(editor->face().levelMatchText().endsWith(" dB"));
+    CHECK(std::abs(proc->effect().levelMatchDb()) > 0.05);  // a real gain, not the 0.0 a stale reading shows
+    CHECK(editor->face().levelMatchText() == expectedGainText(proc->effect().levelMatchDb()));
     setPlain(*proc, "Level match", 0.0f);
     (void)runSine(*proc, 2, 4, 512);
     editor->tick(kTick);

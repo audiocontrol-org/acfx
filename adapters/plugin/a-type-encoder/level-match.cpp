@@ -65,7 +65,7 @@ void LevelMatchToggle::paintButton(juce::Graphics& g, bool, bool) {
 }
 
 LevelMatchReadout::LevelMatchReadout(PanelLookAndFeel& lookAndFeel)
-    : lookAndFeel_(lookAndFeel), text_("match " + kEmDash) {
+    : lookAndFeel_(lookAndFeel), text_("match " + kEmDash), accessibleText_(text_) {
     setTitle("level match gain");
     setTooltip("Gain on the dry signal while NR is out, so it plays at the encoded loudness.");
     setWantsKeyboardFocus(true);
@@ -76,12 +76,22 @@ LevelMatchReadout::LevelMatchReadout(PanelLookAndFeel& lookAndFeel)
 void LevelMatchReadout::update(const MeterReading& r, bool nrOut) {
     bool changed = false;
     if (r.frames > 0) {
-        const Shown shown = r.levelMatchOn ? Shown::gain : Shown::off;
+        const Shown shown = !r.levelMatchOn ? Shown::off : r.levelMatchClamped ? Shown::limit : Shown::gain;
         const long tenths = r.levelMatchOn ? tenthsOf(r.levelMatchDb) : 0;
         if (shown != shown_ || tenths != tenths_) {
             shown_ = shown;
             tenths_ = tenths;
-            text_ = shown == Shown::off ? juce::String("match off") : levelMatchGainText(r.levelMatchDb);
+            if (shown == Shown::off) {
+                text_ = "match off";
+                accessibleText_ = text_;
+            } else if (shown == Shown::limit) {
+                const juce::String value = formatDecibels(static_cast<float>(static_cast<double>(tenths) / 10.0));
+                text_ = "limit " + value;
+                accessibleText_ = "match held at its limit, " + value + "; the gap is larger";
+            } else {
+                text_ = levelMatchGainText(r.levelMatchDb);
+                accessibleText_ = text_;
+            }
             changed = true;
         }
     }
@@ -101,7 +111,7 @@ std::unique_ptr<juce::AccessibilityHandler> LevelMatchReadout::createAccessibili
     public:
         explicit Value(const LevelMatchReadout& r) : readout_(r) {}
         bool isReadOnly() const override { return true; }
-        juce::String getCurrentValueAsString() const override { return readout_.text(); }
+        juce::String getCurrentValueAsString() const override { return readout_.accessibleText(); }
         void setValueAsString(const juce::String&) override {}
 
     private:

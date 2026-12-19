@@ -30,6 +30,7 @@ struct MeterReading {
     bool channelMismatch;
     float levelMatchDb;     // Level match's applied NR-out gain, dB (0 at unity), from the newest frame
     bool levelMatchOn;      // Level match on, from the newest frame
+    bool levelMatchClamped; // the gain held at the ±12 dB limit, the gap beyond it, from the newest frame
     int frames;            // frames combined; 0: nothing arrived, every level is -infinity
 };
 

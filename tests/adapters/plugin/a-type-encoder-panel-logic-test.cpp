@@ -123,11 +123,17 @@ TEST_CASE("combine: Level match's gain and state come from the newest frame") {
     const MeterReading r = combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size()));
     CHECK(r.levelMatchDb == doctest::Approx(3.14f));
     CHECK(r.levelMatchOn);
+    CHECK_FALSE(r.levelMatchClamped);
+    frames[0].levelMatchClamped = true;
+    CHECK_FALSE(combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size())).levelMatchClamped);
+    frames[1].levelMatchClamped = true;
+    CHECK(combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size())).levelMatchClamped);
     frames[1].levelMatchOn = false;
     CHECK_FALSE(combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size())).levelMatchOn);
     const MeterReading none = combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), 0));
     CHECK(none.levelMatchDb == 0.0f);
     CHECK_FALSE(none.levelMatchOn);
+    CHECK_FALSE(none.levelMatchClamped);
 }
 
 namespace {
