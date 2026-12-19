@@ -256,6 +256,7 @@ public:
         publishMeters(io.numSamples());
     }
 
+    // Audio thread only (non-atomic state); other threads read the meter feed's status bits.
     const Status& status() const noexcept { return status_; }
     // The meter feed's reader side: one frame per processed block (the message thread drains it).
     a_type_encoder_effect::MeterRing& meterRing() noexcept { return meterRing_; }
@@ -281,7 +282,8 @@ public:
     const a_type_encoder::EncoderTaps& lastTaps(int ch) const noexcept { return channels_state_[static_cast<std::size_t>(ch)].taps; }
     // The volts-per-unit factor k now (ramping or not).
     double voltsPerUnit() const noexcept { return k_.value(); }
-    // The gain applied to the NR-out side at the last processed sample, in dB (0 at unity).
+    // The gain applied to the NR-out side at the last processed sample, in dB (0 at unity). Audio
+    // thread only (non-atomic state, as for status()); other threads read the meter feed.
     double levelMatchDb() const noexcept { return 20.0 * std::log10(matchFactor_); }
 
 private:
