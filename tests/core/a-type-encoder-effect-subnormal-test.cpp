@@ -11,6 +11,10 @@
 //     samples), in the taps, or in the float output, checked at every 4096-sample block end, at
 //     every rate the effect supports (7), on both paths. Before the flush, bands 3 and 4 reached
 //     subnormals after about 11 s at 48 kHz and band 1 after about 25 s (the recorded finding);
+//   - Level match's measurement (a-type-encoder-level-match.h: the dry and encoded K-weighting
+//     filters and loudness sums, plan 2026-12-19-a-type-encoder-level-match, final review finding 1):
+//     in the same silence run, no subnormal in the tracker's state; and the tracker alone, in stereo
+//     at every rate, after a burst and 30 s of silence on both signals;
 //   - the flush itself: a subnormal becomes a zero of its own sign; zero, −0, the smallest normal,
 //     infinities and NaN pass unchanged (so the engine is bit for bit as before wherever no
 //     subnormal arises; the baseline and the effect's bit-identity tests show it on their inputs).
@@ -18,7 +22,9 @@
 
 #include <doctest/doctest.h>
 
+#include "core/a-type-encoder-effect-test-access.h"
 #include "effects/a-type-encoder/a-type-encoder-effect.h"
+#include "effects/a-type-encoder/a-type-encoder-level-match.h"
 #include "primitives/a-type-encoder/subnormal-flush.h"
 
 #include <cmath>
@@ -70,24 +76,50 @@ TEST_CASE("the gate: no subnormal in any engine state, tap or output after a bur
             std::vector<float> x(4096);
             float* ch = x.data();
             const long burst = std::lround(0.5 * rate), total = burst + std::lround(30.0 * rate);
-            std::size_t outputs = 0, states = 0, taps = 0, firstBlock = 0;
+            std::size_t outputs = 0, states = 0, taps = 0, matchStates = 0, firstBlock = 0;
             for (long at = 0, blk = 0; at < total; at += 4096, ++blk) {
                 for (long n = 0; n < 4096; ++n)
                     x[static_cast<std::size_t>(n)] =
                         at + n < burst ? static_cast<float>(0.9 * std::sin(2.0 * kPi * 200.0 * static_cast<double>(at + n) / rate)) : 0.0f;
                 acfx::AudioBlock io(&ch, 1, 4096);
                 fx.process(io);
-                const std::size_t before = outputs + states + taps;
+                const std::size_t before = outputs + states + taps + matchStates;
                 for (float s : x) outputs += std::fpclassify(s) == FP_SUBNORMAL ? 1 : 0;
                 fx.engine(0).visitState([&](double s) { states += subnormal(s) ? 1 : 0; });
                 const eng::EncoderTaps& t = fx.lastTaps(0);
                 taps += (subnormal(t.tp33) ? 1 : 0) + (subnormal(t.pin8) ? 1 : 0) + (subnormal(t.pin4) ? 1 : 0);
-                if (before == 0 && outputs + states + taps != 0) firstBlock = static_cast<std::size_t>(blk);
+                acfx::ATypeEncoderEffectTestAccess::levelMatch(fx).visitState([&](double s) { matchStates += subnormal(s) ? 1 : 0; });
+                if (before == 0 && outputs + states + taps + matchStates != 0) firstBlock = static_cast<std::size_t>(blk);
             }
             CHECK_FALSE(fx.status().failed);
-            CHECK_MESSAGE(outputs + states + taps == 0, "subnormal outputs " << outputs << ", state values " << states << ", taps "
-                                                                              << taps << ", first at block " << firstBlock);
+            CHECK_MESSAGE(outputs + states + taps + matchStates == 0,
+                          "subnormal outputs " << outputs << ", state values " << states << ", taps " << taps
+                                               << ", Level match state values " << matchStates << ", first at block " << firstBlock);
         }
+    }
+}
+
+TEST_CASE("Level match's measurement: no subnormal in stereo after a burst and 30 s of silence, at every rate") {
+    for (double rate : ATypeEncoderEffect::kSupportedRatesHz) {
+        CAPTURE(rate);
+        acfx::a_type_encoder_effect::LevelMatch lm;
+        lm.prepare(rate, 2);
+        const long burst = std::lround(0.5 * rate), total = burst + std::lround(30.0 * rate);
+        std::size_t matchStates = 0, checks = 0;
+        long firstAt = -1;
+        for (long n = 0; n < total; ++n) {
+            const double x = n < burst ? 0.9 * std::sin(2.0 * kPi * 200.0 * static_cast<double>(n) / rate) : 0.0;
+            lm.measure(0, x, 0.5 * x);
+            lm.measure(1, -x, 2.0 * x);
+            lm.endSample(false);
+            if (n % 4096 != 4095) continue;
+            ++checks;
+            const std::size_t before = matchStates;
+            lm.visitState([&](double s) { matchStates += subnormal(s) ? 1 : 0; });
+            if (before == 0 && matchStates != 0) firstAt = n;
+        }
+        CHECK(checks > 0);
+        CHECK_MESSAGE(matchStates == 0, "subnormal state values " << matchStates << ", first at sample " << firstAt);
     }
 }
 

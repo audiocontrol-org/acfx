@@ -94,6 +94,18 @@ public:
 
     bool hopEnded() const noexcept { return hopEnded_; }
 
+    // Calls fn(double) on every state value of the prepared channels: the weighting filters', the
+    // running hop sums and the ring of hop sums.
+    template <class Fn>
+    void visitState(Fn&& fn) const {
+        for (int c = 0; c < channels_; ++c) {
+            const auto i = static_cast<std::size_t>(c);
+            filters_[i].visitState(fn);
+            fn(current_[i]);
+            for (const double s : hopSums_[i]) fn(s);
+        }
+    }
+
 private:
     std::array<KWeighting, MaxChannels> filters_{};
     std::array<std::array<double, kHopsInWindow>, MaxChannels> hopSums_{};

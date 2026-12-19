@@ -63,3 +63,22 @@ TEST_CASE("K-weighting: a rate of zero or less is rejected") {
     CHECK_THROWS_AS(acfx::metering::kWeightingFor(0.0), std::invalid_argument);
     CHECK_THROWS_AS(acfx::metering::kWeightingFor(-44100.0), std::invalid_argument);
 }
+
+TEST_CASE("K-weighting: after a burst, silence settles at exactly zero, never through subnormals") {
+    for (const double fs : {44100.0, 48000.0, 192000.0}) {
+        CAPTURE(fs);
+        acfx::metering::KWeighting k;
+        k.prepare(fs);
+        for (int i = 0; i < 4800; ++i) (void)k.process(0.9 * std::sin(0.05 * i));
+        int subnormals = 0;
+        for (long i = 0; i < static_cast<long>(30.0 * fs); ++i) {
+            const double y = k.process(0.0);
+            subnormals += std::fpclassify(y) == FP_SUBNORMAL ? 1 : 0;
+            k.visitState([&](double s) { subnormals += std::fpclassify(s) == FP_SUBNORMAL ? 1 : 0; });
+        }
+        CHECK(subnormals == 0);
+        bool zero = true;
+        k.visitState([&](double s) { zero = zero && s == 0.0; });
+        CHECK(zero);
+    }
+}

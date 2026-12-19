@@ -8,6 +8,14 @@
 // Q 0.7072; high-pass f0 38.14 Hz, Q 0.5003). At 48 kHz this reproduces the
 // published BS.1770 table. Models one channel's weighting filter only; it does
 // not gate, integrate or apply channel weights (see short-term-loudness.h).
+// Subnormals: an input whose magnitude is below 1e-30 (-600 dB, far below
+// anything a loudness reading can show) becomes a zero of its own sign, and so
+// do a stage's two state values together once both are below it (one alone
+// would break the near-cancelling pair and ring at that level). With nothing
+// driving it the filter settles at exactly zero instead of decaying through the
+// subnormal range (the 38 Hz high-pass's poles sit near 1), and the squares a
+// meter takes of its output stay normal. A metering filter only: it never
+// touches an audio output. NaN and infinities pass unchanged.
 // The process() path is allocation-free and noexcept. Portable core: stdlib only.
 
 #include <cmath>
@@ -54,6 +62,9 @@ inline KWeightingCoefficients kWeightingFor(double sampleRate) {
     return {shelf, highPass};
 }
 
+// Below this magnitude an input or state value is flushed to a zero of its sign.
+inline constexpr double kKWeightingFlushBelow = 1e-30;
+
 // One channel of K-weighting, each stage a transposed direct form II biquad.
 class KWeighting {
 public:
@@ -66,17 +77,37 @@ public:
 
     void reset() noexcept { s1a_ = s2a_ = s1b_ = s2b_ = 0.0; }
 
-    double process(double x) noexcept {
+    double process(double input) noexcept {
+        const double x = flush(input);
         const double y1 = shelf_.b0 * x + s1a_;
         s1a_ = shelf_.b1 * x - shelf_.a1 * y1 + s2a_;
         s2a_ = shelf_.b2 * x - shelf_.a2 * y1;
+        flushPair(s1a_, s2a_);
         const double y2 = highPass_.b0 * y1 + s1b_;
         s1b_ = highPass_.b1 * y1 - highPass_.a1 * y2 + s2b_;
         s2b_ = highPass_.b2 * y1 - highPass_.a2 * y2;
+        flushPair(s1b_, s2b_);
         return y2;
     }
 
+    // Calls fn(double) on each of the four state values (the tests' subnormal and finiteness checks).
+    template <class Fn>
+    void visitState(Fn&& fn) const {
+        fn(s1a_);
+        fn(s2a_);
+        fn(s1b_);
+        fn(s2b_);
+    }
+
 private:
+    static double flush(double v) noexcept { return std::fabs(v) < kKWeightingFlushBelow ? v * 0.0 : v; }
+    static void flushPair(double& s1, double& s2) noexcept {
+        if (std::fabs(s1) < kKWeightingFlushBelow && std::fabs(s2) < kKWeightingFlushBelow) {
+            s1 *= 0.0;
+            s2 *= 0.0;
+        }
+    }
+
     Biquad shelf_{1, 0, 0, 0, 0};
     Biquad highPass_{1, 0, 0, 0, 0};
     double s1a_ = 0.0, s2a_ = 0.0, s1b_ = 0.0, s2b_ = 0.0;

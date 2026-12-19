@@ -98,8 +98,8 @@ public:
 
     // For host adapters (the plugin, Task 9 review 2026-12-18): the click-free Bypass parameter,
     // the presets (design §9) by index with their labels and plain values, and that the engine
-    // flushes its own subnormals (an adapter need not set FTZ/DAZ; a host's DAZ changes only
-    // subnormal inputs).
+    // and Level match's K-weighting filters flush their own subnormals (an adapter need not set
+    // FTZ/DAZ; a host's DAZ changes only subnormal inputs).
     static constexpr ParamId bypassParameter() noexcept { return ParamId{kATypeBypass}; }
     static constexpr std::size_t presetCount() noexcept { return a_type_encoder_effect::kPresets.size(); }
     static constexpr std::string_view presetName(std::size_t i) noexcept { return a_type_encoder_effect::kPresets[i].label; }

@@ -90,6 +90,16 @@ public:
     double gainLinear() const noexcept { return gainLinear_; }
     double targetDb() const noexcept { return targetDb_; }
 
+    // Calls fn(double) on every state value: both meters', then g, the target and g's linear value.
+    template <class Fn>
+    void visitState(Fn&& fn) const {
+        dry_.visitState(fn);
+        wet_.visitState(fn);
+        fn(gainDb_);
+        fn(targetDb_);
+        fn(gainLinear_);
+    }
+
 private:
     static constexpr double kSnapDb = 1e-9;  // the one-pole's asymptote lands on the target
 
