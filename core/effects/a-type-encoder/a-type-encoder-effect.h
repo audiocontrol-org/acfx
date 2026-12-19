@@ -143,6 +143,8 @@ public:
             levelMatch_.prepare(rate_, channels_);
             matchedRate_ = rate_;
             matchedChannels_ = channels_;
+        } else {
+            levelMatch_.reset();  // keeps g, the target and the history, but recovers a non-finite meter state
         }
         for (int ch = 0; ch < channels_; ++ch) {
             channels_state_[static_cast<std::size_t>(ch)] = ChannelState{};

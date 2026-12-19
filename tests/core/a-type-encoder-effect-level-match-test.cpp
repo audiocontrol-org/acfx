@@ -23,7 +23,7 @@
 //     returns it to 0 dB on a rate or channel-count change;
 //   - presets leave Level match alone, and the reference status ignores it;
 //   - the meter frame carries levelMatchDb, levelMatchOn and levelMatchClamped (the gain held at the
-//     12 dB limit, the measured gap beyond it: final review finding 3);
+//     48 dB limit, the measured gap beyond it: final review finding 3);
 //   - process allocates nothing with NR out and Level match on.
 // Omits: the tracker's own laws (a-type-encoder-level-match-test.cpp); the plugin's parameter.
 
@@ -394,6 +394,31 @@ TEST_CASE("level match: prepare keeps the gain unless the rate or channel count 
     }
 }
 
+TEST_CASE("level match: a prepare that keeps the tracker recovers a non-finite meter state") {
+    ATypeEncoderEffect e;
+    prepare(e, 2);
+    fx::LevelMatch& tracker = Access::levelMatch(e);
+    for (int n = 0; n < kSecond; ++n) {
+        const double d = 0.01 * std::sin(2.0 * kPi * 1000.0 * n / kRate);
+        for (int c = 0; c < 2; ++c) tracker.measure(c, d, 2.0 * d);
+        tracker.endSample(false);
+    }
+    const double gain = tracker.gainDb();
+    for (int i = 0; i < 64; ++i) {  // a finite but huge input overflows the filters
+        tracker.measure(0, (i % 2 == 0 ? 1.0 : -1.0) * 1e308, 1e308);
+        tracker.endSample(false);
+    }
+    const auto allFinite = [&tracker] {
+        bool finite = true;
+        tracker.visitState([&finite](double s) { finite = finite && std::isfinite(s); });
+        return finite;
+    };
+    REQUIRE_FALSE(allFinite());
+    e.prepare(acfx::ProcessContext{kRate, 64, 2});  // nothing changed but the block size: the tracker is kept
+    CHECK(allFinite());
+    CHECK(std::abs(tracker.gainDb() - gain) < 0.1);  // g kept
+}
+
 TEST_CASE("level match: presets leave Level match alone") {
     ATypeEncoderEffect e;
     setPlain(e, acfx::kATypeLevelMatch, 0.0f);
@@ -456,21 +481,21 @@ TEST_CASE("level match: the meter frame carries levelMatchDb and levelMatchOn") 
 TEST_CASE("level match: the meter frame says when the gain is held at the limit") {
     ATypeEncoderEffect e;
     prepare(e, 2);
-    // The tracker seeded through the test seam with an 18 dB gap (beyond the 12 dB limit).
+    // The tracker seeded through the test seam with a 54 dB gap (beyond the 48 dB limit).
     fx::LevelMatch& tracker = Access::levelMatch(e);
     for (int n = 0; n < 4 * kSecond; ++n) {
         const double d = 0.01 * std::sin(2.0 * kPi * 1000.0 * n / kRate);
-        for (int c = 0; c < 2; ++c) tracker.measure(c, d, std::pow(10.0, 18.0 / 20.0) * d);
+        for (int c = 0; c < 2; ++c) tracker.measure(c, d, std::pow(10.0, (fx::kLevelMatchLimitDb + 6.0) / 20.0) * d);
         tracker.endSample(false);
     }
-    REQUIRE(tracker.gainDb() == 12.0);
+    REQUIRE(tracker.gainDb() == fx::kLevelMatchLimitDb);
     Audio silence;
     appendSine(silence, -300.0, 1000.0, 0.05);  // gated: the target holds
     run(e, silence, 0, silence.samples(), 512);
     fx::MeterFrame last{};
     e.meterRing().drain([&](const fx::MeterFrame& f) { last = f; });
     CHECK(last.levelMatchOn);
-    CHECK(last.levelMatchDb == 12.0f);
+    CHECK(last.levelMatchDb == static_cast<float>(fx::kLevelMatchLimitDb));
     CHECK(last.levelMatchClamped);
     setPlain(e, acfx::kATypeLevelMatch, 0.0f);
     run(e, silence, 0, 256, 256);  // the switch ramping off: no longer at the limit
