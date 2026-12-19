@@ -18,6 +18,8 @@ plan is `docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md`.
 | `a-type-encoder-configuration.h` | The latched configuration, its ramps, and the pending values (a seqlock) |
 | `a-type-encoder-status.h` | The reference indicator, the real-time warning, the failure flag and the counters |
 | `a-type-encoder-presets.h` | The presets |
+| `a-type-encoder-level-match.h` | The Level match tracker: the loudness gap and the gain's motion |
+| `a-type-encoder-effect-mix.h` | The output mix: NR in against NR out, with the Level match factor |
 | `a-type-encoder-effect.h` | The effect |
 
 The adapters:
@@ -39,6 +41,7 @@ One table drives the plugin and the CLI.
 | Bypass | off / on | off | off |
 | Band 1 to 4 correction gain | −12 to +6 dB | 0 dB | 0 dB |
 | Detector timing | 0.25× to 4×, logarithmic | 1× | 1× |
+| Level match | off / on | on | none (see Level match) |
 
 - **The band switches** have no reference position of their own. The reference indicator instead requires a
   hardware-reference band combination, which today is all four bands on.
@@ -47,6 +50,8 @@ One table drives the plugin and the CLI.
 - **Amount** scales the correction term (tp61) in the output sum. At 100 % the engine is unchanged.
 - **A band's correction gain** scales that band's output into the summing line, after its detector tap. Its minimum
   is not "band off": the band switch is.
+- **Level match** has no reference position: it never changes the encoded sound, so it does not enter the
+  reference indicator.
 - **Reference indicator** (design §4.3). It is true only when all of the following hold:
   - every control that has a reference position is at it (Stereo link is ignored in mono);
   - the band combination is a hardware-reference one (today only all four on);
@@ -167,14 +172,16 @@ these figures are indicative only. The full output, command and machine are reco
 - The gains and k ramp over 20 ms.
 - A band-mask change crossfades the old and new summing lines over 20 ms. All four compressors always run (R6).
 - Bypass crossfades to dry over 20 ms, and the engine keeps running.
+- Level match switches over 20 ms (see Level match).
 - Detector timing latches at the block boundary.
 - Block size never changes the output.
 
 ## Failure handling (design §8)
 
 - **During the block.** When a channel's engine records a solve failure, that channel's wet output is silenced for
-  the rest of the block: its output is (1 − wet)·x. That is zero when not bypassed, and exactly the dry input with
-  Bypass fully on.
+  the rest of the block: its output is (1 − wet)·f·x, where f is the Level match factor (1 with Level match off).
+  That is zero when not bypassed, and exactly the dry input, matched, with Bypass fully on. Its encoded signal is
+  not measured for the rest of the block (see Level match).
 - **Recorded.** A sticky flag keeps the first failure's `SolveStatus` and its channel. Failures, resets and rescues
   are counted.
 - **Restored.** At the next block the engine is restored from its rest copy. When linked, both channels are restored.
@@ -213,11 +220,53 @@ The message thread drains it.
 - **Status bits.** Each frame copies the status after its block: reference, the real-time warning, failed, the
   failed channel (`failedChannel`, 0-based, −1 when none; the panel names it, "Solve failed on channel 2") and
   channel mismatch. A channel-mismatched block pushes a frame with no levels.
+- **Level match.** Each frame carries `levelMatchDb`, the gain applied to the NR-out side at the block's last
+  sample (20·log10 f; 0 while the factor is 1), and `levelMatchOn`, whether Level match is on (latched). A
+  channel-mismatched frame carries them too.
 - **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.
 - **Output.** Metering only reads, so the output is unchanged, bit for bit.
 - **Cost.** Per sample: a peak and a sum of squares for each measured signal. Band activity is read once per block.
 - **Clear request.** `requestClearFailure()` may be called from any thread. The audio thread calls `clearFailure()`
   at the start of its next `process()`. `clearFailureRequested()` is true until then.
+
+## Level match
+
+Level match plan `docs/superpowers/plans/2026-12-19-a-type-encoder-level-match.md`, design
+`docs/superpowers/specs/2026-12-19-a-type-encoder-level-match-design.md`. With Level match on, the NR-out (dry)
+side plays at the encoded signal's loudness, so NR in-out compares sound, not level. The encoded side is never
+touched (operator choice A).
+
+- **The measure.** BS.1770 K-weighting (the pre-filter shelf, then the RLB high-pass), with coefficients derived for
+  the prepared rate at every supported rate (`primitives/metering/k-weighting.h`). Loudness is
+  −0.691 + 10·log10(Σ over channels of the channel's mean square), every channel weighted 1.0, so stereo is one
+  loudness per signal and one gain for both channels.
+- **The signals.** The dry input x, and the encoded signal at the effect output: (pin 4 / k)·g_out, the wet path with
+  Output gain. Both are measured on every sample, NR in or out, Level match on or off. A channel failed this block
+  is not measured (neither meter hears it).
+- **The window.** Short-term, 3 s, updated every 100 ms of samples (30 hop sums; fewer until 30 have filled;
+  `primitives/metering/short-term-loudness.h`).
+- **The gate.** While either reading is below −70 LUFS, the target holds its last value, so silence and fades to
+  nothing leave the gain where it was.
+- **The clamp.** The target is L_wet − L_dry, clamped to ±12 dB.
+- **The motion.** The gain g moves toward the target per sample, so block size never changes it:
+  - while the dry signal is audible (Bypass on or crossfading), by at most 1 dB/s;
+  - while NR is fully in and settled, by a one-pole of 20 ms, so the match is ready when you switch.
+  Both land exactly on the target.
+- **The switch.** The applied factor f = 1 + m·(10^(g/20) − 1), where m ramps between 0 (off) and 1 (on) over the
+  effect's 20 ms. Off settles at exactly 1. The tracker runs while Level match is off, so switching it on starts
+  from the measured gap.
+- **Applied.** The dry term of the crossfade becomes (1 − wet)·f·x, and with Bypass fully on the output is f·x.
+  When f is exactly 1 the mix evaluates the expressions it had before Level match, so with Level match off the
+  output is bit-identical to before, and with NR fully in it is bit-identical whether Level match is on or off.
+- **Reset and prepare.** `prepare` (a rate or layout change) clears the filters and the history and sets g to 0 dB.
+  `reset()` keeps g, the history and the filters: some hosts reset at every transport start.
+- **Readout.** `levelMatchDb()` is the applied gain in dB at the last processed sample (20·log10 f); the meter feed
+  carries it (see Metering).
+- **The values.** Limit ±12 dB; gate −70 LUFS; slew 1 dB/s; follow time constant 20 ms; window 3 s in 100 ms hops;
+  switch 20 ms (`kLevelMatchLimitDb`, `kLevelMatchGateLufs`, `kLevelMatchSlewDbPerSecond`,
+  `kLevelMatchFollowSeconds` in `a-type-encoder-level-match.h`).
+- **The CLI** has no flag for it: it has no Bypass, so Level match never changes its output. Its metadata lists the
+  parameter with the other rows.
 
 ## Presets and classes (design §9)
 
@@ -228,14 +277,16 @@ The message thread drains it.
 | Presence (estimated) | 3 | estimated, non-reference |
 | Air (estimated) | 4 | estimated, non-reference |
 
-- **What a preset sets.** Every parameter except Bypass: its bands as listed, everything else at its reference
-  position. A recall is one atomic configuration.
+- **What a preset sets.** Every parameter except Bypass and Level match: its bands as listed, everything else at
+  its reference position. A recall is one atomic configuration.
 - **Bypass.** Operator decision, 2026-12-18: presets leave Bypass alone. The one rule is `presetSetsParameter`
   (`a-type-encoder-presets.h`):
   - the effect's `applyPreset` writes only the parameters it names;
   - `atype --preset` starts from `presetValues(preset, defaults)`, which takes Bypass from the defaults;
   - the plugin's programs set only the parameters the effect's `presetSetsParameter` hook names
     (`forEachProgramValue`, `adapters/plugin/plugin-effect-traits.h`).
+- **Level match.** Presets leave it alone too, for the same rule: it is a listening aid, not part of the sound.
+  `matchesPreset` ignores it.
 - **Labels** carry their class.
 
 ## Known limits
@@ -251,6 +302,12 @@ The message thread drains it.
 - **Ceilings read slightly optimistic with metering.** The pinned ceilings were measured before the meter feed
   existed. Metering adds a small per-sample and per-block cost, and the ceilings were not re-measured
   (operator, 2026-12-18: meters kept cheap, no re-measurement this round).
+- **Ceilings were measured before Level match.** Its measurement adds four biquads per channel per sample (two
+  K-weighting filters, each a shelf and a high-pass, for the dry and the encoded signal) and a pow while the gain
+  moves. The ceilings were not re-measured (design §6: re-measuring is not a gate).
+- **A CLAP host's own bypass plays the unmatched input.** clap-juce-extensions never marks NR in-out
+  `CLAP_PARAM_IS_BYPASS`, so a CLAP host's bypass is a hard switch around the plugin, and Level match cannot act on
+  it. In CLAP, use the panel's NR in-out button. AU and VST3 hosts' bypass drives NR in-out, so it is matched.
 
 ## The `atype` CLI (`adapters/cli/`)
 
@@ -305,8 +362,8 @@ lists Apple's only), so AU validation and loading in a host are still unverified
 - **Parameters.** The host sees the table above. The IDs are the parameter names (version 1), and they are pinned by
   a test. Typed text is read in each parameter's units (kHz, ms and x are accepted); other text is rejected.
 - **Layouts.** Mono or stereo, the same in and out.
-- **Programs.** The four presets, in the host's program list. Choosing one sets every parameter but Bypass through
-  the host-parameter path, as one transaction.
+- **Programs.** The four presets, in the host's program list. Choosing one sets every parameter but Bypass and Level
+  match through the host-parameter path, as one transaction.
 - **Session state.** Every parameter and the program, as versioned XML:
   - a blob in an unknown format is refused, with nothing changed;
   - missing or unknown values take their defaults;
@@ -316,7 +373,7 @@ lists Apple's only), so AU validation and loading in a host are still unverified
   - **AU:** JUCE's AU wrapper maps it in the same way as VST3, but it is not verified in an AU host (auval did not register the bundle on the macOS test machine).
   - **CLAP:** hosts still show their own bypass as well. clap-juce-extensions never marks a parameter
     `CLAP_PARAM_IS_BYPASS`, so in a CLAP host the host's bypass is a hard switch and "Bypass" is an ordinary
-    parameter.
+    parameter. The host's bypass therefore plays the unmatched input (see Known limits).
 - **FTZ/DAZ.** The plugin sets none for this effect, because the engine flushes its own subnormals. Its output then
   equals the effect's own, unless the host itself runs with DAZ, which changes only subnormal inputs (about
   −750 dBFS).
