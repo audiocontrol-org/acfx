@@ -41,18 +41,22 @@ acfx_add_effect_plugin(
 
 # A-type encoder (core effect plan docs/superpowers/plans/2026-12-17-a-type-encoder-core-effect.md,
 # Task 9). No "Dolby" in the product (record docs/superpowers/specs/2026-12-08-a-type-encoder-acfx-design.md
-# §3). Until Milestone 3 it opens the harmonic-readout editor like the others (record §7); every
-# parameter is reachable through the host's own parameter list.
+# §3). It opens its own panel (plugin panel plan
+# docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md); every parameter is also
+# reachable through the host's own parameter list.
 acfx_add_effect_plugin(
   NAME acfx_plugin_a_type_encoder
   EFFECT_TYPE acfx::ATypeEncoderEffect
   EFFECT_HEADER effects/a-type-encoder/a-type-encoder-effect.h
+  EDITOR_TYPE acfx::plugin::ATypeEncoderEditor
+  EDITOR_HEADER a-type-encoder/a-type-encoder-editor.h
   PRODUCT "acfx A-Type Encoder"
   PLUGIN_CODE Aate
   CLAP_ID org.acfx.a-type-encoder
   CLAP_FEATURES audio-effect
   VST3_CATEGORIES Fx Dynamics
   SOURCES ${_acfx_plugin_sources}
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/a-type-encoder-editor.cpp
 )
 # The measured flags and the build identity (design
 # docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5): -O3

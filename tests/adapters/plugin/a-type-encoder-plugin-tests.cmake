@@ -24,6 +24,7 @@ add_executable(acfx_a_type_encoder_plugin_tests
   adapters/plugin/a-type-encoder-plugin-test.cpp
   adapters/plugin/a-type-encoder-plugin-host-parameters-test.cpp
   adapters/plugin/a-type-encoder-plugin-state-test.cpp
+  adapters/plugin/a-type-encoder-plugin-editor-test.cpp
   adapters/plugin/plugin-typed-text-test.cpp
 )
 target_include_directories(acfx_a_type_encoder_plugin_tests PRIVATE
@@ -37,6 +38,10 @@ target_compile_features(acfx_a_type_encoder_plugin_tests PRIVATE cxx_std_20)
 # not re-export).
 _acfx_inject_effect(acfx_a_type_encoder_plugin_tests acfx::ATypeEncoderEffect
   effects/a-type-encoder/a-type-encoder-effect.h)
+# And the editor the shared code opens (its EDITOR_TYPE / EDITOR_HEADER, also not re-exported):
+# the editor test includes it as the shared code does.
+_acfx_inject_editor(acfx_a_type_encoder_plugin_tests acfx::plugin::ATypeEncoderEditor
+  a-type-encoder/a-type-encoder-editor.h)
 # On a host that can be a measured build (Linux x86-64, GCC or Clang, 64-bit), with CMake 3.27 or
 # later and outside Debug, the plugin's effect must have a measured build's identity (which one,
 # the test reads from the effect: the identity the shared code was compiled with).
@@ -61,12 +66,16 @@ add_test(NAME plugin_modules_hold_no_checkout_path
           -P "${CMAKE_SOURCE_DIR}/tests/cmake/check-no-checkout-path.cmake")
 
 # The SVF and Modulated Delay plugins' own tests (Task 9 re-review minor 5): the shared adapter's
-# typed-text reading, against each plugin's shared code, linked as the A-type test links its own.
+# typed-text reading, against each plugin's shared code, linked as the A-type test links its own;
+# and that each still opens the harmonic readout editor (plugin panel plan Task 4).
 foreach(_plugin acfx_plugin acfx_plugin_delay)
   add_executable(${_plugin}_tests
     adapters/plugin/plugin-test-main.cpp
-    adapters/plugin/plugin-typed-text-test.cpp)
-  target_include_directories(${_plugin}_tests PRIVATE $<TARGET_PROPERTY:${_plugin},INCLUDE_DIRECTORIES>)
+    adapters/plugin/plugin-typed-text-test.cpp
+    adapters/plugin/plugin-harmonic-readout-editor-test.cpp)
+  target_include_directories(${_plugin}_tests PRIVATE
+    "${CMAKE_SOURCE_DIR}/adapters/plugin"
+    $<TARGET_PROPERTY:${_plugin},INCLUDE_DIRECTORIES>)
   target_link_libraries(${_plugin}_tests PRIVATE ${_plugin} doctest::doctest)
   target_compile_features(${_plugin}_tests PRIVATE cxx_std_20)
   acfx_register_doctests(${_plugin}_tests "${_plugin}: ")

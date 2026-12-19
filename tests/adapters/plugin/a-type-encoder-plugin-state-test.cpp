@@ -102,6 +102,45 @@ TEST_CASE("state: a partial blob sets what it names and defaults the rest, unkno
     }
 }
 
+// Editor state (plugin panel plan docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md,
+// Task 4): a child <EDITOR_STATE .../> of the session, version still 1.
+TEST_CASE("editor state round-trips with the session") {
+    auto a = makeProcessor(juce::AudioChannelSet::stereo());
+    a->editorState().setProperty("gainLink", true, nullptr);
+    juce::MemoryBlock blob;
+    a->getStateInformation(blob);
+    const std::unique_ptr<juce::XmlElement> xml = juce::AudioProcessor::getXmlFromBinary(blob.getData(), static_cast<int>(blob.getSize()));
+    REQUIRE(xml != nullptr);
+    CHECK(xml->getIntAttribute("version") == 1);
+    CHECK(xml->getChildByName("EDITOR_STATE") != nullptr);
+    auto b = makeProcessor(juce::AudioChannelSet::stereo());
+    b->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+    REQUIRE(b->editorState().hasProperty("gainLink"));
+    CHECK(static_cast<bool>(b->editorState().getProperty("gainLink")));
+}
+
+TEST_CASE("a session saved before editor state loads with empty editor state") {
+    juce::XmlElement xml("ACFX_PLUGIN_STATE");
+    xml.setAttribute("version", 1);
+    xml.setAttribute("program", 2);
+    auto* out = xml.createNewChildElement("PARAMETER");
+    out->setAttribute("id", "Output");
+    out->setAttribute("value", -6.0);
+    const juce::MemoryBlock blob = stateOf(xml);
+    auto proc = makeProcessor(juce::AudioChannelSet::stereo());
+    proc->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+    CHECK(proc->getCurrentProgram() == 2);
+    CHECK_FALSE(proc->editorState().hasProperty("gainLink"));
+    // As a parameter the blob does not name takes its default, editor state it does not hold is
+    // cleared: a processor that had some loads such a session with none.
+    proc->editorState().setProperty("gainLink", true, nullptr);
+    proc->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+    auto* output = proc->getParameters()[1];
+    CHECK(output->getText(output->getValue(), 32).getDoubleValue() == doctest::Approx(-6.0).epsilon(1e-4));
+    CHECK_FALSE(proc->editorState().hasProperty("gainLink"));
+    CHECK(proc->editorState().getNumProperties() == 0);
+}
+
 TEST_CASE("state: garbage, another root, a missing or newer version are refused, nothing changed") {
     auto proc = makeProcessor(juce::AudioChannelSet::stereo());
     setNonDefaults(*proc, -7.0f);

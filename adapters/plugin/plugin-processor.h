@@ -12,6 +12,7 @@
 #include "plugin-editor.h"
 #include "plugin-effect-traits.h"
 #include "plugin-parameters.h"
+#include "plugin-state.h"
 #include "processor-node/processor-node.h"
 
 // The DAW plugin AudioProcessor (T029). Wraps the SAME host boundary the
@@ -21,9 +22,11 @@
 //
 // Also owns the RT capture probe (T031, US5, FR-014/FR-016): processBlock() pushes
 // the post-effect output into it (bounded, lock-free, RT-safe -- no analysis on
-// the audio thread), and createEditor() returns a PluginEditor that drains it
-// through the SAME shared acfx::analysis::LiveReadout engine the workbench uses
-// (see plugin-editor.h).
+// the audio thread). createEditor() returns the editor the build selected
+// (ACFX_EDITOR_TYPE from ACFX_EDITOR_HEADER, acfx_add_effect_plugin's EDITOR_TYPE /
+// EDITOR_HEADER): by default the PluginEditor that drains the probe through the
+// SAME shared acfx::analysis::LiveReadout engine the workbench uses (see
+// plugin-editor.h); the A-type encoder's own panel for that plugin.
 
 namespace acfx::plugin {
 
@@ -95,6 +98,17 @@ public:
     // The effect itself, for its status (tests; the Milestone 3 editor). Read-only.
     const AppEffect& effect() const noexcept;
 
+    // MESSAGE THREAD only: the effect, for an editor's use of what the effect makes thread-safe by
+    // construction (for the A-type encoder its meter ring's reader and requestClearFailure()).
+    // Out of line, as effect() is.
+    AppEffect& effectForEditor() noexcept;
+
+    // MESSAGE THREAD: the editor's own saved state (e.g. a panel-only gain link), saved and
+    // restored with the session as a child <EDITOR_STATE .../> of the plugin state (plugin-state.h).
+    // Empty for plugins whose editor stores nothing. The same tree for the processor's lifetime:
+    // a restore replaces its properties and children in place.
+    juce::ValueTree& editorState() noexcept { return editorState_; }
+
 private:
     static constexpr int kMaxChannels = 8;
 
@@ -118,6 +132,8 @@ private:
 
     std::atomic<int> currentProgram_{0};
     int lastParameterPushes_ = 0;
+
+    juce::ValueTree editorState_{juce::Identifier{kEditorStateTag}};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PluginProcessor)
 };

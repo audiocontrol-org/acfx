@@ -3,6 +3,7 @@
 #include <exception>
 
 #include "plugin-state.h"
+#include ACFX_EDITOR_HEADER
 
 #include "dsp/audio-block.h"
 #include "dsp/process-context.h"
@@ -24,6 +25,8 @@ std::string PluginProcessor::prepareError() const {
 }
 
 const AppEffect& PluginProcessor::effect() const noexcept { return node_.effect(); }
+
+AppEffect& PluginProcessor::effectForEditor() noexcept { return node_.effect(); }
 
 void PluginProcessor::setPrepareError(const std::string& error) {
     if (!error.empty())
@@ -150,12 +153,12 @@ const juce::String PluginProcessor::getProgramName(int index) {
 }
 
 void PluginProcessor::getStateInformation(juce::MemoryBlock& dest) {
-    writePluginState(parameters_, getCurrentProgram(), dest);
+    writePluginState(parameters_, getCurrentProgram(), editorState_, dest);
 }
 
 void PluginProcessor::setStateInformation(const void* data, int sizeInBytes) {
     int program = -1;
-    if (!readPluginState(parameters_, data, sizeInBytes, program)) {
+    if (!readPluginState(parameters_, editorState_, data, sizeInBytes, program)) {
         juce::Logger::writeToLog(juce::String(JucePlugin_Name) + ": a saved state in an unknown format was refused");
         return;
     }
@@ -163,14 +166,12 @@ void PluginProcessor::setStateInformation(const void* data, int sizeInBytes) {
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor() {
-    // The live harmonic readout editor (T031, US5, FR-014/FR-016): drains the RT
-    // capture probe above through the SAME shared acfx::analysis::LiveReadout
-    // engine the workbench uses (host/analysis/live-readout.h). Replaces the prior
-    // auto-generated GenericAudioProcessorEditor -- host-automation parameters
-    // still exist and remain host-automatable even though this editor doesn't
-    // expose bespoke controls for them (JUCE's generic host-parameter UI, e.g. a
-    // DAW's own parameter list, is unaffected by which editor Component is shown).
-    return new PluginEditor(*this);
+    // The editor the build selected (acfx_add_effect_plugin EDITOR_TYPE / EDITOR_HEADER). By
+    // default the live harmonic readout editor (T031, US5, FR-014/FR-016): it drains the RT
+    // capture probe above through the SAME shared acfx::analysis::LiveReadout engine the
+    // workbench uses (host/analysis/live-readout.h). Host-automation parameters remain
+    // host-automatable whichever editor is shown (a DAW's own parameter list is unaffected).
+    return new ACFX_EDITOR_TYPE(*this);
 }
 
 } // namespace acfx::plugin

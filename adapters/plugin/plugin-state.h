@@ -10,7 +10,13 @@
 //
 //   <ACFX_PLUGIN_STATE version="1" program="1">
 //     <PARAMETER id="Input" value="0"/> ...
+//     <EDITOR_STATE .../>
 //   </ACFX_PLUGIN_STATE>
+//
+// EDITOR_STATE is the editor's own saved state (PluginProcessor::editorState(); plugin panel plan
+// docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md, Task 4), a juce::ValueTree as
+// XML, always written (empty when the editor stores nothing). The version stays 1: a reader before
+// it reads only PARAMETER children and ignores this one.
 //
 // Reading:
 //   - a blob that is not this format (not JUCE's XML wrapper, another root, a version missing,
@@ -18,7 +24,10 @@
 //   - otherwise every parameter is set, as one transaction (PluginParameters), through the
 //     host-parameter path: a parameter the blob names takes its value (clamped to its range); one
 //     it does not name, or whose value is not a finite number, takes its default; names the plugin
-//     does not have are ignored.
+//     does not have are ignored;
+//   - the editor state takes the blob's EDITOR_STATE child's properties and children, in place
+//     (the same tree), or is cleared when the blob has none (as a parameter it does not name takes
+//     its default).
 // Message thread only (getStateInformation / setStateInformation); safe while audio runs: the
 // audio thread takes the whole restored set at one block boundary.
 
@@ -26,10 +35,15 @@ namespace acfx::plugin {
 
 inline constexpr int kPluginStateVersion = 1;
 
-void writePluginState(const PluginParameters& parameters, int program, juce::MemoryBlock& dest);
+// The editor state's tree type, and its element's tag in the saved state.
+inline constexpr const char* kEditorStateTag = "EDITOR_STATE";
+
+void writePluginState(const PluginParameters& parameters, int program, const juce::ValueTree& editorState,
+                      juce::MemoryBlock& dest);
 
 // True when the blob was read and applied, with its program (or -1 when it names none) in
-// `program`; false, with nothing changed, when it was refused.
-bool readPluginState(PluginParameters& parameters, const void* data, int sizeInBytes, int& program);
+// `program`; false, with nothing changed (parameters nor editor state), when it was refused.
+bool readPluginState(PluginParameters& parameters, juce::ValueTree& editorState, const void* data, int sizeInBytes,
+                     int& program);
 
 } // namespace acfx::plugin
