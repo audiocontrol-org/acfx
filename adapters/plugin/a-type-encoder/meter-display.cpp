@@ -42,7 +42,7 @@ MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames)
         inPeak = std::max(inPeak, f.inputPeak);
         outPeak = std::max(outPeak, f.outputPeak);
         for (std::size_t b = 0; b < 4; ++b)
-            r.bandActivity[b] = std::max(r.bandActivity[b], static_cast<double>(f.bandActivity[b]));
+            r.bandCompression[b] = std::max(r.bandCompression[b], static_cast<double>(f.bandCompression[b]));
     }
     r.inputDbfs = rmsDbfs(inSum, samples);
     r.outputDbfs = rmsDbfs(outSum, samples);

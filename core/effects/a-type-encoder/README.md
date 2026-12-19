@@ -205,17 +205,17 @@ The message thread drains it.
   The frame's peak is the maximum over channels. Each sum of squares comes from the louder channel. Levels use
   the AES17 scale of `a-type-encoder-calibration.h`: a full-scale sine is 0 dBFS RMS, and the level is
   10·log10(2·sum/samples) dBFS. A −20 dBFS RMS sine has peak 0.1.
-- **Band activity.** For each band, the attenuator factor at the band's effective control voltage
+- **Band compression.** For each band, 1 minus the attenuator factor at the band's effective control voltage
   (`RealtimeEncoder::bandAttenuatorFactor`), read once per channel at the end of the block. The effective voltage
   is the one the attenuator uses: the band's own running control voltage, or its linked control voltage when the
   stereo link is on and that is higher. So with the link on, both channels read the louder channel's clamping.
-  The factor is:
-  - near 1 when the band passes quiet material at full enhancement;
-  - falling towards 0 as the band's compressor clamps;
-  - clamped to [0, 1], taking the maximum over channels;
+  The value is:
+  - 0 when the band passes quiet material at full enhancement;
+  - rising towards 1 as the band's compressor clamps;
+  - clamped to [0, 1], taking the maximum over channels (the more compressed one);
   - 0 for a band that is off. A failed channel, not yet restored, adds nothing.
 
-  Measured with band 4 alone and a 10 kHz tone, after 0.5 s at 48 kHz: 1.00000 at Reference −40 dB and 0.00978 at
+  Measured with band 4 alone and a 10 kHz tone, after 0.5 s at 48 kHz: 0.00000 at Reference −40 dB and 0.99022 at
   Reference +10 dB (AES17 levels: −58 and −8 dBFS RMS).
 - **Status bits.** Each frame copies the status after its block: reference, the real-time warning, failed, the
   failed channel (`failedChannel`, 0-based, −1 when none; the panel names it, "Solve failed on channel 2") and
@@ -226,7 +226,7 @@ The message thread drains it.
   it (Level match on and its switch settled). A channel-mismatched frame carries them too.
 - **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.
 - **Output.** Metering only reads, so the output is unchanged, bit for bit.
-- **Cost.** Per sample: a peak and a sum of squares for each measured signal. Band activity is read once per block.
+- **Cost.** Per sample: a peak and a sum of squares for each measured signal. Band compression is read once per block.
 - **Clear request.** `requestClearFailure()` may be called from any thread. The audio thread calls `clearFailure()`
   at the start of its next `process()`. `clearFailureRequested()` is true until then.
 

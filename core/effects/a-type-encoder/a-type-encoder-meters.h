@@ -12,12 +12,13 @@
 //     the frame takes the peak as the maximum over channels and each sum of squares from the
 //     louder channel (the larger sum). The level is AES17 (a-type-encoder-calibration.h: a
 //     full-scale sine is 0 dBFS RMS): 10·log10(2·sum/samples) dBFS;
-//   - band activity: per band, the attenuator factor at the band's effective control voltage
-//     (its own, or its linked one when higher: RealtimeEncoder::bandAttenuatorFactor), read once
-//     per channel at the block's end: 1 when
-//     the band passes quiet material at full enhancement, falling towards 0 as its compressor
-//     clamps. Clamped to [0, 1]; the maximum over channels; 0 for a band that is off, and a
-//     channel whose factor is not a number (a failed engine, before its restore) adds nothing;
+//   - band compression: per band, how hard the band's compressor is working, 1 − the attenuator
+//     factor at the band's effective control voltage (its own, or its linked one when higher:
+//     RealtimeEncoder::bandAttenuatorFactor), read once per channel at the block's end: 0 at rest
+//     or on quiet material (the band passes at full enhancement), rising as the compressor clamps,
+//     1 clamped hard. Clamped to [0, 1]; the maximum over channels (the more compressed one); 0 for
+//     a band that is off, and a channel whose factor is not a number (a failed engine, before its
+//     restore) adds nothing;
 //   - the status bits after the block: reference, the real-time warning, the failure flag and its
 //     channel (-1 when none), and the channel-mismatch flag (EffectStatus, a-type-encoder-status.h);
 //   - Level match (plan 2026-12-19-a-type-encoder-level-match): the gain applied to the NR-out side
@@ -27,7 +28,7 @@
 //     emptyFrame().
 // Omits: the effect's loop (a-type-encoder-effect.h) and any ballistics or dB conversion (the reader's).
 // Real-time: every member is noexcept and allocates, locks and throws nothing; per sample, a
-//   peak and a sum of squares per measured signal; band activity once per block.
+//   peak and a sum of squares per measured signal; band compression once per block.
 
 #include "effects/a-type-encoder/a-type-encoder-status.h"
 #include "primitives/metering/frame-ring.h"
@@ -45,7 +46,7 @@ struct MeterFrame {
     float outputPeak;                   // after Output gain (what the block writes)
     double outputSumSquares;
     double cardSumSquares;              // (x * inputGain)^2, louder channel: the ref-level meter's input
-    std::array<float, 4> bandActivity;  // 0..1 per band, max over channels; 0 for a band that is off
+    std::array<float, 4> bandCompression;  // 0..1 per band, max over channels; 0 for a band that is off
     bool reference;                     // EffectStatus::reference after the block
     RealtimeWarning warning;
     bool failed;
@@ -65,7 +66,7 @@ class MeterAccumulator {
 public:
     void begin() noexcept {
         channels_ = {};
-        activity_ = {};
+        compression_ = {};
     }
 
     // x: the channel's input sample before Input gain; xIn: x·g_in (the card level).
@@ -86,12 +87,13 @@ public:
         c.outputSum += v * v;
     }
 
-    // A channel's attenuator factor for band b (0-3); `on`: the band is summed. A factor that is
-    // not a number adds nothing.
+    // A channel's attenuator factor for band b (0-3); `on`: the band is summed. Accumulates the
+    // compression, 1 − the factor clamped to [0, 1]; a factor that is not a number adds nothing.
     void bandFactor(std::size_t b, bool on, double factor) noexcept {
         if (!on || !(factor == factor)) return;
         const double clamped = factor < 0.0 ? 0.0 : factor > 1.0 ? 1.0 : factor;
-        if (clamped > activity_[b]) activity_[b] = clamped;
+        const double compression = 1.0 - clamped;
+        if (compression > compression_[b]) compression_[b] = compression;
     }
 
     MeterFrame frame(int samples, int channels, const EffectStatus& s) const noexcept {
@@ -107,11 +109,11 @@ public:
         }
         f.inputPeak = static_cast<float>(inPeak);
         f.outputPeak = static_cast<float>(outPeak);
-        for (std::size_t b = 0; b < 4; ++b) f.bandActivity[b] = static_cast<float>(activity_[b]);
+        for (std::size_t b = 0; b < 4; ++b) f.bandCompression[b] = static_cast<float>(compression_[b]);
         return f;
     }
 
-    // A frame with no levels and no band activity, the status bits from s (the channel-mismatch
+    // A frame with no levels and no band compression, the status bits from s (the channel-mismatch
     // block, which runs nothing).
     static MeterFrame emptyFrame(int samples, const EffectStatus& s) noexcept {
         MeterFrame f{};
@@ -129,7 +131,7 @@ private:
         double inputPeak = 0.0, inputSum = 0.0, cardSum = 0.0, outputPeak = 0.0, outputSum = 0.0;
     };
     std::array<Channel, 2> channels_{};
-    std::array<double, 4> activity_{};
+    std::array<double, 4> compression_{};
 };
 
 }  // namespace acfx::a_type_encoder_effect

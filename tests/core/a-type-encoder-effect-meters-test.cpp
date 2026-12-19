@@ -13,12 +13,12 @@
 //     (x·g_in) reads 6 dB above the input at Input +6 dB; stereo takes the louder channel; mono
 //     fills its frames from channel 0 alone (ruling R2: the levels equal those computed from
 //     channel 0's input and output);
-//   - band activity (the attenuator factor at the band's effective control voltage: its own, or its
-//     linked one when that is higher, ruling R4): band 4 alone,
-//     a 10 kHz tone 40 dB below Reference reads at least 0.5 and more than twice the activity of
-//     one 10 dB above; a band that is off reads exactly 0; linked (ruling R4), the factor is at the
-//     attenuator's effective control voltage, max(linked, own), so with a loud left and a quiet
-//     right channel the frame reads the loud channel's factor, not the quiet channel's own;
+//   - band compression (1 − the attenuator factor at the band's effective control voltage: its own,
+//     or its linked one when that is higher, ruling R4): band 4 alone, a 10 kHz tone 40 dB below
+//     Reference reads at most 0.5 and the tone 10 dB above reads more than 0.3 higher; a band that is
+//     off reads exactly 0; linked (ruling R4), the factor is at the attenuator's effective control
+//     voltage, so with a loud left and a quiet right channel the frame reads the loud channel's
+//     compression, not the quiet channel's own; unlinked, the more compressed channel's;
 //   - status bits: reference, failed and channelMismatch as EffectStatus has them after the block;
 //     requestClearFailure clears the flag at the start of the next block (clearFailureRequested
 //     true until then, ruling R1); a mismatched block pushes a flagged frame with no levels;
@@ -137,7 +137,7 @@ TEST_CASE("meters: card level follows Input gain") {
     CHECK(std::fabs(levelDb(f.cardSumSquares, f.samples) - levelDb(f.inputSumSquares, f.samples) - 6.0) <= 0.05);
 }
 
-TEST_CASE("meters: a quiet band reads high activity and a loud one low") {
+TEST_CASE("meters: a quiet band reads low compression and a loud one high") {
     const auto band4After = [](double relativeToReferenceDb) {
         ATypeEncoderEffect e;
         e.applyPreset(fx::kPresets[3]);  // Air: band 4 alone
@@ -149,15 +149,15 @@ TEST_CASE("meters: a quiet band reads high activity and a loud one low") {
         REQUIRE_FALSE(e.status().failed);
         MESSAGE("Reference " << relativeToReferenceDb << " dB: band 4 attenuator factor (unclamped) "
                              << e.engine(0).bandAttenuatorFactor(4));
-        return frames.back().bandActivity[3];
+        return frames.back().bandCompression[3];
     };
     const float quiet = band4After(-40.0), loud = band4After(10.0);
-    MESSAGE("band 4 activity: quiet (Reference -40 dB) " << quiet << ", loud (Reference +10 dB) " << loud);
-    CHECK(quiet >= 0.5f);
-    CHECK(quiet > 2.0f * loud);
+    MESSAGE("band 4 compression: quiet (Reference -40 dB) " << quiet << ", loud (Reference +10 dB) " << loud);
+    CHECK(quiet <= 0.5f);
+    CHECK(loud > quiet + 0.3f);
 }
 
-TEST_CASE("meters: linked, band activity is at the effective control voltage") {
+TEST_CASE("meters: linked, band compression is at the effective control voltage") {
     ATypeEncoderEffect e;
     e.applyPreset(fx::kPresets[3]);  // Air: band 4 alone
     setPlain(e, acfx::kATypeStereoLink, 1.0f);  // before prepare: settled
@@ -168,17 +168,33 @@ TEST_CASE("meters: linked, band activity is at the effective control voltage") {
     REQUIRE_FALSE(e.status().failed);
     const std::vector<fx::MeterFrame> frames = drainAll(e);
     REQUIRE_FALSE(frames.empty());
-    const float activity = frames.back().bandActivity[3];
+    const float compression = frames.back().bandCompression[3];
     const auto& loud = e.engine(0).compressor(4);
     const auto& quiet = e.engine(1).compressor(4);
-    const double loudOwn = loud.attenuatorFactor(loud.controlVolts());
-    const double quietOwn = quiet.attenuatorFactor(quiet.controlVolts());
-    const double effective = std::max(e.engine(0).bandAttenuatorFactor(4), e.engine(1).bandAttenuatorFactor(4));
-    MESSAGE("linked band 4: frame " << activity << ", loud channel's own " << loudOwn << ", quiet channel's own " << quietOwn);
-    CHECK(activity == static_cast<float>(effective));
-    CHECK(static_cast<double>(activity) == doctest::Approx(loudOwn).epsilon(0.01));
-    CHECK(quietOwn > 0.5);
-    CHECK(static_cast<double>(activity) < 0.1 * quietOwn);
+    const double loudOwn = 1.0 - loud.attenuatorFactor(loud.controlVolts());
+    const double quietOwn = 1.0 - quiet.attenuatorFactor(quiet.controlVolts());
+    const double factor0 = e.engine(0).bandAttenuatorFactor(4), factor1 = e.engine(1).bandAttenuatorFactor(4);
+    MESSAGE("linked band 4: frame " << compression << ", loud channel's own " << loudOwn << ", quiet channel's own " << quietOwn);
+    CHECK(compression == static_cast<float>(1.0 - std::min(factor0, factor1)));
+    CHECK(static_cast<double>(compression) == doctest::Approx(loudOwn).epsilon(0.01));
+    CHECK(quietOwn < 0.5);
+}
+
+TEST_CASE("meters: unlinked stereo takes the more compressed channel") {
+    ATypeEncoderEffect e;
+    e.applyPreset(fx::kPresets[3]);  // Air: band 4 alone
+    setPlain(e, acfx::kATypeStereoLink, 0.0f);  // before prepare: settled
+    e.prepare(acfx::ProcessContext{kRate, 480, 2});
+    const int n = static_cast<int>(0.5 * kRate);
+    std::vector<float> l = sineRms(-18.0 - 40.0, 10000.0, n), r = sineRms(-18.0 + 10.0, 10000.0, n);
+    runBlocks(e, l, &r, 480, [] {});
+    REQUIRE_FALSE(e.status().failed);
+    const std::vector<fx::MeterFrame> frames = drainAll(e);
+    REQUIRE_FALSE(frames.empty());
+    const double factor0 = e.engine(0).bandAttenuatorFactor(4), factor1 = e.engine(1).bandAttenuatorFactor(4);
+    MESSAGE("unlinked band 4: frame " << frames.back().bandCompression[3] << ", factors " << factor0 << " and " << factor1);
+    CHECK(factor1 < factor0);
+    CHECK(frames.back().bandCompression[3] == static_cast<float>(1.0 - std::min(factor0, factor1)));
 }
 
 TEST_CASE("meters: a band that is off reads 0") {
@@ -189,10 +205,13 @@ TEST_CASE("meters: a band that is off reads 0") {
     const std::vector<fx::MeterFrame> frames = drainAll(e);
     REQUIRE(frames.size() == 10);
     for (const fx::MeterFrame& f : frames) {
-        CHECK(f.bandActivity[0] == 0.0f);
-        CHECK(f.bandActivity[1] == 0.0f);
-        CHECK(f.bandActivity[2] > 0.0f);
-        CHECK(f.bandActivity[3] > 0.0f);
+        CHECK(f.bandCompression[0] == 0.0f);
+        CHECK(f.bandCompression[1] == 0.0f);
+        for (std::size_t b : {2u, 3u}) {  // on, a -18 dBFS 1 kHz sine may not compress them: finite, in range
+            CHECK(std::isfinite(f.bandCompression[b]));
+            CHECK(f.bandCompression[b] >= 0.0f);
+            CHECK(f.bandCompression[b] <= 1.0f);
+        }
     }
 }
 
@@ -299,7 +318,7 @@ TEST_CASE("meters: a mismatched block pushes a flagged frame with no levels") {
     CHECK(f.outputPeak == 0.0f);
     CHECK(f.outputSumSquares == 0.0);
     CHECK(f.cardSumSquares == 0.0);
-    for (float a : f.bandActivity) CHECK(a == 0.0f);
+    for (float a : f.bandCompression) CHECK(a == 0.0f);
 }
 
 TEST_CASE("meters: a full ring drops without blocking") {

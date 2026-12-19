@@ -22,7 +22,7 @@ struct MeterReading {
     double inputPeakDbfs;
     double outputPeakDbfs;
     double cardDbfs;        // AES17 RMS of the card level (x·g_in)
-    std::array<double, 4> bandActivity;  // 0..1 per band, max over the frames
+    std::array<double, 4> bandCompression;  // 0..1 per band, max over the frames
     bool reference;
     a_type_encoder_effect::RealtimeWarning warning;
     bool failed;
@@ -35,7 +35,7 @@ struct MeterReading {
 };
 
 // Combines every drained frame since the last tick: peaks by max, levels by sum of squares over
-// total samples (AES17 dBFS RMS), band activity by max, status and Level match's gain and state
+// total samples (AES17 dBFS RMS), band compression by max, status and Level match's gain and state
 // from the newest (last) frame. frames == 0 means nothing arrived (the reading's levels are
 // -infinity, its status the idle one, Level match off at 0 dB).
 MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames);

@@ -66,8 +66,8 @@ ate::MeterFrame frame(int samples, double rmsDbfs, float peak) {
 
 TEST_CASE("combine: peaks by max, levels by energy") {
     std::array<ate::MeterFrame, 2> frames{frame(64, -20.0, 0.5f), frame(64, -40.0, 0.25f)};
-    frames[0].bandActivity = {0.1f, 0.9f, 0.0f, 0.2f};
-    frames[1].bandActivity = {0.4f, 0.3f, 0.0f, 0.1f};
+    frames[0].bandCompression = {0.1f, 0.9f, 0.0f, 0.2f};
+    frames[1].bandCompression = {0.4f, 0.3f, 0.0f, 0.1f};
     const MeterReading r = combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size()));
     CHECK(r.frames == 2);
     CHECK(r.inputDbfs == doctest::Approx(-22.97).epsilon(0.0005));
@@ -75,9 +75,9 @@ TEST_CASE("combine: peaks by max, levels by energy") {
     CHECK(r.cardDbfs == doctest::Approx(-22.97).epsilon(0.0005));
     CHECK(r.inputPeakDbfs == doctest::Approx(20.0 * std::log10(0.5)));
     CHECK(r.outputPeakDbfs == doctest::Approx(20.0 * std::log10(0.5)));
-    CHECK(r.bandActivity[0] == doctest::Approx(0.4));
-    CHECK(r.bandActivity[1] == doctest::Approx(0.9));
-    CHECK(r.bandActivity[3] == doctest::Approx(0.2));
+    CHECK(r.bandCompression[0] == doctest::Approx(0.4));
+    CHECK(r.bandCompression[1] == doctest::Approx(0.9));
+    CHECK(r.bandCompression[3] == doctest::Approx(0.2));
 }
 
 TEST_CASE("combine: no frames gives -inf levels and frames == 0") {
