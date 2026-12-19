@@ -256,6 +256,9 @@ void PanelFace::refreshLink() {
 void PanelFace::choosePreset(int index) {
     if (index < 0 || index >= processor_.getNumPrograms()) return;
     processor_.setCurrentProgram(index);
+    // The choice came from the panel, not the host (message thread): tell the host the program
+    // changed. A program the host sets needs no such note, so it lives here, not in the processor.
+    processor_.updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withProgramChanged(true));
     const juce::ScopedValueSetter<bool> guard(syncingPreset_, true);
     preset_.setSelectedId(processor_.getCurrentProgram() + 1, juce::dontSendNotification);
 }
