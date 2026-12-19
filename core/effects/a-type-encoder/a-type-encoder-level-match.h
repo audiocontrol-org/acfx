@@ -16,7 +16,7 @@
 //   sums stay comparable.
 // Omits: the switch's 20 ms ramp, the NR in/out decision and the meter feed (the effect's);
 //   channel weighting (all 1).
-// Real-time: measure, measureDryOnly, endSample and the accessors are noexcept and allocate
+// Real-time: measure, skipChannel, endSample and the accessors are noexcept and allocate
 //   nothing; one pow per sample while g is moving, none while it is still. prepare may throw.
 
 #include <algorithm>
@@ -58,11 +58,9 @@ public:
         wet_.push(channel, wet);
     }
 
-    // For a channel whose encoded signal is not measured this sample: neither meter hears it.
-    // The dry sample is accepted for call-site symmetry with measure() and is not used.
-    void measureDryOnly(int channel, double /*dry*/) noexcept {
-        wet_.push(channel, 0.0);
-    }
+    // For a channel whose encoded signal is not measured this sample (failed this block): neither
+    // meter hears it (the wet meter is pushed a zero, the dry meter is not pushed).
+    void skipChannel(int channel) noexcept { wet_.push(channel, 0.0); }
 
     void endSample(bool dryAudible) noexcept {
         dry_.endSample();

@@ -28,8 +28,9 @@
 //   - Level match (plan 2026-12-19-a-type-encoder-level-match, Task 3): the dry (NR-out) side is
 //     scaled by f to the encoded signal's K-weighted short-term loudness (a-type-encoder-level-
 //     match.h measures x and processed, the wet path with Output gain, on every sample, NR in or
-//     out; a channel failed this block is measured dry only); the switch ramps f between 1 and
-//     the tracker's gain over 20 ms; the output mix is a-type-encoder-effect-mix.h's. With NR
+//     out; a channel failed this block is not measured, neither its dry nor its encoded signal);
+//     the switch ramps f between 1 and the tracker's gain over 20 ms; the output mix is
+//     a-type-encoder-effect-mix.h's. With NR
 //     fully in, or Level match off (f exactly 1), the output is bit-identical to before;
 //   - failure (§8): when a channel's engine records a decision-7 failure, that channel's wet output
 //     is silenced for the rest of the block (its output is (1 − wet)·f·x: 0 when not bypassed, the
@@ -213,7 +214,7 @@ public:
                 meters_.input(ch, x, xIn);
                 if (c.failedThisBlock) {
                     *s = static_cast<float>(a_type_encoder_effect::dryOnly(wet, x, f));
-                    levelMatch_.measureDryOnly(ch, x);
+                    levelMatch_.skipChannel(ch);
                 } else {
                     if (linkActive_) {
                         const ChannelState& other = channels_state_[static_cast<std::size_t>(1 - ch)];
@@ -227,7 +228,7 @@ public:
                     if (!c.engine.status().ok()) {
                         fail(ch);
                         *s = static_cast<float>(a_type_encoder_effect::dryOnly(wet, x, f));
-                        levelMatch_.measureDryOnly(ch, x);
+                        levelMatch_.skipChannel(ch);
                     } else {
                         const double processed = (t.pin4 / k) * gOut;
                         *s = static_cast<float>(a_type_encoder_effect::mixOutput(wet, processed, x, f));
