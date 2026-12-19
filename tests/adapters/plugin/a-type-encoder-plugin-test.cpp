@@ -76,6 +76,7 @@ std::vector<Row> designTable() {
         cont("Band 3 correction gain", -12.0, 6.0, 0.0, " dB"),
         cont("Band 4 correction gain", -12.0, 6.0, 0.0, " dB"),
         cont("Detector timing", 0.25, 4.0, 1.0, " \xc3\x97"),  // ×
+        sw("Level match", offOn, 1),  // level match plan 2026-12-19: appended, default on
     };
 }
 
@@ -212,7 +213,8 @@ TEST_CASE("plugin parameter IDs are pinned (version 1, the table's names)") {
     auto proc = makeProcessor(juce::AudioChannelSet::stereo());
     const std::vector<std::string> ids{"Input", "Output", "Reference", "Band 1", "Band 2", "Band 3", "Band 4", "Amount",
                                        "Stereo link", "Bypass", "Band 1 correction gain", "Band 2 correction gain",
-                                       "Band 3 correction gain", "Band 4 correction gain", "Detector timing"};
+                                       "Band 3 correction gain", "Band 4 correction gain", "Detector timing",
+                                       "Level match"};
     const auto& params = proc->getParameters();
     REQUIRE(params.size() == static_cast<int>(ids.size()));
     for (std::size_t i = 0; i < ids.size(); ++i) {

@@ -87,7 +87,7 @@ TEST_CASE("host parameters: Bypass, 20 ms after it is switched on, passes the in
 TEST_CASE("host parameters: only changed values are pushed, an unchanged block pushes nothing") {
     auto proc = makePrepared(juce::AudioChannelSet::stereo());
     runSine(*proc, 2, 1);
-    CHECK(proc->lastParameterPushCount() == 15);  // every value, after prepare
+    CHECK(proc->lastParameterPushCount() == static_cast<int>(acfx::kATypeParamCount));  // every value, after prepare
     runSine(*proc, 2, 1);
     CHECK(proc->lastParameterPushCount() == 0);
     setPlain(*proc, "Amount", 50.0f);

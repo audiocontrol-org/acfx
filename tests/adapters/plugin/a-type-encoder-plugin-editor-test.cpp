@@ -62,6 +62,9 @@ TEST_CASE("every parameter has a bound control") {
     for (auto* b : bound) ids.insert(b->parameterId().toStdString());
     std::set<std::string> names;
     for (const auto& d : acfx::kATypeEncoderParams) names.insert(std::string(d.name));
+    // Level match has no panel control until the level match plan's Task 4 (the panel UI) binds it;
+    // that task removes this exclusion.
+    names.erase(std::string(acfx::kATypeEncoderParams[acfx::kATypeLevelMatch].name));
     CHECK(bound.size() == names.size());
     CHECK(ids == names);
 }
