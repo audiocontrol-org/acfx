@@ -210,7 +210,8 @@ The message thread drains it.
 
   Measured with band 4 alone and a 10 kHz tone, after 0.5 s at 48 kHz: 1.00000 at Reference −40 dB and 0.00978 at
   Reference +10 dB (AES17 levels: −58 and −8 dBFS RMS).
-- **Status bits.** Each frame copies the status after its block: reference, the real-time warning, failed and
+- **Status bits.** Each frame copies the status after its block: reference, the real-time warning, failed, the
+  failed channel (`failedChannel`, 0-based, −1 when none; the panel names it, "Solve failed on channel 2") and
   channel mismatch. A channel-mismatched block pushes a frame with no levels.
 - **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.
 - **Output.** Metering only reads, so the output is unchanged, bit for bit.

@@ -13,7 +13,8 @@
 //     (x·g_in) reads 6 dB above the input at Input +6 dB; stereo takes the louder channel; mono
 //     fills its frames from channel 0 alone (ruling R2: the levels equal those computed from
 //     channel 0's input and output);
-//   - band activity (the attenuator factor at the band's running control voltage): band 4 alone,
+//   - band activity (the attenuator factor at the band's effective control voltage: its own, or its
+//     linked one when that is higher, ruling R4): band 4 alone,
 //     a 10 kHz tone 40 dB below Reference reads at least 0.5 and more than twice the activity of
 //     one 10 dB above; a band that is off reads exactly 0; linked (ruling R4), the factor is at the
 //     attenuator's effective control voltage, max(linked, own), so with a loud left and a quiet
