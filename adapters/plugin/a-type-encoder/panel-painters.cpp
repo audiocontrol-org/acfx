@@ -7,6 +7,8 @@
 
 #include "panel-look-and-feel.h"
 
+#include "band-lamp-look.h"
+
 #include <array>
 #include <cmath>
 
@@ -93,12 +95,12 @@ void PanelLookAndFeel::paintChevron(juce::Graphics& g, juce::Rectangle<float> bo
 // §7 The lit square button.
 void PanelLookAndFeel::paintLitButton(juce::Graphics& g, juce::Rectangle<float> bezel, const LitButtonLook& look) const {
     const Lens& L = kLenses[look.lens];
-    const float a = juce::jlimit(0.0f, 1.0f, look.activity);
-    if (look.on) {
+    const LampPaint lamp =
+        lampPaint(L, look.carriesActivity ? LampKind::band : LampKind::nrInOut, look.on, look.activity, look.pressed);
+    if (lamp.haloPainted) {  // §7.3: painted before the bezel so it spills around it
         juce::Path halo;
         halo.addRoundedRectangle(bezel.withSizeKeepingCentre(64.0f, 64.0f), 6.0f);
-        const float alpha = juce::jlimit(0.0f, 1.0f, 0.25f + 0.65f * a - (look.pressed ? 0.1f : 0.0f));
-        glow(g, halo, L.lens.withAlpha(alpha), 4.0f + 18.0f * a);
+        glow(g, halo, L.lens.withAlpha(lamp.haloOpacity), lamp.haloRadius);
     }
     g.setColour(kBezel);
     g.fillRoundedRectangle(bezel, 5.0f);
@@ -106,11 +108,10 @@ void PanelLookAndFeel::paintLitButton(juce::Graphics& g, juce::Rectangle<float> 
     g.drawRoundedRectangle(bezel.reduced(0.5f), 4.5f, 1.0f);
 
     const juce::Rectangle<float> lens = bezel.reduced(6.0f).translated(0.0f, look.pressed ? 1.0f : 0.0f);
-    if (look.on) {
-        const juce::Colour core = L.lens.interpolatedWith(L.core, 0.5f + 0.5f * a);
-        juce::ColourGradient fill(core, lens.getCentre(), L.edge, lens.getCentre().translated(0.72f * lens.getWidth(), 0.0f),
-                                  true);
-        fill.addColour(0.6, L.lens);
+    if (lamp.lit) {
+        juce::ColourGradient fill(lamp.stops[0], lens.getCentre(), lamp.stops[2],
+                                  lens.getCentre().translated(0.72f * lens.getWidth(), 0.0f), true);
+        fill.addColour(0.6, lamp.stops[1]);
         g.setGradientFill(fill);
     } else {
         g.setGradientFill(juce::ColourGradient(L.unlit.interpolatedWith(juce::Colours::white, 0.1f), lens.getTopLeft(), L.unlit,
@@ -118,11 +119,15 @@ void PanelLookAndFeel::paintLitButton(juce::Graphics& g, juce::Rectangle<float> 
     }
     g.fillRoundedRectangle(lens, 2.0f);
     // Concentric ring texture at insets 5, 10, 15, 20 (stroke centres half a pixel in).
-    g.setColour(juce::Colours::white.withAlpha(look.on ? 0.12f : 0.025f));
+    g.setColour(juce::Colours::white.withAlpha(lamp.ringAlpha));
     const std::array<float, 4> radii{1.75f, 1.5f, 1.25f, 1.0f};
     for (std::size_t i = 0; i < 4; ++i) {
         const float inset = 5.5f + 5.0f * static_cast<float>(i);
-        g.drawRoundedRectangle(lens.reduced(inset), look.on ? radii[i] : 1.0f, 1.0f);
+        g.drawRoundedRectangle(lens.reduced(inset), lamp.lit ? radii[i] : 1.0f, 1.0f);
+    }
+    if (lamp.veil) {  // §7.7: a press reads even at rest or off; over the fill and rings, under the gloss
+        g.setColour(juce::Colours::black.withAlpha(0.12f));
+        g.fillRoundedRectangle(lens, 2.0f);
     }
     g.setGradientFill(juce::ColourGradient(juce::Colours::white.withAlpha(0.14f), lens.getTopLeft(),
                                            juce::Colours::white.withAlpha(0.0f),

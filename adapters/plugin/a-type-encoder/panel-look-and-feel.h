@@ -31,7 +31,8 @@ inline const juce::Identifier kPresetModified{"acfxModified"};
 struct LitButtonLook {
     std::size_t lens = 0;      // panel::kLenses index
     bool on = false;
-    float activity = 0.0f;     // 0..1, already smoothed (bands); NR in-out passes its fixed 0.2
+    bool carriesActivity = true;  // a band (§7.2-7.5); false: NR in-out, a plain on/off lamp (§7.6)
+    float activity = 0.0f;     // a band's smoothed activity a, 0..1 (the painter eases it, §7.4)
     bool pressed = false;
     bool hover = false;
     bool keyboardFocus = false;

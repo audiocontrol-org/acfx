@@ -277,9 +277,10 @@ void PanelFace::update(const MeterReading& r, double dt, const std::string& prep
     outputMeter_.step(r.outputDbfs, r.outputPeakDbfs, dt);
     const float reference = parameters_.plain(kATypeReference);
     refMeter_.step(r.cardDbfs, static_cast<double>(reference), dt);
-    for (std::size_t b = 0; b < 4; ++b) buttons_[b + 1]->stepActivity(static_cast<float>(r.bandCompression[b]), dt);
-    // §16: bright while NR is out (Bypass on).
-    levelMatchReadout_.update(r, parameters_.plain(kATypeBypass) >= 0.5f);
+    // §7.5 / §16: NR out (Bypass on) holds the bands at rest and brightens the Level match readout.
+    const bool nrOut = parameters_.plain(kATypeBypass) >= 0.5f;
+    for (std::size_t b = 0; b < 4; ++b) buttons_[b + 1]->stepActivity(static_cast<float>(r.bandCompression[b]), dt, nrOut);
+    levelMatchReadout_.update(r, nrOut);
 
     bool changed = false;
     if (r.frames > 0 && r.reference != refLit_) {

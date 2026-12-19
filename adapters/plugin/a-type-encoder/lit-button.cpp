@@ -19,6 +19,7 @@ LitButton::LitButton(PanelLookAndFeel& lookAndFeel, juce::RangedAudioParameter& 
       attachment_(parameter, [this](float value) {
           const bool paramOn = value >= 0.5f;
           setToggleState(paramOn != litWhenParameterOff_, juce::dontSendNotification);
+          if (!getToggleState()) activity_ = 0.0f;  // §7.1: a band that is off shows no activity
           repaint();
       }) {
     setTitle(title);
@@ -47,8 +48,13 @@ juce::Rectangle<float> LitButton::bezelBounds() const {
 
 bool LitButton::hitTest(int x, int y) { return bezelBounds().contains(static_cast<float>(x), static_cast<float>(y)); }
 
-void LitButton::stepActivity(float target, double dtSeconds) {
-    const float wanted = getToggleState() ? juce::jlimit(0.0f, 1.0f, target) : 0.0f;
+void LitButton::stepActivity(float target, double dtSeconds, bool nrOut) {
+    if (!getToggleState()) {
+        if (activity_ > 0.0f) repaint();
+        activity_ = 0.0f;
+        return;
+    }
+    const float wanted = nrOut ? 0.0f : juce::jlimit(0.0f, 1.0f, target);
     const double tau = wanted > activity_ ? 0.030 : 0.300;
     const float k = static_cast<float>(1.0 - std::exp(-std::max(0.0, dtSeconds) / tau));
     float next = activity_ + (wanted - activity_) * k;
@@ -74,7 +80,8 @@ void LitButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {
     LitButtonLook look;
     look.lens = lens_;
     look.on = getToggleState();
-    look.activity = carriesActivity_ ? activity_ : kNrActivity;
+    look.carriesActivity = carriesActivity_;
+    look.activity = carriesActivity_ ? activity_ : 0.0f;
     look.pressed = down;
     look.hover = highlighted;
     look.keyboardFocus = hasKeyboardFocus(false);

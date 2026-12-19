@@ -61,6 +61,7 @@ acfx_add_effect_plugin(
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-look-and-feel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-painters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/lit-button.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/band-lamp-look.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/level-match.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-knob.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/level-meter.cpp
