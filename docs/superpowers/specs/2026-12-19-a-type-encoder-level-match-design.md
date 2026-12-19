@@ -57,10 +57,29 @@ judgements free of the loudness bias. Ideally, it would be switchable."
     loudness per signal. One gain then applies to both channels, so the stereo image is not shifted.
 - **Averaging:** about 3 s, the short-term loudness window. The window's shape (sliding, or a block-sum ring) is
   the builder's choice, within the limits in §6.
-- **Gain:** g_dB = L_wet − L_dry, clamped to ±12 dB, then slewed so it never jumps. A slew of about 1 dB/s
-  upward and 1 dB/s downward is the builder's starting value, recorded in the README.
-- **Hold:** when either signal is below an absolute gate of about −70 LUFS (BS.1770's absolute gate), g holds its
-  last value. Silence and fade-outs don't move it. Before the first gated measurement after prepare, g is 0 dB.
+- **Gain:** the target is g_dB = L_wet − L_dry, clamped to ±12 dB.
+- **How g moves (builder check, controller's call):**
+  - While the dry signal is audible (wet < 1), g is slew-limited so it never jumps. The builder starts at about
+    1 dB/s each way and records the value in the README.
+  - While NR is fully in (wet = 1), the dry term is zero, so g follows the target quickly, without the slew
+    limit. Use a short smoothing, about 50 ms, so g stays continuous. The match is then already right when you
+    switch to NR out, however recently the material changed.
+- **Fades (controller's call):** g follows the 3 s measurement down a fade. The encoder's gap really is larger on
+  quieter material, so following it is the correct match for what you are hearing. There is no relative gate. If
+  you switch NR out at the start of a loud passage after a long quiet tail, g corrects at the slew rate. While NR
+  is in, it has already caught up.
+- **Hold:** when either signal is below an absolute gate of about −70 LUFS (BS.1770's absolute gate), the target
+  holds its last value, so silence doesn't move g.
+- **Start and reset (controller's call):**
+  - After `prepare`, which covers a rate or layout change, the filters and loudness history start fresh and g
+    starts at 0 dB.
+  - `reset()` keeps g and the loudness history. The plugin passes the host's reset straight through, and some
+    hosts call it at every transport start, so convergence must not restart on every play.
+- **Switching Level match itself (controller's call):**
+  - The switch ramps the applied gain between 1 and g over the effect's usual 20 ms, like its other switches. It
+    is a deliberate change the operator expects to hear at once.
+  - Off settles at exactly 1.0, which keeps the bit-identical guarantee.
+  - Measurement runs while Level match is off too, so switching it on starts from the current measured gap.
 - **Applied:** the dry term of the crossfade becomes (1 − wet)·g·x.
   - **NR fully in (wet = 1):** the output is exactly today's.
   - **Level match off:** g is exactly 1, so the output is today's bit for bit, including the `dryOnly` failure
@@ -116,8 +135,13 @@ judgements free of the loudness bias. Ideally, it would be switchable."
 - **NR in:** the output is bit-identical with Level match on and off.
 - **Level match off:** the output is bit-identical to the effect before this change, using the existing goldens
   plus a same-machine old-versus-new comparison.
-- **Hold:** silence after program leaves g unchanged, and a fade to silence does not move g past its value at the
-  gate.
+- **Hold:** silence after program leaves g unchanged, and once the signal falls below the gate, g does not move
+  past its value at the gate.
+- **Slew:** while NR is out, g is limited to the slew rate. While NR is in, g reaches its target within about
+  100 ms.
+- **Reset:** `reset()` keeps g. `prepare` starts g at 0 dB.
+- **Switching Level match:** on to off with NR out ramps the gain to exactly 1.0 over 20 ms. Off to on starts from
+  the measured gap.
 - **Clamp:** a gap over 12 dB clamps to ±12, and the slew limit holds.
 - **Block size:** the same input in different block sizes gives an identical output and an identical g.
 - **Real-time:** no allocation in `process()`, using the existing allocation guard tests.
