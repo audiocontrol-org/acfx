@@ -82,7 +82,8 @@ std::unique_ptr<juce::AccessibilityHandler> StereoLinkControl::createAccessibili
 }
 
 AdvancedSection::AdvancedSection(PanelLookAndFeel& lookAndFeel, const PanelParameters& parameters, bool mono)
-    : lookAndFeel_(lookAndFeel), mono_(mono), stereoLink_(lookAndFeel, parameters[kATypeStereoLink]) {
+    : lookAndFeel_(lookAndFeel), mono_(mono), stereoLink_(lookAndFeel, parameters[kATypeStereoLink]),
+      buildLabel_(lookAndFeel) {
     reference_ = std::make_unique<PanelKnob>(lookAndFeel, parameters[kATypeReference], PanelParameters::descriptor(kATypeReference),
                                              kATypeReferencePositions[kATypeReference], advancedStyle("reference"),
                                              formatDbfs, "reference");
@@ -104,6 +105,7 @@ AdvancedSection::AdvancedSection(PanelLookAndFeel& lookAndFeel, const PanelParam
     }
     stereoLink_.setEnabled(!mono_);
     addAndMakeVisible(stereoLink_);
+    addAndMakeVisible(buildLabel_);
     setSize(800, kHeight);
 }
 

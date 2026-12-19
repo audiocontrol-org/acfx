@@ -7,6 +7,7 @@
 // operable, still in the accessibility tree) in mono, following the host's layout while the panel is open.
 
 #include "bound-control.h"
+#include "build-label.h"
 #include "panel-knob.h"
 #include "panel-look-and-feel.h"
 #include "panel-parameters.h"
@@ -60,12 +61,16 @@ public:
     // Focus order (§13): after the main face's controls, from `first`.
     void setFocusOrderFrom(int first);
 
+    // The build identifier in the drawer's bottom-right corner (§17).
+    BuildLabel& buildLabel() noexcept { return buildLabel_; }
+
 private:
     PanelLookAndFeel& lookAndFeel_;
     bool mono_;
     std::unique_ptr<PanelKnob> reference_, timing_;
     std::array<std::unique_ptr<PanelKnob>, 4> correction_;
     StereoLinkControl stereoLink_;
+    BuildLabel buildLabel_;
 };
 
 }  // namespace acfx::plugin

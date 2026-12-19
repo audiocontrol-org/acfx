@@ -1,8 +1,8 @@
 # A-Type Encoder panel: visual design
 
 Status: approved by the operator, 2026-12-18, with the chain-link icon change folded in (§15).
-§16 (Level match, 2026-12-19) extends it within the approved language; the operator has not yet
-reviewed §16.
+§16 (Level match, 2026-12-19) and §17 (build identifier, 2026-12-19) extend it within the
+approved language; the operator has not yet reviewed §16 or §17.
 Source: produced through `/frontend-design` from the panel design record
 (`docs/superpowers/specs/2026-12-18-a-type-encoder-plugin-panel-design.md`, §1, §3, §4, §5, §6.4, §6.5).
 Mockups: `panel-mockup.svg` (main face, 800 × 460) and `panel-mockup-advanced.svg` (advanced open,
@@ -493,3 +493,30 @@ unchanged.
   loudness." It takes keyboard focus so a screen reader user can reach it by Tab; no announcements
   while playing (as the meters, §13).
 - Tab order: preset, NR in-out, **level match, level match gain**, band 1–4, … (§13).
+
+## 17. Build identifier (2026-12-19)
+
+Source: `/frontend-design`, from the operator's request for a way to check, inside a host, which
+build of the plugin is loaded. The advanced drawer shows the build's identifier; it is generated
+at every build (`adapters/plugin/plugin-build-stamp.cmake`), so a rebuilt and reinstalled plugin
+shows a new one. Snapshot: `a-type-encoder-panel-advanced-2x.png`.
+
+- **Text:** "build " + the git short commit, "+dirty" when the working tree had uncommitted
+  changes, ", " and the local date and time to the minute: "build 9439e05, 2026-12-19 11:42",
+  "build 9439e05+dirty, 2026-12-19 11:42". The time is when this state of the tree was first built
+  (a new commit, or a new set of uncommitted changes), so an unchanged rebuild keeps it. ISO date,
+  so it reads the same in every locale; a comma, not a middle dot, between the two parts.
+- **Where:** the drawer's bottom-right corner, right-aligned to the panel's 16 px outer margin
+  (`x 784`, the same right edge as the footer's "advanced" disclosure below it), baseline `y 598`.
+  The corner of the case is where test gear carries its serial plate: information you look for,
+  not a control you use. It sits below the output column's controls and clear of the column rule
+  (which ends at `y 590`, left of the text).
+- **Type and ink:** 10 Regular `legend2`, the meter-scale role (§3): the smallest legend on the
+  panel, quieter than every control name and value, still WCAG AA on `drawer`. No new colour, no
+  rule or box around it.
+- **Calls revised in the self-review:** first centred under stereo link (`x 704`), where it read as
+  a caption of that control; first in `tick` ink, which is under AA for 10 px text.
+- **Behaviour:** painted once through the look-and-feel; the text never changes while the plugin
+  runs (no per-tick work). Accessibility: read-only static text, title "build", value the text;
+  tooltip "The plugin build: its commit and when it was built". It takes no keyboard focus (not a
+  control; the Tab order of §13 is unchanged).

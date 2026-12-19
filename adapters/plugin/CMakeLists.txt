@@ -68,7 +68,22 @@ acfx_add_effect_plugin(
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/advanced-section.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-face.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-footer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/build-label.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/build-identifier.cpp
 )
+# The build identifier the advanced drawer shows (design docs/a-type-encoder/panel-visual-design.md
+# §17): the git short commit, "+dirty", and the date and time, stamped at every build (the header
+# changes only when the tree's state does; only build-identifier.cpp includes it). No git: the
+# build fails.
+set(ACFX_PLUGIN_BUILD_STAMP "${CMAKE_CURRENT_BINARY_DIR}/generated/plugin-build-stamp.h")
+add_custom_target(acfx_plugin_build_stamp
+  COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}" "-DOUTPUT=${ACFX_PLUGIN_BUILD_STAMP}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/plugin-build-stamp.cmake"
+  BYPRODUCTS "${ACFX_PLUGIN_BUILD_STAMP}"
+  COMMENT "Stamping the A-type plugin's build identifier")
+add_dependencies(acfx_plugin_a_type_encoder acfx_plugin_build_stamp)
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/build-identifier.cpp
+  PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/generated")
 # The A-type panel's font (design docs/a-type-encoder/panel-visual-design.md §3): Barlow Semi
 # Condensed Regular, Medium and SemiBold, SIL Open Font License 1.1 (OFL.txt beside the faces;
 # THIRD-PARTY-LICENSES.md), embedded as binary data in this plugin only.
