@@ -74,6 +74,11 @@ uses it too. Nothing else is taken from those plugins.
 - The preset selector is in because §7.5 of the requirements asks for "easy switching between original
   and modified configurations". Choosing a preset goes through the plugin's existing program path
   (`setCurrentProgram`), so it leaves Bypass alone exactly as the host's program list does.
+- **After a control moves off a preset** (designer's call, builder check): the processor keeps its
+  program index, so the selector would otherwise keep naming a preset the settings no longer match.
+  The panel marks it "modified" whenever any parameter the preset sets (`presetSetsParameter`)
+  differs from that preset's value. This is panel-only: the shared processor and state code, used by
+  the SVF and Modulated Delay plugins too, do not change.
 - The advanced controls sit in an "advanced" section, out of the main face (requirements §7.2). How it
   opens (a fold-out, a drawer, a second page) is a `/frontend-design` decision.
 - Every control is bound to its host parameter through the plugin's existing parameter objects, with
@@ -183,8 +188,18 @@ Per acfx design record §7 and its review:
 - **All visual and layout decisions go through `/frontend-design`** (constitution IV), invoked before
   any drawing or layout code is written: palette, typography, sizes, spacing, the look of the lit
   buttons, knobs and meters, how the advanced section opens, window size and whether it resizes.
-- The inputs to that step are §1, §4 and §5, the reference photos of the original unit (operator,
-  conversation 2026-12-18), and the rough arrangement agreed in conversation:
+- The inputs to that step are §1, §4 and §5, the description of the original unit below, and the
+  rough arrangement agreed in conversation.
+- **The original unit's control section** (from the operator's reference photos, conversation
+  2026-12-18; the photos are third-party and are not committed to this repository, by designer's
+  call): a brushed, light-grey aluminium front panel divided into sections by thin black outlines;
+  a row of square, illuminated push buttons with translucent coloured lenses (white, red, green,
+  blue, amber) that show a fine concentric-ring texture when lit, set in black bezels and grouped
+  under small lower-case sans-serif labels with short rules marking groups; a small edgewise level
+  meter with a single calibration mark and a pointer arrow beneath; the input and output level
+  trims as small recessed screwdriver controls. Only the lit square buttons are carried over as a
+  motif (operator, 2026-12-18); the rest is context for `/frontend-design`, not a brief to copy.
+- The rough arrangement:
 
 ```
  ┌──────────────────────────────────────────────────────────────┐
@@ -233,6 +248,8 @@ usable in an ordinary workflow. Those checks follow this round.
 - The gain-link toggle state is saved with the project as editor state.
 - When the gain link's follower clamps, the link keeps the new offset rather than recovering the old.
 - Input/output level meters measure before the Input gain and after the Output gain.
+- The preset selector marks "modified" when the settings leave the chosen preset (panel-only).
+- The original unit is described in text; the third-party photos are not committed.
 
 ## 10. Left to the builder
 
