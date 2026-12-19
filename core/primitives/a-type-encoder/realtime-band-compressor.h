@@ -240,6 +240,8 @@ public:
     double output() const noexcept { return status_.ok() ? output_ : std::numeric_limits<double>::quiet_NaN(); }
     const RealtimeLoopStats& stats() const noexcept { return stats_; }
     const SolveStatus& status() const noexcept { return status_; }
+    // The gain stage's attenuator factor at control voltage controlV (read-only; for metering).
+    double attenuatorFactor(double controlV) const noexcept { return law_.gain.attenuatorFactor(controlV); }
     // The attenuator's corners as absolute lines, ascending (set at prepare).
     const LineCorners& lineCorners() const noexcept { return corners_; }
     // The band's core (for the tests; read-only).

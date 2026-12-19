@@ -279,6 +279,14 @@ public:
         return band < 1 || band > 4 ? std::numeric_limits<double>::quiet_NaN()
                                     : compressors_[static_cast<std::size_t>(band - 1)].controlVolts();
     }
+    // A band's attenuator factor at its running control voltage (band 1-4, on or off): 1 at the
+    // band's baseline control voltage (rest), falling towards 0 as its compressor acts; quiet NaN
+    // for a band outside 1-4 or after the band's failure. Read-only, for metering.
+    double bandAttenuatorFactor(int band) const noexcept {
+        if (band < 1 || band > 4) return std::numeric_limits<double>::quiet_NaN();
+        const Compressor& c = compressors_[static_cast<std::size_t>(band - 1)];
+        return c.attenuatorFactor(c.controlVolts());
+    }
     // Samples rescued since prepare or the last restoreRest, over the four bands.
     std::int64_t rescues() const noexcept {
         std::int64_t n = 0;

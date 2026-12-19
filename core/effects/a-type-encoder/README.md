@@ -184,6 +184,37 @@ these figures are indicative only. The full output, command and machine are reco
 - **Subnormals.** The engine flushes its own subnormals after every sample (`subnormal-flush.h`), so no adapter needs
   FTZ/DAZ.
 
+## Metering
+
+Plugin panel plan, Task 2 (`a-type-encoder-meters.h`). After every processed block the effect pushes one
+`MeterFrame` into `meterRing()`, a lock-free single-producer ring of 1024 frames (`primitives/metering/frame-ring.h`).
+The message thread drains it.
+
+- **Levels.** Each channel keeps a running peak and sum of squares of three signals:
+  - the input, before Input gain;
+  - the card level, x·g_in, which feeds the reference-level meter;
+  - the written output.
+
+  The frame's peak is the maximum over channels. Each sum of squares comes from the louder channel. The level in
+  dB RMS relative to full scale is 10·log10(sum/samples). Relative to a full-scale sine it is 10·log10(2·sum/samples),
+  3.01 dB higher.
+- **Band activity.** For each band, the attenuator factor at the band's running control voltage
+  (`RealtimeEncoder::bandAttenuatorFactor`), read once per channel at the end of the block:
+  - near 1 when the band passes quiet material at full enhancement;
+  - falling towards 0 as the band's compressor clamps;
+  - clamped to [0, 1], taking the maximum over channels;
+  - 0 for a band that is off. A failed channel, not yet restored, adds nothing.
+
+  Measured with band 4 alone and a 10 kHz tone, after 0.5 s at 48 kHz: 1.00000 at Reference −40 dB and 0.00778 at
+  Reference +10 dB.
+- **Status bits.** Each frame copies the status after its block: reference, the real-time warning, failed and
+  channel mismatch. A channel-mismatched block pushes a frame with no levels.
+- **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.
+- **Output.** Metering only reads, so the output is unchanged, bit for bit.
+- **Cost.** Per sample: a peak and a sum of squares for each measured signal. Band activity is read once per block.
+- **Clear request.** `requestClearFailure()` may be called from any thread. The audio thread calls `clearFailure()`
+  at the start of its next `process()`. `clearFailureRequested()` is true until then.
+
 ## Presets and classes (design §9)
 
 | Preset | Bands | Class |
@@ -213,6 +244,9 @@ these figures are indicative only. The full output, command and machine are reco
   build without the measured flags.
 - **Ceiling rows that are not monotonic** (marked \*): levels above the pinned ceiling passed again. They are pinned
   as the search found them, and their treatment is open (design §13).
+- **Ceilings read slightly optimistic with metering.** The pinned ceilings were measured before the meter feed
+  existed. Metering adds a small per-sample and per-block cost, and the ceilings were not re-measured
+  (operator, 2026-12-18: meters kept cheap, no re-measurement this round).
 
 ## The `atype` CLI (`adapters/cli/`)
 

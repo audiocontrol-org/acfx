@@ -14,6 +14,11 @@
 //   captured before any assertion. A fourth stock encoder runs the same input through process() in
 //   64-sample blocks inside the region (equal to processSample(), checked after). Then: 0 allocations, every output finite (an off band's control
 //   voltage is NaN by design and is excluded), every status clear.
+//   The effect's meter feed (plugin panel plan docs/superpowers/plans/2026-12-18-a-type-encoder-
+//   plugin-panel.md, Task 2): with its meter ring filled outside the region (1024 blocks, never
+//   drained), one more block and one channel-mismatched block through process() inside it allocate
+//   nothing, and both frames are dropped and counted. (The effect's process across rates,
+//   transitions and a failure is checked in a-type-encoder-effect-transitions-test.cpp.)
 // Omits: the cost per sample and the real-time target (≤ 50% of one core with a worst-case
 //   single-sample check), which belong to the later reformulation (operator note); this test
 //   checks safety only. Locks are not counted (the lab takes none; nothing here could observe
@@ -22,6 +27,8 @@
 #include <doctest/doctest.h>
 
 #include "dsp/span.h"
+#include "effects/a-type-encoder/a-type-encoder-effect.h"
+#include "effects/a-type-encoder/a-type-encoder-meters.h"
 #include "labs/a-type-encoder/band-compressor.h"
 #include "labs/a-type-encoder/detector-circuit.h"
 #include "labs/a-type-encoder/encoder.h"
@@ -31,6 +38,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -216,6 +224,37 @@ TEST_CASE("the allocation sentinel counts an over-aligned allocation") {
     const std::size_t deallocations = AllocationSentinel::deallocations();
     CHECK(allocations == 1);
     CHECK(deallocations == 1);
+}
+
+TEST_CASE("the effect's process allocates nothing when its frame meets a full meter ring") {
+    for (int channels : {1, 2}) {
+        CAPTURE(channels);
+        constexpr int kSmall = 16;
+        const std::unique_ptr<acfx::ATypeEncoderEffect> e = std::make_unique<acfx::ATypeEncoderEffect>();
+        e->prepare(acfx::ProcessContext{kRateHz, kSmall, channels});
+        std::array<std::vector<float>, 2> x;
+        for (std::vector<float>& c : x) {
+            c.assign(kSmall, 0.0f);
+            for (int n = 0; n < kSmall; ++n) c[static_cast<std::size_t>(n)] = static_cast<float>(0.1 * std::sin(2.0 * kPi * 1000.0 * n / kRateHz));
+        }
+        float* chans[2] = {x[0].data(), x[1].data()};
+        // Outside the measured region: fill the ring (never drained).
+        for (std::size_t blk = 0; blk < acfx::a_type_encoder_effect::kMeterRingCapacity; ++blk) {
+            acfx::AudioBlock io(chans, channels, kSmall);
+            e->process(io);
+        }
+        REQUIRE(e->meterRing().dropped() == 0);
+        AllocationSentinel::reset();
+        {
+            acfx::AudioBlock io(chans, channels, kSmall);
+            e->process(io);
+            acfx::AudioBlock wrong(chans, 3 - channels, kSmall);  // the channel-mismatch frame too
+            e->process(wrong);
+        }
+        const std::size_t allocations = AllocationSentinel::allocations();
+        CHECK(allocations == 0);
+        CHECK(e->meterRing().dropped() == 2);
+    }
 }
 
 }  // TEST_SUITE

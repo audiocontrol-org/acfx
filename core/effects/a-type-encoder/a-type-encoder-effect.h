@@ -37,7 +37,12 @@
 //   from the prepared one is a precondition failure: nothing runs, the block is silent, and the
 //   status's channelMismatch flag (sticky until clearFailure) and counter record it.
 // Presets (a-type-encoder-presets.h): applyPreset writes every parameter but Bypass as one transaction.
-// Omits: metering and the editor (Milestone 3).
+//   - metering (plugin panel plan docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md,
+//     Task 2; a-type-encoder-meters.h): one MeterFrame per block (levels in, at the card and out;
+//     band activity; the status bits) pushed into meterRing(), never blocking (a full ring drops and
+//     counts); metering only reads, so the output is unchanged. requestClearFailure (any thread)
+//     asks the audio thread to clearFailure at the start of its next process.
+// Omits: the editor (Milestone 3).
 // Real-time: prepare may throw and allocate (it builds the shared tables once per process);
 //   process, setParameter and the accessors allocate, lock and throw nothing.
 
@@ -47,6 +52,7 @@
 #include "dsp/span.h"
 #include "effects/a-type-encoder/a-type-encoder-calibration.h"
 #include "effects/a-type-encoder/a-type-encoder-configuration.h"
+#include "effects/a-type-encoder/a-type-encoder-meters.h"
 #include "effects/a-type-encoder/a-type-encoder-parameters.h"
 #include "effects/a-type-encoder/a-type-encoder-presets.h"
 #include "effects/a-type-encoder/a-type-encoder-status.h"
@@ -54,6 +60,7 @@
 #include "primitives/a-type-encoder/realtime-encoder.h"
 
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -160,6 +167,7 @@ public:
     }
 
     void process(AudioBlock& io) noexcept {
+        if (clearRequested_.exchange(false, std::memory_order_acq_rel)) clearFailure();
         if (!prepared_) return;
         if (io.numChannels() != channels_) {
             // A precondition failure (M7): the block holds a channel count other than the one
@@ -169,10 +177,12 @@ public:
             status_.channelMismatch = true;
             status_.mismatchedChannels = io.numChannels();
             ++status_.channelMismatches;
+            (void)meterRing_.push(a_type_encoder_effect::MeterAccumulator::emptyFrame(io.numSamples(), status_));
             return;
         }
         const int chans = channels_;
         beginBlock();
+        meters_.begin();
         for (int i = 0; i < io.numSamples(); ++i) {
             const double gIn = inputGain_.next(), gOut = outputGain_.next(), k = k_.next(), wet = wet_.next();
             pushRampedEngineValues();
@@ -184,27 +194,29 @@ public:
             for (int ch = 0; ch < chans; ++ch) {
                 float* s = io.channel(ch) + i;
                 ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
+                const double x = static_cast<double>(*s), xIn = x * gIn;
+                meters_.input(ch, x, xIn);
                 if (c.failedThisBlock) {
-                    *s = static_cast<float>(dryOnly(wet, static_cast<double>(*s)));
-                    continue;
-                }
-                if (linkActive_) {
-                    const ChannelState& other = channels_state_[static_cast<std::size_t>(1 - ch)];
-                    for (std::size_t b = 0; b < 4; ++b) {
-                        const double v = mix == 1.0 ? other.lastVc[b] : c.lastVc[b] + mix * (other.lastVc[b] - c.lastVc[b]);
-                        (void)c.engine.setLinkedControlVolts(static_cast<int>(b) + 1, v);
+                    *s = static_cast<float>(dryOnly(wet, x));
+                } else {
+                    if (linkActive_) {
+                        const ChannelState& other = channels_state_[static_cast<std::size_t>(1 - ch)];
+                        for (std::size_t b = 0; b < 4; ++b) {
+                            const double v = mix == 1.0 ? other.lastVc[b] : c.lastVc[b] + mix * (other.lastVc[b] - c.lastVc[b]);
+                            (void)c.engine.setLinkedControlVolts(static_cast<int>(b) + 1, v);
+                        }
+                    }
+                    const a_type_encoder::EncoderTaps t = c.engine.processSample(xIn * k);
+                    c.taps = t;
+                    if (!c.engine.status().ok()) {
+                        fail(ch);
+                        *s = static_cast<float>(dryOnly(wet, x));
+                    } else {
+                        const double processed = (t.pin4 / k) * gOut;
+                        *s = static_cast<float>(wet == 1.0 ? processed : wet == 0.0 ? x : wet * processed + (1.0 - wet) * x);
                     }
                 }
-                const double x = static_cast<double>(*s);
-                const a_type_encoder::EncoderTaps t = c.engine.processSample((x * gIn) * k);
-                c.taps = t;
-                if (!c.engine.status().ok()) {
-                    fail(ch);
-                    *s = static_cast<float>(dryOnly(wet, x));
-                    continue;
-                }
-                const double processed = (t.pin4 / k) * gOut;
-                *s = static_cast<float>(wet == 1.0 ? processed : wet == 0.0 ? x : wet * processed + (1.0 - wet) * x);
+                meters_.output(ch, *s);
             }
             if (linkActive_) {
                 for (int ch = 0; ch < chans; ++ch) {
@@ -214,9 +226,16 @@ public:
             }
         }
         updateStatus();
+        publishMeters(io.numSamples());
     }
 
     const Status& status() const noexcept { return status_; }
+    // The meter feed's reader side: one frame per processed block (the message thread drains it).
+    a_type_encoder_effect::MeterRing& meterRing() noexcept { return meterRing_; }
+    // From any thread: the audio thread calls clearFailure() at the start of its next process().
+    void requestClearFailure() noexcept { clearRequested_.store(true, std::memory_order_release); }
+    // True between requestClearFailure() and the start of the next process().
+    bool clearFailureRequested() const noexcept { return clearRequested_.load(std::memory_order_acquire); }
     // Clears the sticky failure flag and the channel-mismatch flag (the counters run on).
     void clearFailure() noexcept {
         status_.failed = false;
@@ -390,6 +409,16 @@ private:
         status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
     }
 
+    // The block's meter frame (a-type-encoder-meters.h): band activity read once per channel per
+    // band, after updateStatus so the status bits are the block's; a full ring drops it.
+    void publishMeters(int samples) noexcept {
+        for (int ch = 0; ch < channels_; ++ch) {
+            const Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
+            for (std::size_t b = 0; b < 4; ++b) meters_.bandFactor(b, e.bandsOn()[b], e.bandAttenuatorFactor(static_cast<int>(b) + 1));
+        }
+        (void)meterRing_.push(meters_.frame(samples, channels_, status_));
+    }
+
     // The linked row applies when two channels run with the Stereo link on (latched).
     bool linkActiveRow() const noexcept { return config_.linked && channels_ == 2; }
 
@@ -426,6 +455,10 @@ private:
     a_type_encoder_effect::LinearRamp inputGain_{}, outputGain_{}, k_{}, amount_{}, wet_{}, linkMix_{};
     std::array<a_type_encoder_effect::LinearRamp, 4> bandGains_{};
     Status status_{};
+    a_type_encoder_effect::MeterAccumulator meters_{};
+    a_type_encoder_effect::MeterRing meterRing_{};
+    std::atomic<bool> clearRequested_{false};
+    static_assert(std::atomic<bool>::is_always_lock_free, "the clear request is read on the audio path");
 };
 
 }  // namespace acfx
