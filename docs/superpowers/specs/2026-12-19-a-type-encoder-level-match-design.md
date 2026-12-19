@@ -26,6 +26,10 @@ judgements free of the loudness bias. Ideally, it would be switchable."
   on or off (operator choice A: the NR-out side is adjusted, never the NR-in side).
 - **Non-goal:** an auto gain on the encoded output (choice B, rejected).
 - **Non-goal:** a loudness meter, integrated LUFS readout or true-peak handling.
+- **Non-goal, a documented limit:** a CLAP host's own bypass. clap-juce-extensions never marks NR in-out
+  `CLAP_PARAM_IS_BYPASS`, so a CLAP host's bypass is a hard switch that plays the unmatched input. The operator
+  works mostly in AU and VST3, whose host bypass drives NR in-out. In CLAP, use the panel's NR in-out button. The
+  README's plugin section records this.
 - **Non-goal:** a CLI flag. The CLI has no bypass, so Level match has no effect there.
 - **Anti-goal:** a match that acts like a compressor. A fast match would undo the encoder's effect on dynamics,
   and you would be comparing the wrong thing.
