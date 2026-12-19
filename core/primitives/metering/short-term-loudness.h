@@ -85,9 +85,9 @@ public:
             for (int h = 0; h < filledHops_; ++h) s += hopSums_[static_cast<std::size_t>(c)][static_cast<std::size_t>(h)];
             sum += s / samples;
         }
-        // The weighting filters' tails never reach exactly zero, so a window of
-        // digital silence still holds ~1e-26 of ring-down; anything under -200 LUFS
-        // (far below any representable signal) reads as silence.
+        // The weighting filters' tails settle at exactly zero after the K-weighting
+        // flush, but a mean square under kSilenceMeanSquare (-200 LUFS, far below any
+        // representable signal) still reads as silence.
         if (!(sum > kSilenceMeanSquare)) return -std::numeric_limits<double>::infinity();
         return -0.691 + 10.0 * std::log10(sum);
     }
