@@ -21,6 +21,11 @@ public:
     double reading() const noexcept;
 
     void paint(juce::Graphics&) override;
+    // §13: reports "ref level -3 VU" style values on request (no announcements), within the
+    // scale's -20..+3 ("below -20 VU", "above +3 VU" outside it). The meter takes the mouse so its
+    // tooltip shows; a click does nothing.
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+    juce::String accessibleValue() const;
 
 private:
     PanelLookAndFeel& lookAndFeel_;
