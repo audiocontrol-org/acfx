@@ -258,8 +258,11 @@ touched (operator choice A).
 - **Applied.** The dry term of the crossfade becomes (1 − wet)·f·x, and with Bypass fully on the output is f·x.
   When f is exactly 1 the mix evaluates the expressions it had before Level match, so with Level match off the
   output is bit-identical to before, and with NR fully in it is bit-identical whether Level match is on or off.
-- **Reset and prepare.** `prepare` (a rate or layout change) clears the filters and the history and sets g to 0 dB.
-  `reset()` keeps g, the history and the filters: some hosts reset at every transport start.
+- **Reset and prepare.** A `prepare` whose sample rate or channel count differs from the previous `prepare`'s (or
+  the first one) clears the filters and the history and sets g to 0 dB. A `prepare` with the same rate and channel
+  count (a new block size, a host reactivating or rendering offline) keeps g, the target, the history and the
+  filters. `reset()` keeps them too: some hosts reset at every transport start. Either way, if a meter's state is
+  not finite (an overflow), `reset()` starts the meters fresh, keeping g.
 - **Readout.** `levelMatchDb()` is the applied gain in dB at the last processed sample (20·log10 f); the meter feed
   carries it (see Metering).
 - **The values.** Limit ±12 dB; gate −70 LUFS; slew 1 dB/s; follow time constant 20 ms; window 3 s in 100 ms hops;

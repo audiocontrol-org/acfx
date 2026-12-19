@@ -136,8 +136,14 @@ public:
         channels_ = ctx.numChannels;
         transitionSamples_ = static_cast<int>(std::lround(kTransitionSeconds * rate_));
         config_ = a_type_encoder_effect::configurationFrom(pending_.snapshot());
-        levelMatch_.prepare(rate_, channels_);  // fresh filters and history, g at 0 dB
-        matchFactor_ = 1.0;
+        // Level match starts fresh (filters, history, g at 0 dB) only on a rate or channel-count
+        // change: a host's prepare with nothing else changed (a new block size, reactivation)
+        // keeps g, the target and the history, as reset() does.
+        if (rate_ != matchedRate_ || channels_ != matchedChannels_) {
+            levelMatch_.prepare(rate_, channels_);
+            matchedRate_ = rate_;
+            matchedChannels_ = channels_;
+        }
         for (int ch = 0; ch < channels_; ++ch) {
             channels_state_[static_cast<std::size_t>(ch)] = ChannelState{};
             Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
@@ -151,6 +157,7 @@ public:
         ceilingUnlinked_ = ceilingLookup_(ceilingBuild_, rate_, status_.vectorPath, channels_, false);
         ceilingLinked_ = channels_ == 2 ? ceilingLookup_(ceilingBuild_, rate_, status_.vectorPath, 2, true) : ceilingUnlinked_;
         settle();
+        matchFactor_ = a_type_encoder_effect::levelMatchFactor(match_.value(), levelMatch_.gainLinear());
         prepared_ = true;
         updateStatus();
     }
@@ -423,7 +430,7 @@ private:
         status_.rescues = rescues;
         // In mono the Stereo link setting is ignored (operator, 2026-12-17).
         status_.reference = config_.referencePositions && !(config_.linked && channels_ == 2) && !config_.bypass &&
-                            hardwareReference(config_.bandsOn) && !ramping;
+                            a_type_encoder_effect::isHardwareReferenceMask(config_.bandsOn) && !ramping;
         status_.fullScaleDbv = a_type_encoder_effect::fullScaleDbv(config_.referenceDbfs, config_.inputDb);
         status_.ceilingDbv = linkActiveRow() ? ceilingLinked_ : ceilingUnlinked_;
         status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
@@ -446,16 +453,6 @@ private:
 
     // The linked row applies when two channels run with the Stereo link on (latched).
     bool linkActiveRow() const noexcept { return config_.linked && channels_ == 2; }
-
-    static bool hardwareReference(const std::array<bool, 4>& mask) noexcept {
-        namespace gen = a_type_encoder::generated;
-        for (int c = 0; c < gen::kLineConfigurationCount; ++c) {
-            bool same = true;
-            for (std::size_t b = 0; b < 4; ++b) same = same && gen::kLineConfigurationBandsOn[c][b] == mask[b];
-            if (same) return gen::kLineConfigurationClasses[c] == gen::LineConfigurationClass::hardwareReference;
-        }
-        return false;
-    }
 
     a_type_encoder_effect::PendingParameters pending_{};
     Configuration config_{};
@@ -481,6 +478,8 @@ private:
     a_type_encoder_effect::LinearRamp match_{};  // the Level match switch: 0 off, 1 on (never in the reference status)
     a_type_encoder_effect::LevelMatch levelMatch_{};
     double matchFactor_ = 1.0;  // f at the last processed sample
+    double matchedRate_ = 0.0;  // the rate and channel count Level match was last prepared for
+    int matchedChannels_ = 0;
     std::array<a_type_encoder_effect::LinearRamp, 4> bandGains_{};
     Status status_{};
     a_type_encoder_effect::MeterAccumulator meters_{};

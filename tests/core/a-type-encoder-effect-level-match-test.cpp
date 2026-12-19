@@ -18,7 +18,9 @@
 //   - Level match switched off with NR out reaches exactly unity in 20 ms (the output is the
 //     input from then on, bit for bit); switched on, it starts from the measured gap;
 //   - a failed channel outputs (1 - wet)·f·x with f != 1, and never a NaN;
-//   - reset() keeps the applied gain, prepare() returns it to 0 dB;
+//   - reset() keeps the applied gain; prepare() keeps it when the rate and channel count are the
+//     previous prepare's (a host's prepare with nothing changed, e.g. a new block size) and
+//     returns it to 0 dB on a rate or channel-count change;
 //   - presets leave Level match alone, and the reference status ignores it;
 //   - the meter frame carries levelMatchDb and levelMatchOn;
 //   - process allocates nothing with NR out and Level match on.
@@ -356,9 +358,39 @@ TEST_CASE("level match: reset keeps the applied gain") {
     e.reset();
     CHECK(e.levelMatchDb() == before);
     CHECK(Access::levelMatch(e).targetDb() == target);
+}
+
+TEST_CASE("level match: prepare keeps the gain unless the rate or channel count changes") {
+    Audio in;
+    appendSine(in, -30.0, 7000.0, 4.0);
+    const auto converge = [&in](ATypeEncoderEffect& e) {
+        Audio out = in;
+        run(e, out, 0, in.samples(), 512);
+        REQUIRE(std::abs(e.levelMatchDb()) > 1.0);
+    };
+    ATypeEncoderEffect e;
     prepare(e, 2);
-    CHECK(e.levelMatchDb() == 0.0);
-    CHECK(Access::levelMatch(e).gainDb() == 0.0);
+    converge(e);
+    const double gain = Access::levelMatch(e).gainDb(), target = Access::levelMatch(e).targetDb(), applied = e.levelMatchDb();
+    e.prepare(acfx::ProcessContext{kRate, 64, 2});  // nothing changed but the block size
+    CHECK(Access::levelMatch(e).gainDb() == gain);
+    CHECK(Access::levelMatch(e).targetDb() == target);
+    CHECK(std::abs(e.levelMatchDb() - applied) < 1e-3);  // the kept g (the last sample applied g one sample earlier)
+    Audio more = in;
+    run(e, more, 0, 4800, 64);  // the history kept too: no restart from an empty window
+    CHECK(std::abs(Access::levelMatch(e).targetDb() - target) < 0.1);
+    SUBCASE("a rate change clears it") {
+        e.prepare(acfx::ProcessContext{96000.0, 512, 2});
+        CHECK(Access::levelMatch(e).gainDb() == 0.0);
+        CHECK(Access::levelMatch(e).targetDb() == 0.0);
+        CHECK(e.levelMatchDb() == 0.0);
+    }
+    SUBCASE("a channel-count change clears it") {
+        prepare(e, 1);
+        CHECK(Access::levelMatch(e).gainDb() == 0.0);
+        CHECK(Access::levelMatch(e).targetDb() == 0.0);
+        CHECK(e.levelMatchDb() == 0.0);
+    }
 }
 
 TEST_CASE("level match: presets leave Level match alone") {

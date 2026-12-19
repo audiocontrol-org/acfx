@@ -16,11 +16,16 @@
 //   - the sticky failure flag (§8): the first failure's SolveStatus (its sampleIndex counted from
 //     that channel's last restore or prepare) and its channel, until cleared or reset; counters of
 //     failures, resets (restores at a block boundary) and rescues;
-//   - the channel-mismatch flag: a block with a channel count other than the prepared one.
+//   - the channel-mismatch flag: a block with a channel count other than the prepared one;
+//   - isHardwareReferenceMask: whether a band combination is of the hardware-reference class
+//     (the generated line-configuration table).
 // Omits: how they are computed (a-type-encoder-effect.h).
 
+#include "primitives/a-type-encoder/a-type-encoder-summing-table-types.h"
 #include "primitives/a-type-encoder/solve-status.h"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 
@@ -33,6 +38,17 @@ inline constexpr double kRealtimeWarningMarginDb = 6.0;
 inline RealtimeWarning realtimeWarningFor(double fullScaleDbv, double ceilingDbv) noexcept {
     if (!(ceilingDbv == ceilingDbv)) return RealtimeWarning::unmeasured;  // NaN: none pinned
     return fullScaleDbv > ceilingDbv - kRealtimeWarningMarginDb ? RealtimeWarning::warning : RealtimeWarning::within;
+}
+
+// True when the band combination is a line configuration of the hardware-reference class.
+inline bool isHardwareReferenceMask(const std::array<bool, 4>& mask) noexcept {
+    namespace gen = acfx::a_type_encoder::generated;
+    for (int c = 0; c < gen::kLineConfigurationCount; ++c) {
+        bool same = true;
+        for (std::size_t b = 0; b < 4; ++b) same = same && gen::kLineConfigurationBandsOn[c][b] == mask[b];
+        if (same) return gen::kLineConfigurationClasses[c] == gen::LineConfigurationClass::hardwareReference;
+    }
+    return false;
 }
 
 struct EffectStatus {

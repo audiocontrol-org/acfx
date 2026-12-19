@@ -75,8 +75,10 @@ judgements free of the loudness bias. Ideally, it would be switchable."
 - **Hold:** when either signal is below an absolute gate of about −70 LUFS (BS.1770's absolute gate), the target
   holds its last value, so silence doesn't move g.
 - **Start and reset (controller's call):**
-  - After `prepare`, which covers a rate or layout change, the filters and loudness history start fresh and g
-    starts at 0 dB.
+  - After a `prepare` whose sample rate or channel count differs from the previous `prepare`'s (a rate or layout
+    change, or the first `prepare`), the filters and loudness history start fresh and g starts at 0 dB. A
+    `prepare` with the same rate and channel count (hosts also call it for a new block size, reactivation or an
+    offline render) keeps g, the target, the history and the filters, as `reset()` does (final review, finding 2).
   - `reset()` keeps g and the loudness history. The plugin passes the host's reset straight through, and some
     hosts call it at every transport start, so convergence must not restart on every play.
 - **Switching Level match itself (controller's call):**
@@ -143,7 +145,8 @@ judgements free of the loudness bias. Ideally, it would be switchable."
   past its value at the gate.
 - **Slew:** while NR is out, g is limited to the slew rate. While NR is in, g reaches its target within about
   100 ms.
-- **Reset:** `reset()` keeps g. `prepare` starts g at 0 dB.
+- **Reset:** `reset()` keeps g. `prepare` keeps g when the rate and channel count are unchanged, and starts g at
+  0 dB when either changes.
 - **Switching Level match:** on to off with NR out ramps the gain to exactly 1.0 over 20 ms. Off to on starts from
   the measured gap.
 - **Clamp:** a gap over 12 dB clamps to ±12, and the slew limit holds.
