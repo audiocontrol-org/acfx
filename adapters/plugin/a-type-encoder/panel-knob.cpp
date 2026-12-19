@@ -47,7 +47,10 @@ PanelSlider::PanelSlider() : juce::Slider(juce::Slider::RotaryVerticalDrag, juce
 }
 
 void PanelSlider::mouseDown(const juce::MouseEvent& e) {
-    juce::Slider::mouseDown(e);
+    {
+        const OwnChange own(*this);  // JUCE's Alt-click reset sets the value here
+        juce::Slider::mouseDown(e);
+    }
     anchorProportion_ = valueToProportionOfLength(getValue());
     anchorY_ = e.position.y;
     anchorFine_ = e.mods.isShiftDown();
@@ -56,7 +59,8 @@ void PanelSlider::mouseDown(const juce::MouseEvent& e) {
 // §8: vertical drag, 250 px for the full travel; Shift for fine (x0.1), re-anchored when Shift
 // changes mid-drag so the knob never jumps.
 void PanelSlider::mouseDrag(const juce::MouseEvent& e) {
-    if (!isEnabled() || e.mods.isPopupMenu()) return;
+    // No open gesture (after an Alt-click reset, or a popup-menu click): JUCE's own drag ignores it too.
+    if (!isEnabled() || e.mods.isPopupMenu() || !dragOpen_) return;
     const bool fine = e.mods.isShiftDown();
     if (fine != anchorFine_) {
         anchorProportion_ = valueToProportionOfLength(getValue());
@@ -65,11 +69,62 @@ void PanelSlider::mouseDrag(const juce::MouseEvent& e) {
     }
     const double delta = static_cast<double>(anchorY_ - e.position.y) / kDragPixels * (fine ? 0.1 : 1.0);
     const double proportion = juce::jlimit(0.0, 1.0, anchorProportion_ + delta);
+    const OwnChange own(*this);
     setValue(proportionOfLengthToValue(proportion), juce::sendNotificationSync);
+}
+
+void PanelSlider::mouseDoubleClick(const juce::MouseEvent& e) {
+    const OwnChange own(*this);
+    juce::Slider::mouseDoubleClick(e);
+}
+
+void PanelSlider::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) {
+    const OwnChange own(*this);
+    juce::Slider::mouseWheelMove(e, wheel);
+}
+
+void PanelSlider::setValueFromUser(double value) {
+    const OwnChange own(*this);
+    const ScopedDragNotification gesture(*this);
+    setValue(value, juce::sendNotificationSync);
+}
+
+// JUCE's slider handler, with the value set as the slider's own interaction (the gain link follows).
+std::unique_ptr<juce::AccessibilityHandler> PanelSlider::createAccessibilityHandler() {
+    class Value final : public juce::AccessibilityValueInterface {
+    public:
+        explicit Value(PanelSlider& s) : slider_(s) {}
+        bool isReadOnly() const override { return false; }
+        double getCurrentValue() const override { return slider_.getValue(); }
+        void setValue(double v) override { slider_.setValueFromUser(v); }
+        juce::String getCurrentValueAsString() const override { return slider_.getTextFromValue(slider_.getValue()); }
+        void setValueAsString(const juce::String& v) override { setValue(slider_.getValueFromText(v)); }
+        AccessibleValueRange getRange() const override {
+            const double interval = slider_.getInterval();
+            return AccessibleValueRange({slider_.getMinimum(), slider_.getMaximum()},
+                                        interval > 0.0 ? interval : (slider_.getMaximum() - slider_.getMinimum()) * 0.01);
+        }
+
+    private:
+        PanelSlider& slider_;
+    };
+    class Handler final : public juce::AccessibilityHandler {
+    public:
+        explicit Handler(PanelSlider& s)
+            : juce::AccessibilityHandler(s, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                         juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(s)}),
+              slider_(s) {}
+        juce::String getHelp() const override { return slider_.getTooltip(); }
+
+    private:
+        PanelSlider& slider_;
+    };
+    return std::make_unique<Handler>(*this);
 }
 
 // §8: arrow keys step 1 % of the range, Shift 0.1 %, as one gesture each.
 bool PanelSlider::keyPressed(const juce::KeyPress& key) {
+    const OwnChange own(*this);
     const int code = key.getKeyCode();
     const bool up = code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey;
     const bool down = code == juce::KeyPress::downKey || code == juce::KeyPress::leftKey;
@@ -183,15 +238,15 @@ void PanelKnob::enterText(const juce::String& typed) {
     if (t.endsWithIgnoreCase("dBFS")) t = t.dropLastCharacters(2);
     if (!slider_.valueFromTextFunction) return;
     const double norm = slider_.valueFromTextFunction(t);
-    const juce::Slider::ScopedDragNotification gesture(slider_);
-    slider_.setValue(norm, juce::sendNotificationSync);
+    slider_.setValueFromUser(norm);
 }
 
 void PanelKnob::valueChanged() {
     previousPlain_ = currentPlain_;
     currentPlain_ = denormalize(descriptor_, static_cast<float>(slider_.getValue()));
     refreshValueText();
-    if (inUserGesture_ && onUserChange) onUserChange();
+    // Only the slider's own interaction leads: a host change to this knob, even mid-gesture, does not.
+    if (inUserGesture_ && slider_.ownChange() && onUserChange) onUserChange();
 }
 
 // §8: idle legend2, legend while hovered, dragged or focused.

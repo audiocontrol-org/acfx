@@ -185,6 +185,26 @@ TEST_CASE("a host change to the knob being held does not move the follower") {
     CHECK(plainOf(*proc, "Output") == doctest::Approx(0.0f));
 }
 
+TEST_CASE("a value set through accessibility on the linked Input moves Output, gestures balanced") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    auto editor = openEditor(*proc);
+    click(editor->face().linkToggle());
+    juce::Slider& slider = boundNamed<acfx::plugin::PanelKnob>(*editor, "Input").slider();
+    HostListener host(*proc);
+    const std::unique_ptr<juce::AccessibilityHandler> h = slider.createAccessibilityHandler();
+    REQUIRE(h != nullptr);
+    CHECK(h->getRole() == juce::AccessibilityRole::slider);
+    auto* value = h->getValueInterface();
+    REQUIRE(value != nullptr);
+    value->setValueAsString("+3");
+    CHECK(value->getCurrentValueAsString() == "+3.0 dB");
+    CHECK(plainOf(*proc, "Input") == doctest::Approx(3.0f).epsilon(1.0e-4));
+    CHECK(plainOf(*proc, "Output") == doctest::Approx(-3.0f).epsilon(1.0e-4));
+    auto& outputParam = parameterNamed(*proc, "Output");
+    CHECK(host.beginsOf(outputParam) == 1);
+    CHECK(host.endsOf(outputParam) == 1);
+}
+
 TEST_CASE("a preset chosen on the panel tells the host the program changed") {
     auto proc = makePrepared(juce::AudioChannelSet::stereo());
     auto editor = openEditor(*proc);

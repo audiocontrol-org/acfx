@@ -8,9 +8,12 @@
 // 0.1 %), the name and the value text under it, and an inline text entry read through the
 // parameter's own text conversion. Painting: PanelLookAndFeel::drawRotarySlider and drawLabel.
 //
-// User changes (anything inside the slider's drag notifications: a drag, a typed value, a key, the
-// wheel, a double-click) are reported through onUserChange; changes from the host or a restore are
-// not. The gain link (panel-face.cpp) follows only the former.
+// User changes (a change the slider itself made from its own interaction, inside its drag
+// notifications: a drag, a typed value, a key, the wheel, a double-click or Alt-click reset, an
+// accessibility value) are reported through onUserChange; changes from the host or a restore are
+// not, even one that arrives while the user holds the knob. The gain link (panel-face.cpp) follows
+// only the former. A drag moves the knob only inside an open drag gesture (after JUCE's Alt-click
+// reset, which closes its own gesture in mouseDown, the drag that follows is ignored).
 
 #include "bound-control.h"
 #include "panel-look-and-feel.h"
@@ -30,7 +33,17 @@ public:
     PanelSlider();
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
+    void mouseDoubleClick(const juce::MouseEvent&) override;
+    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     bool keyPressed(const juce::KeyPress&) override;
+    void startedDragging() override { dragOpen_ = true; }
+    void stoppedDragging() override { dragOpen_ = false; }
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+    // A value from the user (a typed entry, an accessibility value): one complete gesture.
+    void setValueFromUser(double value);
+    // True while the slider is making a change from its own interaction.
+    bool ownChange() const noexcept { return ownDepth_ > 0; }
     void focusGained(FocusChangeType) override;
     void focusLost(FocusChangeType) override;
     // §13: Return or Enter on the focused knob asks for typed entry.
@@ -39,6 +52,20 @@ public:
     juce::String getTooltip() override { return getTitle() + ": " + getTextFromValue(getValue()); }
 
 private:
+    // Marks the slider's own interaction for the scope's lifetime.
+    class OwnChange {
+    public:
+        explicit OwnChange(PanelSlider& s) : s_(s) { ++s_.ownDepth_; }
+        ~OwnChange() { --s_.ownDepth_; }
+        OwnChange(const OwnChange&) = delete;
+        OwnChange& operator=(const OwnChange&) = delete;
+
+    private:
+        PanelSlider& s_;
+    };
+
+    bool dragOpen_ = false;  // a drag gesture is open (startedDragging .. stoppedDragging)
+    int ownDepth_ = 0;
     double anchorProportion_ = 0.0;
     float anchorY_ = 0.0f;
     bool anchorFine_ = false;
