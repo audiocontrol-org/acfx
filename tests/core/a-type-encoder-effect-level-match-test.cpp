@@ -22,7 +22,8 @@
 //     previous prepare's (a host's prepare with nothing changed, e.g. a new block size) and
 //     returns it to 0 dB on a rate or channel-count change;
 //   - presets leave Level match alone, and the reference status ignores it;
-//   - the meter frame carries levelMatchDb and levelMatchOn;
+//   - the meter frame carries levelMatchDb, levelMatchOn and levelMatchClamped (the gain held at the
+//     12 dB limit, the measured gap beyond it: final review finding 3);
 //   - process allocates nothing with NR out and Level match on.
 // Omits: the tracker's own laws (a-type-encoder-level-match-test.cpp); the plugin's parameter.
 
@@ -450,6 +451,47 @@ TEST_CASE("level match: the meter frame carries levelMatchDb and levelMatchOn") 
     e.meterRing().drain([&](const fx::MeterFrame& f) { last = f; });
     CHECK_FALSE(last.levelMatchOn);
     CHECK(last.levelMatchDb == 0.0f);
+}
+
+TEST_CASE("level match: the meter frame says when the gain is held at the limit") {
+    ATypeEncoderEffect e;
+    prepare(e, 2);
+    // The tracker seeded through the test seam with an 18 dB gap (beyond the 12 dB limit).
+    fx::LevelMatch& tracker = Access::levelMatch(e);
+    for (int n = 0; n < 4 * kSecond; ++n) {
+        const double d = 0.01 * std::sin(2.0 * kPi * 1000.0 * n / kRate);
+        for (int c = 0; c < 2; ++c) tracker.measure(c, d, std::pow(10.0, 18.0 / 20.0) * d);
+        tracker.endSample(false);
+    }
+    REQUIRE(tracker.gainDb() == 12.0);
+    Audio silence;
+    appendSine(silence, -300.0, 1000.0, 0.05);  // gated: the target holds
+    run(e, silence, 0, silence.samples(), 512);
+    fx::MeterFrame last{};
+    e.meterRing().drain([&](const fx::MeterFrame& f) { last = f; });
+    CHECK(last.levelMatchOn);
+    CHECK(last.levelMatchDb == 12.0f);
+    CHECK(last.levelMatchClamped);
+    setPlain(e, acfx::kATypeLevelMatch, 0.0f);
+    run(e, silence, 0, 256, 256);  // the switch ramping off: no longer at the limit
+    e.meterRing().drain([&](const fx::MeterFrame& f) { last = f; });
+    CHECK_FALSE(last.levelMatchClamped);
+    run(e, silence, 0, silence.samples(), 512);
+    e.meterRing().drain([&](const fx::MeterFrame& f) { last = f; });
+    CHECK_FALSE(last.levelMatchOn);
+    CHECK_FALSE(last.levelMatchClamped);
+}
+
+TEST_CASE("level match: within the limit, the meter frame does not say clamped") {
+    Audio in;
+    appendSine(in, -30.0, 7000.0, 4.0);
+    ATypeEncoderEffect e;
+    prepare(e, 2);
+    run(e, in, 0, in.samples(), 512);
+    fx::MeterFrame last{};
+    e.meterRing().drain([&](const fx::MeterFrame& f) { last = f; });
+    REQUIRE(std::abs(last.levelMatchDb) > 1.0f);
+    CHECK_FALSE(last.levelMatchClamped);
 }
 
 TEST_CASE("level match: process allocates nothing") {

@@ -450,6 +450,7 @@ private:
     a_type_encoder_effect::MeterFrame withLevelMatch(a_type_encoder_effect::MeterFrame f) const noexcept {
         f.levelMatchDb = static_cast<float>(levelMatchDb());
         f.levelMatchOn = config_.levelMatch;
+        f.levelMatchClamped = config_.levelMatch && !match_.ramping() && match_.value() == 1.0 && levelMatch_.atLimit();
         return f;
     }
 

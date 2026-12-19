@@ -21,8 +21,10 @@
 //   - the status bits after the block: reference, the real-time warning, the failure flag and its
 //     channel (-1 when none), and the channel-mismatch flag (EffectStatus, a-type-encoder-status.h);
 //   - Level match (plan 2026-12-19-a-type-encoder-level-match): the gain applied to the NR-out side
-//     at the block's last sample, in dB (0 while the factor is 1), and whether Level match is on
-//     (latched); the effect fills both after frame() or emptyFrame().
+//     at the block's last sample, in dB (0 while the factor is 1), whether Level match is on
+//     (latched), and whether the gain is held at the ±12 dB limit with the measured gap beyond it
+//     (Level match on and settled, LevelMatch::atLimit); the effect fills them after frame() or
+//     emptyFrame().
 // Omits: the effect's loop (a-type-encoder-effect.h) and any ballistics or dB conversion (the reader's).
 // Real-time: every member is noexcept and allocates, locks and throws nothing; per sample, a
 //   peak and a sum of squares per measured signal; band activity once per block.
@@ -51,6 +53,7 @@ struct MeterFrame {
     int failedChannel;                  // EffectStatus::failedChannel after the block: -1 when none
     float levelMatchDb;                 // the NR-out side's applied gain at the block's end: 0 at unity
     bool levelMatchOn;                  // Level match on (latched)
+    bool levelMatchClamped;             // the applied gain held at the ±12 dB limit, the gap beyond it
 };
 
 inline constexpr std::size_t kMeterRingCapacity = 1024;

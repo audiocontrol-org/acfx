@@ -92,9 +92,38 @@ TEST_CASE("level match: the gap is clamped to 12 dB") {
     Feeder up;
     up.run(4 * kSecond, 18.0, false);
     CHECK(up.lm.targetDb() == doctest::Approx(12.0).epsilon(0.001));
+    CHECK(up.lm.atLimit());
     Feeder down;
     down.run(4 * kSecond, -18.0, false);
     CHECK(down.lm.targetDb() == doctest::Approx(-12.0).epsilon(0.001));
+    CHECK(down.lm.atLimit());
+    Feeder within;
+    within.run(4 * kSecond, 6.0, false);
+    CHECK_FALSE(within.lm.atLimit());
+}
+
+TEST_CASE("level match: clamped, the slew limit holds, and the limit is reported once g is on it") {
+    for (const double gap : {18.0, -18.0}) {
+        CAPTURE(gap);
+        Feeder f;
+        const double step = 1.0 / kRate;
+        double previous = f.lm.gainDb();
+        bool stepsHeld = true, reportedEarly = false;
+        int reachedAt = -1;
+        for (int i = 0; i < 16 * kSecond; ++i) {
+            f.run(1, gap, true);
+            const double g = f.lm.gainDb();
+            stepsHeld = stepsHeld && std::abs(g - previous) <= step * (1.0 + 1e-9);
+            previous = g;
+            if (reachedAt < 0 && g == f.lm.targetDb() && std::abs(g) == 12.0) reachedAt = i;
+            reportedEarly = reportedEarly || (f.lm.atLimit() && std::abs(g) < 12.0);
+        }
+        CHECK(stepsHeld);
+        CHECK(reachedAt > 11 * kSecond);  // 12 dB at 1 dB/s from 0 dB, once the target is up
+        CHECK(f.lm.gainDb() == std::copysign(12.0, gap));
+        CHECK(f.lm.atLimit());
+        CHECK_FALSE(reportedEarly);
+    }
 }
 
 TEST_CASE("level match: silence holds the target") {

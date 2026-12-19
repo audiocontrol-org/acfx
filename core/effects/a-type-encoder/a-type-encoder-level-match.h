@@ -10,7 +10,8 @@
 //   a hop, when both readings are at or above -70 LUFS, the target becomes
 //   clamp(L_wet - L_dry, -12, +12) dB; otherwise it holds. The gain g moves toward the target
 //   per sample: by at most 1 dB per second while the dry signal is audible, and by a one-pole of
-//   20 ms when it is not. Both land exactly on the target. A channel whose encoded signal is
+//   20 ms when it is not. Both land exactly on the target. atLimit() says when g is held at the
+//   limit because the last gated gap was beyond it (the match is incomplete). A channel whose encoded signal is
 //   not measured (failed this block) adds zero to both sums for that sample (the dry channel is not
 //   pushed, so its weighting filter does not advance; the wet channel is pushed a zero), so the two
 //   sums stay comparable. A sample that is not finite (NaN or infinite, dry or encoded) is not
@@ -50,6 +51,7 @@ public:
         gainDb_ = 0.0;
         targetDb_ = 0.0;
         gainLinear_ = 1.0;
+        clamped_ = false;
     }
 
     // Keeps g, the target and the meters' history (the host's reset is not a new signal), unless
@@ -86,8 +88,10 @@ public:
             const double dryLufs = dry_.lufs();
             const double wetLufs = wet_.lufs();
             const double measuredGap = wetLufs - dryLufs;
-            if (dryLufs >= kLevelMatchGateLufs && wetLufs >= kLevelMatchGateLufs && std::isfinite(measuredGap))
+            if (dryLufs >= kLevelMatchGateLufs && wetLufs >= kLevelMatchGateLufs && std::isfinite(measuredGap)) {
                 targetDb_ = std::clamp(measuredGap, -kLevelMatchLimitDb, kLevelMatchLimitDb);
+                clamped_ = std::abs(measuredGap) > kLevelMatchLimitDb;
+            }
         }
         const double gap = targetDb_ - gainDb_;
         if (gap == 0.0) return;
@@ -105,6 +109,8 @@ public:
     double gainDb() const noexcept { return gainDb_; }
     double gainLinear() const noexcept { return gainLinear_; }
     double targetDb() const noexcept { return targetDb_; }
+    // True when the last gated gap was beyond the limit (the target clamped) and g has reached it.
+    bool atLimit() const noexcept { return clamped_ && gainDb_ == targetDb_; }
 
     // Calls fn(double) on every state value: both meters', then g, the target and g's linear value.
     template <class Fn>
@@ -126,6 +132,7 @@ private:
     double gainDb_ = 0.0;
     double targetDb_ = 0.0;
     double gainLinear_ = 1.0;
+    bool clamped_ = false;  // the last gated gap was beyond the limit
 };
 
 }  // namespace acfx::a_type_encoder_effect

@@ -221,8 +221,9 @@ The message thread drains it.
   failed channel (`failedChannel`, 0-based, −1 when none; the panel names it, "Solve failed on channel 2") and
   channel mismatch. A channel-mismatched block pushes a frame with no levels.
 - **Level match.** Each frame carries `levelMatchDb`, the gain applied to the NR-out side at the block's last
-  sample (20·log10 f; 0 while the factor is 1), and `levelMatchOn`, whether Level match is on (latched). A
-  channel-mismatched frame carries them too.
+  sample (20·log10 f; 0 while the factor is 1), `levelMatchOn`, whether Level match is on (latched), and
+  `levelMatchClamped`, true when the applied gain is held at the ±12 dB limit because the measured gap is beyond
+  it (Level match on and its switch settled). A channel-mismatched frame carries them too.
 - **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.
 - **Output.** Metering only reads, so the output is unchanged, bit for bit.
 - **Cost.** Per sample: a peak and a sum of squares for each measured signal. Band activity is read once per block.
@@ -247,7 +248,9 @@ touched (operator choice A).
   `primitives/metering/short-term-loudness.h`).
 - **The gate.** While either reading is below −70 LUFS, the target holds its last value, so silence and fades to
   nothing leave the gain where it was.
-- **The clamp.** The target is L_wet − L_dry, clamped to ±12 dB.
+- **The clamp.** The target is L_wet − L_dry, clamped to ±12 dB. The slew limit holds while clamped. Once g
+  reaches the limit with the last gated gap beyond it, the meter feed's `levelMatchClamped` is true and the panel's
+  readout says so: the match is incomplete there. The limit itself stays at 12 dB pending the operator.
 - **The motion.** The gain g moves toward the target per sample, so block size never changes it:
   - while the dry signal is audible (Bypass on or crossfading), by at most 1 dB/s;
   - while NR is fully in and settled, by a one-pole of 20 ms, so the match is ready when you switch.
