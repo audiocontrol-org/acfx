@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
+#include <string>
 #include <variant>
 
 // OpAmpClipperSolver — the bounded op-amp feedback-diode clipper solver for the
@@ -262,6 +263,12 @@ private:
             const auto* d = std::get_if<Diode>(&comps[i]);
             if (d == nullptr) {
                 continue;
+            }
+            if (!d->isShockleyOnly()) {
+                throw std::invalid_argument(
+                    "opamp-clipper-solver: component " + std::to_string(i) +
+                    " is a diode with a non-default Isr, nr or Rs; this solver "
+                    "models the Shockley law only");
             }
             if (!portSet) {
                 portP_ = d->anode;

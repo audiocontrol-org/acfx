@@ -20,6 +20,21 @@
 
 <!--
 ================================================================================
+  SYNC IMPACT REPORT — amendment 2026-12-08
+  Version: 1.6.0 → 1.7.0  (MINOR: materially expanded Governance guidance)
+  Changed section: Governance — adds "Development discipline": the superpowers
+    workflow (brainstorming → writing-plans → subagent-driven development, TDD,
+    review, verification) replaces the stack-control front door, whose plugin is
+    disabled repo-wide in .claude/settings.json. New features do not author Spec
+    Kit specs. The program north star is no longer tracked on the stack-control
+    roadmap (retained as history).
+  Principles: unchanged. Templates: no change required (commandments header
+    unaffected).
+================================================================================
+-->
+
+<!--
+================================================================================
   SYNC IMPACT REPORT — amendment 2026-07-14 (c)
   Version: 1.5.0 → 1.6.0  (MINOR: new NON-NEGOTIABLE principle added)
   Added principle:
@@ -269,6 +284,15 @@ rationale, a version bump per the policy below, and propagation to the dependent
 templates in `.specify/templates/` in the same change. Compliance is checked at
 planning and review — as explicit steps, never as a git hook (Principle II).
 
+**Development discipline**: work is driven by the superpowers workflow — brainstorming
+to a design record in `docs/superpowers/specs/`, writing-plans to a plan in
+`docs/superpowers/plans/`, then subagent-driven (or inline) execution with TDD, code
+review, and verification before completion. The stack-control front door
+(define / execute / govern / ship) is retired and its plugin is disabled for this
+repository; new features do not author Spec Kit specs. Existing `specs/`, `.specify/`,
+and `.stack-control/` artifacts remain as history. Constitution compliance is checked
+at design review, plan review, and code review.
+
 Versioning policy (semantic):
 - MAJOR: backward-incompatible principle removal or redefinition.
 - MINOR: a new principle/section added or materially expanded guidance.
@@ -276,7 +300,8 @@ Versioning policy (semantic):
 
 **Program north star**: the multi-phase direction these principles serve is the
 Progressive Audio DSP & Analog Modeling Platform prospectus
-(`docs/superpowers/specs/2026-06-29-acfx-progressive-dsp-prospectus.md`), tracked on the
-stack-control roadmap (the `progressive-dsp-platform` program node).
+(`docs/superpowers/specs/2026-06-29-acfx-progressive-dsp-prospectus.md`). Its earlier
+tracking on the stack-control roadmap (`ROADMAP.md`, the `progressive-dsp-platform`
+program node) is retained as history only.
 
-**Version**: 1.6.0 | **Ratified**: 2026-06-25 | **Last Amended**: 2026-07-14
+**Version**: 1.7.0 | **Ratified**: 2026-06-25 | **Last Amended**: 2026-12-08

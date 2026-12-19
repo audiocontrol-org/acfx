@@ -384,6 +384,15 @@ private:
                 std::to_string(componentIndex) +
                 " is a degenerate diode (Is, n, Vt must be finite and > 0)");
         }
+        // The solver models the Shockley law only (Diode::evaluate): a recombination
+        // term or series resistance would be silently dropped, so it is refused.
+        if (!d.isShockleyOnly()) {
+            throw std::invalid_argument(
+                "NewtonSolver::plan: component " +
+                std::to_string(componentIndex) +
+                " is a diode with a non-default Isr, nr or Rs; this solver models "
+                "the Shockley law only");
+        }
     }
 
     // Collision-free per-component TOPOLOGY signature: the variant discriminant

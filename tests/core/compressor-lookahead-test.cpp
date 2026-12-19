@@ -177,7 +177,7 @@ TEST_CASE("CompressorEffect lookahead=0 adds no latency immediately after prepar
 //   keeps ramping toward the true steady state, so this first delayed
 //   sample IS the peak of the lookahead-engaged output.)
 // ---------------------------------------------------------------------------
-TEST_CASE("CompressorEffect: lookahead limits a first-sample transient; zero-lookahead lets it overshoot (SC-008, US10 Acceptance Scenario 2)") {
+TEST_CASE("CompressorEffect: lookahead limits a first-sample transient, zero-lookahead lets it overshoot (SC-008, US10 Acceptance Scenario 2)") {
     constexpr float kThresholdDb      = -6.0f;
     constexpr float kAttackSeconds    = 0.001f; // 1 ms
     constexpr float kReleaseSeconds   = 0.100f; // 100 ms -- irrelevant to a rising transient

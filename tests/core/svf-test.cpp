@@ -100,3 +100,28 @@ TEST_CASE("high resonance stays NaN/denormal-free and bounded") {
     // Self-oscillation must not blow up.
     CHECK(maxAbs < 100.0f);
 }
+
+TEST_CASE("SvfPrimitive at kSvfButterworthRes with drive 0 is a linear Butterworth "
+          "highpass: -3 dB at the corner, -12.3 dB an octave below, at 0 dBFS") {
+    // The compressor's sidechain HPF configuration (CompressorCore::applyScHpf).
+    // A 2nd-order Butterworth highpass has |H| = r^2 / sqrt(1 + r^4) at
+    // r = f / fc: 1/sqrt(2) (-3.01 dB) at the corner and 0.2425 (-12.30 dB)
+    // an octave below. The probe is a full-scale sine, so a resonant peak or
+    // the soft clip of DaisySP's Init defaults would show here.
+    constexpr double kCornerHz = 120.0;
+    constexpr double kToleranceDb = 0.1;
+    const auto toDb = [](double g) { return 20.0 * std::log10(g); };
+
+    SvfPrimitive svf;
+    svf.init(static_cast<float>(kRefSampleRate));
+    svf.setMode(SvfMode::highpass);
+    svf.setFreq(static_cast<float>(kCornerHz));
+    svf.setDrive(0.0f);
+    svf.setRes(kSvfButterworthRes);
+    const auto proc = [&svf](float in) { return svf.process(in); };
+
+    const double cornerDb = toDb(measureMagnitude(proc, kCornerHz, kRefSampleRate));
+    const double octaveBelowDb = toDb(measureMagnitude(proc, kCornerHz / 2.0, kRefSampleRate));
+    CHECK(std::fabs(cornerDb - (-3.0103)) < kToleranceDb);
+    CHECK(std::fabs(octaveBelowDb - (-12.304)) < kToleranceDb);
+}

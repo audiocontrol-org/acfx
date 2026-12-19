@@ -72,7 +72,16 @@ void selectPreset(ProgramDependentSaturationEffect& fx, DynamicPreset preset) {
 // Render one block of a fixed 400 Hz tone through `fx` (already prepared) and
 // return the output buffer -- a shared stimulus so the `none` / named-preset
 // comparisons below are apples-to-apples.
+//
+// The static drive is raised to kRenderDriveDb first: opto's matrix only
+// LOWERS the drive (negative driveDepth), and the drive clamps at
+// kDriveMinDb = 0 dB, which is also the default -- at default drive opto would
+// have nothing to lower and could never diverge from `none`.
+constexpr float kRenderDriveDb = 24.0f;
+
 std::vector<float> renderTone(ProgramDependentSaturationEffect& fx, int blockSize, float sampleRate) {
+    fx.setParameter(ParamId{ProgramDependentSaturationEffect::kDrive},
+                    normFor(ProgramDependentSaturationEffect::kDrive, kRenderDriveDb));
     std::vector<float> buf(static_cast<std::size_t>(blockSize));
     for (int i = 0; i < blockSize; ++i) {
         const float t = static_cast<float>(i) / sampleRate;
@@ -183,7 +192,7 @@ TEST_CASE("presetConfig() realizes the documented per-preset matrix (T029, US9, 
 // SC-008). No NaN/Inf in any case.
 // ---------------------------------------------------------------------------
 
-TEST_CASE("selecting `none` matches the zero-depth baseline; opto/variMu/tapeComp "
+TEST_CASE("selecting `none` matches the zero-depth baseline, opto/variMu/tapeComp "
           "diverge from it (T029, US9, SC-008)") {
     constexpr int kBlockSize = 4800; // 100 ms at 48 kHz
     constexpr float kSampleRate = 48000.0f;

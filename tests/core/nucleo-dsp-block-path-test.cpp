@@ -301,7 +301,7 @@ TEST_CASE("DB3: exactly 48 frames yields one in-place 48-frame non-interleaved b
 // DB4 — bounded work: ONE block per pass, remainder retained
 // ============================================================================
 
-TEST_CASE("DB4: one block per pass; the surplus stays in the ring for later passes") {
+TEST_CASE("DB4: one block per pass, the surplus stays in the ring for later passes") {
     ScalingEffect effect;
     AudioTransportStats stats;
     DspBlockPath path;
@@ -345,7 +345,7 @@ TEST_CASE("DB4: one block per pass; the surplus stays in the ring for later pass
 // DB5 — FR-030a: packet size does NOT propagate into block size
 // ============================================================================
 
-TEST_CASE("DB5: odd packet sizes are absorbed by the ring; the effect only ever sees 48") {
+TEST_CASE("DB5: odd packet sizes are absorbed by the ring, the effect only ever sees 48") {
     ScalingEffect effect;
     AudioTransportStats stats;
     DspBlockPath path;

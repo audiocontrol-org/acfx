@@ -31,7 +31,7 @@ using namespace dcl_test;
 // (a DC-offset / even-harmonic component distinguishes the two).
 // ---------------------------------------------------------------------------
 
-TEST_CASE("TransientClipper - symmetric shunt transfer is odd; asymmetric is not") {
+TEST_CASE("TransientClipper - symmetric shunt transfer is odd, asymmetric is not") {
     const double R = 2200.0;
     const double Cf = 10.0e-9;
     const DiodeSpec d = diodeSpec();

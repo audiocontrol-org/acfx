@@ -14,6 +14,18 @@ namespace acfx {
 
 enum class SvfMode : std::uint8_t { lowpass, highpass, bandpass };
 
+// The setRes() value that makes this filter a Butterworth (Q = 1/sqrt(2))
+// section. DaisySP's Svf is a Chamberlin state-variable filter whose damping
+// term is 1/Q, and SetRes maps r to damping as
+//     damp = 2 * (1 - r^(1/4))
+// (DaisySP Source/Filters/svf.cpp, Svf::SetRes; capped by
+// min(2, 2/freq - freq/2), which does not bind far below fs/3). Butterworth
+// needs damp = sqrt(2), so
+//     r^(1/4) = 1 - sqrt(2)/2  =>  r = (1 - sqrt(2)/2)^4 ~= 0.0073593.
+inline constexpr float kSvfButterworthRootRes = 1.0f - 0.70710678118654752f;
+inline constexpr float kSvfButterworthRes = kSvfButterworthRootRes * kSvfButterworthRootRes *
+                                            kSvfButterworthRootRes * kSvfButterworthRootRes;
+
 class SvfPrimitive {
 public:
     // Prepare the filter for a sample rate. Clears internal state.
@@ -28,6 +40,12 @@ public:
 
     // r in [0, 1] (DaisySP stability bound).
     void setRes(float r) noexcept { svf_.SetRes(r); }
+
+    // Drive of DaisySP's cubic band-state soft clip, d in [0, 10]. The applied
+    // cubic coefficient is (d / 10) * res, recomputed on every setRes/setDrive;
+    // DaisySP's Init leaves it at 0.5 until one of them is called. d = 0 is the
+    // neutral (linear) value.
+    void setDrive(float d) noexcept { svf_.SetDrive(d); }
 
     void setMode(SvfMode mode) noexcept { mode_ = mode; }
     SvfMode mode() const noexcept { return mode_; }

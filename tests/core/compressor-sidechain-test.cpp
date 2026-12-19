@@ -105,38 +105,6 @@ double gainReductionDb(double measuredRms, double referenceAmplitude) {
     return 20.0 * std::log10(rms / referenceRms);
 }
 
-// Relative deviation of the pointwise ratio out[n]/x[n] from its own mean,
-// over the tail window. If the main path is a PURE scalar multiple of x
-// (only the intended VCA gain applied -- no extra filtering), this ratio is
-// constant and the deviation is ~0. If x were instead ALSO routed through the
-// sidechain HPF, the filter's phase shift would make out[n] a phase-shifted
-// (not scaled) version of x[n], and this ratio would swing over the window.
-// Samples near a zero-crossing of x are excluded (a tiny denominator would
-// otherwise amplify float noise into a spurious deviation).
-double maxRelativeRatioDeviation(const std::vector<float>& x, const std::vector<float>& out,
-                                 int tailSamples, double mainAmplitude) {
-    const int n = static_cast<int>(x.size());
-    const int start = (tailSamples < n) ? (n - tailSamples) : 0;
-
-    std::vector<double> ratios;
-    ratios.reserve(static_cast<std::size_t>(n - start));
-    double sum = 0.0;
-    for (int i = start; i < n; ++i) {
-        const float xi = x[static_cast<std::size_t>(i)];
-        if (std::fabs(xi) > 0.05 * mainAmplitude) {
-            const double ratio = static_cast<double>(out[static_cast<std::size_t>(i)]) /
-                                  static_cast<double>(xi);
-            ratios.push_back(ratio);
-            sum += ratio;
-        }
-    }
-    REQUIRE(!ratios.empty());
-    const double mean = sum / static_cast<double>(ratios.size());
-    double maxDev = 0.0;
-    for (double r : ratios) maxDev = std::max(maxDev, std::fabs(r - mean));
-    return maxDev / std::fabs(mean);
-}
-
 // A freshly prepared CompressorCore with the shared tuning above and a given
 // sidechain-HPF cutoff (0 = bypass). Returned by value: CompressorCore holds
 // no atomics, matching compressor-test.cpp's makeCore() precedent.
@@ -182,10 +150,11 @@ double runKeylessCore(CompressorCore& core, double freqHz, double amplitude) {
 }
 
 // Drive a CompressorCore with an INDEPENDENT main (x) and key tone (the
-// external-key idiom); returns the full x/out buffers (for both RMS and
-// pointwise-ratio measurements).
+// external-key idiom); returns the full x/key/out buffers (for both RMS and
+// twin-core gain measurements).
 struct KeyedRun {
     std::vector<float> x;
+    std::vector<float> key;
     std::vector<float> out;
 };
 
@@ -193,10 +162,40 @@ KeyedRun runKeyedCore(CompressorCore& core, double mainFreqHz, double mainAmplit
                       double keyFreqHz, double keyAmplitude) {
     KeyedRun run;
     run.x = sineBuffer(mainFreqHz, mainAmplitude, kTotalSamples);
-    const std::vector<float> key = sineBuffer(keyFreqHz, keyAmplitude, kTotalSamples);
+    run.key = sineBuffer(keyFreqHz, keyAmplitude, kTotalSamples);
     run.out.resize(run.x.size());
-    for (std::size_t i = 0; i < run.x.size(); ++i) run.out[i] = core.process(run.x[i], key[i]);
+    for (std::size_t i = 0; i < run.x.size(); ++i)
+        run.out[i] = core.process(run.x[i], run.key[i]);
     return run;
+}
+
+// The per-sample linear gain a twin core (same tuning, same sidechain-HPF
+// cutoff) derives from `key` alone: its detectGainLin() never sees the main
+// input. If the run's core applies exactly this gain to x, then its output is
+// the input scaled by the key-derived gain -- the main path carries no filter
+// and the input plays no part in detection.
+std::vector<float> twinCoreGain(float scHpfHz, const std::vector<float>& key) {
+    CompressorCore twin = makeCore(scHpfHz);
+    std::vector<float> gain(key.size());
+    for (std::size_t i = 0; i < key.size(); ++i) gain[i] = twin.detectGainLin(key[i]);
+    return gain;
+}
+
+// Largest |out[n] - x[n] * gain[n]| over the whole run.
+double maxScaledInputError(const std::vector<float>& x, const std::vector<float>& gain,
+                           const std::vector<float>& out) {
+    double maxErr = 0.0;
+    for (std::size_t i = 0; i < x.size(); ++i) {
+        const double expected = static_cast<double>(x[i]) * static_cast<double>(gain[i]);
+        maxErr = std::max(maxErr, std::fabs(static_cast<double>(out[i]) - expected));
+    }
+    return maxErr;
+}
+
+double mean(const std::vector<float>& v) {
+    double sum = 0.0;
+    for (float s : v) sum += static_cast<double>(s);
+    return v.empty() ? 0.0 : sum / static_cast<double>(v.size());
 }
 
 // Drive a configured CompressorEffect keyless (process(io), no sidechain
@@ -232,7 +231,7 @@ double runKeyedEffect(CompressorEffect& fx, double mainFreqHz, double mainAmplit
 
 TEST_CASE("CompressorCore - sidechain HPF at 120 Hz yields substantially less "
           "gain reduction for a below-cutoff tone than an above-cutoff tone at "
-          "the same level; 0 Hz restores full-band detection (SC-006)") {
+          "the same level, 0 Hz restores full-band detection (SC-006)") {
     constexpr float  kHpfHz  = 120.0f;
     constexpr double kLowHz  = 60.0;   // below cutoff
     constexpr double kHighHz = 1000.0; // well above cutoff
@@ -281,14 +280,16 @@ TEST_CASE("CompressorCore - sidechain HPF at 120 Hz yields substantially less "
     CHECK(grLowHpfOff < -kReductionPresentDb);
 }
 
-TEST_CASE("CompressorCore - the sidechain HPF only shapes detection; the main "
-          "path is a pure scalar multiple of x, unfiltered (US8 independent "
+TEST_CASE("CompressorCore - the sidechain HPF only shapes detection: the main "
+          "path is x scaled by the key-derived gain, unfiltered (US8 independent "
           "test: main-path signal identity preserved except for gain)") {
     // If setSidechainHpf() were wired into the MAIN path instead of only the
     // key path, a filtered main tone would come out phase-shifted (not just
-    // scaled) relative to its input, so the pointwise ratio out[n]/x[n] would
-    // vary over the measurement window instead of holding at one constant
-    // (the applied VCA gain). Drive an UNRELATED main tone (500 Hz) against a
+    // scaled) relative to its input. A loud key genuinely modulates the gain
+    // within each of its cycles (a 60 Hz key's period is comparable to the
+    // 5 ms attack), so out[n]/x[n] is not one constant; instead a twin core
+    // run on the same key alone gives the gain per sample, and the output must
+    // equal x times that gain. Drive an UNRELATED main tone (500 Hz) against a
     // loud KEY that differs per case (60 Hz vs 1 kHz, mirroring the case
     // above) so the applied gain differs, but the main path's own frequency
     // content never should.
@@ -296,21 +297,28 @@ TEST_CASE("CompressorCore - the sidechain HPF only shapes detection; the main "
     constexpr double kMainFreqHz    = 500.0;
     constexpr double kMainAmplitude = 0.5;
     constexpr double kKeyAmplitude  = 0.9; // loud: clearly above threshold if undetected-filtered
-    constexpr double kRatioConstancyTol = 0.01; // 1%: main path is a pure scalar multiple of x
+    // The core computes out = x * gain in float (unity mix and output trim),
+    // the same product as here: allow a few float ulps of x's full scale.
+    constexpr double kScaledInputTol = 1.0e-6 * kMainAmplitude;
+    // The two keys must give clearly different gains, so the key (not the
+    // shared main input) is what drives the gain.
+    constexpr double kKeyGainContrast = 0.05;
 
     CompressorCore withLowKey = makeCore(kHpfHz);
     const KeyedRun lowKeyRun = runKeyedCore(withLowKey, kMainFreqHz, kMainAmplitude,
                                             /*keyFreqHz=*/60.0, kKeyAmplitude);
-    const double devLowKey = maxRelativeRatioDeviation(lowKeyRun.x, lowKeyRun.out,
-                                                       kMeasureSamples, kMainAmplitude);
-    CHECK(devLowKey < kRatioConstancyTol);
+    const std::vector<float> lowKeyGain = twinCoreGain(kHpfHz, lowKeyRun.key);
+    CHECK(maxScaledInputError(lowKeyRun.x, lowKeyGain, lowKeyRun.out) <= kScaledInputTol);
 
     CompressorCore withHighKey = makeCore(kHpfHz);
     const KeyedRun highKeyRun = runKeyedCore(withHighKey, kMainFreqHz, kMainAmplitude,
                                              /*keyFreqHz=*/1000.0, kKeyAmplitude);
-    const double devHighKey = maxRelativeRatioDeviation(highKeyRun.x, highKeyRun.out,
-                                                        kMeasureSamples, kMainAmplitude);
-    CHECK(devHighKey < kRatioConstancyTol);
+    const std::vector<float> highKeyGain = twinCoreGain(kHpfHz, highKeyRun.key);
+    CHECK(maxScaledInputError(highKeyRun.x, highKeyGain, highKeyRun.out) <= kScaledInputTol);
+
+    // The HPF passes the 1 kHz key into detection and removes most of the
+    // 60 Hz one, so the 1 kHz key yields clearly more reduction (lower gain).
+    CHECK(mean(lowKeyGain) > mean(highKeyGain) + kKeyGainContrast);
 }
 
 // ===========================================================================

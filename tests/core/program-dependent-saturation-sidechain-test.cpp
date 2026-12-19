@@ -187,7 +187,7 @@ StereoRun runStereoEffect(ProgramDependentSaturationEffect& fx, double leftFreqH
 
 TEST_CASE("ProgramDependentSaturationCore - sidechain HPF at 120 Hz yields "
           "substantially less drive-modulation (THD) for a below-cutoff tone "
-          "than an above-cutoff tone at the same level; 0 Hz restores "
+          "than an above-cutoff tone at the same level, 0 Hz restores "
           "full-band detection (T031/US10, SC-009)") {
     constexpr float  kHpfHz     = 120.0f;
     constexpr double kLowHz     = 60.0;   // below cutoff
@@ -247,7 +247,7 @@ TEST_CASE("ProgramDependentSaturationCore - sidechain HPF at 120 Hz yields "
 
 TEST_CASE("ProgramDependentSaturationEffect::process(io, sidechain) - a loud "
           "external key drives a quiet main's modulation as if it were loud, "
-          "applied to the main path; with no key (or the flag off) detection "
+          "applied to the main path, with no key (or the flag off) detection "
           "reads the main input (T033/US11, SC-010)") {
     constexpr double kMainFreqHz    = 300.0;
     constexpr double kMainAmplitude = 0.02; // -34 dBFS: quiet, near the window floor
@@ -316,8 +316,8 @@ TEST_CASE("ProgramDependentSaturationEffect::process(io, sidechain) - a loud "
 
 TEST_CASE("ProgramDependentSaturationEffect::process(io) - linked stereo mode "
           "couples a quiet R channel's modulation to a loud L channel's level "
-          "(cross-channel max); perChannel modulates R by its own (quiet) "
-          "level; L is stable across both modes (T035/US12, SC-011)") {
+          "(cross-channel max), perChannel modulates R by its own (quiet) "
+          "level, L is stable across both modes (T035/US12, SC-011)") {
     constexpr double kLeftFreqHz    = 1000.0;
     constexpr double kLeftAmplitude = 0.5;  // -9 dBFS: loud, well inside the window
     constexpr double kRightFreqHz   = 700.0;

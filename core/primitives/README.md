@@ -109,7 +109,9 @@ Electronic circuit-element abstractions — the solver-neutral typed vocabulary 
 | `circuit/models/capacitor.h` | Capacitor with backward-Euler companion; uses shared Companion return type (defined in `models/companion.h`). |
 | `circuit/models/inductor.h` | Inductor (dual of capacitor). |
 | `circuit/models/sources.h` | Ideal independent voltage + current sources. |
-| `circuit/models/diode.h` | Shockley diode (nonlinear), evaluate()->{current,conductance} + pnjlim voltage limiter. |
+| `circuit/models/diode.h` | Shockley diode (nonlinear), evaluate()->{current,conductance} + pnjlim voltage limiter. Extended law (defaults keep the Shockley diode): optional recombination term (`Isr`, `nr`) and series resistance `Rs` carried for the caller's branch row; `evaluateJunction(vj)` at the junction voltage and `junctionLimit()` for `limitJunctionStep`. The netlist solvers use only the Shockley `evaluate`. |
+| `circuit/models/junction-limit.h` | `JunctionLimit{nvt, vcrit}` and `limitJunctionStep` — ngspice DEVpnjlim: forward pnjlim logarithmic step above vcrit, and the reverse floor (−vOld − 1 from a forward vOld, 2·vOld − 1 otherwise). Physics only. |
+| `circuit/models/forward-active-bjt.h` | `ForwardActiveBjt` — a BJT's forward-active DC law in Vbe (I_C, I_B with the ISE/NE recombination term, I_E, gB, gE; cut off at Vbe ≤ 0) and its base-emitter `junctionLimit()`. No collector side, no netlist element; first consumer the A-type encoder lab's detector (Qn09). |
 | `circuit/tone-stack/taper.h` | Potentiometer as build-time math: `Taper{Linear,Log}`, `wiper()`/`rheostat()`, fixed 10 Ω end-resistance floor. Emits frozen-vocabulary `Resistor` legs — no new element. |
 | `circuit/tone-stack/tone-stack.h` | Solver-neutral passive tone-stack builders: `toneStackFMV` (3-band FMV) and `toneStackBaxandall` (passive James 2-band) → a prepared `Netlist` (topology only; no solve, no audio path). Second deliverable of Phase 4. |
 | `circuit/diode-clipper/clipper-config.h` | Diode-clipper BOM/value vocabulary: `DiodeSpec`, per-topology `SymmetricShuntValues` / `AsymmetricShuntValues` / `SeriesValues`, the `Clipper<>` return struct + per-topology capacity aliases, and fail-loud BOM validation helpers. |
@@ -120,7 +122,7 @@ Electronic circuit-element abstractions — the solver-neutral typed vocabulary 
 
 Consumers: (Phase 4 deliverables consume the vocabulary; `circuit/tone-stack/` is the first, `circuit/diode-clipper/` the third, `circuit/opamp-stage/` the fourth).
 Lab: `core/labs/component-abstractions/` (reference solver + harness); `core/labs/passive-tone-stacks/` (complex `.ac` solver + harness); `core/labs/diode-clippers/` (bounded transient nonlinear solver + harness); `core/labs/opamp-stages/` (op-amp-stage builder + harness).
-Tests: `tests/core/circuit-components-test.cpp`, `circuit-netlist-test.cpp`, `circuit-solver-test.cpp`, `tone-stack-taper-test.cpp`, `tone-stack-builder-test.cpp`, `tone-stack-ac-test.cpp`, `diode-clipper-builder-test.cpp`, `diode-clipper-transient-test.cpp`, `opamp-stage-builder-test.cpp`, `opamp-stage-solve-test.cpp`, `opamp-stage-invariants-test.cpp`.
+Tests: `tests/core/circuit-components-test.cpp`, `circuit-netlist-test.cpp`, `circuit-solver-test.cpp`, `tone-stack-taper-test.cpp`, `tone-stack-builder-test.cpp`, `tone-stack-ac-test.cpp`, `diode-clipper-builder-test.cpp`, `diode-clipper-transient-test.cpp`, `opamp-stage-builder-test.cpp`, `opamp-stage-solve-test.cpp`, `opamp-stage-invariants-test.cpp`, `junction-laws-test.cpp`.
 
 ---
 

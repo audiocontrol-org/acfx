@@ -1,7 +1,9 @@
 #pragma once
 
+#include "primitives/circuit/models/junction-limit.h"
 #include "primitives/circuit/node.h"
 
+#include <algorithm>
 #include <cmath>
 
 // Diode — the circuit primitive's nonlinear element and the reference
@@ -44,6 +46,32 @@
 // assembling g/I into a system and driving Newton is the solver's job
 // (FR-006). The limiter lives here because it is a property of *this
 // junction* (it depends on Is, n, Vt), not of any particular solver.
+//
+// THE JUNCTION LAW WITH RECOMBINATION AND SERIES RESISTANCE (added for the A-type
+// encoder lab; plan docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md,
+// Task 5; reference tools/a-type-encoder-research/src/diode.ts and junction-newton.ts):
+//
+//     I(vj) = Is * expm1(vj/(n*Vt)) + Isr * expm1(vj/(nr*Vt)),
+//     V(terminals) = vj + Rs * I(vj),
+//
+//   in the JUNCTION voltage vj. evaluateJunction() gives I and dI/dvj, the second
+//   term omitted when Isr == 0 (as the reference does, so an overflowing exp never
+//   meets 0*inf). Rs is carried for the caller's own branch row (vj + Rs*I = V), as
+//   the reference treats it; the law itself is at the junction. junctionLimit()
+//   gives the constants for limitJunctionStep() (junction-limit.h, forward pnjlim
+//   and the reverse limit): nvt = min(n, Isr > 0 ? nr : n)*Vt and
+//   vcrit = nvt*ln(nvt/(sqrt(2)*(Is + Isr))).
+//
+//   The defaults Isr = 0, nr = 1, Rs = 0 are the plain Shockley diode, so every
+//   existing Diode{anode, cathode, Is, n, Vt} is unchanged. evaluate(), vCrit() and
+//   limitJunctionVoltage() keep their original Shockley-only behaviour (bit-identical,
+//   tests/core/junction-laws-test.cpp against a frozen copy) and ignore Isr, nr and
+//   Rs. The netlist solvers (NewtonSolver and the component-abstractions,
+//   diode-clippers and opamp-stages lab solvers) model the Shockley law only, so
+//   they REJECT at setup time, with std::invalid_argument naming the component, any
+//   diode whose isShockleyOnly() is false (operator, 2026-12-16): a non-default term
+//   is never silently dropped. Omitted from the extended law as from the
+//   reference: reverse breakdown (BV, IBV), junction capacitance, temperature scaling.
 
 namespace acfx {
 
@@ -62,6 +90,11 @@ struct Diode {
     double Is;  // reverse saturation current (A)
     double n;   // ideality factor (dimensionless)
     double Vt;  // thermal voltage (V)
+    // The extended junction law's parameters (evaluateJunction, junctionLimit only).
+    // Defaults: no recombination term, no series resistance (the Shockley diode).
+    double Isr = 0.0;  // recombination saturation current (A); 0 = no such term
+    double nr = 1.0;   // recombination emission coefficient
+    double Rs = 0.0;   // series resistance (ohm), for the caller's branch row
 
     // The junction scaling voltage n*Vt (SPICE `vte`) — the denominator in
     // every exp/log below. Factored out so the physics reads cleanly.
@@ -131,6 +164,34 @@ struct Diode {
             return vt * std::log(vNew / vt);
         }
         return vNew;
+    }
+
+    // True when the extended terms are at their defaults (Isr == 0, nr == 1,
+    // Rs == 0): the diode is the plain Shockley law the netlist solvers model.
+    constexpr bool isShockleyOnly() const noexcept {
+        return Isr == 0.0 && nr == 1.0 && Rs == 0.0;
+    }
+
+    // The junction law at junction voltage vj (series resistance excluded): the
+    // current Is*expm1(vj/(n*Vt)) plus, when Isr != 0, Isr*expm1(vj/(nr*Vt)), and
+    // its derivative dI/dvj (diode.ts diodeCurrent, diodeConductance).
+    DiodeSample evaluateJunction(double vj) const noexcept {
+        const double nvt = n * Vt;
+        const double current = Is * std::expm1(vj / nvt);
+        const double conductance = (Is / nvt) * std::exp(vj / nvt);
+        if (Isr == 0.0) {
+            return DiodeSample{current, conductance};
+        }
+        const double nrvt = nr * Vt;
+        return DiodeSample{current + Isr * std::expm1(vj / nrvt),
+                           conductance + (Isr / nrvt) * std::exp(vj / nrvt)};
+    }
+
+    // The junction's limiting constants for limitJunctionStep (junction-newton.ts
+    // junctionLimit): the steeper exponential's n*Vt and vcrit from Is + Isr.
+    JunctionLimit junctionLimit() const noexcept {
+        const double nvt = std::min(n, Isr > 0.0 ? nr : n) * Vt;
+        return JunctionLimit{nvt, nvt * std::log(nvt / (std::sqrt(2.0) * (Is + Isr)))};
     }
 };
 

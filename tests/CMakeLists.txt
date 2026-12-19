@@ -3,6 +3,28 @@
 # sentinel, links the core spine + the host boundary, and registers with ctest so
 # `ctest --preset test` runs everything.
 
+# acfx_register_doctests(<target>): registers a doctest executable with ctest, one ctest per test
+# case when doctest's CMake helper exists (the whole binary otherwise). A ctest whose filter matches
+# no test case fails ("test cases: 0 |"): a name that ctest or doctest's filter splits (a ';' in a
+# test case name, for one) would otherwise pass while running nothing (Task 9 review I1).
+set(_acfx_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
+if(EXISTS "${_acfx_doctest_module}")
+  include("${_acfx_doctest_module}")
+endif()
+# An optional second argument prefixes the ctest names (one source built into several binaries).
+function(acfx_register_doctests target)
+  set(_prefix "")
+  if(ARGC GREATER 1)
+    set(_prefix "${ARGV1}")
+  endif()
+  if(COMMAND doctest_discover_tests)
+    doctest_discover_tests(${target} TEST_PREFIX "${_prefix}" PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+  else()
+    add_test(NAME ${target} COMMAND ${target})
+    set_tests_properties(${target} PROPERTIES FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+  endif()
+endfunction()
+
 add_executable(acfx_core_tests
   core/test-main.cpp
   core/parameter-test.cpp
@@ -14,6 +36,9 @@ add_executable(acfx_core_tests
   core/measurement-report-test.cpp
   core/delay-line-test.cpp
   core/bounded-delay-line-test.cpp
+  core/metering-frame-ring-test.cpp
+  core/metering-k-weighting-test.cpp
+  core/metering-short-term-loudness-test.cpp
   core/lfo-test.cpp
   core/modulated-delay-test.cpp
   core/modulated-delay-us2-test.cpp
@@ -364,6 +389,9 @@ add_executable(acfx_core_tests
   core/wdf-terminations-test.cpp
   core/wdf-rt-safety-test.cpp
   core/wdf-passivity-test.cpp
+  # The netlist solvers refuse a diode with a non-default recombination term or series
+  # resistance (they model the Shockley law only; operator, 2026-12-16).
+  core/diode-shockley-only-test.cpp
 )
 
 # tests/ as an include root so test files write #include "support/...".
@@ -383,10 +411,40 @@ target_compile_definitions(acfx_core_tests PRIVATE
 
 # Per-test-case ctest registration when doctest ships its CMake helper; otherwise
 # register the whole binary as a single test (still satisfies the test preset).
-set(_doctest_module "${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake")
-if(EXISTS "${_doctest_module}")
-  include("${_doctest_module}")
-  doctest_discover_tests(acfx_core_tests)
-else()
-  add_test(NAME acfx_core_tests COMMAND acfx_core_tests)
+acfx_register_doctests(acfx_core_tests)
+
+# The A-type encoder C++ lab's own test executable (tests/a-type-encoder-tests.cmake).
+include("${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder-tests.cmake")
+
+# The atype CLI's tests (tests/adapters/cli/atype-cli-tests.cmake).
+include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/cli/atype-cli-tests.cmake")
+
+# The A-type encoder plugin's tests (tests/adapters/plugin/a-type-encoder-plugin-tests.cmake), when
+# the desktop (JUCE) adapters are configured too.
+if(ACFX_BUILD_DESKTOP)
+  include("${CMAKE_CURRENT_SOURCE_DIR}/adapters/plugin/a-type-encoder-plugin-tests.cmake")
+endif()
+
+# Task 9 review I2: ACFX_A_TYPE_ENCODER_MEASURED_FLAGS only where the identity helper was called
+# (tests/cmake/check-a-type-encoder-measured-flags-targets.cmake), read from compile_commands.json.
+# On a host that can be a measured build, outside Debug, with CMake 3.27 or later, the shipping
+# targets configured here must have it. Only the Makefile and Ninja generators write
+# compile_commands.json.
+if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_GENERATOR MATCHES "Makefiles|Ninja")
+  set(_measured_required "")
+  acfx_a_type_encoder_measurable_host(_measured_host)
+  if(_measured_host AND NOT CMAKE_VERSION VERSION_LESS 3.27 AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    if(TARGET atype)
+      list(APPEND _measured_required atype)
+    endif()
+    if(TARGET acfx_plugin_a_type_encoder)
+      list(APPEND _measured_required acfx_plugin_a_type_encoder)
+    endif()
+  endif()
+  add_test(NAME a_type_encoder_measured_flags_targets
+    COMMAND "${CMAKE_COMMAND}"
+            "-DCOMPILE_COMMANDS=${CMAKE_BINARY_DIR}/compile_commands.json"
+            "-DBUILD_TARGETS=${CMAKE_BINARY_DIR}/a-type-encoder-build-targets.txt"
+            "-DREQUIRED_TARGETS=${_measured_required}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check-a-type-encoder-measured-flags-targets.cmake")
 endif()

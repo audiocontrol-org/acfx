@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
+#include <string>
 #include <variant>
 
 // NewtonClipper — the bounded, voltage-limited Newton solver for a SINGLE
@@ -237,6 +238,12 @@ private:
             const auto* d = std::get_if<Diode>(&c);
             if (d == nullptr) {
                 continue;
+            }
+            if (!d->isShockleyOnly()) {
+                throw std::invalid_argument(
+                    "newton-clipper: component " + std::to_string(i) +
+                    " is a diode with a non-default Isr, nr or Rs; this solver "
+                    "models the Shockley law only");
             }
             if (diodeCount_ == 0) {
                 // The first diode defines the clipper port and its reference

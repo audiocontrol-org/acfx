@@ -15,10 +15,15 @@ option(ACFX_BUILD_DESKTOP "Build the JUCE workbench + plugin adapters"       OFF
 option(ACFX_BUILD_DAISY   "Build the Daisy (libDaisy) adapter"               OFF)
 option(ACFX_BUILD_TEENSY  "Build the Teensy adapter"                         OFF)
 option(ACFX_BUILD_NUCLEO  "Build the NUCLEO-F446RE adapter"                  OFF)
+option(ACFX_BUILD_CLI     "Build the atype command-line adapter (adapters/cli)" OFF)
 
 # Keep CPM's source cache inside the repo (gitignored) for reproducible fetches.
-if(NOT DEFINED CPM_SOURCE_CACHE)
-  set(CPM_SOURCE_CACHE "${CMAKE_SOURCE_DIR}/external/.cpm-cache")
+# Set as a cache entry, and also when the cache holds a false value: CPM itself caches
+# CPM_SOURCE_CACHE as OFF when it finds a plain variable, so a DEFINED test skipped this
+# default on every reconfigure and CPM's directory guard then left CPMAddPackage undefined.
+# An explicit -DCPM_SOURCE_CACHE=<path> is kept.
+if(NOT CPM_SOURCE_CACHE)
+  set(CPM_SOURCE_CACHE "${CMAKE_SOURCE_DIR}/external/.cpm-cache" CACHE PATH "CPM source cache" FORCE)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -34,6 +39,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/dependencies.cmake)
+# The A-type encoder's build identity (acfx_set_a_type_encoder_build), for every target that
+# compiles its effect.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-a-type-encoder-build.cmake)
+# The shipped binaries without the checkout's absolute path (acfx_map_checkout_paths).
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/acfx-checkout-paths.cmake)
+# DaisySP is linked into the shipped plugins (the SVF and the delay use it).
+acfx_map_checkout_paths(DaisySP)
 
 # ---------------------------------------------------------------------------
 # acfx_core — the platform-independent spine. Header-only (INTERFACE): the DSP
@@ -124,11 +136,20 @@ if(ACFX_BUILD_NUCLEO)
   add_subdirectory(adapters/nucleo)
 endif()
 
+# The atype CLI (adapters/cli): under the cli preset, and under the test preset, whose
+# tests/adapters/cli run it.
+if(ACFX_BUILD_CLI OR ACFX_BUILD_TESTS)
+  add_subdirectory(adapters/cli)
+endif()
+
 if(ACFX_BUILD_TESTS)
   enable_testing()
   # host/processor-node is desktop-only host code, but it is pure C++ (no JUCE),
-  # so the test build includes it to exercise the EffectNode boundary too.
-  add_subdirectory(host/processor-node)
+  # so the test build includes it to exercise the EffectNode boundary too (once: a desktop
+  # configuration with the tests, for the plugin's tests, has added it already).
+  if(NOT TARGET acfx_host)
+    add_subdirectory(host/processor-node)
+  endif()
   add_subdirectory(tests)
 endif()
 
@@ -171,6 +192,48 @@ if(ACFX_BUILD_TESTS OR ACFX_BUILD_DESKTOP)
   )
   target_link_libraries(acfx_lab_diode_clippers_harness PRIVATE acfx_core)
   target_compile_features(acfx_lab_diode_clippers_harness PRIVATE cxx_std_20)
+
+  # A-type encoder lab harness — mirrors acfx_lab_diode_clippers_harness (same linkage and
+  # feature), plus -ffp-contract=off: the lab rounds each product and sum separately, as its
+  # TypeScript reference does, and is built so wherever it runs (operator, 2026-12-16,
+  # decision 3 of docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-lab.md). Prints each
+  # band's detector rest and a -30 dBV 1 kHz burst's control voltage; exits nonzero on any
+  # status failure.
+  add_executable(acfx_lab_a_type_encoder_harness
+    core/labs/a-type-encoder/harness/a-type-encoder-harness.cpp
+  )
+  target_link_libraries(acfx_lab_a_type_encoder_harness PRIVATE acfx_core)
+  target_compile_features(acfx_lab_a_type_encoder_harness PRIVATE cxx_std_20)
+  target_compile_options(acfx_lab_a_type_encoder_harness PRIVATE -ffp-contract=off)
+
+  # The A-type encoder's C1-C6 scoring runner (plan B,
+  # docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md, Task 2): host-only, under the
+  # test preset (nlohmann/json is a test-build dependency), not registered with ctest (a scored run
+  # takes many minutes). The binary is build/test/acfx_a_type_encoder_scoring.
+  if(ACFX_BUILD_TESTS)
+    add_executable(acfx_a_type_encoder_scoring
+      tools/a-type-encoder-scoring/scoring-runner.cpp
+    )
+    target_include_directories(acfx_a_type_encoder_scoring PRIVATE
+      "${CMAKE_SOURCE_DIR}/tools" "${CMAKE_SOURCE_DIR}/tests")
+    target_link_libraries(acfx_a_type_encoder_scoring PRIVATE acfx_core nlohmann_json::nlohmann_json)
+    target_compile_features(acfx_a_type_encoder_scoring PRIVATE cxx_std_20)
+    target_compile_options(acfx_a_type_encoder_scoring PRIVATE -ffp-contract=off)
+    acfx_set_a_type_encoder_build(acfx_a_type_encoder_scoring)
+    target_compile_definitions(acfx_a_type_encoder_scoring PRIVATE
+      "ACFX_A_TYPE_ENCODER_REFERENCE_DIR=\"${CMAKE_SOURCE_DIR}/tests/fixtures/a-type-encoder/reference\""
+      "ACFX_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    set_target_properties(acfx_a_type_encoder_scoring PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    # Build-time provenance (git HEAD and the dirty state), checked again when the runner starts.
+    set(ACFX_SCORING_PROVENANCE "${CMAKE_BINARY_DIR}/generated/a-type-encoder-scoring/provenance-stamp.h")
+    add_custom_target(acfx_a_type_encoder_scoring_provenance
+      COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}" "-DOUTPUT=${ACFX_SCORING_PROVENANCE}"
+              -P "${CMAKE_SOURCE_DIR}/tools/a-type-encoder-scoring/provenance-stamp.cmake"
+      BYPRODUCTS "${ACFX_SCORING_PROVENANCE}"
+      COMMENT "Stamping the scoring runner's git provenance")
+    add_dependencies(acfx_a_type_encoder_scoring acfx_a_type_encoder_scoring_provenance)
+    target_include_directories(acfx_a_type_encoder_scoring PRIVATE "${CMAKE_BINARY_DIR}/generated")
+  endif()
 
   # Opamp-stages lab harness — mirrors acfx_lab_diode_clippers_harness exactly
   # (same linkage and feature), plus the tests/ include root: like the

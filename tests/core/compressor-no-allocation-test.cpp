@@ -187,7 +187,7 @@ TEST_CASE("CompressorEffect::process allocates nothing across the SC-012 configu
 // is purely multiplicative/affine-through-zero, so x=0 must produce y=0
 // regardless of mode/threshold/ratio/makeup -- a real bug (e.g. an additive
 // DC leak) would fail this even though it might not fail an isfinite() check.
-TEST_CASE("CompressorEffect::process never emits NaN/Inf; silence in yields silence out (SC-013)") {
+TEST_CASE("CompressorEffect::process never emits NaN/Inf, silence in yields silence out (SC-013)") {
     constexpr float kSampleRate = 48000.0f;
     constexpr int kBlockSize = 256;
     constexpr int kNumChannels = 1;
