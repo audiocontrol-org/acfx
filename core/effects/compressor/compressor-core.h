@@ -303,8 +303,21 @@ private:
     // cutoff is only pushed when enabled (> 0). Clamp into DaisySP's valid band
     // (0 < f < fs/3) — the placeholder range is 0..500 Hz, well inside it, but
     // clamp defensively for low sample rates / degenerate inputs (FR-024).
+    //
+    // The response is set every time, not left to DaisySP's Init defaults:
+    // Init leaves res 0.5 (damping 0.32 once a cutoff is pushed, Q ~3, a
+    // resonant peak at the cutoff) and a cubic band-state soft clip of 0.5,
+    // so at 0 dBFS the "highpass" both rang and saturated and barely
+    // attenuated a below-cutoff key. Drive 0 makes the filter linear (the
+    // cubic coefficient is drive/10 * res, still ~0.0037 at Butterworth res
+    // with the default drive, enough to bend a 0 dBFS key); res is the
+    // Butterworth value (Q = 1/sqrt(2), derived at kSvfButterworthRes).
+    // Drive is set before res only for readability: either order yields the
+    // same coefficients, since both setters recompute them.
     void applyScHpf() noexcept {
         scFilter_.setMode(SvfMode::highpass);
+        scFilter_.setDrive(0.0f);
+        scFilter_.setRes(kSvfButterworthRes);
         if (scHpfHz_ > 0.0f) {
             float f = scHpfHz_;
             const float maxF = sampleRate_ * 0.32f;
