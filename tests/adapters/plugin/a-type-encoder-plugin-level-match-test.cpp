@@ -5,7 +5,7 @@
 //   - the plugin: a host parameter, default on; a session saved before it existed restores it on;
 //     a program change leaves it alone;
 //   - the panel: the toggle follows the parameter and reports it to accessibility; the readout
-//     shows the meter feed's gain ("match +3.1 dB", "match off", "limit +12.0 dB" when the gain is
+//     shows the meter feed's gain ("match +3.1 dB", "match off", "limit +48.0 dB" when the gain is
 //     held at the limit), dim while NR is in and bright while NR out; on the live feed it equals
 //     the effect's levelMatchDb to one decimal; the toggle and the readout come right after NR in-out in the Tab order.
 
@@ -159,14 +159,14 @@ TEST_CASE("panel: the readout shows the feed's gain") {
     CHECK(face.levelMatchText() == "match off");
     CHECK(accessibleValue(face.levelMatchReadout()) == "match off");
     // Held at the limit: the word says so, the value is the gain; the accessible value spells it out.
-    show(*editor, readingWith(12.0f, true, true));
-    CHECK(face.levelMatchText() == "limit +12.0 dB");
-    CHECK(accessibleValue(face.levelMatchReadout()) == "match held at its limit, +12.0 dB; the gap is larger");
-    show(*editor, readingWith(-12.0f, true, true));
-    CHECK(face.levelMatchText() == "limit " + kMinus + "12.0 dB");
-    show(*editor, readingWith(12.0f, true, false));  // at 12 dB but not clamped: a plain match
-    CHECK(face.levelMatchText() == "match +12.0 dB");
-    CHECK(accessibleValue(face.levelMatchReadout()) == "match +12.0 dB");
+    show(*editor, readingWith(48.0f, true, true));
+    CHECK(face.levelMatchText() == "limit +48.0 dB");
+    CHECK(accessibleValue(face.levelMatchReadout()) == "match held at its limit, +48.0 dB; the gap is larger");
+    show(*editor, readingWith(-48.0f, true, true));
+    CHECK(face.levelMatchText() == "limit " + kMinus + "48.0 dB");
+    show(*editor, readingWith(48.0f, true, false));  // at 48 dB but not clamped: a plain match
+    CHECK(face.levelMatchText() == "match +48.0 dB");
+    CHECK(accessibleValue(face.levelMatchReadout()) == "match +48.0 dB");
     show(*editor, readingWith(3.14f, false));
     // A tick with no frame keeps what is shown.
     const std::array<effect::MeterFrame, 1> unused{};

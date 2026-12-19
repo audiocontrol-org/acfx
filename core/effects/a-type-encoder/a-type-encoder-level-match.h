@@ -8,7 +8,7 @@
 //   NR out does not change the level. The dry signal and the encoded signal are each measured
 //   by a short-term loudness meter (3 s, K-weighted, 100 ms hops: primitives/metering). At the end of
 //   a hop, when both readings are at or above -70 LUFS, the target becomes
-//   clamp(L_wet - L_dry, -12, +12) dB; otherwise it holds. The gain g moves toward the target
+//   clamp(L_wet - L_dry, -48, +48) dB; otherwise it holds. The gain g moves toward the target
 //   per sample: by at most 1 dB per second while the dry signal is audible, and by a one-pole of
 //   20 ms when it is not. Both land exactly on the target. atLimit() says when g is held at the
 //   limit because the last gated gap was beyond it (the match is incomplete). A channel whose encoded signal is
@@ -30,7 +30,7 @@
 
 namespace acfx::a_type_encoder_effect {
 
-inline constexpr double kLevelMatchLimitDb = 12.0;
+inline constexpr double kLevelMatchLimitDb = 48.0;
 inline constexpr double kLevelMatchGateLufs = -70.0;
 inline constexpr double kLevelMatchSlewDbPerSecond = 1.0;
 inline constexpr double kLevelMatchFollowSeconds = 0.02;

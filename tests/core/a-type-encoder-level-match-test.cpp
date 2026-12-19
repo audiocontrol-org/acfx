@@ -11,6 +11,7 @@
 
 namespace {
 using acfx::a_type_encoder_effect::kLevelMatchGateLufs;
+using acfx::a_type_encoder_effect::kLevelMatchLimitDb;
 using acfx::a_type_encoder_effect::LevelMatch;
 
 constexpr double kPi = 3.14159265358979323846;
@@ -18,19 +19,20 @@ constexpr double kRate = 48000.0;
 constexpr int kSecond = 48000;
 
 double dbToLinear(double db) { return std::pow(10.0, db / 20.0); }
-double sine(int n) { return 0.1 * std::sin(2.0 * kPi * 997.0 * n / kRate); }
+double sine(int n, double amplitude = 0.1) { return amplitude * std::sin(2.0 * kPi * 997.0 * n / kRate); }
 
 struct Feeder {
     LevelMatch lm;
     int n = 0;
     int channels;
+    double amplitude = 0.1;  // loud enough that a gap of -54 dB leaves the encoded signal above the gate
     explicit Feeder(int ch = 1) : channels(ch) { lm.prepare(kRate, ch); }
 
     // Every channel carries the same dry sine and a wet sine gapDb above it.
     void run(int samples, double gapDb, bool dryAudible) {
         const double k = dbToLinear(gapDb);
         for (int i = 0; i < samples; ++i, ++n) {
-            for (int c = 0; c < channels; ++c) lm.measure(c, sine(n), sine(n) * k);
+            for (int c = 0; c < channels; ++c) lm.measure(c, sine(n, amplitude), sine(n, amplitude) * k);
             lm.endSample(dryAudible);
         }
     }
@@ -88,14 +90,15 @@ TEST_CASE("level match: dry audible moves at most 1 dB per second") {
     CHECK(f.lm.gainDb() == doctest::Approx(f.lm.targetDb()));
 }
 
-TEST_CASE("level match: the gap is clamped to 12 dB") {
+TEST_CASE("level match: the gap is clamped to the limit (48 dB)") {
     Feeder up;
-    up.run(4 * kSecond, 18.0, false);
-    CHECK(up.lm.targetDb() == doctest::Approx(12.0).epsilon(0.001));
+    up.run(4 * kSecond, kLevelMatchLimitDb + 6.0, false);
+    CHECK(up.lm.targetDb() == doctest::Approx(kLevelMatchLimitDb).epsilon(0.001));
     CHECK(up.lm.atLimit());
     Feeder down;
-    down.run(4 * kSecond, -18.0, false);
-    CHECK(down.lm.targetDb() == doctest::Approx(-12.0).epsilon(0.001));
+    down.amplitude = 1.0;
+    down.run(4 * kSecond, -(kLevelMatchLimitDb + 6.0), false);
+    CHECK(down.lm.targetDb() == doctest::Approx(-kLevelMatchLimitDb).epsilon(0.001));
     CHECK(down.lm.atLimit());
     Feeder within;
     within.run(4 * kSecond, 6.0, false);
@@ -103,24 +106,25 @@ TEST_CASE("level match: the gap is clamped to 12 dB") {
 }
 
 TEST_CASE("level match: clamped, the slew limit holds, and the limit is reported once g is on it") {
-    for (const double gap : {18.0, -18.0}) {
+    for (const double gap : {kLevelMatchLimitDb + 6.0, -(kLevelMatchLimitDb + 6.0)}) {
         CAPTURE(gap);
         Feeder f;
+        f.amplitude = 1.0;
         const double step = 1.0 / kRate;
         double previous = f.lm.gainDb();
         bool stepsHeld = true, reportedEarly = false;
         int reachedAt = -1;
-        for (int i = 0; i < 16 * kSecond; ++i) {
+        for (int i = 0; i < 64 * kSecond; ++i) {
             f.run(1, gap, true);
             const double g = f.lm.gainDb();
             stepsHeld = stepsHeld && std::abs(g - previous) <= step * (1.0 + 1e-9);
             previous = g;
-            if (reachedAt < 0 && g == f.lm.targetDb() && std::abs(g) == 12.0) reachedAt = i;
-            reportedEarly = reportedEarly || (f.lm.atLimit() && std::abs(g) < 12.0);
+            if (reachedAt < 0 && g == f.lm.targetDb() && std::abs(g) == kLevelMatchLimitDb) reachedAt = i;
+            reportedEarly = reportedEarly || (f.lm.atLimit() && std::abs(g) < kLevelMatchLimitDb);
         }
         CHECK(stepsHeld);
-        CHECK(reachedAt > 11 * kSecond);  // 12 dB at 1 dB/s from 0 dB, once the target is up
-        CHECK(f.lm.gainDb() == std::copysign(12.0, gap));
+        CHECK(reachedAt > 47 * kSecond);  // 48 dB at 1 dB/s from 0 dB, once the target is up
+        CHECK(f.lm.gainDb() == std::copysign(kLevelMatchLimitDb, gap));
         CHECK(f.lm.atLimit());
         CHECK_FALSE(reportedEarly);
     }

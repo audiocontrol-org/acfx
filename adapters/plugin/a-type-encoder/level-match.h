@@ -7,7 +7,7 @@
 //   - LevelMatchToggle: the pill under NR in-out, bound to the "Level match" host parameter (a
 //     click, Space or Return is one complete gesture; the drawn state follows the parameter);
 //   - LevelMatchReadout: the gain Level match applies while NR is out, "match +3.1 dB" or
-//     "match off", or "limit +12.0 dB" when the gain is held at the ±12 dB limit with the measured
+//     "match off", or "limit +48.0 dB" when the gain is held at the ±48 dB limit with the measured
 //     gap beyond it (the match is incomplete); dim while NR is in and bright while NR is out.
 // Painting is the look-and-feel's (paintLevelMatchPill, paintLevelMatchReadout).
 // Omits: the gain itself (the effect measures and applies it; the readout shows the meter feed's

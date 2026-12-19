@@ -222,7 +222,7 @@ The message thread drains it.
   channel mismatch. A channel-mismatched block pushes a frame with no levels.
 - **Level match.** Each frame carries `levelMatchDb`, the gain applied to the NR-out side at the block's last
   sample (20·log10 f; 0 while the factor is 1), `levelMatchOn`, whether Level match is on (latched), and
-  `levelMatchClamped`, true when the applied gain is held at the ±12 dB limit because the measured gap is beyond
+  `levelMatchClamped`, true when the applied gain is held at the ±48 dB limit because the measured gap is beyond
   it (Level match on and its switch settled). A channel-mismatched frame carries them too.
 - **Full ring.** When the ring is full the frame is dropped and counted (`dropped()`); `process` never waits.
 - **Output.** Metering only reads, so the output is unchanged, bit for bit.
@@ -248,9 +248,10 @@ touched (operator choice A).
   `primitives/metering/short-term-loudness.h`).
 - **The gate.** While either reading is below −70 LUFS, the target holds its last value, so silence and fades to
   nothing leave the gain where it was.
-- **The clamp.** The target is L_wet − L_dry, clamped to ±12 dB. The slew limit holds while clamped. Once g
+- **The clamp.** The target is L_wet − L_dry, clamped to ±48 dB. The slew limit holds while clamped. Once g
   reaches the limit with the last gated gap beyond it, the meter feed's `levelMatchClamped` is true and the panel's
-  readout says so: the match is incomplete there. The limit itself stays at 12 dB pending the operator.
+  readout says so: the match is incomplete there. The operator chose the ±48 dB limit on 2026-12-19 so the match covers the reach of the Input and Output
+  controls (each ±24 dB).
 - **The motion.** The gain g moves toward the target per sample, so block size never changes it:
   - while the dry signal is audible (Bypass on or crossfading), by at most 1 dB/s;
   - while NR is fully in and settled, by a one-pole of 20 ms, so g is on the target when you switch. The target
@@ -270,7 +271,7 @@ touched (operator choice A).
   not finite (an overflow), `reset()` starts the meters fresh, keeping g.
 - **Readout.** `levelMatchDb()` is the applied gain in dB at the last processed sample (20·log10 f); the meter feed
   carries it (see Metering).
-- **The values.** Limit ±12 dB; gate −70 LUFS; slew 1 dB/s; follow time constant 20 ms; window 3 s in 100 ms hops;
+- **The values.** Limit ±48 dB; gate −70 LUFS; slew 1 dB/s; follow time constant 20 ms; window 3 s in 100 ms hops;
   switch 20 ms (`kLevelMatchLimitDb`, `kLevelMatchGateLufs`, `kLevelMatchSlewDbPerSecond`,
   `kLevelMatchFollowSeconds` in `a-type-encoder-level-match.h`).
 - **The CLI** has no flag for it: it has no Bypass, so Level match never changes its output. Its metadata lists the

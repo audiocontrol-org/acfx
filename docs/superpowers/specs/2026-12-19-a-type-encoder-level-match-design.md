@@ -61,7 +61,7 @@ judgements free of the loudness bias. Ideally, it would be switchable."
     loudness per signal. One gain then applies to both channels, so the stereo image is not shifted.
 - **Averaging:** about 3 s, the short-term loudness window. The window's shape (sliding, or a block-sum ring) is
   the builder's choice, within the limits in §6.
-- **Gain:** the target is g_dB = L_wet − L_dry, clamped to ±12 dB.
+- **Gain:** the target is g_dB = L_wet − L_dry, clamped to ±48 dB (the operator widened this from ±12 dB on 2026-12-19, so the match covers the Input and Output controls' reach, each ±24 dB).
 - **How g moves (builder check, controller's call):**
   - While the dry signal is audible (wet < 1), g is slew-limited so it never jumps. The builder starts at about
     1 dB/s each way and records the value in the README.
@@ -151,7 +151,7 @@ judgements free of the loudness bias. Ideally, it would be switchable."
   0 dB when either changes.
 - **Switching Level match:** on to off with NR out ramps the gain to exactly 1.0 over 20 ms. Off to on starts from
   the measured gap.
-- **Clamp:** a gap over 12 dB clamps to ±12, and the slew limit holds.
+- **Clamp:** a gap over 48 dB clamps to ±48, and the slew limit holds.
 - **Block size:** the same input in different block sizes gives an identical output and an identical g.
 - **Real-time:** no allocation in `process()`, using the existing allocation guard tests.
 - **Plugin:** the parameter exists, defaults on, is left alone by presets and restores at its default from an old
