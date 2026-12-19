@@ -3,12 +3,14 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
 #include "effects/a-type-encoder/a-type-encoder-level-match.h"
 
 namespace {
+using acfx::a_type_encoder_effect::kLevelMatchGateLufs;
 using acfx::a_type_encoder_effect::LevelMatch;
 
 constexpr double kPi = 3.14159265358979323846;
@@ -216,4 +218,52 @@ TEST_CASE("level match: reset clears the meters only when their state is not fin
         f.run(4800, 0.0, false);  // one hop, fresh history: the gap reads 0 dB at once
         CHECK(std::abs(f.lm.targetDb()) < 0.1);
     }
+}
+
+TEST_CASE("level match: a fade through the gate holds the target at its value at the gate") {
+    // 4 s at a 6 dB gap, then a 6 s fade of 100 dB (the dry signal from -23 LUFS to -123) while the
+    // gap moves from 6 dB to -6 dB, then 15 s more at the faded level and gap. Twin meters fed
+    // the same samples say when the last hop with both readings at or above the gate ended.
+    using acfx::metering::ShortTermLoudness;
+    LevelMatch lm;
+    lm.prepare(kRate, 1);
+    ShortTermLoudness<2> dryMeter, wetMeter;
+    dryMeter.prepare(kRate, 1);
+    wetMeter.prepare(kRate, 1);
+    const int steady = 4 * kSecond, fade = 6 * kSecond, total = steady + fade + 15 * kSecond;
+    double targetAtGate = 0.0, gAtGate = 0.0;
+    int lastGatedHop = -1;
+    double lowest = 1e9, highest = -1e9, lastTarget = 0.0;
+    bool targetHeld = true;
+    for (int n = 0; n < total; ++n) {
+        const double t = n < steady ? 0.0 : std::min(1.0, static_cast<double>(n - steady) / fade);
+        const double dry = sine(n) * dbToLinear(-100.0 * t);
+        const double wet = dry * dbToLinear(6.0 - 12.0 * t);
+        lm.measure(0, dry, wet);
+        lm.endSample(true);
+        dryMeter.push(0, dry);
+        wetMeter.push(0, wet);
+        dryMeter.endSample();
+        wetMeter.endSample();
+        if (dryMeter.hopEnded() && dryMeter.lufs() >= kLevelMatchGateLufs && wetMeter.lufs() >= kLevelMatchGateLufs) {
+            lastGatedHop = n;
+            targetAtGate = lm.targetDb();
+            gAtGate = lm.gainDb();
+            lowest = std::min(gAtGate, targetAtGate);
+            highest = std::max(gAtGate, targetAtGate);
+            lastTarget = targetAtGate;
+            continue;
+        }
+        if (lastGatedHop < steady) continue;
+        targetHeld = targetHeld && lm.targetDb() == lastTarget;
+        lowest = std::min(lowest, lm.gainDb());
+        highest = std::max(highest, lm.gainDb());
+    }
+    REQUIRE(lastGatedHop > steady);
+    REQUIRE(lastGatedHop < steady + fade);           // the signal crossed the gate during the fade
+    CHECK(std::abs(targetAtGate - 6.0) > 1.0);       // the target followed the fade until the gate
+    CHECK(targetHeld);                               // and held after it
+    CHECK(lowest >= std::min(gAtGate, targetAtGate));  // g never moved past its value at the gate
+    CHECK(highest <= std::max(gAtGate, targetAtGate));
+    CHECK(lm.gainDb() == targetAtGate);              // and settled on the held target
 }
