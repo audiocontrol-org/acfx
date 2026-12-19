@@ -10,7 +10,7 @@
 //   - with NR out and Level match off, the output is the input bit for bit;
 //   - with NR out after 4 s of NR in, the output's K-weighted short-term loudness over the 3 s
 //     after the crossfade is within 0.5 dB of an NR-in run's over the same 3 s, per section, in
-//     stereo and in mono;
+//     stereo, in mono, and in stereo with the right channel all zeros (plan Review Focus 4);
 //   - blocks of 1, 7, 64 and 512 give a bit-identical output and gain;
 //   - Bypass toggled every 5 ms for 1 s (controller ruling R1): the applied gain moves by at most
 //     1/rate dB per sample (plus 1e-9), and every output sample is the crossfade
@@ -115,7 +115,8 @@ double lufs(const Audio& a, int from) {
 }
 
 // Per section: 4 s NR in, then Bypass on; the 3 s after the crossfade against an NR-in run's.
-void checkConverges(int channels) {
+// rightSilent: in stereo, the right channel is all zeros.
+void checkConverges(int channels, bool rightSilent = false) {
     struct Section {
         double dbfs, hz;
     };
@@ -124,6 +125,7 @@ void checkConverges(int channels) {
         Audio in;
         in.channels = channels;
         appendSine(in, s.dbfs, s.hz, 7.0 + kTransition / kRate);
+        if (rightSilent) std::fill(in.ch[1].begin(), in.ch[1].end(), 0.0f);
         Audio switched = in, nrIn = in;
         const int end = in.samples(), measureFrom = 4 * kSecond + kTransition;
         ATypeEncoderEffect a, b;
@@ -178,6 +180,8 @@ TEST_CASE("level match: NR out, Level match off, output equals the input bit for
 TEST_CASE("level match: NR out, the output's loudness is within 0.5 dB of NR in") { checkConverges(2); }
 
 TEST_CASE("level match: mono converges as stereo does") { checkConverges(1); }
+
+TEST_CASE("level match: stereo with one channel silent converges") { checkConverges(2, true); }
 
 TEST_CASE("level match: the output is independent of block size") {
     Audio first;
