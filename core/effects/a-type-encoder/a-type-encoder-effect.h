@@ -46,8 +46,8 @@
 //   one transaction.
 //   - metering (plugin panel plan docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md,
 //     Task 2; a-type-encoder-meters.h): one MeterFrame per block (levels in, at the card and out;
-//     band activity; the status bits; the Level match gain) pushed into meterRing(), never blocking (a full ring drops and
-//     counts); metering only reads, so the output is unchanged. requestClearFailure (any thread)
+//     band activity; the status bits; the Level match gain) pushed into meterRing(), never
+//     blocking (a full ring drops and counts); metering only reads, so the output is unchanged. requestClearFailure (any thread)
 //     asks the audio thread to clearFailure at the start of its next process.
 // Omits: the editor (Milestone 3).
 // Real-time: prepare may throw and allocate (it builds the shared tables once per process);
