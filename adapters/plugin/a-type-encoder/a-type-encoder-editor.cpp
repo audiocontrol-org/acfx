@@ -148,6 +148,8 @@ void ATypeEncoderEditor::tick(double dtSeconds) {
     reading_ = combineFrames(span<const a_type_encoder_effect::MeterFrame>(frames_.data(), n));
     face_.update(reading_, dtSeconds, processor_.prepareError(), processor_.currentSampleRate());
     footer_.update(reading_);
+    // The host may change the layout between mono and stereo with the panel open.
+    advanced_.setMono(processor_.getMainBusNumInputChannels() == 1);
     syncEditorState();
 }
 

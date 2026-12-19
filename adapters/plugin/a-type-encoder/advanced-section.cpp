@@ -109,6 +109,13 @@ AdvancedSection::AdvancedSection(PanelLookAndFeel& lookAndFeel, const PanelParam
 
 AdvancedSection::~AdvancedSection() = default;
 
+void AdvancedSection::setMono(bool mono) {
+    if (mono == mono_) return;
+    mono_ = mono;
+    stereoLink_.setEnabled(!mono_);
+    repaint();
+}
+
 void AdvancedSection::setFocusOrderFrom(int first) {
     int order = first;
     reference_->setExplicitFocusOrder(order++);

@@ -62,6 +62,7 @@ public:
     PanelFace& face() noexcept { return face_; }
     PanelContent& content() noexcept { return content_; }
     PanelFooter& footer() noexcept { return footer_; }
+    AdvancedSection& advanced() noexcept { return advanced_; }
     bool advancedOpen() const noexcept { return advancedOpen_; }
     void setAdvancedOpen(bool open);
 

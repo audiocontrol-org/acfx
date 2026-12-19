@@ -71,6 +71,8 @@ public:
     std::function<void(bool)> onLinkToggled;   // the toggle's click handler (the user)
     bool gainLinkMismatch() const noexcept { return pinned_ != Pinned::none; }
     juce::Button& linkToggle() noexcept { return link_; }
+    RefMeter& refMeter() noexcept { return refMeter_; }
+    juce::Component& referenceLamp() noexcept { return lampTip_; }
 
     juce::String noticeText() const;
     juce::String presetText() const { return preset_.getText(); }
