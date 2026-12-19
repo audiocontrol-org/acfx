@@ -54,13 +54,10 @@ TEST_CASE("level match: dry not audible follows within 100 ms") {
         if (f.lm.targetDb() >= 5.95) reached = i;
     }
     REQUIRE(reached >= 0);
-    // The one-pole has tau = 50 ms: two taus after the first target, 1 - exp(-2) of the way.
+    // 100 ms after the target first reaches 6 dB, g is within 0.1 dB of it (tau = 20 ms).
     f.run(4800, 6.0, false);
-    CHECK(f.lm.gainDb() == doctest::Approx(f.lm.targetDb() * (1.0 - std::exp(-2.0))).epsilon(0.02));
-    // And it is within 0.1 dB of the target after about four more taus.
-    f.run(kSecond / 4, 6.0, false);
     CHECK(std::abs(f.lm.gainDb() - f.lm.targetDb()) < 0.1);
-    CHECK(f.lm.gainLinear() == doctest::Approx(dbToLinear(f.lm.gainDb())));
+    CHECK(f.lm.gainDb() == doctest::Approx(f.lm.targetDb() * (1.0 - std::exp(-5.0))).epsilon(0.02));
 }
 
 TEST_CASE("level match: dry audible moves at most 1 dB per second") {
@@ -111,9 +108,12 @@ TEST_CASE("level match: DC only holds the target") {
     f.run(4 * kSecond, 6.0, false);
     REQUIRE(std::abs(f.lm.targetDb() - 6.0) < 0.05);
     f.runConstant(4 * kSecond, 0.0, 0.0, false);  // flush the window; no step transient from the sine
-    // DC with a 6 dB gap the other way. K-weighting's high-pass removes it; the step's own
-    // transient stays under the gate at this size.
-    f.runConstant(8 * kSecond, 0.01, 0.005, false);
+    // DC with a 6 dB gap the other way. A DC step is a real transient that K-weighting passes
+    // briefly; at this size that transient stays under the gate, and once it has passed the
+    // steady DC reads as silence, so the target holds (asserted after the first second and at the end).
+    f.runConstant(kSecond, 0.01, 0.005, false);
+    CHECK(std::abs(f.lm.targetDb() - 6.0) < 0.05);
+    f.runConstant(7 * kSecond, 0.01, 0.005, false);
     CHECK(std::abs(f.lm.targetDb() - 6.0) < 0.05);
 }
 

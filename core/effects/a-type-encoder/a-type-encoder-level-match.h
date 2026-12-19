@@ -10,7 +10,7 @@
 //   a hop, when both readings are at or above -70 LUFS, the target becomes
 //   clamp(L_wet - L_dry, -12, +12) dB; otherwise it holds. The gain g moves toward the target
 //   per sample: by at most 1 dB per second while the dry signal is audible, and by a one-pole of
-//   50 ms when it is not. Both land exactly on the target. A channel whose encoded signal is
+//   20 ms when it is not. Both land exactly on the target. A channel whose encoded signal is
 //   not measured (failed this block) adds nothing to either meter for that sample, so the two
 //   sums stay comparable.
 // Omits: the switch's 20 ms ramp, the NR in/out decision and the meter feed (the effect's);
@@ -29,7 +29,7 @@ namespace acfx::a_type_encoder_effect {
 inline constexpr double kLevelMatchLimitDb = 12.0;
 inline constexpr double kLevelMatchGateLufs = -70.0;
 inline constexpr double kLevelMatchSlewDbPerSecond = 1.0;
-inline constexpr double kLevelMatchFollowSeconds = 0.05;
+inline constexpr double kLevelMatchFollowSeconds = 0.02;
 
 class LevelMatch {
 public:
