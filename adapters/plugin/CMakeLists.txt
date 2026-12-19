@@ -58,7 +58,30 @@ acfx_add_effect_plugin(
   SOURCES ${_acfx_plugin_sources}
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/a-type-encoder-editor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/meter-display.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-look-and-feel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-painters.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/lit-button.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-knob.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/level-meter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/ref-meter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/advanced-section.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-face.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/panel-footer.cpp
 )
+# The A-type panel's font (design docs/a-type-encoder/panel-visual-design.md §3): Barlow Semi
+# Condensed Regular, Medium and SemiBold, SIL Open Font License 1.1 (OFL.txt beside the faces;
+# THIRD-PARTY-LICENSES.md), embedded as binary data in this plugin only.
+set(_a_type_font_dir ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/fonts/barlow-semi-condensed)
+juce_add_binary_data(acfx_a_type_encoder_panel_fonts
+  HEADER_NAME a-type-encoder-panel-fonts.h
+  NAMESPACE acfx_panel_fonts
+  SOURCES
+    ${_a_type_font_dir}/BarlowSemiCondensed-Regular.ttf
+    ${_a_type_font_dir}/BarlowSemiCondensed-Medium.ttf
+    ${_a_type_font_dir}/BarlowSemiCondensed-SemiBold.ttf
+)
+target_link_libraries(acfx_plugin_a_type_encoder PRIVATE acfx_a_type_encoder_panel_fonts)
+acfx_map_checkout_paths(acfx_a_type_encoder_panel_fonts)
 # The measured flags and the build identity (design
 # docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5): -O3
 # -ffp-contract=fast on the shared-code target, the one target that compiles the effect (the VST3

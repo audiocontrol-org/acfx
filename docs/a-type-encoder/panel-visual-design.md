@@ -183,9 +183,12 @@ each correction gain under its band button (same `x` centre), stereo link under 
 | Link pill | `x 368, y 394, 64 × 22`, radius 11; chain icon centre `(384, 405)` (§11); "link" at `x 399`, baseline 409.5 |
 | Footer | rule `y 424`; status at `x 16`, baseline 447; "advanced" right-aligned at `x 764`, chevron `x 770–780` |
 
-Frequency sublabels ("below 80 Hz", "80 Hz to 3 kHz", "above 3 kHz", "above 9 kHz") are the A-type
-unit's nominal band edges; the builder confirms them against the card parameters before Task 7
-paints them.
+Frequency sublabels ("below 80 Hz", "80 Hz to 3 kHz", "above 3 kHz", "above 9.6 kHz") are the
+band edges of the model, checked by the builder in Task 7 against `docs/a-type-encoder/research/filters.md`:
+band 1 is a low-pass at f0 = 80.8 Hz, band 3 a high-pass at 2976.8 Hz, band 4 a high-pass at
+9582.1 Hz (Estimated through R482), band 2 the input less bands 1 and 3. Band 4 was first labelled
+"above 9 kHz" (the unit's nominal edge); the model's corner is 9.6 kHz, so the label says so (a
+wording fix, 2026-12-18).
 
 ## 7. The lit square button (NR in-out, Band 1–4)
 
@@ -277,18 +280,25 @@ Geometry: bezel 60 × 60, radius 5, fill `bezel`, inner 1 px stroke white at 7 %
 | Within | "real-time: within this machine's measured limit" | `legend2` |
 | Unmeasured | "real-time: unmeasured on this machine" | `legend2` |
 | Warning | "real-time: close to this machine's measured limit" | `amber` text, 6 px `amber` dot at `x 16` (text moves to `x 28`) |
-| Failure | "Solve failed on channel N. The encoder is muted until cleared." + **Clear failure** button | `red` 6 px dot, text `legend`; button 1 px `red` stroke, radius 11, 24 high, 12 px padding, text `legend` 12 Medium, placed 12 px after the text |
+| Failure | "A solve failed: the encoder silenced the rest of that block, then restored itself." + **Clear failure** button | `red` 6 px dot, text `legend`; button 1 px `red` stroke, radius 11, 24 high, 12 px padding, text `legend` 12 Medium, placed 12 px after the text |
 | Channel mismatch | "Channel layout does not match the encoder (mono or stereo only)." | `amber` dot + `legend` |
 
 Failure takes priority over channel mismatch, which takes priority over the real-time text. The
-wording of the failure's audio consequence ("muted") is for the builder to confirm against what the
-effect does on a failure.
+failure's wording was checked against what the effect does (Task 7, 2026-12-18;
+`core/effects/a-type-encoder/README.md`, "Failure handling"): a failed channel's wet output is
+silenced for the rest of that block and the engine is restored at the next block; only the sticky
+flag stays until cleared. "Muted until cleared" was not accurate and was replaced. The meter feed
+carries the failure flag but not the failed channel, so the text names no channel. Before the first
+meter frame arrives the status line is empty.
 
 ### 9.5 Unsupported sample rate
 
 A notice strip under the header, `x 0–800, y 49–77` (28 high), fill `#4A3A18`, bottom rule `rule`,
-text 12 Medium `legend` at `x 16`, baseline 67: "Silent at 22.05 kHz. The encoder runs at 44.1, 48,
-64, 88.2, 96, 176.4 and 192 kHz." The rest of the panel stays operable; the meters read empty.
+text 12 Medium `legend` at `x 16`, baseline 67: "Silent: " followed by the effect's own refusal
+(`prepareError()`), which names the rate and the supported rates, e.g. "Silent: a-type encoder effect:
+sample rate 32000.000000 Hz is not supported (supported: 44100, 48000, 64000, 88200, 96000, 176400,
+192000 Hz)". (Task 7: the effect's message is shown as it is rather than rewritten by the panel.)
+The rest of the panel stays operable; the meters read empty.
 
 ## 10. Preset selector and "modified"
 

@@ -35,6 +35,10 @@ target_include_directories(acfx_a_type_encoder_plugin_tests PRIVATE
 target_link_libraries(acfx_a_type_encoder_plugin_tests PRIVATE
   acfx_plugin_a_type_encoder acfx_a_type_encoder_plugin_test_reference doctest::doctest)
 target_compile_features(acfx_a_type_encoder_plugin_tests PRIVATE cxx_std_20)
+# The panel test's snapshots (a-type-encoder-panel-*.png, for review, not compared) go to the build's
+# tests directory (plugin panel plan Task 7).
+target_compile_definitions(acfx_a_type_encoder_plugin_tests PRIVATE
+  "ACFX_PANEL_SNAPSHOT_DIR=\"${CMAKE_CURRENT_BINARY_DIR}\"")
 # plugin-processor.h names the effect through the definitions the shared code gets (which it does
 # not re-export).
 _acfx_inject_effect(acfx_a_type_encoder_plugin_tests acfx::ATypeEncoderEffect
