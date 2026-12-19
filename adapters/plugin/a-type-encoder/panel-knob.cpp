@@ -73,6 +73,10 @@ bool PanelSlider::keyPressed(const juce::KeyPress& key) {
     const int code = key.getKeyCode();
     const bool up = code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey;
     const bool down = code == juce::KeyPress::downKey || code == juce::KeyPress::leftKey;
+    if (code == juce::KeyPress::returnKey && onEntryKey) {
+        onEntryKey();
+        return true;
+    }
     if (!up && !down) return juce::Slider::keyPressed(key);
     const double step = key.getModifiers().isShiftDown() ? 0.001 : 0.01;
     const double proportion = juce::jlimit(0.0, 1.0, valueToProportionOfLength(getValue()) + (up ? step : -step));
@@ -117,7 +121,19 @@ PanelKnob::PanelKnob(PanelLookAndFeel& lookAndFeel, juce::RangedAudioParameter& 
     value_.setFont(lookAndFeel_.font(Weight::regular, 13.0f));
     value_.setJustificationType(juce::Justification::centred);
     value_.setEditable(true, true, false);
-    value_.setWantsKeyboardFocus(false);  // §13: the knob takes the focus; the value is mouse entry
+    // §13: the knob takes the Tab focus, not its value; Return on the focused knob opens the entry
+    // (keyboard route), and closing it (Return commits, Escape discards) gives the focus back.
+    value_.setWantsKeyboardFocus(false);
+    slider_.onEntryKey = [this] {
+        if (!isEnabled()) return;
+        keyboardEntry_ = true;
+        value_.showEditor();
+    };
+    value_.onEditorHide = [this] {
+        if (!keyboardEntry_) return;
+        keyboardEntry_ = false;
+        slider_.grabKeyboardFocus();
+    };
     value_.setColour(juce::Label::textWhenEditingColourId, kLegend);
     value_.setColour(juce::Label::backgroundWhenEditingColourId, kWell);
     value_.setColour(juce::Label::outlineWhenEditingColourId, kLegend);

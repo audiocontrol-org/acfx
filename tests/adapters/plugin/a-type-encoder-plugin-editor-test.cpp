@@ -231,6 +231,53 @@ TEST_CASE("lit buttons, the link and the disclosure report their state to access
     CHECK(checked(editor->footer().disclosure()));
 }
 
+// JUCE's TextEditor turns Return and Escape into posted command messages, and this test has no
+// message loop (modal loops are off): deliver the message the key posted, as the loop would. The
+// ids are juce_TextEditor.cpp's TextEditorDefs at the pinned JUCE commit.
+void deliverPostedKey(juce::TextEditor& entry, int commandId) {
+    static_cast<juce::Component&>(entry).handleCommandMessage(commandId);
+}
+constexpr int kTextEditorReturnMessage = 0x10003002;
+constexpr int kTextEditorEscapeMessage = 0x10003003;
+
+TEST_CASE("Return on a focused knob opens its value entry; committing returns focus to the knob") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    auto editor = openEditor(*proc);
+    // Keyboard focus needs a window: put the editor on the desktop for this case.
+    editor->addToDesktop(juce::ComponentPeer::windowIsTemporary);
+    editor->setVisible(true);
+    auto& knob = boundNamed<acfx::plugin::PanelKnob>(*editor, "Input");
+    juce::Slider& slider = knob.slider();
+    juce::Label& value = knob.valueLabel();
+    slider.grabKeyboardFocus();
+    REQUIRE(slider.hasKeyboardFocus(false));
+
+    CHECK(slider.keyPressed(juce::KeyPress(juce::KeyPress::returnKey)));
+    REQUIRE(value.isBeingEdited());
+    juce::TextEditor* entry = value.getCurrentTextEditor();
+    REQUIRE(entry != nullptr);
+    CHECK(entry->hasKeyboardFocus(false));
+    entry->setText("+6", juce::dontSendNotification);
+    CHECK(entry->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)));
+    deliverPostedKey(*entry, kTextEditorReturnMessage);
+    CHECK_FALSE(value.isBeingEdited());
+    CHECK(plainOf(*proc, "Input") == doctest::Approx(6.0f).epsilon(1.0e-4));
+    CHECK(slider.hasKeyboardFocus(false));
+
+    // Escape leaves the value and also returns focus.
+    CHECK(slider.keyPressed(juce::KeyPress(juce::KeyPress::returnKey)));
+    REQUIRE(value.isBeingEdited());
+    entry = value.getCurrentTextEditor();
+    REQUIRE(entry != nullptr);
+    entry->setText("-3", juce::dontSendNotification);
+    CHECK(entry->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+    deliverPostedKey(*entry, kTextEditorEscapeMessage);
+    CHECK_FALSE(value.isBeingEdited());
+    CHECK(plainOf(*proc, "Input") == doctest::Approx(6.0f).epsilon(1.0e-4));
+    CHECK(slider.hasKeyboardFocus(false));
+    editor->removeFromDesktop();
+}
+
 TEST_CASE("keyboard focus follows the design's order with the drawer open") {
     auto proc = makePrepared(juce::AudioChannelSet::stereo());
     auto editor = openEditor(*proc);

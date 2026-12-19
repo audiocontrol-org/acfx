@@ -375,6 +375,10 @@ text 12 Medium `legend` at `x 16`, baseline 67: "Silent at 22.05 kHz. The encode
   shown.
 - Space or Enter toggles buttons, the link and the disclosure; arrow keys move knobs and the
   segmented control.
+- Typed values from the keyboard: Return on a focused knob opens its value entry (the same inline
+  field a double-click opens); Return commits, Escape leaves the value, and either gives the focus
+  back to the knob. The value fields are not Tab stops of their own. (Accessibility note, fix round
+  2026-12-18; no visual change.)
 - Every control reports its name and value text (as displayed) to accessibility; meters report
   "input level −20 dBFS" style values on request (no announcements while playing).
 - Hover tooltips after 700 ms: the name, the current value and, for buttons, what lit means

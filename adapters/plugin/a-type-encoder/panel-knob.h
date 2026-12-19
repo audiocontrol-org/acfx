@@ -33,6 +33,8 @@ public:
     bool keyPressed(const juce::KeyPress&) override;
     void focusGained(FocusChangeType) override;
     void focusLost(FocusChangeType) override;
+    // §13: Return or Enter on the focused knob asks for typed entry.
+    std::function<void()> onEntryKey;
     // §13: the hover tooltip names the control and its current value.
     juce::String getTooltip() override { return getTitle() + ": " + getTextFromValue(getValue()); }
 
@@ -73,6 +75,8 @@ public:
     float previousPlainValue() const noexcept { return previousPlain_; }
     juce::RangedAudioParameter& parameter() noexcept { return parameter_; }
     const ParameterDescriptor& descriptor() const noexcept { return descriptor_; }
+    juce::Slider& slider() noexcept { return slider_; }      // takes the keyboard focus
+    juce::Label& valueLabel() noexcept { return value_; }    // the inline value entry
 
     std::function<void()> onUserChange;      // each user change, inside its gesture
     std::function<void()> onUserGestureEnd;  // a user gesture ended
@@ -96,6 +100,7 @@ private:
     juce::Label value_;
     std::unique_ptr<juce::SliderParameterAttachment> attachment_;
     bool inUserGesture_ = false;
+    bool keyboardEntry_ = false;  // the open entry came from Return on the knob
     float currentPlain_ = 0.0f;
     float previousPlain_ = 0.0f;
 
