@@ -295,8 +295,10 @@ How the outputs are written (`adapters/cli/atype-main.cpp`):
 
 ## The plugin (`adapters/plugin/`)
 
-"acfx A-Type Encoder": VST3 and CLAP, built and tested here on Linux. AU is requested on macOS only and has not been
-built or tested here. PLUGIN_CODE `Aate`, CLAP id
+"acfx A-Type Encoder": VST3 and CLAP, built and tested on Linux; all three formats (AU, VST3, CLAP) build on macOS
+(Apple Silicon). On macOS the AU bundle builds, installs and ad hoc signs (`codesign --verify --deep` passes), but
+`auval -v aufx Aate Acfx` could not find it: no third-party AU at all was registered on that machine (`auval -a`
+lists Apple's only), so AU validation and loading in a host are still unverified. PLUGIN_CODE `Aate`, CLAP id
 `org.acfx.a-type-encoder`, VST3 sub-category Fx|Dynamics.
 
 - **Parameters.** The host sees the table above. The IDs are the parameter names (version 1), and they are pinned by
@@ -310,7 +312,7 @@ built or tested here. PLUGIN_CODE `Aate`, CLAP id
   - a restore is applied as one transaction, safely while audio runs.
 - **Bypass.** The host's bypass is the effect's own click-free Bypass (`getBypassParameter`):
   - **VST3:** the DAW's bypass button drives it.
-  - **AU:** JUCE's AU wrapper maps it in the same way as VST3, but AU is not built or tested here (macOS only).
+  - **AU:** JUCE's AU wrapper maps it in the same way as VST3, but it is not verified in an AU host (auval did not register the bundle on the macOS test machine).
   - **CLAP:** hosts still show their own bypass as well. clap-juce-extensions never marks a parameter
     `CLAP_PARAM_IS_BYPASS`, so in a CLAP host the host's bypass is a hard switch and "Bypass" is an ordinary
     parameter.
@@ -319,7 +321,26 @@ built or tested here. PLUGIN_CODE `Aate`, CLAP id
   −750 dBFS).
 - **A rate the effect refuses** (for example 32 kHz): the plugin is silent until a supported rate is prepared, and the
   message is logged (operator, 2026-12-18). The plugin's `reset()` is the effect's reset.
-- **Editor.** It is the shared acfx live harmonic-readout editor, which has no controls of its own: the DAW's
-  parameter list shows the parameters. The A-Type Encoder's own UI and metering are Milestone 3.
+- **Editor.** A dedicated panel, drawn in code with JUCE and resizable. It has:
+  - lit square buttons for NR in-out (Bypass) and Bands 1 to 4; a band's button also glows with how much that band
+    is enhancing now (enhancement, not gain reduction), and shows none when the band is off;
+  - Input, Output and Amount knobs, a preset selector (the host's program; it reads "modified" when any parameter
+    the preset sets has moved off it), and an advanced drawer with the four correction gains, detector timing,
+    Reference and Stereo link (not operable in mono);
+  - meters: a VU-style reference-level meter (0 at a sine at the Reference level, after Input), input and output
+    level meters in dBFS (the louder channel in stereo), fed by the effect's meter feed (see Metering);
+  - status: the reference lamp, the real-time warning ("unmeasured" is shown as such), a way to clear a solve
+    failure, and a note when the sample rate is unsupported;
+  - values shown while dragging, typed values, double-click to the default, and accessibility names and keyboard
+    focus on every control.
+- **Gain link.** A chain-link toggle between the Input and Output knobs: turning one by a number of dB moves the
+  other by the opposite amount, so the gain added stays the same. It is panel-only and is saved with the project as
+  editor state, not as a host parameter. Known limits, by decision:
+  - at a knob's ±24 dB limit the follower stops and the link shows it no longer matches; the offset is kept as it
+    stands;
+  - host automation of one knob, a preset recall and the CLI do not move the other knob; a later in-effect gain link
+    is meant to fix that;
+  - it matches the gain added, not the encoder's enhancement: driving the input harder still changes how much the
+    bands lift quiet detail.
 - **Licence.** acfx is GPL-3.0-or-later. The plugin binaries are built on JUCE 8, which is AGPL-3.0 (or commercial),
   so they are distributed under AGPL-3.0 terms (operator decision; see `THIRD-PARTY-LICENSES.md`).
