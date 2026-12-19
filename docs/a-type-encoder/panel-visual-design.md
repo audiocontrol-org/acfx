@@ -291,13 +291,15 @@ is back in, bands show activity again with the normal attack.
 
 A plain on/off lamp, unchanged from the approved look: on = encoder in. It carries no activity; its
 fixed look is today's at `a = 0.2`: centre stop mix(lens, hot core, 0.6), 0.6 stop lens, rim lit
-edge, rings white 12 %, halo opacity 0.38, radius 7.6 px. Off as §7.1.
+edge, rings white 12 %, halo opacity 0.38, radius 7.6 px. Off as §7.1. Its pressed look is also
+today's (operator ruling, 2026-12-19): 1 px lower and halo opacity down by 0.1, with no veil (§7.7).
 
 ### 7.7 Pressed and hover (all buttons)
 
-- **Pressed:** while the mouse is down the lens and rings draw 1 px lower, the lens is veiled with
-  black at 12 % (drawn over the fill, under the gloss) so a press reads even at rest or off, and the
-  halo opacity drops by 0.1 (clamped at 0; no halo stays no halo).
+- **Pressed:** while the mouse is down the lens and rings draw 1 px lower and the halo opacity drops
+  by 0.1 (clamped at 0; no halo stays no halo). On the band buttons only, the lens is also veiled
+  with black at 12 % (drawn over the fill and rings, under the gloss) so a press reads even at rest
+  or off; NR in-out keeps today's press, with no veil (§7.6).
 - **Hover:** bezel inner stroke rises to white 14 %.
 - **Keyboard focus:** unchanged (§13): the dashed focus ring at the bezel expanded by 4, radius 8.
 

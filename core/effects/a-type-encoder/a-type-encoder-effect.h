@@ -440,7 +440,7 @@ private:
         status_.realtime = a_type_encoder_effect::realtimeWarningFor(status_.fullScaleDbv, status_.ceilingDbv);
     }
 
-    // The block's meter frame (a-type-encoder-meters.h): band activity read once per channel per
+    // The block's meter frame (a-type-encoder-meters.h): band compression read once per channel per
     // band, after updateStatus so the status bits are the block's; a full ring drops it.
     void publishMeters(int samples) noexcept {
         for (int ch = 0; ch < channels_; ++ch) {

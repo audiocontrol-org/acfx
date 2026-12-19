@@ -125,7 +125,7 @@ void PanelLookAndFeel::paintLitButton(juce::Graphics& g, juce::Rectangle<float> 
         const float inset = 5.5f + 5.0f * static_cast<float>(i);
         g.drawRoundedRectangle(lens.reduced(inset), lamp.lit ? radii[i] : 1.0f, 1.0f);
     }
-    if (lamp.veil) {  // §7.7: a press reads even at rest or off; over the fill and rings, under the gloss
+    if (lamp.veil) {  // §7.7: a band's press reads even at rest or off; over the fill and rings, under the gloss
         g.setColour(juce::Colours::black.withAlpha(0.12f));
         g.fillRoundedRectangle(lens, 2.0f);
     }

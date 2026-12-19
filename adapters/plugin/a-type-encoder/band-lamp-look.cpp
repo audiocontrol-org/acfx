@@ -22,7 +22,7 @@ float easedActivity(float a) noexcept {
 
 LampPaint lampPaint(const panel::Lens& L, LampKind kind, bool on, float activity, bool pressed) noexcept {
     LampPaint p;
-    p.veil = pressed;
+    p.veil = pressed && kind == LampKind::band;  // §7.6: NR in-out keeps today's press, no veil
     if (!on) return p;  // §7.1: unlit, no halo, whatever the activity
     p.lit = true;
     float opacity = 0.0f;

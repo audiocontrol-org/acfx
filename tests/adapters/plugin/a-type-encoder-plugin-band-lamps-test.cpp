@@ -146,9 +146,17 @@ TEST_CASE("band lamps: a press veils the lens and dims the halo") {
     CHECK_FALSE(faint.haloPainted);
     CHECK(lampPaint(L, LampKind::band, false, 0.0f, true).veil);
     CHECK_FALSE(lampPaint(L, LampKind::band, true, 1.0f, false).veil);
-    const auto nr = lampPaint(panel::kLenses[panel::kNrLens], LampKind::nrInOut, true, 0.0f, true);
-    CHECK(nr.veil);
+    // NR in-out keeps today's press (operator ruling): halo down by 0.1, no veil, the look otherwise
+    // its fixed one (the 1 px drop is the painter's, for every button).
+    const auto& N = panel::kLenses[panel::kNrLens];
+    const auto nr = lampPaint(N, LampKind::nrInOut, true, 0.0f, true);
+    CHECK_FALSE(nr.veil);
+    CHECK(nr.haloPainted);
     CHECK(nr.haloOpacity == doctest::Approx(0.28f));
+    CHECK(nr.haloRadius == doctest::Approx(7.6f));
+    CHECK(nr.ringAlpha == doctest::Approx(0.12f));
+    checkColour(nr.stops[0], N.lens.interpolatedWith(N.core, 0.6f));
+    CHECK_FALSE(lampPaint(N, LampKind::nrInOut, false, 0.0f, true).veil);
 }
 
 TEST_CASE("band lamps: NR out holds a band at rest and releases it over 300 ms") {

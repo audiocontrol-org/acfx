@@ -27,7 +27,7 @@ struct LampPaint {
     bool haloPainted = false;          // false: no halo at all (an on band at rest, or off)
     float haloOpacity = 0.0f;          // the lens colour's alpha under the blur
     float haloRadius = 0.0f;           // the blur radius, px
-    bool veil = false;                 // pressed: black 12 % over the fill, under the gloss
+    bool veil = false;                 // a pressed band: black 12 % over the fill, under the gloss
 };
 
 // The light of a lamp of lens `lens`. `activity` is the smoothed a (0..1, clamped here); NR in-out
