@@ -197,30 +197,109 @@ wording fix, 2026-12-18).
 
 ## 7. The lit square button (NR in-out, Band 1–4)
 
-Geometry: bezel 60 × 60, radius 5, fill `bezel`, inner 1 px stroke white at 7 % (inset 0.5). Lens
-48 × 48 inset 6, radius 2, 1 px inner stroke black at 50 %.
+Revised 2026-12-19 for the band lamps design
+(`docs/superpowers/specs/2026-12-19-a-type-encoder-band-lamps-design.md`): a band's light now has
+two indicators with one job each. Whether the lens is lit says the band is on; how far the inner
+light and the perimeter glow rise above the on-state baseline says how hard the band is
+compressing. Produced through `/frontend-design`; mockup of the states:
+`band-lamps-mockup.png` (off, on at rest, a = 0.25, 0.5, 1, and today's on-with-no-audio look for
+comparison).
 
-- **Off (band out / encoder bypassed):** lens filled with a vertical gradient from the unlit tint
-  lightened 10 % toward white (top) to the unlit tint (bottom). Concentric ring texture faintly
-  visible: four rounded-square strokes at insets 5, 10, 15, 20 px, 1 px white at 2.5 %. Gloss
-  overlay: vertical gradient white 14 % at top to 0 % at 45 % height. No glow. The colour is still
-  readable, so an unlit band 3 is visibly "the green one".
-- **On:** lens filled with a radial gradient centred in the lens, radius 72 % of its side: stop 0
-  the hot core, stop 0.6 the lens colour, stop 1 the lit edge. Ring texture: the same four strokes
-  at white 12 %. Same gloss overlay. A halo always present when on (see activity), so "on" never
-  depends on the signal.
-- **Activity glow (bands only):** activity `a` in 0..1 from the meter feed.
-  - Core colour = mix(lens, hot core, `0.5 + 0.5·a`).
-  - Halo: a 64 × 64 rounded rectangle (radius 6) centred on the bezel, filled with the lens colour
-    at opacity `0.25 + 0.65·a`, blurred with radius `4 + 18·a` px (Gaussian, σ = radius / 2),
-    painted **before** the bezel so it spills around it. In JUCE: `juce::DropShadow(colour, radius,
-    {0, 0}).drawForPath(g, roundedRectPath)`.
-  - Visual smoothing (panel side, on top of the feed): attack 30 ms, release 300 ms.
-  - A band switched off shows no halo and no activity whatever the feed says.
-- **NR in-out:** on = encoder in (not bypassed). It carries no activity: fixed halo at `a = 0.2`.
-- **Pressed:** while the mouse is down the lens and rings draw 1 px lower and the halo opacity
-  drops by 0.1.
+Geometry (unchanged): bezel 60 × 60, radius 5, fill `bezel`, inner 1 px stroke white at 7 %
+(inset 0.5). Lens 48 × 48 inset 6, radius 2, 1 px inner stroke black at 50 %. Every state draws the
+gloss overlay (vertical gradient white 14 % at the top to 0 % at 45 % height) and the four
+concentric ring strokes at insets 5, 10, 15, 20 px.
+
+### 7.1 Off (band out)
+
+Unchanged. Lens filled with a vertical gradient from the unlit tint lightened 10 % toward white
+(top) to the unlit tint (bottom). Rings 1 px white at 2.5 %, corner radius 1. No halo. The colour
+is still readable, so an unlit band 3 is visibly "the green one". A band that is off shows no
+activity whatever the feed says.
+
+### 7.2 On: the inner light
+
+The lens is filled with a radial gradient centred in the lens, radius 72 % of its side, three stops.
+Each stop is a mix from its **baseline** colour (on, at rest) to its **full** colour (today's fully
+lit lens), by the eased activity `e` (§7.4):
+
+| Stop | Baseline (`e = 0`) | Full (`e = 1`) |
+|---|---|---|
+| 0 (centre) | mix(lit edge, lens, 0.7) | hot core |
+| 0.6 | mix(lit edge, lens, 0.3) | lens |
+| 1 (rim) | mix(lit edge, unlit tint, 0.4) | lit edge |
+
+`stop = mix(baseline, full, e)`. Ring strokes white at `0.07 + 0.05·e` (corner radii 1.75, 1.5,
+1.25, 1.0 as before).
+
+Baseline stops, computed (centre / 0.6 / rim):
+
+| Band | Centre | 0.6 | Rim |
+|---|---|---|---|
+| Band 1 (red) | `#D34528` | `#AB351F` | `#73271A` |
+| Band 2 (amber) | `#D68F1D` | `#AE7114` | `#734C11` |
+| Band 3 (green) | `#41AE52` | `#2D883C` | `#1F5929` |
+| Band 4 (blue) | `#337AD1` | `#255EA9` | `#1A3F70` |
+
+Why these: the baseline sits at full lens saturation but without the hot core, so it reads as a
+lamp that is lit and idle. Against the off lens (muddy, desaturated, darker by roughly half) the
+difference is a change of kind, not of degree, and holds at 1× as well as 2× (checked in the
+mockup). The hot core is reserved for real work, so a white-hot centre always means the band is
+clamping.
+
+### 7.3 On: the halo (activity only)
+
+A 64 × 64 rounded rectangle (radius 6) centred on the bezel, filled with the lens colour at opacity
+`0.9·e`, blurred with radius `4 + 18·e` px (Gaussian, σ = radius / 2), painted **before** the bezel
+so it spills around it. In JUCE: `juce::DropShadow(colour, radius, {0, 0}).drawForPath(g,
+roundedRectPath)`. When `e = 0` the halo is not painted at all: an on band at rest has no perimeter
+glow. Maxima at `e = 1` (opacity 0.9, radius 22) are today's, so a band clamped hard looks as a lit
+band does today.
+
+### 7.4 Activity and its curve
+
+Activity `a` in 0..1 from the meter feed is compression: 1 − the attenuator factor (design record).
+Visual smoothing on `a`, panel side, unchanged: attack 30 ms, release 300 ms. The smoothed `a`
+then goes through one ease-out curve that drives both the inner light and the halo:
+
+`e = 1 − (1 − a)²`
+
+| a | e | Halo opacity | Halo radius |
+|---|---|---|---|
+| 0 | 0 | none | none |
+| 0.05 | 0.10 | 0.09 | 5.8 px |
+| 0.1 | 0.19 | 0.17 | 7.4 px |
+| 0.25 | 0.44 | 0.39 | 11.9 px |
+| 0.5 | 0.75 | 0.68 | 17.5 px |
+| 0.75 | 0.94 | 0.84 | 20.9 px |
+| 1 | 1 | 0.90 | 22 px |
+
+Why ease-out quadratic: its slope at `a = 0` is 2, so the first tenth of compression already gives
+about a fifth of the travel; a band just starting to work shows a faint, tight glow instead of
+nothing. Its slope is finite there (unlike a square root), so feed noise near zero does not flicker
+the lamp. It reaches full only at `a = 1`, and the last quarter of travel (0.75 to 1) still carries
+the hot core's arrival, so heavy and very heavy compression stay distinct. A linear curve was
+rejected: at `a = 0.1` it gives a 0.09-opacity, 5.8 px halo, too faint to see while a track plays.
+
+### 7.5 NR out (encoder bypassed)
+
+The bands are not shaping what is heard, so an on band's target activity is 0: it settles to the
+baseline (§7.2, no halo) through the normal 300 ms release. A band that is off stays unlit. When NR
+is back in, bands show activity again with the normal attack.
+
+### 7.6 NR in-out
+
+A plain on/off lamp, unchanged from the approved look: on = encoder in. It carries no activity; its
+fixed look is today's at `a = 0.2`: centre stop mix(lens, hot core, 0.6), 0.6 stop lens, rim lit
+edge, rings white 12 %, halo opacity 0.38, radius 7.6 px. Off as §7.1.
+
+### 7.7 Pressed and hover (all buttons)
+
+- **Pressed:** while the mouse is down the lens and rings draw 1 px lower, the lens is veiled with
+  black at 12 % (drawn over the fill, under the gloss) so a press reads even at rest or off, and the
+  halo opacity drops by 0.1 (clamped at 0; no halo stays no halo).
 - **Hover:** bezel inner stroke rises to white 14 %.
+- **Keyboard focus:** unchanged (§13): the dashed focus ring at the bezel expanded by 4, radius 8.
 
 ## 8. Knobs
 
