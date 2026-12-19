@@ -13,7 +13,9 @@
 //   20 ms when it is not. Both land exactly on the target. A channel whose encoded signal is
 //   not measured (failed this block) adds zero to both sums for that sample (the dry channel is not
 //   pushed, so its weighting filter does not advance; the wet channel is pushed a zero), so the two
-//   sums stay comparable.
+//   sums stay comparable. A sample that is not finite (NaN or infinite, dry or encoded) is not
+//   measured either, as for a failed channel, so it cannot poison the meters; a reading whose gap
+//   is not finite (an overflow) leaves the target where it was.
 // Omits: the switch's 20 ms ramp, the NR in/out decision and the meter feed (the effect's);
 //   channel weighting (all 1).
 // Real-time: measure, skipChannel, endSample and the accessors are noexcept and allocate
@@ -50,10 +52,25 @@ public:
         gainLinear_ = 1.0;
     }
 
-    // Keeps g, the target and the meters' history (the host's reset is not a new signal).
-    void reset() noexcept {}
+    // Keeps g, the target and the meters' history (the host's reset is not a new signal), unless
+    // a meter's state is not finite (a finite but huge input overflowed a filter): then both
+    // meters start fresh, g and the target kept.
+    void reset() noexcept {
+        bool finite = true;
+        const auto check = [&finite](double s) { finite = finite && std::isfinite(s); };
+        dry_.visitState(check);
+        wet_.visitState(check);
+        if (finite) return;
+        dry_.reset();
+        wet_.reset();
+    }
 
+    // A non-finite dry or encoded value is not measured (skipChannel).
     void measure(int channel, double dry, double wet) noexcept {
+        if (!std::isfinite(dry) || !std::isfinite(wet)) {
+            skipChannel(channel);
+            return;
+        }
         dry_.push(channel, dry);
         wet_.push(channel, wet);
     }
@@ -68,8 +85,9 @@ public:
         if (dry_.hopEnded() && dry_.hasReading() && wet_.hasReading()) {
             const double dryLufs = dry_.lufs();
             const double wetLufs = wet_.lufs();
-            if (dryLufs >= kLevelMatchGateLufs && wetLufs >= kLevelMatchGateLufs)
-                targetDb_ = std::clamp(wetLufs - dryLufs, -kLevelMatchLimitDb, kLevelMatchLimitDb);
+            const double measuredGap = wetLufs - dryLufs;
+            if (dryLufs >= kLevelMatchGateLufs && wetLufs >= kLevelMatchGateLufs && std::isfinite(measuredGap))
+                targetDb_ = std::clamp(measuredGap, -kLevelMatchLimitDb, kLevelMatchLimitDb);
         }
         const double gap = targetDb_ - gainDb_;
         if (gap == 0.0) return;

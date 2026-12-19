@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <limits>
 
 #include "effects/a-type-encoder/a-type-encoder-level-match.h"
 
@@ -162,4 +163,57 @@ TEST_CASE("level match: a skipped (failed) channel does not move the target towa
         lm.endSample(false);
     }
     CHECK(std::abs(lm.targetDb() - 3.0) < 0.1);
+}
+
+namespace {
+bool allFinite(const LevelMatch& lm) {
+    bool finite = true;
+    lm.visitState([&](double s) { finite = finite && std::isfinite(s); });
+    return finite;
+}
+}  // namespace
+
+TEST_CASE("level match: a non-finite sample is not measured, so the tracker keeps tracking") {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    Feeder f(2);
+    f.run(4 * kSecond, 6.0, false);
+    REQUIRE(std::abs(f.lm.targetDb() - 6.0) < 0.1);
+    f.lm.measure(0, nan, 0.01);
+    f.lm.measure(1, 0.01, inf);
+    f.lm.endSample(false);
+    f.lm.measure(0, -inf, nan);
+    f.lm.measure(1, 0.01, 0.01);
+    f.lm.endSample(false);
+    CHECK(allFinite(f.lm));
+    f.run(4 * kSecond, 3.0, false);
+    CHECK(std::abs(f.lm.targetDb() - 3.0) < 0.1);
+    CHECK(std::abs(f.lm.gainDb() - 3.0) < 0.1);
+}
+
+TEST_CASE("level match: reset clears the meters only when their state is not finite") {
+    SUBCASE("finite: the history is kept") {
+        Feeder f;
+        f.run(4 * kSecond, 6.0, false);
+        f.lm.reset();
+        f.run(4800, 0.0, false);  // one hop: 29 of the 30 hops in the window still carry the 6 dB gap
+        CHECK(f.lm.targetDb() > 5.0);
+    }
+    SUBCASE("not finite (an overflow in the filters): the meters start fresh, g and the target are kept") {
+        Feeder f;
+        f.run(4 * kSecond, 6.0, false);
+        const double g = f.lm.gainDb();
+        for (int i = 0; i < 64; ++i) {
+            f.lm.measure(0, (i % 2 == 0 ? 1.0 : -1.0) * 1e308, 1e308);
+            f.lm.endSample(false);
+        }
+        REQUIRE_FALSE(allFinite(f.lm));
+        CHECK(std::isfinite(f.lm.targetDb()));
+        CHECK(std::isfinite(f.lm.gainDb()));
+        f.lm.reset();
+        CHECK(allFinite(f.lm));
+        CHECK(std::abs(f.lm.gainDb() - g) < 0.1);
+        f.run(4800, 0.0, false);  // one hop, fresh history: the gap reads 0 dB at once
+        CHECK(std::abs(f.lm.targetDb()) < 0.1);
+    }
 }
