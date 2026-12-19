@@ -18,8 +18,8 @@
 //     the band passes quiet material at full enhancement, falling towards 0 as its compressor
 //     clamps. Clamped to [0, 1]; the maximum over channels; 0 for a band that is off, and a
 //     channel whose factor is not a number (a failed engine, before its restore) adds nothing;
-//   - the status bits after the block: reference, the real-time warning, the failure and the
-//     channel-mismatch flags (EffectStatus, a-type-encoder-status.h).
+//   - the status bits after the block: reference, the real-time warning, the failure flag and its
+//     channel (-1 when none), and the channel-mismatch flag (EffectStatus, a-type-encoder-status.h).
 // Omits: the effect's loop (a-type-encoder-effect.h) and any ballistics or dB conversion (the reader's).
 // Real-time: every member is noexcept and allocates, locks and throws nothing; per sample, a
 //   peak and a sum of squares per measured signal; band activity once per block.
@@ -45,6 +45,7 @@ struct MeterFrame {
     RealtimeWarning warning;
     bool failed;
     bool channelMismatch;
+    int failedChannel;                  // EffectStatus::failedChannel after the block: -1 when none
 };
 
 inline constexpr std::size_t kMeterRingCapacity = 1024;
@@ -111,6 +112,7 @@ public:
         f.warning = s.realtime;
         f.failed = s.failed;
         f.channelMismatch = s.channelMismatch;
+        f.failedChannel = s.failed ? s.failedChannel : -1;
         return f;
     }
 

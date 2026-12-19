@@ -24,6 +24,7 @@ double peakDbfs(float peak) noexcept {
 
 MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames) {
     MeterReading r{};
+    r.failedChannel = -1;
     r.frames = static_cast<int>(frames.size());
     if (frames.size() == 0) {
         r.inputDbfs = r.outputDbfs = r.inputPeakDbfs = r.outputPeakDbfs = r.cardDbfs = kNegInf;
@@ -52,6 +53,7 @@ MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames)
     r.reference = newest.reference;
     r.warning = newest.warning;
     r.failed = newest.failed;
+    r.failedChannel = newest.failedChannel;
     r.channelMismatch = newest.channelMismatch;
     return r;
 }

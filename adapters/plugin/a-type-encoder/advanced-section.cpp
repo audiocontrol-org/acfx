@@ -32,7 +32,7 @@ StereoLinkControl::StereoLinkControl(PanelLookAndFeel& lookAndFeel, juce::Ranged
     setTooltip("Stereo link: independent or linked");
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
-    setBounds(644 - 4, 480 - kTop - 4, 120 + 8, 24 + 8);
+    setBounds(kBoxX - 4, 480 - kTop - 4, kBoxWidth + 8, kBoxHeight + 8);
     attachment_.sendInitialUpdate();
 }
 

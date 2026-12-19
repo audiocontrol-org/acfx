@@ -280,25 +280,22 @@ Geometry: bezel 60 × 60, radius 5, fill `bezel`, inner 1 px stroke white at 7 %
 | Within | "real-time: within this machine's measured limit" | `legend2` |
 | Unmeasured | "real-time: unmeasured on this machine" | `legend2` |
 | Warning | "real-time: close to this machine's measured limit" | `amber` text, 6 px `amber` dot at `x 16` (text moves to `x 28`) |
-| Failure | "A solve failed: the encoder silenced the rest of that block, then restored itself." + **Clear failure** button | `red` 6 px dot, text `legend`; button 1 px `red` stroke, radius 11, 24 high, 12 px padding, text `legend` 12 Medium, placed 12 px after the text |
+| Failure | "Solve failed on channel N: the encoder silenced the rest of that block, then restored itself." + **Clear failure** button | `red` 6 px dot, text `legend`; button 1 px `red` stroke, radius 11, 24 high, 12 px padding, text `legend` 12 Medium, placed 12 px after the text |
 | Channel mismatch | "Channel layout does not match the encoder (mono or stereo only)." | `amber` dot + `legend` |
 
 Failure takes priority over channel mismatch, which takes priority over the real-time text. The
 failure's wording was checked against what the effect does (Task 7, 2026-12-18;
 `core/effects/a-type-encoder/README.md`, "Failure handling"): a failed channel's wet output is
 silenced for the rest of that block and the engine is restored at the next block; only the sticky
-flag stays until cleared. "Muted until cleared" was not accurate and was replaced. The meter feed
-carries the failure flag but not the failed channel, so the text names no channel. Before the first
-meter frame arrives the status line is empty.
+flag stays until cleared. "Muted until cleared" was not accurate and was replaced. N is the failed
+channel, 1-based (channel 1 is the left of a stereo pair), carried by the meter frame's
+`failedChannel`. Before the first meter frame arrives the status line is empty.
 
 ### 9.5 Unsupported sample rate
 
 A notice strip under the header, `x 0–800, y 49–77` (28 high), fill `#4A3A18`, bottom rule `rule`,
-text 12 Medium `legend` at `x 16`, baseline 67: "Silent: " followed by the effect's own refusal
-(`prepareError()`), which names the rate and the supported rates, e.g. "Silent: a-type encoder effect:
-sample rate 32000.000000 Hz is not supported (supported: 44100, 48000, 64000, 88200, 96000, 176400,
-192000 Hz)". (Task 7: the effect's message is shown as it is rather than rewritten by the panel.)
-The rest of the panel stays operable; the meters read empty.
+text 12 Medium `legend` at `x 16`, baseline 67: "Silent at 22.05 kHz. The encoder runs at 44.1, 48,
+64, 88.2, 96, 176.4 and 192 kHz." The rest of the panel stays operable; the meters read empty.
 
 ## 10. Preset selector and "modified"
 
@@ -332,9 +329,13 @@ The rest of the panel stays operable; the meters read empty.
   `legend2`.
 - **Mismatch** (the follower is pinned at its ±24 dB rail): the whole chain in `amber` with glow
   (the same treatment as the on state, in the caution colour); bus `amber`, with
-  an 8 px gap in the bus next to the pinned knob's stub; under the pill, 11 Regular `amber`, centred,
-  baseline 428 (inside the footer gap): "output at limit" or "input at limit". Ends when the follower
-  leaves the rail.
+  an 8 px gap in the bus next to the pinned knob's stub; 11 Regular `amber`, "output at limit" or
+  "input at limit", set on the bus at baseline 408.5, on the pinned knob's side of the pill: starting
+  12 px right of the pill (`x 444`) for output, ending 12 px left of it (`x 356`) for input, with the
+  bus broken 4 px either side of the words. Ends when the follower leaves the rail. (Fix round,
+  2026-12-18: first placed under the pill at baseline 428, where it crossed the footer rule and, with
+  the drawer open, the drawer's top rule and shadow; on the bus it stays on the face in both drawer
+  states and points at the pinned side.)
 - Tooltip: "Link input and output: turning one moves the other the opposite way, so the level out
   stays matched."
 
@@ -354,7 +355,9 @@ The rest of the panel stays operable; the meters read empty.
   - Correction gain 1–4: centres `x 334, 410, 486, 562`, under a group rule "correction gain"
     (`y 446.5`, gap `x 400–496`, label baseline 450). Each name is a 7 × 7 lens-colour swatch
     (radius 1) plus the band number, so it matches its button.
-  - Stereo link: a two-segment control `x 644–764, y 480–504`, radius 3, `field` with a 1 px `rule`
+  - Stereo link: a two-segment control `x 628–780, y 480–504` (two 76 px segments, centred on the
+    output column; first drawn `x 644–764`, where "independent" in 12 Medium overfilled its 60 px
+    segment), radius 3, `field` with a 1 px `rule`
     divider; selected segment `fieldSelected` with `legend` text, the other `legend2` (12 Medium):
     "independent" and "linked". Name "stereo link" baseline 540.
 - **Mono:** the stereo-link control draws at 40 % opacity, ignores clicks and keys, keeps its value

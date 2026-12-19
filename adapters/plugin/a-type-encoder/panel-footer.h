@@ -52,6 +52,7 @@ public:
 private:
     PanelLookAndFeel& lookAndFeel_;
     Status status_ = Status::none;
+    int failedChannel_ = -1;  // 0-based, while status_ is failure
     juce::TextButton clear_;
     AdvancedDisclosure disclosure_;
 };

@@ -50,6 +50,10 @@ public:
     TipArea() { setInterceptsMouseClicks(true, false); }
 };
 
+// §9.5 the unsupported-rate notice for a refusal and the rate prepareToPlay was given (empty when
+// there is no refusal).
+juce::String noticeFor(const std::string& prepareError, double sampleRate);
+
 class PanelFace final : public juce::Component {
 public:
     static constexpr int kHeight = 424;
@@ -58,8 +62,9 @@ public:
     ~PanelFace() override;
 
     // One timer tick (the message thread): meters, band glows, the lamp, the selector, the notice.
-    // `prepareError`: the processor's refusal of the last prepareToPlay, empty when it accepted.
-    void update(const MeterReading& reading, double dtSeconds, const std::string& prepareError);
+    // `prepareError`: the processor's refusal of the last prepareToPlay, empty when it accepted;
+    // `sampleRate`: the rate that prepareToPlay was given.
+    void update(const MeterReading& reading, double dtSeconds, const std::string& prepareError, double sampleRate);
 
     bool gainLinkOn() const noexcept { return linkOn_; }
     void setGainLinkOn(bool on);                // from the editor's timer (a restored session)
@@ -76,8 +81,6 @@ public:
 
     // Focus order (§13) from `first`; returns the next free number.
     int setFocusOrderFrom(int first);
-    // The mismatch caption at face y 428 (below this component: the editor's overlay paints it).
-    void paintMismatchCaption(juce::Graphics&) const;
 
     void paint(juce::Graphics&) override;
     void paintOverChildren(juce::Graphics&) override;
@@ -108,6 +111,8 @@ private:
     bool modified_ = false;
     bool refLit_ = false;
     juce::String notice_;
+    std::string noticeError_;
+    double noticeRate_ = 0.0;
     float referenceDb_ = -18.0f;
     bool syncingPreset_ = false;
 

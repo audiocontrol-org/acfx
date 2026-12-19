@@ -83,6 +83,7 @@ TEST_CASE("combine: peaks by max, levels by energy") {
 TEST_CASE("combine: no frames gives -inf levels and frames == 0") {
     const MeterReading r = combineFrames(acfx::span<const ate::MeterFrame>());
     CHECK(r.frames == 0);
+    CHECK(r.failedChannel == -1);
     const double ninf = -std::numeric_limits<double>::infinity();
     CHECK(r.inputDbfs == ninf);
     CHECK(r.outputDbfs == ninf);
@@ -95,14 +96,20 @@ TEST_CASE("combine: status comes from the newest frame") {
     std::array<ate::MeterFrame, 2> frames{frame(64, -20.0, 0.5f), frame(64, -20.0, 0.5f)};
     frames[0].reference = true;
     frames[0].failed = true;
+    frames[0].failedChannel = 0;
     frames[0].warning = ate::RealtimeWarning::warning;
     frames[1].reference = false;
     frames[1].failed = false;
+    frames[1].failedChannel = -1;
     frames[1].channelMismatch = true;
     frames[1].warning = ate::RealtimeWarning::within;
     const MeterReading r = combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size()));
     CHECK_FALSE(r.reference);
     CHECK_FALSE(r.failed);
+    CHECK(r.failedChannel == -1);
+    frames[1].failed = true;
+    frames[1].failedChannel = 1;
+    CHECK(combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size())).failedChannel == 1);
     CHECK(r.channelMismatch);
     CHECK(r.warning == ate::RealtimeWarning::within);
 }

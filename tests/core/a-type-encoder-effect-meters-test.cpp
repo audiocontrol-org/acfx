@@ -248,6 +248,7 @@ TEST_CASE("meters: status bits match EffectStatus") {
         CHECK(frames.back().warning == e.status().realtime);
         CHECK_FALSE(frames.back().failed);
         CHECK_FALSE(frames.back().channelMismatch);
+        CHECK(frames.back().failedChannel == -1);
     }
     SUBCASE("a forced failure, then a clear request") {
         ATypeEncoderEffect e;
@@ -264,6 +265,8 @@ TEST_CASE("meters: status bits match EffectStatus") {
         std::vector<fx::MeterFrame> frames = drainAll(e);
         REQUIRE(frames.size() == 1);
         CHECK(frames[0].failed);
+        CHECK(frames[0].failedChannel == e.status().failedChannel);
+        CHECK(frames[0].failedChannel == 0);  // mono: the one channel
         CHECK_FALSE(e.clearFailureRequested());
         e.requestClearFailure();
         CHECK(e.clearFailureRequested());
@@ -274,6 +277,7 @@ TEST_CASE("meters: status bits match EffectStatus") {
         frames = drainAll(e);
         REQUIRE(frames.size() == 1);
         CHECK_FALSE(frames[0].failed);
+        CHECK(frames[0].failedChannel == -1);
         CHECK_FALSE(e.status().failed);
     }
 }

@@ -26,8 +26,9 @@ struct MeterReading {
     bool reference;
     a_type_encoder_effect::RealtimeWarning warning;
     bool failed;
+    int failedChannel;      // the failed channel (0-based), -1 when none
     bool channelMismatch;
-    int frames;             // frames combined; 0: nothing arrived, every level is -infinity
+    int frames;            // frames combined; 0: nothing arrived, every level is -infinity
 };
 
 // Combines every drained frame since the last tick: peaks by max, levels by sum of squares over

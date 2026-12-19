@@ -18,6 +18,9 @@ namespace acfx::plugin {
 
 class StereoLinkControl final : public juce::Component, public juce::SettableTooltipClient, public BoundControl {
 public:
+    // §12: the box, x 628-780 (centred on the output column, 704), y 480-504: two 76 px segments,
+    // so "independent" in 12 Medium has at least 8 px each side.
+    static constexpr int kBoxX = 628, kBoxWidth = 152, kBoxHeight = 24;
     StereoLinkControl(PanelLookAndFeel& lookAndFeel, juce::RangedAudioParameter& parameter);
     juce::String parameterId() const override { return parameter_.getParameterID(); }
     int selected() const noexcept { return selected_; }

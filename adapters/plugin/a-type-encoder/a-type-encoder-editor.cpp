@@ -2,7 +2,9 @@
 
 #include "../plugin-processor.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace acfx::plugin {
 
@@ -20,7 +22,63 @@ double asScale(const juce::var& v) {
     return std::isfinite(s) ? juce::jlimit(ATypeEncoderEditor::kMinScale, ATypeEncoderEditor::kMaxScale, s) : 1.0;
 }
 
+// §13 focus order: every focusable control under the root whose subtree is visible and enabled,
+// sorted by its explicit focus order, or its nearest ancestor's (a knob's order is set on the knob,
+// its slider takes the focus). Stable; a control with no order at all comes last.
+class OrderedFocusTraverser final : public juce::ComponentTraverser {
+public:
+    explicit OrderedFocusTraverser(juce::Component& root) : root_(root) {}
+
+    juce::Component* getDefaultComponent(juce::Component* parent) override {
+        const auto all = getAllComponents(parent);
+        return all.empty() ? nullptr : all.front();
+    }
+    juce::Component* getNextComponent(juce::Component* current) override { return step(current, 1); }
+    juce::Component* getPreviousComponent(juce::Component* current) override { return step(current, -1); }
+
+    std::vector<juce::Component*> getAllComponents(juce::Component* parent) override {
+        std::vector<juce::Component*> out;
+        collect(parent != nullptr ? *parent : root_, out);
+        std::stable_sort(out.begin(), out.end(), [this](const juce::Component* a, const juce::Component* b) {
+            const int oa = orderOf(*a), ob = orderOf(*b);
+            if (oa <= 0 || ob <= 0) return oa > 0 && ob <= 0;
+            return oa < ob;
+        });
+        return out;
+    }
+
+private:
+    int orderOf(const juce::Component& c) const {
+        for (const juce::Component* p = &c; p != nullptr && p != &root_; p = p->getParentComponent())
+            if (p->getExplicitFocusOrder() > 0) return p->getExplicitFocusOrder();
+        return 0;
+    }
+
+    static void collect(juce::Component& c, std::vector<juce::Component*>& out) {
+        for (auto* child : c.getChildren()) {
+            if (!child->isVisible() || !child->isEnabled()) continue;
+            if (child->getWantsKeyboardFocus()) out.push_back(child);
+            collect(*child, out);
+        }
+    }
+
+    juce::Component* step(juce::Component* current, int direction) {
+        const auto all = getAllComponents(&root_);
+        const auto at = std::find(all.begin(), all.end(), current);
+        if (at == all.end()) return all.empty() ? nullptr : (direction > 0 ? all.front() : all.back());
+        const auto index = static_cast<long>(at - all.begin()) + direction;
+        if (index < 0 || index >= static_cast<long>(all.size())) return nullptr;
+        return all[static_cast<std::size_t>(index)];
+    }
+
+    juce::Component& root_;
+};
+
 }  // namespace
+
+std::unique_ptr<juce::ComponentTraverser> PanelContent::createKeyboardFocusTraverser() {
+    return std::make_unique<OrderedFocusTraverser>(*this);
+}
 
 // §2: the panel fill, a vertical gradient over the whole window (the drawer paints its own recess).
 void PanelContent::paint(juce::Graphics& g) {
@@ -44,7 +102,6 @@ ATypeEncoderEditor::ATypeEncoderEditor(PluginProcessor& owner)
     content_.addAndMakeVisible(face_);
     content_.addChildComponent(advanced_);
     content_.addAndMakeVisible(footer_);
-    content_.overlay = [this](juce::Graphics& g) { face_.paintMismatchCaption(g); };
     addAndMakeVisible(content_);
     advanced_.setTopLeftPosition(0, PanelFace::kHeight);
     const int next = face_.setFocusOrderFrom(1);
@@ -89,7 +146,7 @@ void ATypeEncoderEditor::tick(double dtSeconds) {
         if (n < frames_.size()) frames_[n++] = f;
     });
     reading_ = combineFrames(span<const a_type_encoder_effect::MeterFrame>(frames_.data(), n));
-    face_.update(reading_, dtSeconds, processor_.prepareError());
+    face_.update(reading_, dtSeconds, processor_.prepareError(), processor_.currentSampleRate());
     footer_.update(reading_);
     syncEditorState();
 }

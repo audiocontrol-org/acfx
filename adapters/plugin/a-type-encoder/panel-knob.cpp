@@ -117,6 +117,7 @@ PanelKnob::PanelKnob(PanelLookAndFeel& lookAndFeel, juce::RangedAudioParameter& 
     value_.setFont(lookAndFeel_.font(Weight::regular, 13.0f));
     value_.setJustificationType(juce::Justification::centred);
     value_.setEditable(true, true, false);
+    value_.setWantsKeyboardFocus(false);  // §13: the knob takes the focus; the value is mouse entry
     value_.setColour(juce::Label::textWhenEditingColourId, kLegend);
     value_.setColour(juce::Label::backgroundWhenEditingColourId, kWell);
     value_.setColour(juce::Label::outlineWhenEditingColourId, kLegend);

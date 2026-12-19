@@ -14,16 +14,17 @@ constexpr float kBaseline = 447.0f - 424.0f;  // §6: status baseline 447 on the
 
 // §9.4. The failure's wording follows what the effect does (core/effects/a-type-encoder/README.md,
 // "Failure handling"): the failed channel's wet output is silenced for the rest of that block, the
-// engine is restored at the next block, and only the flag stays until cleared. The meter feed
-// carries the failure, not its channel, so the text names no channel.
-juce::String textFor(PanelFooter::Status s) {
+// engine is restored at the next block, and only the flag stays until cleared. The channel is the
+// meter frame's failedChannel, shown 1-based ("channel 1" is the left of a stereo pair).
+juce::String textFor(PanelFooter::Status s, int failedChannel) {
     switch (s) {
     case PanelFooter::Status::none: return {};
     case PanelFooter::Status::within: return "real-time: within this machine's measured limit";
     case PanelFooter::Status::unmeasured: return "real-time: unmeasured on this machine";
     case PanelFooter::Status::warning: return "real-time: close to this machine's measured limit";
     case PanelFooter::Status::failure:
-        return "A solve failed: the encoder silenced the rest of that block, then restored itself.";
+        return "Solve failed on channel " + juce::String(failedChannel + 1) +
+               ": the encoder silenced the rest of that block, then restored itself.";
     case PanelFooter::Status::channelMismatch:
         return "Channel layout does not match the encoder (mono or stereo only).";
     }
@@ -41,6 +42,7 @@ AdvancedDisclosure::AdvancedDisclosure(PanelLookAndFeel& lookAndFeel) : juce::Bu
     setTitle("advanced");
     setDescription("Show or hide the advanced controls");
     setTooltip("Advanced: reference, detector timing, correction gains, stereo link");
+    setToggleable(true);  // accessibility reports open / closed (setOpen keeps the state)
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
 }
@@ -75,6 +77,7 @@ PanelFooter::PanelFooter(PanelLookAndFeel& lookAndFeel)
     : lookAndFeel_(lookAndFeel), clear_("Clear failure"), disclosure_(lookAndFeel) {
     setTitle("status");
     clear_.setTitle("Clear failure");
+    clear_.setDescription("Clear the solve-failure message after reading it");
     clear_.setTooltip("Clear the failure flag (the encoder already restored itself)");
     clear_.setMouseClickGrabsKeyboardFocus(false);
     clear_.onClick = [this] {
@@ -92,15 +95,17 @@ void PanelFooter::update(const MeterReading& r) {
     else if (r.channelMismatch) s = Status::channelMismatch;
     else if (r.warning == a_type_encoder_effect::RealtimeWarning::warning) s = Status::warning;
     else if (r.warning == a_type_encoder_effect::RealtimeWarning::unmeasured) s = Status::unmeasured;
-    if (s == status_) return;
+    const int channel = s == Status::failure ? r.failedChannel : -1;
+    if (s == status_ && channel == failedChannel_) return;
     status_ = s;
-    setDescription(textFor(s));
+    failedChannel_ = channel;
+    setDescription(statusText());
     clear_.setVisible(s == Status::failure);
     resized();
     repaint();
 }
 
-juce::String PanelFooter::statusText() const { return textFor(status_); }
+juce::String PanelFooter::statusText() const { return textFor(status_, failedChannel_); }
 
 void PanelFooter::resized() {
     disclosure_.setBounds(684, 4, 100, 28);

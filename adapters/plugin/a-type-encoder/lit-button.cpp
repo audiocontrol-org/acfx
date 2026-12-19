@@ -24,6 +24,9 @@ LitButton::LitButton(PanelLookAndFeel& lookAndFeel, juce::RangedAudioParameter& 
     setTitle(title);
     setDescription(litMeaning);
     setTooltip(title + ": " + litMeaning);
+    // Toggleable (so accessibility reports it checkable and its state), but the click does not
+    // flip the state itself: the parameter does, through the attachment.
+    setToggleable(true);
     setClickingTogglesState(false);
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
@@ -48,8 +51,9 @@ void LitButton::stepActivity(float target, double dtSeconds) {
     const float wanted = getToggleState() ? juce::jlimit(0.0f, 1.0f, target) : 0.0f;
     const double tau = wanted > activity_ ? 0.030 : 0.300;
     const float k = static_cast<float>(1.0 - std::exp(-std::max(0.0, dtSeconds) / tau));
-    const float next = activity_ + (wanted - activity_) * k;
-    if (std::fabs(next - activity_) > 1.0e-4f || (next == 0.0f) != (activity_ == 0.0f)) repaint();
+    float next = activity_ + (wanted - activity_) * k;
+    if (next < 1.0e-4f) next = 0.0f;  // settles at exactly none
+    if (std::fabs(next - activity_) > 1.0e-4f || (next <= 0.0f && activity_ > 0.0f)) repaint();
     activity_ = next;
 }
 

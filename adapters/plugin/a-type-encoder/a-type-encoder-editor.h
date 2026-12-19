@@ -33,14 +33,14 @@ namespace acfx::plugin {
 
 class PluginProcessor; // full definition only needed in a-type-encoder-editor.cpp
 
-// The scaled content: paints the panel fill under everything and the gain-link caption over it.
+// The scaled content: paints the panel fill under everything. It is the keyboard-focus container,
+// and its traverser follows the controls' explicit focus orders across the face, the drawer and
+// the footer (design §13). JUCE's default compares explicit orders only among siblings, so the
+// disclosure, in the footer, would come after the drawer.
 class PanelContent final : public juce::Component {
 public:
-    std::function<void(juce::Graphics&)> overlay;
     void paint(juce::Graphics&) override;
-    void paintOverChildren(juce::Graphics& g) override {
-        if (overlay) overlay(g);
-    }
+    std::unique_ptr<juce::ComponentTraverser> createKeyboardFocusTraverser() override;
 };
 
 class ATypeEncoderEditor final : public juce::AudioProcessorEditor, private juce::Timer {
@@ -60,6 +60,7 @@ public:
     const MeterReading& lastReading() const noexcept { return reading_; }
 
     PanelFace& face() noexcept { return face_; }
+    PanelContent& content() noexcept { return content_; }
     PanelFooter& footer() noexcept { return footer_; }
     bool advancedOpen() const noexcept { return advancedOpen_; }
     void setAdvancedOpen(bool open);

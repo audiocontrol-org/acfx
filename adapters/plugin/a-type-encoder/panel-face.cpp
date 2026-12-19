@@ -5,6 +5,7 @@
 
 #include "gain-link.h"
 
+#include "effects/a-type-encoder/a-type-encoder-effect.h"
 #include "effects/a-type-encoder/a-type-encoder-presets.h"
 
 #include <cmath>
@@ -23,6 +24,34 @@ constexpr std::array<int, 4> kBandX{304, 380, 456, 532};  // band bezels' left e
 const std::array<const char*, 4> kBandEdges{"below 80 Hz", "80 Hz to 3 kHz", "above 3 kHz", "above 9.6 kHz"};
 constexpr double kRailEpsilonDb = 1.0e-3;
 
+// A rate in kHz as the design writes it: "32", "22.05", "44.1", "176.4".
+juce::String kHzText(double hz) {
+    juce::String s(hz / 1000.0, 2);
+    if (s.containsChar('.')) s = s.trimCharactersAtEnd("0").trimCharactersAtEnd(".");
+    return s;
+}
+
+}  // namespace
+
+// §9.5 (ruling R8): at a rate the effect does not support, the design's sentence, built from the
+// host's rate and the effect's supported rates. Any other refusal of prepareToPlay (the layout
+// allows only mono and stereo, so today only a throwing reset) shows the effect's own message.
+juce::String noticeFor(const std::string& prepareError, double sampleRate) {
+    if (prepareError.empty()) return {};
+    const auto& rates = ATypeEncoderEffect::kSupportedRatesHz;
+    bool supported = false;
+    for (double r : rates) supported = supported || std::fabs(r - sampleRate) < 0.5;
+    if (supported) return "Silent: " + juce::String(prepareError);
+    juce::String list;
+    for (std::size_t i = 0; i < rates.size(); ++i) {
+        if (i > 0) list += i + 1 == rates.size() ? " and " : ", ";
+        list += kHzText(rates[i]);
+    }
+    return "Silent at " + kHzText(sampleRate) + " kHz. The encoder runs at " + list + " kHz.";
+}
+
+namespace {
+
 PanelKnob::Style mainStyle(const juce::String& name) { return PanelKnob::Style{30.0f, true, 52, 68, name, std::nullopt}; }
 
 juce::String referenceCaption(float referenceDb) {
@@ -39,6 +68,7 @@ LinkToggle::LinkToggle(PanelLookAndFeel& lookAndFeel) : juce::Button("link"), lo
     setTitle("gain link");
     setDescription("Link input and output: turning one moves the other the opposite way, so the level out stays matched.");
     setTooltip(getDescription());
+    setToggleable(true);  // accessibility reports on / off (setLinkState keeps the state)
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
     setBounds(368 - 6, 394 - 6, 64 + 12, 22 + 12);
@@ -75,6 +105,7 @@ PanelFace::PanelFace(PanelLookAndFeel& lookAndFeel, juce::AudioProcessor& proces
     for (int i = 0; i < processor_.getNumPrograms(); ++i) preset_.addItem(processor_.getProgramName(i), i + 1);
     preset_.setSelectedId(processor_.getCurrentProgram() + 1, juce::dontSendNotification);
     preset_.setTitle("preset");
+    preset_.setDescription("Choose a preset: sets every control at once. A dot marks changes since.");
     preset_.setTooltip("Preset");
     preset_.setMouseClickGrabsKeyboardFocus(false);
     preset_.setBounds(260 - 4, 10 - 4, 280 + 8, 28 + 8);
@@ -206,7 +237,7 @@ void PanelFace::choosePreset(int index) {
 
 juce::String PanelFace::noticeText() const { return notice_; }
 
-void PanelFace::update(const MeterReading& r, double dt, const std::string& prepareError) {
+void PanelFace::update(const MeterReading& r, double dt, const std::string& prepareError, double sampleRate) {
     inputMeter_.step(r.inputDbfs, r.inputPeakDbfs, dt);
     outputMeter_.step(r.outputDbfs, r.outputPeakDbfs, dt);
     const float reference = parameters_.plain(kATypeReference);
@@ -230,9 +261,11 @@ void PanelFace::update(const MeterReading& r, double dt, const std::string& prep
         preset_.repaint();
         changed = true;
     }
-    const juce::String notice = prepareError.empty() ? juce::String() : "Silent: " + juce::String(prepareError);
-    if (notice != notice_) {
-        notice_ = notice;
+    // The notice is rebuilt only when the refusal or the rate changes (not every tick).
+    if (prepareError != noticeError_ || std::fabs(sampleRate - noticeRate_) > 0.5) {
+        noticeError_ = prepareError;
+        noticeRate_ = sampleRate;
+        notice_ = noticeFor(prepareError, sampleRate);
         changed = true;
     }
     if (std::fabs(reference - referenceDb_) > 1.0e-4f) {
@@ -270,12 +303,28 @@ void PanelFace::paint(juce::Graphics& g) {
     const juce::Colour bus = !linkOn_ ? kRule : pinned_ != Pinned::none ? kAmber : kLegend2;
     const float left = pinned_ == Pinned::input ? 104.0f : 96.0f;
     const float right = pinned_ == Pinned::output ? 696.0f : 704.0f;
+    // §11 mismatch caption: on the bus, on the pinned knob's side of the pill, 12 px from it; the
+    // bus breaks 4 px around the caption.
+    float gap0 = 0.0f, gap1 = 0.0f;
+    juce::String caption;
+    if (pinned_ != Pinned::none) {
+        caption = pinned_ == Pinned::output ? "output at limit" : "input at limit";
+        const float w = juce::GlyphArrangement::getStringWidth(lf.font(Weight::regular, 11.0f), caption);
+        const float x0 = pinned_ == Pinned::output ? 444.0f : 356.0f - w;
+        gap0 = x0 - 4.0f;
+        gap1 = x0 + w + 4.0f;
+        lf.text(g, caption, x0, 408.5f, Weight::regular, 11.0f, kAmber);
+    }
     juce::Path p;
     p.startNewSubPath(96.0f, 386.0f);
     p.lineTo(96.0f, 404.5f);
     p.startNewSubPath(704.0f, 386.0f);
     p.lineTo(704.0f, 404.5f);
     p.startNewSubPath(left, 404.5f);
+    if (caption.isNotEmpty()) {
+        p.lineTo(gap0, 404.5f);
+        p.startNewSubPath(gap1, 404.5f);
+    }
     p.lineTo(right, 404.5f);
     g.setColour(bus);
     g.strokePath(p, juce::PathStrokeType(1.5f));
@@ -289,12 +338,6 @@ void PanelFace::paintOverChildren(juce::Graphics& g) {
     g.setColour(kRule);
     g.fillRect(0.0f, 77.0f, 800.0f, 1.0f);
     lookAndFeel_.text(g, notice_, 16.0f, 67.0f, Weight::medium, 12.0f, kLegend);
-}
-
-void PanelFace::paintMismatchCaption(juce::Graphics& g) const {
-    if (pinned_ == Pinned::none) return;
-    lookAndFeel_.text(g, pinned_ == Pinned::output ? "output at limit" : "input at limit", 400.0f, 428.0f,
-                      Weight::regular, 11.0f, kAmber, Align::centre);
 }
 
 }  // namespace acfx::plugin

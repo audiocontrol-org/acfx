@@ -189,7 +189,73 @@ TEST_CASE("the panel shows the refusal at an unsupported rate") {
     REQUIRE_FALSE(message.empty());
     auto editor = openEditor(*proc);
     editor->tick(kTick);
-    CHECK(editor->face().noticeText().contains(juce::String(message)));
+    // Design §9.5 (ruling R8): the sentence is built from the host's rate and the effect's
+    // supported rates, not from the message.
+    CHECK(editor->face().noticeText() ==
+          "Silent at 32 kHz. The encoder runs at 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz.");
+    // Another refused rate is named; an accepted one clears the notice.
+    proc->prepareToPlay(22050.0, 64);
+    editor->tick(kTick);
+    CHECK(editor->face().noticeText() ==
+          "Silent at 22.05 kHz. The encoder runs at 44.1, 48, 64, 88.2, 96, 176.4 and 192 kHz.");
+    proc->prepareToPlay(48000.0, 64);
+    REQUIRE(proc->prepareError().empty());
+    editor->tick(kTick);
+    CHECK(editor->face().noticeText().isEmpty());
+}
+
+TEST_CASE("lit buttons, the link and the disclosure report their state to accessibility") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    auto editor = openEditor(*proc);
+    // The handler JUCE would make for the component (getAccessibilityHandler() needs a native
+    // window, which a headless test has not).
+    const auto checked = [](juce::Component& c) {
+        const std::unique_ptr<juce::AccessibilityHandler> h = c.createAccessibilityHandler();
+        REQUIRE(h != nullptr);
+        CHECK(h->getCurrentState().isCheckable());
+        return h->getCurrentState().isChecked();
+    };
+    auto& band2 = boundNamed<acfx::plugin::LitButton>(*editor, "Band 2");
+    CHECK_FALSE(checked(band2));
+    setPlain(*proc, "Band 2", 1.0f);
+    CHECK(checked(band2));
+    auto& nr = boundNamed<acfx::plugin::LitButton>(*editor, "Bypass");
+    CHECK(checked(nr));  // lit: the encoder in
+    setPlain(*proc, "Bypass", 1.0f);
+    CHECK_FALSE(checked(nr));
+    CHECK_FALSE(checked(editor->face().linkToggle()));
+    click(editor->face().linkToggle());
+    CHECK(checked(editor->face().linkToggle()));
+    CHECK_FALSE(checked(editor->footer().disclosure()));
+    editor->setAdvancedOpen(true);
+    CHECK(checked(editor->footer().disclosure()));
+}
+
+TEST_CASE("keyboard focus follows the design's order with the drawer open") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    auto editor = openEditor(*proc);
+    editor->setAdvancedOpen(true);
+    juce::Component& content = editor->content();
+    const std::unique_ptr<juce::ComponentTraverser> traverser = content.createKeyboardFocusTraverser();
+    REQUIRE(traverser != nullptr);
+    std::vector<std::string> titles;
+    for (auto* c : traverser->getAllComponents(&content)) titles.push_back(c->getTitle().toStdString());
+    std::string joined;
+    for (const auto& t : titles) joined += "[" + t + "] ";
+    INFO("traversal: " << joined);
+    const std::vector<std::string> expected{"preset", "NR in-out", "band 1", "band 2", "band 3", "band 4",
+                                            "input", "amount", "output", "gain link", "advanced", "reference",
+                                            "detector timing", "band 1 correction gain", "band 2 correction gain",
+                                            "band 3 correction gain", "band 4 correction gain", "stereo link"};
+    CHECK(titles == expected);
+    juce::Component* afterDisclosure = traverser->getNextComponent(&editor->footer().disclosure());
+    REQUIRE(afterDisclosure != nullptr);
+    CHECK(afterDisclosure->getTitle() == "reference");
+    // Closed, the drawer's controls are not in the order.
+    editor->setAdvancedOpen(false);
+    titles.clear();
+    for (auto* c : traverser->getAllComponents(&content)) titles.push_back(c->getTitle().toStdString());
+    CHECK(titles.back() == "advanced");
 }
 
 TEST_CASE("the editor opens before prepareToPlay") {
@@ -276,7 +342,9 @@ TEST_CASE("clear failure from the panel") {
     }
     editor->tick(kTick);
     REQUIRE(editor->lastReading().failed);
-    CHECK(editor->footer().statusText().contains("failed"));
+    const int ch = editor->lastReading().failedChannel;
+    REQUIRE((ch == 0 || ch == 1));
+    CHECK(editor->footer().statusText().startsWith("Solve failed on channel " + juce::String(ch + 1) + ":"));
     REQUIRE(editor->footer().clearFailureButton().isVisible());
     CHECK_FALSE(proc->effectForEditor().clearFailureRequested());
     click(editor->footer().clearFailureButton());
@@ -342,4 +410,15 @@ TEST_CASE("snapshot") {
     editor->tick(kTick);
     writeSnapshot(*editor, 1.0f, "a-type-encoder-panel-advanced-1x.png");
     writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-advanced-2x.png");
+
+    // The gain-link mismatch with the drawer open (Output pinned at -24 dB): its caption must stay
+    // clear of the drawer's top.
+    click(editor->face().linkToggle());  // off: move Output alone, then link again
+    boundNamed<acfx::plugin::PanelKnob>(*editor, "Output").enterText("-10");
+    click(editor->face().linkToggle());
+    boundNamed<acfx::plugin::PanelKnob>(*editor, "Input").enterText("24");  // Output wants -30
+    REQUIRE(editor->face().gainLinkMismatch());
+    editor->tick(kTick);
+    writeSnapshot(*editor, 1.0f, "a-type-encoder-panel-mismatch-advanced-1x.png");
+    writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-mismatch-advanced-2x.png");
 }
