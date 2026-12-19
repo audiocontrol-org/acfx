@@ -11,6 +11,8 @@
 #include "a-type-encoder-plugin-editor-test-support.h"
 
 #include "a-type-encoder/level-match.h"
+#include "a-type-encoder/lit-button.h"
+#include "a-type-encoder/panel-footer.h"
 #include "a-type-encoder/meter-display.h"
 #include "a-type-encoder/panel-face.h"
 
@@ -43,6 +45,14 @@ juce::String accessibleValue(juce::Component& c) {
     auto* value = h->getValueInterface();
     REQUIRE(value != nullptr);
     return value->getCurrentValueAsString();
+}
+
+// The screen reader's toggle action (VoiceOver's press on a checkable element), as JUCE's button
+// accessibility handler runs it: the button's state flips first, then its click message.
+void accessibilityToggle(juce::Component& c) {
+    const std::unique_ptr<juce::AccessibilityHandler> h = c.createAccessibilityHandler();
+    REQUIRE(h != nullptr);
+    REQUIRE(h->getActions().invoke(juce::AccessibilityActionType::toggle));
 }
 
 const juce::String kMinus = juce::String::charToString(static_cast<juce::juce_wchar>(0x2212));
@@ -159,6 +169,7 @@ TEST_CASE("panel: the readout follows the effect's own feed") {
     editor->tick(kTick);
     REQUIRE(editor->lastReading().frames > 0);
     CHECK(editor->lastReading().levelMatchOn);
+    CHECK(editor->face().levelMatchText() != juce::String("match ") + juce::String::charToString(static_cast<juce::juce_wchar>(0x2014)));
     CHECK(editor->face().levelMatchText().startsWith("match "));
     CHECK(editor->face().levelMatchText().endsWith(" dB"));
     setPlain(*proc, "Level match", 0.0f);
@@ -181,4 +192,68 @@ TEST_CASE("panel: the toggle and readout are in the Tab order right after NR in-
     CHECK(titles[3] == "level match gain");
     CHECK(titles[4] == "band 1");
     CHECK(traverser->getNextComponent(&editor->face().levelMatchToggle()) == &editor->face().levelMatchReadout());
+}
+
+TEST_CASE("panel: the toggle's and the readout's hit areas do not overlap") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    auto editor = openEditor(*proc);
+    CHECK_FALSE(editor->face().levelMatchToggle().getBounds().intersects(editor->face().levelMatchReadout().getBounds()));
+}
+
+TEST_CASE("panel: the screen reader's toggle action flips each switch, both ways") {
+    auto proc = makePrepared(juce::AudioChannelSet::stereo());
+    auto editor = openEditor(*proc);
+    SUBCASE("Level match") {
+        auto& toggle = boundNamed<acfx::plugin::LevelMatchToggle>(*editor, "Level match");
+        REQUIRE(levelMatchParameterOn(*proc));
+        accessibilityToggle(toggle);
+        CHECK_FALSE(levelMatchParameterOn(*proc));
+        CHECK_FALSE(toggle.getToggleState());
+        accessibilityToggle(toggle);
+        CHECK(levelMatchParameterOn(*proc));
+        CHECK(toggle.getToggleState());
+    }
+    SUBCASE("NR in-out (lit when Bypass is off)") {
+        auto& nr = boundNamed<acfx::plugin::LitButton>(*editor, "Bypass");
+        REQUIRE(parameterNamed(*proc, "Bypass").getValue() < 0.5f);
+        accessibilityToggle(nr);
+        CHECK(parameterNamed(*proc, "Bypass").getValue() > 0.5f);
+        CHECK_FALSE(nr.getToggleState());
+        accessibilityToggle(nr);
+        CHECK(parameterNamed(*proc, "Bypass").getValue() < 0.5f);
+        CHECK(nr.getToggleState());
+    }
+    SUBCASE("the bands") {
+        for (const char* name : {"Band 1", "Band 2", "Band 3", "Band 4"}) {
+            INFO(name);
+            auto& band = boundNamed<acfx::plugin::LitButton>(*editor, name);
+            const bool before = parameterNamed(*proc, name).getValue() > 0.5f;
+            accessibilityToggle(band);
+            CHECK((parameterNamed(*proc, name).getValue() > 0.5f) == !before);
+            CHECK(band.getToggleState() == !before);
+            accessibilityToggle(band);
+            CHECK((parameterNamed(*proc, name).getValue() > 0.5f) == before);
+            CHECK(band.getToggleState() == before);
+        }
+    }
+    SUBCASE("the gain link") {
+        REQUIRE_FALSE(editor->face().gainLinkOn());
+        accessibilityToggle(editor->face().linkToggle());
+        CHECK(editor->face().gainLinkOn());
+        CHECK(editor->face().linkToggle().getToggleState());
+        CHECK(static_cast<bool>(proc->editorProperty("gainLink")));
+        accessibilityToggle(editor->face().linkToggle());
+        CHECK_FALSE(editor->face().gainLinkOn());
+        CHECK_FALSE(editor->face().linkToggle().getToggleState());
+        CHECK_FALSE(static_cast<bool>(proc->editorProperty("gainLink")));
+    }
+    SUBCASE("the advanced disclosure") {
+        REQUIRE_FALSE(editor->advancedOpen());
+        accessibilityToggle(editor->footer().disclosure());
+        CHECK(editor->advancedOpen());
+        CHECK(editor->footer().disclosure().getToggleState());
+        accessibilityToggle(editor->footer().disclosure());
+        CHECK_FALSE(editor->advancedOpen());
+        CHECK_FALSE(editor->footer().disclosure().getToggleState());
+    }
 }

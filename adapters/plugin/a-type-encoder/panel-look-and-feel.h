@@ -103,7 +103,7 @@ public:
     // §11: the link pill; `pill` is its 64 x 22 rectangle.
     void paintLinkPill(juce::Graphics&, juce::Rectangle<float> pill, LinkState, bool keyboardFocus) const;
     // §16: the Level match pill (`pill` is its 92 x 22 rectangle) and its readout (`box`: the
-    // readout's 100 x 20 component; the text is centred, baseline 14 down).
+    // readout's 100 x 20 component; the text is centred, baseline 12 down).
     void paintLevelMatchPill(juce::Graphics&, juce::Rectangle<float> pill, bool on, bool keyboardFocus) const;
     void paintLevelMatchReadout(juce::Graphics&, juce::Rectangle<float> box, const juce::String& text, bool bright,
                                 bool keyboardFocus) const;

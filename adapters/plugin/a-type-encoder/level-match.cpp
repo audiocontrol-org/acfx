@@ -13,7 +13,7 @@ namespace acfx::plugin {
 namespace {
 
 constexpr int kPillX = 192, kPillY = 264, kPillW = 92, kPillH = 22;
-constexpr int kPillMargin = 6;  // the component's margin round the pill: hit area and focus ring
+constexpr int kPillMargin = 4;  // the component's margin round the pill: hit area and focus ring (3 px out, 2 px wide)
 const juce::String kEmDash = juce::String::charToString(static_cast<juce::juce_wchar>(0x2014));
 
 long tenthsOf(float db) { return std::lround(static_cast<double>(db) * 10.0); }
@@ -47,7 +47,9 @@ LevelMatchToggle::LevelMatchToggle(PanelLookAndFeel& lookAndFeel, juce::RangedAu
 
 LevelMatchToggle::~LevelMatchToggle() = default;
 
-void LevelMatchToggle::clicked() { attachment_.setValueAsCompleteGesture(getToggleState() ? 0.0f : 1.0f); }
+// The new value comes from the parameter, not the button's state: a screen reader's toggle action
+// (JUCE's ButtonAccessibilityHandler) flips the state before the click arrives.
+void LevelMatchToggle::clicked() { attachment_.setValueAsCompleteGesture(parameter_.getValue() >= 0.5f ? 0.0f : 1.0f); }
 
 bool LevelMatchToggle::keyPressed(const juce::KeyPress& key) {
     if (key == juce::KeyPress::spaceKey || key == juce::KeyPress::returnKey) {
@@ -68,7 +70,7 @@ LevelMatchReadout::LevelMatchReadout(PanelLookAndFeel& lookAndFeel)
     setTooltip("Gain on the dry signal while NR is out, so it plays at the encoded loudness.");
     setWantsKeyboardFocus(true);
     setMouseClickGrabsKeyboardFocus(false);
-    setBounds(188, 288, 100, 20);
+    setBounds(188, 290, 100, 20);  // below the toggle's hit area (y 260-290)
 }
 
 void LevelMatchReadout::update(const MeterReading& r, bool nrOut) {

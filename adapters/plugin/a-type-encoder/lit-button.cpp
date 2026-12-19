@@ -57,11 +57,10 @@ void LitButton::stepActivity(float target, double dtSeconds) {
     activity_ = next;
 }
 
-void LitButton::clicked() {
-    const bool litAfter = !getToggleState();
-    const bool paramOn = litAfter != litWhenParameterOff_;
-    attachment_.setValueAsCompleteGesture(paramOn ? 1.0f : 0.0f);
-}
+// The new value comes from the parameter, not the button's state: a screen reader's toggle action
+// (JUCE's ButtonAccessibilityHandler) flips the state before the click arrives. Flipping the
+// parameter flips the lit state for NR in-out too (lit is Bypass off).
+void LitButton::clicked() { attachment_.setValueAsCompleteGesture(parameter_.getValue() >= 0.5f ? 0.0f : 1.0f); }
 
 bool LitButton::keyPressed(const juce::KeyPress& key) {
     if (key == juce::KeyPress::spaceKey || key == juce::KeyPress::returnKey) {

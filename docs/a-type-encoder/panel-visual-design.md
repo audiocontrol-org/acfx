@@ -451,11 +451,12 @@ unchanged.
 - No hover change (as the link pill). Click, Space or Return toggles the `Level match` parameter as
   one complete gesture; the drawn state always follows the parameter (host automation, a restore).
 - Focus ring: the pill grown by 3 px, radius 14 (§13).
-- Hit area and component: the pill plus 6 px all round (`x 186–290, y 258–292`), as the link toggle.
+- Hit area and component: the pill plus 4 px all round (`x 188–288, y 260–290`), room for the focus
+  ring and clear of the readout below (fix round, 2026-12-19: first 6 px, which overlapped the readout).
 
 ### 16.3 Readout
 
-- Text 12 Regular, centred on `x 238`, baseline 302; component `x 188–288, y 288–308`.
+- Text 12 Regular, centred on `x 238`, baseline 302; component `x 188–288, y 290–310`.
 - Text by state:
 
 | State | Text |

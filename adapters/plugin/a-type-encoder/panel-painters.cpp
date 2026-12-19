@@ -313,7 +313,7 @@ void PanelLookAndFeel::paintLevelMatchPill(juce::Graphics& g, juce::Rectangle<fl
 // §16 The Level match readout: dim (legend2) while NR is in, bright (legend) while NR is out.
 void PanelLookAndFeel::paintLevelMatchReadout(juce::Graphics& g, juce::Rectangle<float> box, const juce::String& s,
                                               bool bright, bool keyboardFocus) const {
-    text(g, s, box.getCentreX(), box.getY() + 14.0f, Weight::regular, 12.0f, bright ? kLegend : kLegend2, Align::centre);
+    text(g, s, box.getCentreX(), box.getY() + 12.0f, Weight::regular, 12.0f, bright ? kLegend : kLegend2, Align::centre);
     if (keyboardFocus) {
         juce::Path ring;
         ring.addRoundedRectangle(box.reduced(2.0f), 3.0f);
