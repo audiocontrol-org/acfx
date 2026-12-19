@@ -253,7 +253,9 @@ touched (operator choice A).
   readout says so: the match is incomplete there. The limit itself stays at 12 dB pending the operator.
 - **The motion.** The gain g moves toward the target per sample, so block size never changes it:
   - while the dry signal is audible (Bypass on or crossfading), by at most 1 dB/s;
-  - while NR is fully in and settled, by a one-pole of 20 ms, so the match is ready when you switch.
+  - while NR is fully in and settled, by a one-pole of 20 ms, so g is on the target when you switch. The target
+    is the 3 s short-term average, so for up to about 3 s after the material changes it still partly reflects
+    the earlier material; switching NR out in that time, g then corrects at the slew rate.
   Both land exactly on the target.
 - **The switch.** The applied factor f = 1 + m·(10^(g/20) − 1), where m ramps between 0 (off) and 1 (on) over the
   effect's 20 ms. Off settles at exactly 1. The tracker runs while Level match is off, so switching it on starts

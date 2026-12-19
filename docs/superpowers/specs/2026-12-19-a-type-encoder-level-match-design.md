@@ -1,6 +1,6 @@
 # A-Type Encoder: level-matched NR in-out — design
 
-Status: draft for operator review.
+Status: approved by the operator, 2026-12-19.
 
 ## 1. Intent
 
@@ -66,8 +66,10 @@ judgements free of the loudness bias. Ideally, it would be switchable."
   - While the dry signal is audible (wet < 1), g is slew-limited so it never jumps. The builder starts at about
     1 dB/s each way and records the value in the README.
   - While NR is fully in (wet = 1), the dry term is zero, so g follows the target quickly, without the slew
-    limit. Use a short smoothing so g stays continuous: a 20 ms one-pole, which reaches the target within about 100 ms,
-    so the match is already right when you switch to NR out, however recently the material changed.
+    limit. Use a short smoothing so g stays continuous: a 20 ms one-pole, which reaches the target within about 100 ms
+    of the target moving. The target itself is the 3 s short-term average, so after the material changes it takes
+    up to about 3 s to read the new gap: switch to NR out sooner and g starts from a gap partly measured on the
+    earlier material, then corrects at the slew rate.
 - **Fades (controller's call):** g follows the 3 s measurement down a fade. The encoder's gap really is larger on
   quieter material, so following it is the correct match for what you are hearing. There is no relative gate. If
   you switch NR out at the start of a loud passage after a long quiet tail, g corrects at the slew rate. While NR

@@ -38,7 +38,8 @@ short-term loudness. The encoded sound is never touched.
 - **Gate:** while either short-term loudness is below −70 LUFS, the target holds its last value.
 - **Motion:**
   - While wet < 1, or while the wet ramp is running, g moves toward the target by at most 1 dB/s.
-  - While wet == 1 and not ramping, g follows the target by a one-pole with τ = 50 ms.
+  - While wet == 1 and not ramping, g follows the target by a one-pole with τ = 20 ms (controller ruling R7;
+    first written as 50 ms).
   - g is computed per sample, so it is independent of block size.
 - **Start and reset:** `prepare` clears the filters and the history, and sets g to 0 dB. `reset()` keeps g, the
   history and the filter state.
@@ -151,7 +152,7 @@ short-term loudness. The encoded sound is never touched.
       signal is not measured.
     - `void endSample(bool dryAudible) noexcept`: advances both meters. When a hop ends and both readings are at
       or above −70 LUFS, the target becomes clamp(L_wet − L_dry, −12, 12). Then g moves by 1 dB/s
-      (`dryAudible`) or by the 50 ms one-pole (`!dryAudible`).
+      (`dryAudible`) or by the 20 ms one-pole (`!dryAudible`; R7).
     - `double gainDb() const noexcept`
     - `double gainLinear() const noexcept`: 10^(g/20), computed in `endSample`, one exp per sample.
     - `double targetDb() const noexcept`
