@@ -10,11 +10,9 @@
 //     panel open and the link on returns (no deadlock) and the timer picks up the restored link;
 //   - snapshots of the panel at 1x and 2x, written to the build's tests directory for review.
 
-#include "a-type-encoder-plugin-test-support.h"
+#include "a-type-encoder-plugin-editor-test-support.h"
 
-#include ACFX_EDITOR_HEADER
 #include "a-type-encoder/advanced-section.h"
-#include "a-type-encoder/bound-control.h"
 #include "a-type-encoder/lit-button.h"
 #include "a-type-encoder/panel-face.h"
 #include "a-type-encoder/panel-knob.h"
@@ -23,55 +21,8 @@
 #include <string>
 
 using namespace plugin_test;
-using acfx::plugin::ATypeEncoderEditor;
 
 namespace {
-
-constexpr double kTick = 1.0 / 30.0;
-
-std::unique_ptr<ATypeEncoderEditor> openEditor(PluginProcessor& proc) {
-    std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
-    auto* raw = dynamic_cast<ATypeEncoderEditor*>(base.get());
-    REQUIRE(raw != nullptr);
-    base.release();
-    return std::unique_ptr<ATypeEncoderEditor>(raw);
-}
-
-void collectBound(juce::Component& c, std::vector<acfx::plugin::BoundControl*>& out) {
-    if (auto* b = dynamic_cast<acfx::plugin::BoundControl*>(&c)) out.push_back(b);
-    for (auto* child : c.getChildren()) collectBound(*child, out);
-}
-
-template <typename T>
-T& boundNamed(juce::Component& root, const char* parameterId) {
-    std::vector<acfx::plugin::BoundControl*> all;
-    collectBound(root, all);
-    for (auto* b : all) {
-        if (b->parameterId() != juce::String(parameterId)) continue;
-        if (auto* t = dynamic_cast<T*>(b)) return *t;
-    }
-    FAIL("no control bound to " << parameterId);
-    throw std::logic_error("unreachable");
-}
-
-// A mouse click on a component, as a host's window would deliver it (down, then up, inside it).
-void click(juce::Component& c) {
-    const juce::Point<float> at = c.getLocalBounds().getCentre().toFloat();
-    const juce::Time now = juce::Time::getCurrentTime();
-    const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier,
-                             juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation,
-                             juce::MouseInputSource::defaultRotation, juce::MouseInputSource::defaultTiltX,
-                             juce::MouseInputSource::defaultTiltY, &c, &c, now, at, now, 1, false);
-    c.mouseDown(e);
-    c.mouseUp(e.withNewPosition(at));
-}
-
-float plainOf(PluginProcessor& proc, const char* name) {
-    auto& p = parameterNamed(proc, name);
-    if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(&p)) return r->getText(p.getValue(), 0).getFloatValue();
-    FAIL("not a ranged parameter: " << name);
-    return 0.0f;
-}
 
 juce::File snapshotDirectory() {
 #ifdef ACFX_PANEL_SNAPSHOT_DIR
