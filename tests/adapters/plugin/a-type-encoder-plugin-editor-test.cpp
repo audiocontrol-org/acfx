@@ -192,7 +192,7 @@ constexpr int kTextEditorReturnMessage = 0x10003002;
 constexpr int kTextEditorEscapeMessage = 0x10003003;
 constexpr int kTextEditorFocusLossMessage = 0x10003004;
 
-TEST_CASE("Return on a focused knob opens its value entry; committing returns focus to the knob") {
+TEST_CASE("Return on a focused knob opens its value entry, and committing returns focus to the knob") {
     auto proc = makePrepared(juce::AudioChannelSet::stereo());
     auto editor = openEditor(*proc);
     // Keyboard focus needs a window: put the editor on the desktop for this case.
