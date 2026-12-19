@@ -23,6 +23,7 @@
 #include "effects/a-type-encoder/a-type-encoder-parameters.h"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <string_view>
 
@@ -62,6 +63,20 @@ inline PlainValues presetValues(const Preset& p, const PlainValues& base) noexce
 
 // The preset over the defaults (Bypass off).
 inline PlainValues presetValues(const Preset& p) noexcept { return presetValues(p, defaultValues()); }
+
+// Whether `values` are preset `preset`: every parameter the preset sets equals the preset's value
+// within the reference tolerance (kReferenceTolerance of the parameter's range); Bypass is
+// ignored. False for an index out of range.
+inline bool matchesPreset(const PlainValues& values, std::size_t preset) noexcept {
+    if (preset >= kPresets.size()) return false;
+    const PlainValues want = presetValues(kPresets[preset]);
+    for (std::size_t p = 0; p < want.size(); ++p) {
+        if (!presetSetsParameter(p)) continue;
+        const ParameterDescriptor& d = kATypeEncoderParams[p];
+        if (std::fabs(values[p] - want[p]) > kReferenceTolerance * (d.max - d.min)) return false;
+    }
+    return true;
+}
 
 static_assert(
     [] {

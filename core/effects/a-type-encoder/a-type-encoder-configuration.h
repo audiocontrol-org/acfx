@@ -46,11 +46,14 @@
 
 namespace acfx::a_type_encoder_effect {
 
+// The reference-position tolerance: a fraction of a parameter's range.
+inline constexpr float kReferenceTolerance = 1e-5f;
+
 inline float snapToReference(std::size_t p, float plain) noexcept {
     const ParameterDescriptor& d = kATypeEncoderParams[p];
     if (d.kind != ParamKind::continuous || !hasReferencePosition(p)) return plain;
     const float ref = kATypeReferencePositions[p];
-    return std::fabs(plain - ref) <= 1e-5f * (d.max - d.min) ? ref : plain;
+    return std::fabs(plain - ref) <= kReferenceTolerance * (d.max - d.min) ? ref : plain;
 }
 
 using PlainValues = std::array<float, kATypeParamCount>;

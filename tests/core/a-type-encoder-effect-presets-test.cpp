@@ -224,3 +224,32 @@ TEST_CASE("presets leave Bypass alone: every other parameter is the preset's, By
         }
     }
 }
+
+TEST_CASE("presets: each preset matches its own values") {
+    for (std::size_t i = 0; i < fx::kPresets.size(); ++i) CHECK(fx::matchesPreset(fx::presetValues(fx::kPresets[i]), i));
+}
+
+TEST_CASE("presets: Bypass does not affect a match") {
+    for (std::size_t i = 0; i < fx::kPresets.size(); ++i) {
+        fx::PlainValues v = fx::presetValues(fx::kPresets[i]);
+        v[acfx::kATypeBypass] = 1.0f;
+        CHECK(fx::matchesPreset(v, i));
+    }
+}
+
+TEST_CASE("presets: moving one band gain by 0.1 dB breaks the match") {
+    fx::PlainValues v = fx::presetValues(fx::kPresets[0]);
+    v[acfx::kATypeBand2Gain] += 0.1f;
+    CHECK_FALSE(fx::matchesPreset(v, 0));
+}
+
+TEST_CASE("presets: a value within the tolerance still matches") {
+    const acfx::ParameterDescriptor& d = acfx::kATypeEncoderParams[acfx::kATypeBand2Gain];
+    fx::PlainValues v = fx::presetValues(fx::kPresets[0]);
+    v[acfx::kATypeBand2Gain] += 0.5e-5f * (d.max - d.min);
+    CHECK(fx::matchesPreset(v, 0));
+}
+
+TEST_CASE("presets: an out-of-range index matches nothing") {
+    CHECK_FALSE(fx::matchesPreset(fx::presetValues(fx::kPresets[0]), fx::kPresets.size()));
+}
