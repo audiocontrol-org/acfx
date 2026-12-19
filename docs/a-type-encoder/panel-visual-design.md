@@ -1,0 +1,376 @@
+# A-Type Encoder panel: visual design
+
+Status: draft for operator approval (plugin panel plan, Task 6).
+Source: produced through `/frontend-design` from the panel design record
+(`docs/superpowers/specs/2026-12-18-a-type-encoder-plugin-panel-design.md`, §1, §3, §4, §5, §6.4, §6.5).
+Mockups: `panel-mockup.svg` (main face, 800 × 460) and `panel-mockup-advanced.svg` (advanced open,
+800 × 640), both at 1× logical size and drawn from the values below.
+
+All sizes are logical pixels at 100 % scale. Every look is a vector fill, gradient, stroke, radius or
+blurred glow that a JUCE `LookAndFeel` (or a small painter per control kind, §6.5) can reproduce. No
+bitmaps this round.
+
+## 1. Direction
+
+**Bench-instrument enamel, lit by its lenses.** The panel reads as a piece of slate-green enamelled
+test gear: a flat, slightly warm dark panel with off-white screen-printed lower-case legends and thin
+engraved rules. Nothing on it shines except the square lens buttons. They are the one bold element:
+the only saturated colour, the only light, and the band activity lives in their glow. Everything else
+(knobs, meters, selector) is matte, quiet and in the legend colours, so a glance at the panel while a
+track plays shows which bands are in and how hard each is working.
+
+What it deliberately is not: no brushed metal, no wood cheeks, no chrome knobs, no rack ears or
+screws, no card slot, no single wide VU as the centrepiece, no lit-paper meter face. No Dolby name,
+logo or double-D mark. The layout follows the signal: input on the left, the encoder in the middle,
+output on the right, with the gain link drawn as a bus joining the two outer columns.
+
+Calls revised during the `/frontend-design` self-review:
+
+- A lit ivory VU face was first planned for the ref-level meter; it became a dark face with legend
+  ink, so the lenses stay the only light on the panel.
+- Knob value arcs were first planned to fill from the minimum; they now grow from each control's
+  **reference position**, so an arc means "off reference" (matches the plugin's honest-reference
+  stance, §4). A panel at reference shows no arcs at all.
+- Labels are lower case, as on the original unit, instead of tracked capitals.
+
+## 2. Palette
+
+| Token | Hex | Use |
+|---|---|---|
+| `panelTop` / `panelBot` | `#374442` / `#2F3A39` | Panel fill, vertical linear gradient top to bottom |
+| `drawer` | `#2B3534` | Advanced drawer fill (one step darker: a recess) |
+| `rule` | `#1C2322` | Engraved rules, outlines, field strokes |
+| `ruleHighlight` | `#FFFFFF` at 6 % | 1 px line directly below / right of every rule (the engraving's lit edge) |
+| `legend` | `#E6E1D3` | Primary legends, active values, knob pointers, value arcs, focus ring |
+| `legend2` | `#A9B4B0` | Secondary legends: captions, scales, idle values, group rules |
+| `bezel` | `#141817` | Lens bezels, ref meter surround |
+| `well` | `#1A201F` | Meter wells, the ref meter face, text-entry field |
+| `field` | `#262F2E` | Preset box, link pill, segmented control |
+| `fieldSelected` | `#3F4C4A` | Selected segment, popup-menu highlight |
+| `capHi` / `capLo` | `#2C3534` / `#171C1B` | Knob cap radial gradient (centre at 38 % height) |
+| `track` | `#273130` | Knob value track |
+| `tick` | `#6F7C78` | Knob ticks, meter scale ticks |
+| `meterFill` | `#CFC8B4` | Level meter RMS fill |
+| `amber` | `#F5A623` | Caution: "modified", gain-link mismatch, real-time warning, meter top zone |
+| `red` | `#F0502F` | Clip lamps, the ref meter's over-reference zone, failure |
+| `refOn` / `refOff` | `#7CE08A` / `#1F2A27` | Reference lamp lit / dark |
+
+Contrast (WCAG 2 relative luminance, computed): `legend` is 7.8:1 on `panelTop` and 9.0:1 on
+`panelBot`; `legend2` is 4.8:1 on `panelTop`, 5.5:1 on `panelBot` and 6.4:1 on `field`. Both meet
+WCAG AA for small text on every panel fill.
+
+### Lens colours
+
+The original unit's five lens colours, assigned by frequency: warm for the low bands, cool for the
+high, white for the master switch.
+
+| Button | Lens | Lit core | Lit edge | Unlit tint |
+|---|---|---|---|---|
+| NR in-out | white `#F4E9CC` | `#FFFBF0` | `#B8AA88` | `#3E3C35` |
+| Band 1 | red `#F0502F` | `#FFC2A8` | `#8E2A18` | `#4A221C` |
+| Band 2 | amber `#F5A623` | `#FFE2A6` | `#8F5A0E` | `#4A3616` |
+| Band 3 | green `#4FCB62` | `#C8FFC8` | `#1F6B2C` | `#1F3D25` |
+| Band 4 | blue `#3E8EF0` | `#BFE0FF` | `#1A4A8A` | `#1B2E48` |
+
+## 3. Typography
+
+- **Family: Barlow Semi Condensed** (Jeremy Tribby), **SIL Open Font License 1.1**, compatible with
+  GPL-3.0 / AGPL distribution (the OFL allows bundling with software; the font keeps its own licence,
+  `OFL.txt` ships beside it). Weights embedded: Regular 400, Medium 500, SemiBold 600 (three TTFs,
+  in `BinaryData`, loaded with `juce::Typeface::createSystemTypefaceFor`). Chosen for its engraved
+  instrument-legend feel and its narrow figures, which fit values under 60 px knobs.
+- One family only. No monospace, no italics, no capitals-only labels.
+- SVG mockups name the family with fallbacks (`Arial Narrow`, `Helvetica Neue`, `Arial`), so they
+  render without the font installed; widths differ slightly from the intended face.
+
+| Role | Weight | Size | Colour |
+|---|---|---|---|
+| Product name ("acfx" + "a-type encoder") | SemiBold | 18 | `legend2` + `legend` |
+| Control name (input, amount, reference …) | Medium | 14 | `legend` |
+| Band number (1–4) | SemiBold | 14 | `legend` |
+| Preset text | Medium | 14 | `legend`; class in parentheses `legend2` (hardware-reference class in `refOn`) |
+| Button group label (NR in-out) | Medium | 13 | `legend` |
+| Value text, idle | Regular | 13 | `legend2` |
+| Value text, hovered / dragged / focused | Regular | 13 | `legend` |
+| Link, advanced, ref labels | Medium | 13 | `legend` (`legend2` for ref when its lamp is dark) |
+| Status line, "modified", meter captions | Regular / Medium | 12 | per state (§9) |
+| Group rule label (bands, correction gain), frequency sublabels | Medium / Regular | 11 | `legend2` |
+| Meter scales | Regular | 10 | `legend2` |
+
+Values use a true minus sign (U+2212) and a space before units: "+4.0 dB", "−18.0 dBFS", "100 %",
+"1.00×".
+
+## 4. Window
+
+- **Size:** 800 × 460 with the advanced drawer closed, 800 × 640 open.
+- **Resizing:** yes, by uniform scale only (layout is fixed at 1×). A corner resizer (bottom right,
+  12 × 12, three diagonal 1 px `legend2` lines at 40 %) scales from 75 % to 200 %, continuous. The
+  editor applies the scale as a transform on one content component; the window is
+  `800·s × 460·s` (or `640·s`). The scale is saved with the editor state (beside the link toggle).
+- **Spacing:** outer margin 16; 8 px base unit (most offsets are multiples of 4 or 8). Three columns:
+  input `x 0–176`, encoder `x 176–624`, output `x 624–800`, divided by engraved vertical rules at
+  `x 176` and `x 624` (`y 62–372`, and `y 438–590` in the drawer).
+
+## 5. Wireframes
+
+### 5.1 Main face (800 × 460)
+
+```
+ 0 ┌──────────────────────────────────────────────────────────────────────────────┐
+   │ acfx a-type encoder     preset [● Studio trick (estimated)   v] modified  ○ ref│
+48 ├──────────────────────────────────────────────────────────────────────────────┤
+   │   in   │             ┌──────────────────────────┐             │  out        │
+   │  ▄ 0   │  ref level  │ -20 -10 -7 -5 -3  0 ▬▬+3 │ 0 = -18 dBFS │   0 ▄       │
+   │  █ -6  │             └────────────▲─────────────┘   RMS        │  -6 █       │
+   │  █ -12 │                          ▲                            │ -12 █       │
+   │  █ -18 │  NR in-out  ┌──────────── bands ─────────────┐        │ -18 █       │
+   │  █ -24 │             1        2        3        4             │ -24 █       │
+   │  █ -36 │   [■■]   │ [■■]     [■■]     [▓▓]     [▓▓]            │ -36 █       │
+   │  █ -60 │   white  │  red     amber    green    blue            │ -60 █       │
+   │        │          below 80  80-3k   above 3k  above 9k          │             │
+   │  ( ◜ ) │                    ( ◜ )                              │   ( ◝ )     │
+   │  input │                    amount                             │  output     │
+   │ +4.0 dB│                    100 %                              │ -4.0 dB     │
+   │   └────────────────────────( ● link )──────────────────────────────┘        │
+424├──────────────────────────────────────────────────────────────────────────────┤
+   │ real-time: unmeasured on this machine                              advanced >│
+460└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 5.2 Advanced drawer open (800 × 640)
+
+The main face above is unchanged; the drawer is inserted between the link bus and the footer, and
+the footer moves to `y 604`.
+
+```
+424├──────────────────────────────────────────────────────────────────────────────┤  drawer, darker
+   │        │           │ ┌──────── correction gain ─────────┐  │               │
+   │  ( ◝ ) │  ( ◠ )    │  ( ◠ )    ( ◠ )    ( ◠ )    ( ◜ )      │ [independent|linked]
+   │reference│ detector │  ■ 1      ■ 2      ■ 3      ■ 4        │  stereo link  │
+   │-18.0dBFS│ timing   │  0.0 dB   0.0 dB   0.0 dB   -2.0 dB    │ (mono: not    │
+   │        │  1.00×    │                                        │  used in mono)│
+604├──────────────────────────────────────────────────────────────────────────────┤
+   │ real-time: unmeasured on this machine                              advanced v│
+640└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+Each advanced control sits under the main control it qualifies: reference under the input column
+(it sets the input's calibration point, which the ref meter reads), detector timing under NR in-out,
+each correction gain under its band button (same `x` centre), stereo link under the output column.
+
+## 6. Layout coordinates (main face)
+
+| Element | Geometry |
+|---|---|
+| Header | `y 0–48`; rule at `y 48` (+ highlight at `y 49`) |
+| Product name | "acfx" at `x 16`, "a-type encoder" at `x 56`, baseline `y 30` |
+| Preset caption | "preset", right-aligned at `x 250`, baseline 29 |
+| Preset box | `x 260, y 10, 280 × 28`, radius 3 |
+| "modified" text | `x 550`, baseline 29 |
+| Ref lamp | centre `(722, 24)`, radius 5; label "ref" at `x 734`, baseline 29 |
+| Input meter | bar `x 91–101`, `y 92–252`; clip lamp `x 91–101, y 84–89`; caption "in" centred, baseline 80; scale left |
+| Output meter | bar `x 699–709`, same `y`; scale right |
+| Input / output knobs | centres `(96, 308)` / `(704, 308)`, cap radius 30; name baseline 360, value baseline 376 |
+| Ref meter | surround `x 288–512, y 62–118`, radius 4; face `x 290–510, y 64–116`, radius 3; scale spans `x 300–500` |
+| Ref meter captions | "ref level" right-aligned at `x 278`, "0 = −18 dBFS RMS" from `x 522`, baseline 94 |
+| Calibration pointer | triangle under the 0 mark, `y 121–128`, 9 wide |
+| NR in-out button | bezel `x 208, y 176`, 60 × 60; label centred `x 238`, baseline 168 |
+| NR / bands separator | engraved vertical rule `x 286, y 170–244` |
+| Bands group rule | `y 148.5` from `x 304` to `x 592`, 3.5 px end ticks down, gap `x 430–466` for "bands" (baseline 152) |
+| Band buttons | bezels at `x 304, 380, 456, 532`, `y 176`, 60 × 60 (centres 334, 410, 486, 562); numbers baseline 168; frequency sublabels baseline 254 |
+| Amount knob | centre `(400, 308)`, cap radius 30; name baseline 360, value baseline 376 |
+| Link bus | 1.5 px; stubs `x 96` and `x 704` from `y 386` to `y 404.5`, bus `y 404.5` |
+| Link pill | `x 368, y 394, 64 × 22`, radius 11; LED centre `(384, 405)`, radius 3; "link" at `x 394`, baseline 409.5 |
+| Footer | rule `y 424`; status at `x 16`, baseline 447; "advanced" right-aligned at `x 764`, chevron `x 770–780` |
+
+Frequency sublabels ("below 80 Hz", "80 Hz to 3 kHz", "above 3 kHz", "above 9 kHz") are the A-type
+unit's nominal band edges; the builder confirms them against the card parameters before Task 7
+paints them.
+
+## 7. The lit square button (NR in-out, Band 1–4)
+
+Geometry: bezel 60 × 60, radius 5, fill `bezel`, inner 1 px stroke white at 7 % (inset 0.5). Lens
+48 × 48 inset 6, radius 2, 1 px inner stroke black at 50 %.
+
+- **Off (band out / encoder bypassed):** lens filled with a vertical gradient from the unlit tint
+  lightened 10 % toward white (top) to the unlit tint (bottom). Concentric ring texture faintly
+  visible: four rounded-square strokes at insets 5, 10, 15, 20 px, 1 px white at 2.5 %. Gloss
+  overlay: vertical gradient white 14 % at top to 0 % at 45 % height. No glow. The colour is still
+  readable, so an unlit band 3 is visibly "the green one".
+- **On:** lens filled with a radial gradient centred in the lens, radius 72 % of its side: stop 0
+  the hot core, stop 0.6 the lens colour, stop 1 the lit edge. Ring texture: the same four strokes
+  at white 12 %. Same gloss overlay. A halo always present when on (see activity), so "on" never
+  depends on the signal.
+- **Activity glow (bands only):** activity `a` in 0..1 from the meter feed.
+  - Core colour = mix(lens, hot core, `0.5 + 0.5·a`).
+  - Halo: a 64 × 64 rounded rectangle (radius 6) centred on the bezel, filled with the lens colour
+    at opacity `0.25 + 0.65·a`, blurred with radius `4 + 18·a` px (Gaussian, σ = radius / 2),
+    painted **before** the bezel so it spills around it. In JUCE: `juce::DropShadow(colour, radius,
+    {0, 0}).drawForPath(g, roundedRectPath)`.
+  - Visual smoothing (panel side, on top of the feed): attack 30 ms, release 300 ms.
+  - A band switched off shows no halo and no activity whatever the feed says.
+- **NR in-out:** on = encoder in (not bypassed). It carries no activity: fixed halo at `a = 0.2`.
+- **Pressed:** while the mouse is down the lens and rings draw 1 px lower and the halo opacity
+  drops by 0.1.
+- **Hover:** bezel inner stroke rises to white 14 %.
+
+## 8. Knobs
+
+- **Main knobs (input, amount, output):** cap radius 30, radial gradient `capHi` → `capLo` with the
+  centre at 38 % height; 1 px white 10 % stroke at the cap edge; soft shadow: a black 35 % circle of
+  radius 31 drawn 2 px lower, under the cap.
+- **Pointer:** 2 px `legend` line with round caps, from 40 % to 87 % of the cap radius.
+- **Sweep:** 270°, from −135° (minimum) to +135° (maximum), measured clockwise from 12 o'clock.
+- **Track:** arc at radius cap + 7 (37 for main knobs), 3 px, round caps, `track`.
+- **Value arc:** same radius and width, `legend`, from the control's **reference position** to its
+  value. Input and output: reference 0 dB at 12 o'clock. Amount: reference 100 % at +135° (an arc
+  appears only when amount drops). Reference: −18 dBFS at +27°. Detector timing: 1× at 12 o'clock
+  (log skew). Correction gains: 0 dB at `−135 + 270·12/18 = +45°` of their −12..+6 dB range.
+- **Ticks (main knobs only):** 11 ticks every 27°, 1 px `tick`, from radius cap + 11 to cap + 15.
+- **Advanced knobs:** cap radius 20, track radius 27, no ticks; otherwise identical.
+- **Interaction:** vertical drag (250 px for full travel; Shift for fine, ×0.1); scroll wheel;
+  double-click returns to the reference position; arrow keys step (1 % of range, Shift 0.1 %).
+- **Value text:** idle `legend2`, turns `legend` while hovered, dragged or focused. Clicking the value
+  text opens an inline entry: field `well`, 1 px `legend` stroke, radius 2, same font, caret `legend`;
+  units are optional on entry, Enter commits, Escape cancels.
+
+## 9. Meters and status
+
+### 9.1 Ref-level meter (VU-style)
+
+- Surround `bezel`, face `well`. Edgewise layout: a straight scale, a vertical needle travelling
+  horizontally.
+- **Scale:** VU marks −20, −10, −7, −5, −3, −2, −1, 0, +1, +2, +3, placed linearly in voltage:
+  `x = 300 + (10^(dB/20) − 0.1) / (10^(3/20) − 0.1) · 200`. Labels at −20, −10, −7, −5, −3, 0, +3
+  (10 px, baseline 94). Major ticks (−20, −10, −5, 0, +3) 10 px long, others 6 px, from `y 70`.
+  Ink `legend` below 0; above 0 the ticks, labels and a 2 px scale line are `red`. The 0 tick is
+  1.5 px and its label SemiBold.
+- **Needle:** 1.5 px `legend`, `y 67–113`. Pinned to the scale ends outside −20..+3.
+- **Calibration pointer:** `legend` triangle under the 0 mark (the original unit's pointer arrow).
+- **Caption** on the right states what 0 means: "0 = −18 dBFS RMS", following the Reference setting.
+- Ballistics: the tested `VuBallistics` (300 ms to 99 %).
+
+### 9.2 Input and output level meters
+
+- Bar 10 × 160 in a `well` (radius 1); 5 px clip lamp 3 px above it.
+- **Scale:** 0 to −24 dBFS over the top 96 px (4 px/dB), −24 to −60 dBFS over the bottom 64 px.
+  Ticks at 0, −6, −12, −18, −24, −36, −48, −60 (3 px `tick`, labels 10 px). Input's scale on its left,
+  output's on its right (scales face outward, away from the encoder).
+- **RMS fill:** `meterFill`, rising from the bottom; above −6 dBFS the fill turns `amber`. The −6..0
+  zone of the well carries an amber tint at 10 % so the zone is visible when empty.
+- **Peak:** a 2 px white line, held 1.0 s, then falling at 20 dB/s.
+- **Clip lamp:** dark `#3A1E1A`; lit `red` with a 3 px glow when any peak ≥ 0 dBFS, held 2 s;
+  clicking either meter resets both clip lamps and peak holds.
+- RMS display release: 300 ms time constant; attack follows the feed.
+
+### 9.3 Reference lamp
+
+- Circle radius 5. Dark: `refOff` fill, 1 px `#0E1312` stroke, label "ref" in `legend2`. Lit: `refOn`
+  fill, glow `refOn` at 60 %, blur σ 3, label "ref" in `legend`. Always a reflection of the effect's
+  `reference` status through the feed, never a guess. Tooltip: "Lit when the settings are a hardware
+  reference configuration."
+
+### 9.4 Status line (footer, left)
+
+| State | Text | Look |
+|---|---|---|
+| Within | "real-time: within this machine's measured limit" | `legend2` |
+| Unmeasured | "real-time: unmeasured on this machine" | `legend2` |
+| Warning | "real-time: close to this machine's measured limit" | `amber` text, 6 px `amber` dot at `x 16` (text moves to `x 28`) |
+| Failure | "Solve failed on channel N. The encoder is muted until cleared." + **Clear failure** button | `red` 6 px dot, text `legend`; button 1 px `red` stroke, radius 11, 24 high, 12 px padding, text `legend` 12 Medium, placed 12 px after the text |
+| Channel mismatch | "Channel layout does not match the encoder (mono or stereo only)." | `amber` dot + `legend` |
+
+Failure takes priority over channel mismatch, which takes priority over the real-time text. The
+wording of the failure's audio consequence ("muted") is for the builder to confirm against what the
+effect does on a failure.
+
+### 9.5 Unsupported sample rate
+
+A notice strip under the header, `x 0–800, y 49–77` (28 high), fill `#4A3A18`, bottom rule `rule`,
+text 12 Medium `legend` at `x 16`, baseline 67: "Silent at 22.05 kHz. The encoder runs at 44.1, 48,
+64, 88.2, 96, 176.4 and 192 kHz." The rest of the panel stays operable; the meters read empty.
+
+## 10. Preset selector and "modified"
+
+- Box `field`, 1 px `rule` stroke, radius 3, 1 px black 25 % line along the inside top (recess).
+  Text at 12 px from the left edge (22 px when the modified dot shows); chevron 10 × 6, 1.5 px
+  `legend2`, 10 px from the right edge.
+- The name is `legend`; the class in parentheses is `legend2`, or `refOn` for
+  "(hardware reference)", so the hardware-reference preset visibly belongs with the ref lamp.
+- **Modified mark:** a 3 px radius `amber` dot inside the box at `x +12`, and the word "modified"
+  (12 Medium `amber`) 10 px to the right of the box. Both absent when the settings match the preset.
+- Popup: fill `field`, 1 px `rule` border, radius 3, rows 26 high, text 14 Medium `legend`,
+  highlight `fieldSelected`; the current preset carries a 6 px `legend` dot at the row's left.
+
+## 11. Gain link
+
+- **Toggle:** a pill `64 × 22`, radius 11, `field`, 1 px `rule`; LED radius 3 at 16 px from the
+  left; "link" 13 Medium.
+- **Off:** LED `refOff`, no glow; text `legend2`; bus line 1.5 px `rule` (it nearly disappears, the
+  columns read as unconnected).
+- **On:** LED `#FFFBF0` with glow (σ 3, 70 %); text `legend`; bus 1.5 px `legend2`.
+- **Mismatch** (the follower is pinned at its ±24 dB rail): LED `amber` with glow; bus `amber`, with
+  an 8 px gap in the bus next to the pinned knob's stub; under the pill, 11 Regular `amber`, centred,
+  baseline 428 (inside the footer gap): "output at limit" or "input at limit". Ends when the follower
+  leaves the rail.
+- Tooltip: "Link input and output: turning one moves the other the opposite way, so the level out
+  stays matched."
+
+## 12. Advanced section
+
+- **How it opens:** a drawer inside the same window. The "advanced" disclosure in the footer
+  (13 Medium `legend` and a chevron, `>` closed, `v` open; hit area 100 × 28) grows the window from
+  460 to 640 by `setSize`, inserting a 180 px drawer at `y 424` and moving the footer down. The
+  resize is immediate (no animation: host windows animate poorly). Open or closed is saved with the
+  editor state.
+- **Drawer:** fill `drawer`; engraved rule at its top plus a 6 px black 18 % shadow under it (a
+  recess); column rules continue at `x 176` and `x 624`; an engraved rule at `x 286` (`y 454–574`)
+  continues the NR / bands separator.
+- **Controls:** advanced knobs (§8) with centres at `y 492`; names baseline 540, values baseline 556.
+  - Reference: centre `(96, 492)`, value "−18.0 dBFS".
+  - Detector timing: centre `(238, 492)`, value "1.00×".
+  - Correction gain 1–4: centres `x 334, 410, 486, 562`, under a group rule "correction gain"
+    (`y 446.5`, gap `x 400–496`, label baseline 450). Each name is a 7 × 7 lens-colour swatch
+    (radius 1) plus the band number, so it matches its button.
+  - Stereo link: a two-segment control `x 644–764, y 480–504`, radius 3, `field` with a 1 px `rule`
+    divider; selected segment `fieldSelected` with `legend` text, the other `legend2` (12 Medium):
+    "independent" and "linked". Name "stereo link" baseline 540.
+- **Mono:** the stereo-link control draws at 40 % opacity, ignores clicks and keys, keeps its value
+  visible, and shows "not used in mono" (11 Regular `legend2`, baseline 556). It stays in the
+  accessibility tree, reported as disabled, so a screen reader still finds it.
+
+## 13. Keyboard focus and accessibility
+
+- **Focus ring:** 2 px `legend`, dashed 4 on / 3 off, drawn only for keyboard focus (not after a mouse
+  click). Knobs: a circle at track radius + 6. Buttons: a rounded square 4 px outside the bezel,
+  radius 8. Preset box, pill, segmented control: their own outline grown by 3 px, radius + 3.
+  The advanced mockup shows it on detector timing.
+- Focus order: preset, NR in-out, band 1–4, input, amount, output, link, advanced disclosure, then the
+  drawer (reference, detector timing, correction gain 1–4, stereo link), then clear failure when
+  shown.
+- Space or Enter toggles buttons, the link and the disclosure; arrow keys move knobs and the
+  segmented control.
+- Every control reports its name and value text (as displayed) to accessibility; meters report
+  "input level −20 dBFS" style values on request (no announcements while playing).
+- Hover tooltips after 700 ms: the name, the current value and, for buttons, what lit means
+  ("lit: encoder in", "lit: band 3 in").
+
+## 14. Ready for a skin
+
+Every visual in this document is one painter call per control kind: lit button (state, lens colour,
+activity), knob (value, reference position, size), level meter, ref meter, lamp, pill toggle,
+segmented control, preset box, panel background and rules. The image-based skin later replaces those
+painters; geometry (§6, §12) and behaviour stay.
+
+## 15. Open choices for the operator
+
+1. **Advanced as a drawer that grows the window** (chosen) versus a second page swapped into the same
+   800 × 460 footprint (no host resize, but the band buttons leave view while adjusting their
+   correction gains).
+2. **Lens colour order** (red, amber, green, blue from band 1 to band 4, white for NR in-out) is a
+   design call; the original unit's own colour per function could be matched instead if preferred.
+3. **Mismatch end:** the link's mismatch mark ends when the follower leaves its rail (chosen);
+   alternatively it could stay until the operator toggles the link off and on.
+4. **Resizing** by uniform scale 75–200 % (chosen) versus a fixed size.
+5. **Failure, mismatch and unsupported-rate states** are specified (§9.4, §9.5, §11) but not drawn in
+   the mockups; a third mockup of those states can be added if wanted before Task 7.
