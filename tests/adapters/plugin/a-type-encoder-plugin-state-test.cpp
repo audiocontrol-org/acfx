@@ -103,10 +103,11 @@ TEST_CASE("state: a partial blob sets what it names and defaults the rest, unkno
 }
 
 // Editor state (plugin panel plan docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md,
-// Task 4): a child <EDITOR_STATE .../> of the session, version still 1.
+// Task 4; review ruling R5): named properties saved as a child <EDITOR_STATE .../> of the session,
+// version still 1, read and written only through the processor (one mutex, any non-audio thread).
 TEST_CASE("editor state round-trips with the session") {
     auto a = makeProcessor(juce::AudioChannelSet::stereo());
-    a->editorState().setProperty("gainLink", true, nullptr);
+    a->setEditorProperty("gainLink", true);
     juce::MemoryBlock blob;
     a->getStateInformation(blob);
     const std::unique_ptr<juce::XmlElement> xml = juce::AudioProcessor::getXmlFromBinary(blob.getData(), static_cast<int>(blob.getSize()));
@@ -114,9 +115,13 @@ TEST_CASE("editor state round-trips with the session") {
     CHECK(xml->getIntAttribute("version") == 1);
     CHECK(xml->getChildByName("EDITOR_STATE") != nullptr);
     auto b = makeProcessor(juce::AudioChannelSet::stereo());
+    CHECK(b->editorProperty("gainLink").isVoid());
     b->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
-    REQUIRE(b->editorState().hasProperty("gainLink"));
-    CHECK(static_cast<bool>(b->editorState().getProperty("gainLink")));
+    // XML attributes are untyped: a restored property is its text ("1"), read through var's
+    // conversions (bool, int, double).
+    const juce::var restored = b->editorProperty("gainLink");
+    REQUIRE_FALSE(restored.isVoid());
+    CHECK(static_cast<bool>(restored));
 }
 
 TEST_CASE("a session saved before editor state loads with empty editor state") {
@@ -130,15 +135,61 @@ TEST_CASE("a session saved before editor state loads with empty editor state") {
     auto proc = makeProcessor(juce::AudioChannelSet::stereo());
     proc->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
     CHECK(proc->getCurrentProgram() == 2);
-    CHECK_FALSE(proc->editorState().hasProperty("gainLink"));
+    CHECK(proc->editorProperty("gainLink").isVoid());
     // As a parameter the blob does not name takes its default, editor state it does not hold is
     // cleared: a processor that had some loads such a session with none.
-    proc->editorState().setProperty("gainLink", true, nullptr);
+    proc->setEditorProperty("gainLink", true);
     proc->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
     auto* output = proc->getParameters()[1];
     CHECK(output->getText(output->getValue(), 32).getDoubleValue() == doctest::Approx(-6.0).epsilon(1e-4));
-    CHECK_FALSE(proc->editorState().hasProperty("gainLink"));
-    CHECK(proc->editorState().getNumProperties() == 0);
+    CHECK(proc->editorProperty("gainLink").isVoid());
+}
+
+TEST_CASE("a refused blob leaves the editor state unchanged") {
+    auto proc = makeProcessor(juce::AudioChannelSet::stereo());
+    proc->setEditorProperty("gainLink", true);
+    juce::XmlElement other("SOMETHING_ELSE");
+    other.setAttribute("version", 1);
+    other.createNewChildElement("EDITOR_STATE");
+    juce::XmlElement newer("ACFX_PLUGIN_STATE");
+    newer.setAttribute("version", 2);
+    newer.createNewChildElement("EDITOR_STATE");
+    const char garbage[] = "not a plugin state";
+    for (const juce::MemoryBlock& m : {stateOf(other), stateOf(newer), juce::MemoryBlock(garbage, sizeof garbage)})
+        proc->setStateInformation(m.getData(), static_cast<int>(m.getSize()));
+    proc->setStateInformation(nullptr, 0);
+    const juce::var kept = proc->editorProperty("gainLink");
+    REQUIRE(kept.isBool());  // still the value set here, not one read from a blob
+    CHECK(static_cast<bool>(kept));
+}
+
+// A smoke test of the editor-state lock (no thread sanitizer is run): a restore on another thread,
+// as a host may do, while this thread sets and reads the property, completes, every read sees a
+// whole value, and the last writer wins.
+TEST_CASE("editor state: a restore on another thread while the editor sets and reads it") {
+    auto source = makeProcessor(juce::AudioChannelSet::stereo());
+    source->setEditorProperty("gainLink", true);
+    juce::MemoryBlock blob;
+    source->getStateInformation(blob);
+    auto proc = makeProcessor(juce::AudioChannelSet::stereo());
+    std::thread restorer([&] {
+        for (int k = 0; k < 300; ++k) proc->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+    });
+    // Every read is a whole value: the bool set here, or the restored text "1".
+    int torn = 0;
+    for (int k = 0; k < 300; ++k) {
+        proc->setEditorProperty("gainLink", (k % 2) != 0);
+        const juce::var v = proc->editorProperty("gainLink");
+        if (!v.isBool() && v.toString() != "1") ++torn;
+    }
+    restorer.join();
+    CHECK(torn == 0);
+    proc->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+    CHECK(static_cast<bool>(proc->editorProperty("gainLink")));
+    proc->setEditorProperty("gainLink", false);
+    const juce::var last = proc->editorProperty("gainLink");
+    REQUIRE(last.isBool());
+    CHECK_FALSE(static_cast<bool>(last));
 }
 
 TEST_CASE("state: garbage, another root, a missing or newer version are refused, nothing changed") {

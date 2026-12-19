@@ -103,11 +103,15 @@ public:
     // Out of line, as effect() is.
     AppEffect& effectForEditor() noexcept;
 
-    // MESSAGE THREAD: the editor's own saved state (e.g. a panel-only gain link), saved and
+    // The editor's own saved state (e.g. a panel-only gain link): named properties, saved and
     // restored with the session as a child <EDITOR_STATE .../> of the plugin state (plugin-state.h).
-    // Empty for plugins whose editor stores nothing. The same tree for the processor's lifetime:
-    // a restore replaces its properties and children in place.
-    juce::ValueTree& editorState() noexcept { return editorState_; }
+    // None for plugins whose editor stores nothing. Any non-audio thread: these and the host's
+    // getStateInformation / setStateInformation (which a host may call off the message thread) are
+    // serialized by one mutex; the audio thread never touches it. No listeners: an editor polls.
+    // editorProperty is void when the property is not set. A restored property is its saved text
+    // (XML attributes are untyped: true comes back as "1"): read it through var's conversions.
+    juce::var editorProperty(const juce::Identifier& name) const;
+    void setEditorProperty(const juce::Identifier& name, const juce::var& value);
 
 private:
     static constexpr int kMaxChannels = 8;
@@ -133,6 +137,8 @@ private:
     std::atomic<int> currentProgram_{0};
     int lastParameterPushes_ = 0;
 
+    // The editor state (editorProperty), guarded by editorStateMutex_; never handed out.
+    mutable std::mutex editorStateMutex_;
     juce::ValueTree editorState_{juce::Identifier{kEditorStateTag}};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PluginProcessor)

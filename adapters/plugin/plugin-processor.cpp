@@ -152,13 +152,29 @@ const juce::String PluginProcessor::getProgramName(int index) {
     return juce::String::fromUTF8(name.data(), static_cast<int>(name.size()));
 }
 
+juce::var PluginProcessor::editorProperty(const juce::Identifier& name) const {
+    const std::lock_guard<std::mutex> lock(editorStateMutex_);
+    return editorState_.getProperty(name);
+}
+
+void PluginProcessor::setEditorProperty(const juce::Identifier& name, const juce::var& value) {
+    const std::lock_guard<std::mutex> lock(editorStateMutex_);
+    editorState_.setProperty(name, value, nullptr);
+}
+
 void PluginProcessor::getStateInformation(juce::MemoryBlock& dest) {
+    const std::lock_guard<std::mutex> lock(editorStateMutex_);
     writePluginState(parameters_, getCurrentProgram(), editorState_, dest);
 }
 
 void PluginProcessor::setStateInformation(const void* data, int sizeInBytes) {
     int program = -1;
-    if (!readPluginState(parameters_, editorState_, data, sizeInBytes, program)) {
+    bool read = false;
+    {
+        const std::lock_guard<std::mutex> lock(editorStateMutex_);
+        read = readPluginState(parameters_, editorState_, data, sizeInBytes, program);
+    }
+    if (!read) {
         juce::Logger::writeToLog(juce::String(JucePlugin_Name) + ": a saved state in an unknown format was refused");
         return;
     }

@@ -1,7 +1,6 @@
 #include "plugin-state.h"
 
 #include <cmath>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -29,11 +28,6 @@ void writePluginState(const PluginParameters& parameters, int program, const juc
         p->setAttribute(kId, juce::String(std::string(parameters.descriptor(i).name)));
         p->setAttribute(kValue, static_cast<double>(parameters.plainValue(i)));
     }
-    // A tree of another type (an editor that assigned a new tree to editorState() rather than
-    // setting its properties) would be written under a tag no reader looks for: lost silently.
-    if (!editorState.hasType(kEditorState))
-        throw std::logic_error("writePluginState: the editor state is not an EDITOR_STATE tree "
-                               "(set properties on PluginProcessor::editorState(), never assign it)");
     root.addChildElement(editorState.createXml().release());
     juce::AudioProcessor::copyXmlToBinary(root, dest);
 }

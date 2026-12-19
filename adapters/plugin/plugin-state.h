@@ -13,7 +13,7 @@
 //     <EDITOR_STATE .../>
 //   </ACFX_PLUGIN_STATE>
 //
-// EDITOR_STATE is the editor's own saved state (PluginProcessor::editorState(); plugin panel plan
+// EDITOR_STATE is the editor's own saved state (PluginProcessor::editorProperty; plugin panel plan
 // docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md, Task 4), a juce::ValueTree as
 // XML, always written (empty when the editor stores nothing). The version stays 1: a reader before
 // it reads only PARAMETER children and ignores this one.
@@ -25,11 +25,12 @@
 //     host-parameter path: a parameter the blob names takes its value (clamped to its range); one
 //     it does not name, or whose value is not a finite number, takes its default; names the plugin
 //     does not have are ignored;
-//   - the editor state takes the blob's EDITOR_STATE child's properties and children, in place
-//     (the same tree), or is cleared when the blob has none (as a parameter it does not name takes
-//     its default).
-// Message thread only (getStateInformation / setStateInformation); safe while audio runs: the
-// audio thread takes the whole restored set at one block boundary.
+//   - the editor state takes the blob's EDITOR_STATE child's properties and children, or is
+//     cleared when the blob has none (as a parameter it does not name takes its default).
+// Any non-audio thread (a host may call getStateInformation / setStateInformation off the message
+// thread): the caller serializes these with every other use of `editorState` (PluginProcessor
+// holds its editor-state mutex across each call). Safe while audio runs: the audio thread never
+// touches the editor state, and takes the whole restored parameter set at one block boundary.
 
 namespace acfx::plugin {
 
