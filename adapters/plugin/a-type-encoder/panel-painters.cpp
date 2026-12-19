@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // panel-painters.cpp: the painters the A-type panel's own controls call (PanelLookAndFeel's second
 // source): the lit button (§7), the level meter (§9.2), the ref meter (§9.1), the lamp (§9.3), the
-// link pill and its chain (§11), the segmented control (§12), rules, focus rings and the chevron.
+// link pill and its chain (§11), the Level match pill and readout (§16), the segmented control
+// (§12), rules, focus rings and the chevron.
 // Every value is from docs/a-type-encoder/panel-visual-design.md.
 
 #include "panel-look-and-feel.h"
@@ -277,6 +278,45 @@ void PanelLookAndFeel::paintLinkPill(juce::Graphics& g, juce::Rectangle<float> p
     if (keyboardFocus) {
         juce::Path ring;
         ring.addRoundedRectangle(pill.expanded(3.0f), 14.0f);
+        paintFocusRing(g, ring);
+    }
+}
+
+// §16 The Level match pill: the link pill's body, a lamp in NR's white, the legend.
+void PanelLookAndFeel::paintLevelMatchPill(juce::Graphics& g, juce::Rectangle<float> pill, bool on,
+                                           bool keyboardFocus) const {
+    g.setColour(kField);
+    g.fillRoundedRectangle(pill, 11.0f);
+    g.setColour(kRule);
+    g.drawRoundedRectangle(pill.reduced(0.5f), 10.5f, 1.0f);
+    const juce::Point<float> c{pill.getX() + 12.0f, pill.getCentreY()};
+    juce::Path lamp;
+    lamp.addEllipse(c.x - 3.5f, c.y - 3.5f, 7.0f, 7.0f);
+    if (on) {
+        glow(g, lamp, kChainOn.withAlpha(0.7f), 6.0f);
+        g.setColour(kChainOn);
+        g.fillPath(lamp);
+    } else {
+        g.setColour(kLenses[kNrLens].unlit);
+        g.fillPath(lamp);
+        g.setColour(kRefOffStroke);
+        g.strokePath(lamp, juce::PathStrokeType(1.0f));
+    }
+    text(g, "level match", pill.getX() + 22.0f, pill.getY() + 15.5f, Weight::medium, 12.0f, on ? kLegend : kLegend2);
+    if (keyboardFocus) {
+        juce::Path ring;
+        ring.addRoundedRectangle(pill.expanded(3.0f), 14.0f);
+        paintFocusRing(g, ring);
+    }
+}
+
+// §16 The Level match readout: dim (legend2) while NR is in, bright (legend) while NR is out.
+void PanelLookAndFeel::paintLevelMatchReadout(juce::Graphics& g, juce::Rectangle<float> box, const juce::String& s,
+                                              bool bright, bool keyboardFocus) const {
+    text(g, s, box.getCentreX(), box.getY() + 14.0f, Weight::regular, 12.0f, bright ? kLegend : kLegend2, Align::centre);
+    if (keyboardFocus) {
+        juce::Path ring;
+        ring.addRoundedRectangle(box.reduced(2.0f), 3.0f);
         paintFocusRing(g, ring);
     }
 }

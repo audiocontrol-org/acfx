@@ -128,6 +128,7 @@ PanelFace::PanelFace(PanelLookAndFeel& lookAndFeel, juce::AudioProcessor& proces
       inputMeter_(lookAndFeel, true, "in", "input level"),
       outputMeter_(lookAndFeel, false, "out", "output level"),
       refMeter_(lookAndFeel),
+      levelMatchReadout_(lookAndFeel),
       link_(lookAndFeel) {
     // Header: the preset selector (§10), the host's programs by name.
     for (int i = 0; i < processor_.getNumPrograms(); ++i) preset_.addItem(processor_.getProgramName(i), i + 1);
@@ -163,6 +164,9 @@ PanelFace::PanelFace(PanelLookAndFeel& lookAndFeel, juce::AudioProcessor& proces
         buttons_[b + 1]->placeBezelAt({kBandX[b], 176});
     }
     for (auto& button : buttons_) addAndMakeVisible(*button);
+    levelMatch_ = std::make_unique<LevelMatchToggle>(lookAndFeel, parameters_[kATypeLevelMatch]);
+    addAndMakeVisible(*levelMatch_);
+    addAndMakeVisible(levelMatchReadout_);
 
     input_ = std::make_unique<PanelKnob>(lookAndFeel, parameters_[kATypeInput], PanelParameters::descriptor(kATypeInput),
                                          kATypeReferencePositions[kATypeInput], mainStyle("input"), formatDecibels, "input");
@@ -195,7 +199,10 @@ PanelFace::~PanelFace() { endFollowerGesture(); }
 int PanelFace::setFocusOrderFrom(int first) {
     int order = first;
     preset_.setExplicitFocusOrder(order++);
-    for (auto& button : buttons_) button->setExplicitFocusOrder(order++);
+    buttons_[0]->setExplicitFocusOrder(order++);
+    levelMatch_->setExplicitFocusOrder(order++);
+    levelMatchReadout_.setExplicitFocusOrder(order++);
+    for (std::size_t b = 1; b < buttons_.size(); ++b) buttons_[b]->setExplicitFocusOrder(order++);
     input_->setExplicitFocusOrder(order++);
     amount_->setExplicitFocusOrder(order++);
     output_->setExplicitFocusOrder(order++);
@@ -271,6 +278,8 @@ void PanelFace::update(const MeterReading& r, double dt, const std::string& prep
     const float reference = parameters_.plain(kATypeReference);
     refMeter_.step(r.cardDbfs, static_cast<double>(reference), dt);
     for (std::size_t b = 0; b < 4; ++b) buttons_[b + 1]->stepActivity(static_cast<float>(r.bandActivity[b]), dt);
+    // §16: bright while NR is out (Bypass on).
+    levelMatchReadout_.update(r, parameters_.plain(kATypeBypass) >= 0.5f);
 
     bool changed = false;
     if (r.frames > 0 && r.reference != refLit_) {

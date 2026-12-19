@@ -102,6 +102,11 @@ public:
     void paintLamp(juce::Graphics&, juce::Point<float> centre, bool lit) const;
     // §11: the link pill; `pill` is its 64 x 22 rectangle.
     void paintLinkPill(juce::Graphics&, juce::Rectangle<float> pill, LinkState, bool keyboardFocus) const;
+    // §16: the Level match pill (`pill` is its 92 x 22 rectangle) and its readout (`box`: the
+    // readout's 100 x 20 component; the text is centred, baseline 14 down).
+    void paintLevelMatchPill(juce::Graphics&, juce::Rectangle<float> pill, bool on, bool keyboardFocus) const;
+    void paintLevelMatchReadout(juce::Graphics&, juce::Rectangle<float> box, const juce::String& text, bool bright,
+                                bool keyboardFocus) const;
     // §12: the two-segment control.
     void paintSegmented(juce::Graphics&, juce::Rectangle<float> box, const SegmentedLook&) const;
     // §6/§12: an engraved rule (dark line plus its lit edge), horizontal or vertical, at a pixel.

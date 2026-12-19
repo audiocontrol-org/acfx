@@ -62,9 +62,6 @@ TEST_CASE("every parameter has a bound control") {
     for (auto* b : bound) ids.insert(b->parameterId().toStdString());
     std::set<std::string> names;
     for (const auto& d : acfx::kATypeEncoderParams) names.insert(std::string(d.name));
-    // Level match has no panel control until the level match plan's Task 4 (the panel UI) binds it;
-    // that task removes this exclusion.
-    names.erase(std::string(acfx::kATypeEncoderParams[acfx::kATypeLevelMatch].name));
     CHECK(bound.size() == names.size());
     CHECK(ids == names);
 }
@@ -269,7 +266,8 @@ TEST_CASE("keyboard focus follows the design's order with the drawer open") {
     std::string joined;
     for (const auto& t : titles) joined += "[" + t + "] ";
     INFO("traversal: " << joined);
-    const std::vector<std::string> expected{"preset", "NR in-out", "band 1", "band 2", "band 3", "band 4",
+    const std::vector<std::string> expected{"preset", "NR in-out", "level match", "level match gain",
+                                            "band 1", "band 2", "band 3", "band 4",
                                             "input", "amount", "output", "gain link", "advanced", "reference",
                                             "detector timing", "band 1 correction gain", "band 2 correction gain",
                                             "band 3 correction gain", "band 4 correction gain", "stereo link"};
@@ -447,4 +445,17 @@ TEST_CASE("snapshot") {
     editor->tick(kTick);
     writeSnapshot(*editor, 1.0f, "a-type-encoder-panel-mismatch-advanced-1x.png");
     writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-mismatch-advanced-2x.png");
+
+    // NR out (design §16): the Level match readout bright; then Level match off, "match off".
+    editor->setAdvancedOpen(false);
+    setPlain(*proc, "Bypass", 1.0f);
+    for (int k = 0; k < 4; ++k) {
+        (void)runSine(*proc, 2, 3, 512);
+        editor->tick(kTick);
+    }
+    writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-nr-out-2x.png");
+    setPlain(*proc, "Level match", 0.0f);
+    (void)runSine(*proc, 2, 3, 512);
+    editor->tick(kTick);
+    writeSnapshot(*editor, 2.0f, "a-type-encoder-panel-level-match-off-2x.png");
 }

@@ -4,7 +4,8 @@
 // panel-face.h: the A-type panel's main face, y 0-424 of the design (docs/a-type-encoder/
 // panel-visual-design.md §5.1, §6): the header (product name, preset selector and its "modified"
 // mark, the reference lamp), the input and output level meters, the ref-level meter, NR in-out and
-// the four band buttons, the input, amount and output knobs, and the gain link (§11; spec §5.5).
+// the four band buttons, the Level match toggle and readout under NR in-out (§16), the input,
+// amount and output knobs, and the gain link (§11; spec §5.5).
 //
 // The gain link lives here, panel only: with it on, a user change of Input or Output (a drag, a
 // typed value, a key, the wheel; never the host's automation or a restore) moves the other the
@@ -14,6 +15,7 @@
 // ruling R6: a parameter callback during a restore must not take the editor-state mutex).
 
 #include "gain-link.h"
+#include "level-match.h"
 #include "level-meter.h"
 #include "lit-button.h"
 #include "meter-display.h"
@@ -81,6 +83,10 @@ public:
     juce::Button& linkToggle() noexcept { return link_; }
     RefMeter& refMeter() noexcept { return refMeter_; }
     ReferenceLamp& referenceLamp() noexcept { return lamp_; }
+    LevelMatchToggle& levelMatchToggle() noexcept { return *levelMatch_; }
+    LevelMatchReadout& levelMatchReadout() noexcept { return levelMatchReadout_; }
+    const juce::String& levelMatchText() const noexcept { return levelMatchReadout_.text(); }
+    bool levelMatchBright() const noexcept { return levelMatchReadout_.bright(); }
 
     juce::String noticeText() const;
     juce::String presetText() const { return preset_.getText(); }
@@ -112,6 +118,8 @@ private:
     LevelMeter inputMeter_, outputMeter_;
     RefMeter refMeter_;
     std::array<std::unique_ptr<LitButton>, 5> buttons_;  // NR in-out, then bands 1-4
+    std::unique_ptr<LevelMatchToggle> levelMatch_;
+    LevelMatchReadout levelMatchReadout_;
     std::unique_ptr<PanelKnob> input_, amount_, output_;
     LinkToggle link_;
 
