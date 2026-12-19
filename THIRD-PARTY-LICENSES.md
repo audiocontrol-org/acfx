@@ -4,7 +4,8 @@ acfx is licensed under GPL-3.0-or-later (`SPDX-License-Identifier: GPL-3.0-or-la
 text; operator decision 2026-12-18). This file records every third-party dependency the repository pins, with its
 pin, its licence and where the licence text is, as read from each dependency's own source at the pinned ref (2026-12-18).
 Every dependency is fetched by CPM (`cmake/CPM.cmake`, `cmake/dependencies.cmake`); the repository has no git submodules
-and vendors no third-party code. Design record `docs/superpowers/specs/2026-12-08-a-type-encoder-acfx-design.md` §8 asks
+and vendors no third-party code. It vendors one font, Barlow Semi Condensed (in the table below), for the A-Type Encoder
+plugin's panel. Design record `docs/superpowers/specs/2026-12-08-a-type-encoder-acfx-design.md` §8 asks
 for this record; it is not legal advice, and §8's legal review stays the operator's.
 
 **Flagged for the operator** (details under "Licence questions" below), with the operator's decisions of 2026-12-18:
@@ -39,9 +40,11 @@ for this record; it is not legal advice, and §8's legal review stays the operat
 | TinyUSB | 0.21.0 (dae3f9a366bfcddbf9dcf1b48d7500286a849539) | MIT | https://github.com/hathach/tinyusb/blob/dae3f9a366bfcddbf9dcf1b48d7500286a849539/LICENSE | the Nucleo firmware |
 | cmsis_device_f4 | v2.6.11 (0fa0e489e053fa1ca7790bb40b4d76458f64c55d) | Apache-2.0 | https://github.com/STMicroelectronics/cmsis_device_f4/blob/0fa0e489e053fa1ca7790bb40b4d76458f64c55d/LICENSE.md | the Nucleo firmware (headers) |
 | CMSIS_5 | 5.9.0 (2b7495b8535bdcb306dac29b9ded4cfb679d7e5c) | Apache-2.0 | https://github.com/ARM-software/CMSIS_5/blob/2b7495b8535bdcb306dac29b9ded4cfb679d7e5c/LICENSE.txt | the Nucleo firmware (`CMSIS/Core/Include`) |
+| Barlow Semi Condensed font (Regular, Medium, SemiBold TTFs), vendored in `adapters/plugin/a-type-encoder/fonts/barlow-semi-condensed/` | google/fonts a04e6ec99c9aed70c07bcefd8ef4de8b17673cdc, `ofl/barlowsemicondensed` | SIL Open Font License 1.1 (Copyright 2017 The Barlow Project Authors) | `adapters/plugin/a-type-encoder/fonts/barlow-semi-condensed/OFL.txt`; https://github.com/google/fonts/blob/a04e6ec99c9aed70c07bcefd8ef4de8b17673cdc/ofl/barlowsemicondensed/OFL.txt | the A-Type Encoder plugin's panel (embedded as binary data) |
 
 Apache-2.0 code may be combined into a GPL-3.0 program (one way); MIT, MIT-0, the Unlicense, CC0-1.0, BSD-3-Clause,
-Zlib, ISC and LGPL-2.1 are GPL-3.0-compatible.
+Zlib, ISC and LGPL-2.1 are GPL-3.0-compatible. The SIL OFL 1.1 allows a font to be bundled with any software, the font
+keeping its own licence (its `OFL.txt` ships beside it).
 
 Development-only, never built into a program: the TypeScript research tools' devDependencies
 (`tools/a-type-encoder-research/package.json`, `bun.lock`): typescript 5.9.3 (Apache-2.0), @types/bun and bun-types
