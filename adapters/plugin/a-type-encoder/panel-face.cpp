@@ -93,6 +93,34 @@ void LinkToggle::paintButton(juce::Graphics& g, bool, bool) {
     lookAndFeel_.paintLinkPill(g, getLocalBounds().toFloat().reduced(6.0f), state_, hasKeyboardFocus(false));
 }
 
+ReferenceLamp::ReferenceLamp() {
+    setTitle("reference indicator");
+    setTooltip("Lit when the settings are a hardware reference configuration.");
+    setInterceptsMouseClicks(true, false);
+    setBounds(714, 14, 44, 20);
+}
+
+void ReferenceLamp::setLit(bool lit) {
+    if (lit == lit_) return;
+    lit_ = lit;
+    if (auto* handler = getAccessibilityHandler()) handler->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
+}
+
+std::unique_ptr<juce::AccessibilityHandler> ReferenceLamp::createAccessibilityHandler() {
+    class Value final : public juce::AccessibilityTextValueInterface {
+    public:
+        explicit Value(const ReferenceLamp& l) : lamp_(l) {}
+        bool isReadOnly() const override { return true; }
+        juce::String getCurrentValueAsString() const override { return lamp_.lit() ? "lit" : "unlit"; }
+        void setValueAsString(const juce::String&) override {}
+
+    private:
+        const ReferenceLamp& lamp_;
+    };
+    return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::image, juce::AccessibilityActions(),
+                                                        juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
+}
+
 PanelFace::PanelFace(PanelLookAndFeel& lookAndFeel, juce::AudioProcessor& processor, const PanelParameters& parameters)
     : lookAndFeel_(lookAndFeel),
       processor_(processor),
@@ -113,10 +141,7 @@ PanelFace::PanelFace(PanelLookAndFeel& lookAndFeel, juce::AudioProcessor& proces
         if (!syncingPreset_) choosePreset(preset_.getSelectedId() - 1);
     };
     addAndMakeVisible(preset_);
-    lampTip_.setTitle("reference indicator");
-    lampTip_.setTooltip("Lit when the settings are a hardware reference configuration.");
-    lampTip_.setBounds(714, 14, 44, 20);
-    addAndMakeVisible(lampTip_);
+    addAndMakeVisible(lamp_);
 
     inputMeter_.placeBarAt(91);
     outputMeter_.placeBarAt(699);
@@ -247,6 +272,7 @@ void PanelFace::update(const MeterReading& r, double dt, const std::string& prep
     bool changed = false;
     if (r.frames > 0 && r.reference != refLit_) {
         refLit_ = r.reference;
+        lamp_.setLit(refLit_);
         changed = true;
     }
     const int program = processor_.getCurrentProgram();

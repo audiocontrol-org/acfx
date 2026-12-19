@@ -44,10 +44,18 @@ private:
     LinkState state_ = LinkState::off;
 };
 
-// A hover area with a tooltip and an accessible name (the reference lamp, painted by the face).
-class TipArea final : public juce::Component, public juce::SettableTooltipClient {
+// The reference lamp's hover area (the lamp itself is painted by the face): its tooltip, its
+// accessible name and its state, "lit" or "unlit", reported to accessibility (§13), following
+// the effect's reference status.
+class ReferenceLamp final : public juce::Component, public juce::SettableTooltipClient {
 public:
-    TipArea() { setInterceptsMouseClicks(true, false); }
+    ReferenceLamp();
+    void setLit(bool lit);
+    bool lit() const noexcept { return lit_; }
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+private:
+    bool lit_ = false;
 };
 
 // §9.5 the unsupported-rate notice for a refusal and the rate prepareToPlay was given (empty when
@@ -72,7 +80,7 @@ public:
     bool gainLinkMismatch() const noexcept { return pinned_ != Pinned::none; }
     juce::Button& linkToggle() noexcept { return link_; }
     RefMeter& refMeter() noexcept { return refMeter_; }
-    juce::Component& referenceLamp() noexcept { return lampTip_; }
+    ReferenceLamp& referenceLamp() noexcept { return lamp_; }
 
     juce::String noticeText() const;
     juce::String presetText() const { return preset_.getText(); }
@@ -100,7 +108,7 @@ private:
     const PanelParameters& parameters_;
 
     juce::ComboBox preset_;
-    TipArea lampTip_;
+    ReferenceLamp lamp_;
     LevelMeter inputMeter_, outputMeter_;
     RefMeter refMeter_;
     std::array<std::unique_ptr<LitButton>, 5> buttons_;  // NR in-out, then bands 1-4
