@@ -91,7 +91,7 @@ TEST_CASE("the parameter table is the design's 4.1 table") {
     };
     using U = acfx::ParamUnit;
     using K = acfx::ParamKind;
-    const std::array<Row, 15> rows{{{"Input", U::decibels, -24, 24, 0, K::continuous},
+    const std::array<Row, 16> rows{{{"Input", U::decibels, -24, 24, 0, K::continuous},
                                     {"Output", U::decibels, -24, 24, 0, K::continuous},
                                     {"Reference", U::decibels, -30, -10, -18, K::continuous},
                                     {"Band 1", U::none, 0, 1, 0, K::discrete},
@@ -105,7 +105,9 @@ TEST_CASE("the parameter table is the design's 4.1 table") {
                                     {"Band 2 correction gain", U::decibels, -12, 6, 0, K::continuous},
                                     {"Band 3 correction gain", U::decibels, -12, 6, 0, K::continuous},
                                     {"Band 4 correction gain", U::decibels, -12, 6, 0, K::continuous},
-                                    {"Detector timing", U::ratio, 0.25f, 4, 1, K::continuous}}};
+                                    {"Detector timing", U::ratio, 0.25f, 4, 1, K::continuous},
+                                    // Level match plan (2026-12-19-a-type-encoder-level-match): appended.
+                                    {"Level match", U::none, 0, 1, 1, K::discrete}}};
     const auto params = ATypeEncoderEffect::parameters();
     REQUIRE(params.size() == rows.size());
     for (std::size_t i = 0; i < rows.size(); ++i) {

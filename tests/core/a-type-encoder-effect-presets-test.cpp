@@ -197,7 +197,9 @@ TEST_CASE("automation sweeps of the band switches, timing and link, every block"
 
 // Operator decision 2026-12-18 (design §9): a preset sets every parameter except Bypass.
 TEST_CASE("presets leave Bypass alone: every other parameter is the preset's, Bypass is kept") {
-    for (std::size_t p = 0; p < acfx::kATypeParamCount; ++p) CHECK(fx::presetSetsParameter(p) == (p != acfx::kATypeBypass));
+    // Level match (plan 2026-12-19-a-type-encoder-level-match) is left alone too.
+    for (std::size_t p = 0; p < acfx::kATypeParamCount; ++p)
+        CHECK(fx::presetSetsParameter(p) == (p != acfx::kATypeBypass && p != acfx::kATypeLevelMatch));
     for (const float bypass : {1.0f, 0.0f}) {
         for (const fx::Preset& preset : fx::kPresets) {
             INFO("preset " << preset.id << ", bypass " << bypass);

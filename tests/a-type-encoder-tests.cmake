@@ -104,6 +104,8 @@ add_executable(acfx_a_type_encoder_tests
   # Plugin panel plan (docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md), Task 2:
   # the effect's per-block meter feed and its clear-failure request.
   core/a-type-encoder-effect-meters-test.cpp
+  # Level match plan (2026-12-19-a-type-encoder-level-match), Task 3: Level match in the effect.
+  core/a-type-encoder-effect-level-match-test.cpp
   # Plan B (docs/superpowers/plans/2026-12-16-a-type-encoder-cpp-scoring.md), Task 1: the C1-C6
   # scoring rules in tools/a-type-encoder-scoring, on hand-built inputs, and the vendored C1-C6
   # fixtures (ACFX_A_TYPE_ENCODER_REFERENCE_DIR) through the JSON reader.

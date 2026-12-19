@@ -25,9 +25,15 @@
 //     first planned, it steps the quieter channel's control voltage, a click by Task 6's bound): with a running from 0
 //     to 1 (on) or 1 to 0 (off), the engine's link input is Vc_own,prev + a·(Vc_other − Vc_own,prev),
 //     exactly Vc_other at a = 1 (the R7 link, bit for bit), and no link at all once a reaches 0;
+//   - Level match (plan 2026-12-19-a-type-encoder-level-match, Task 3): the dry (NR-out) side is
+//     scaled by f to the encoded signal's K-weighted short-term loudness (a-type-encoder-level-
+//     match.h measures x and processed, the wet path with Output gain, on every sample, NR in or
+//     out; a channel failed this block is measured dry only); the switch ramps f between 1 and
+//     the tracker's gain over 20 ms; the output mix is a-type-encoder-effect-mix.h's. With NR
+//     fully in, or Level match off (f exactly 1), the output is bit-identical to before;
 //   - failure (§8): when a channel's engine records a decision-7 failure, that channel's wet output
-//     is silenced for the rest of the block (its output is (1 − wet)·x: 0 when not bypassed, the
-//     dry input exactly when bypass is fully on, operator 2026-12-17); the sticky flag keeps the first failure's SolveStatus and its
+//     is silenced for the rest of the block (its output is (1 − wet)·f·x: 0 when not bypassed, the
+//     dry input, matched, when bypass is fully on, operator 2026-12-17); the sticky flag keeps the first failure's SolveStatus and its
 //     channel; at the next block the channel's engine is restored from its rest copy (both
 //     channels when linked), counted as a reset; failures and rescues are counted;
 //   - status (a-type-encoder-status.h): the reference indicator, the real-time warning against
@@ -36,10 +42,11 @@
 //   prepare refuses anything else, naming what is supported. A block whose channel count differs
 //   from the prepared one is a precondition failure: nothing runs, the block is silent, and the
 //   status's channelMismatch flag (sticky until clearFailure) and counter record it.
-// Presets (a-type-encoder-presets.h): applyPreset writes every parameter but Bypass as one transaction.
+// Presets (a-type-encoder-presets.h): applyPreset writes every parameter but Bypass and Level match as
+//   one transaction.
 //   - metering (plugin panel plan docs/superpowers/plans/2026-12-18-a-type-encoder-plugin-panel.md,
 //     Task 2; a-type-encoder-meters.h): one MeterFrame per block (levels in, at the card and out;
-//     band activity; the status bits) pushed into meterRing(), never blocking (a full ring drops and
+//     band activity; the status bits; the Level match gain) pushed into meterRing(), never blocking (a full ring drops and
 //     counts); metering only reads, so the output is unchanged. requestClearFailure (any thread)
 //     asks the audio thread to clearFailure at the start of its next process.
 // Omits: the editor (Milestone 3).
@@ -52,6 +59,8 @@
 #include "dsp/span.h"
 #include "effects/a-type-encoder/a-type-encoder-calibration.h"
 #include "effects/a-type-encoder/a-type-encoder-configuration.h"
+#include "effects/a-type-encoder/a-type-encoder-effect-mix.h"
+#include "effects/a-type-encoder/a-type-encoder-level-match.h"
 #include "effects/a-type-encoder/a-type-encoder-meters.h"
 #include "effects/a-type-encoder/a-type-encoder-parameters.h"
 #include "effects/a-type-encoder/a-type-encoder-presets.h"
@@ -126,6 +135,8 @@ public:
         channels_ = ctx.numChannels;
         transitionSamples_ = static_cast<int>(std::lround(kTransitionSeconds * rate_));
         config_ = a_type_encoder_effect::configurationFrom(pending_.snapshot());
+        levelMatch_.prepare(rate_, channels_);  // fresh filters and history, g at 0 dB
+        matchFactor_ = 1.0;
         for (int ch = 0; ch < channels_; ++ch) {
             channels_state_[static_cast<std::size_t>(ch)] = ChannelState{};
             Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
@@ -145,8 +156,10 @@ public:
 
     // Every channel's engine to its rest; the ramps settled at the latched configuration; the flag
     // cleared (the counters run on since prepare; a reset() is not counted as a failure's reset).
+    // Level match keeps its gain, history and filters (a host's reset is not a new signal).
     void reset() {
         if (!prepared_) return;
+        levelMatch_.reset();
         for (int ch = 0; ch < channels_; ++ch) restoreChannel(ch, false);
         settle();
         clearFailure();
@@ -160,7 +173,7 @@ public:
     // Every parameter's plain value, as one transaction (a preset recall).
     void setPlainValues(const PlainValues& values) noexcept { pending_.writeAll(values); }
     // A preset (a-type-encoder-presets.h), recalled as one configuration.
-    // It sets every parameter but Bypass (presetSetsParameter; operator decision 2026-12-18).
+    // It sets every parameter but Bypass and Level match (presetSetsParameter; operator decision 2026-12-18).
     void applyPreset(const a_type_encoder_effect::Preset& preset) noexcept {
         pending_.writeWhere(a_type_encoder_effect::presetValues(preset),
                             [](std::size_t p) { return a_type_encoder_effect::presetSetsParameter(p); });
@@ -177,7 +190,7 @@ public:
             status_.channelMismatch = true;
             status_.mismatchedChannels = io.numChannels();
             ++status_.channelMismatches;
-            (void)meterRing_.push(a_type_encoder_effect::MeterAccumulator::emptyFrame(io.numSamples(), status_));
+            (void)meterRing_.push(withLevelMatch(a_type_encoder_effect::MeterAccumulator::emptyFrame(io.numSamples(), status_)));
             return;
         }
         const int chans = channels_;
@@ -185,6 +198,8 @@ public:
         meters_.begin();
         for (int i = 0; i < io.numSamples(); ++i) {
             const double gIn = inputGain_.next(), gOut = outputGain_.next(), k = k_.next(), wet = wet_.next();
+            const double f = a_type_encoder_effect::levelMatchFactor(match_.next(), levelMatch_.gainLinear());
+            matchFactor_ = f;
             pushRampedEngineValues();
             double mix = 0.0;
             if (linkActive_) {
@@ -197,7 +212,8 @@ public:
                 const double x = static_cast<double>(*s), xIn = x * gIn;
                 meters_.input(ch, x, xIn);
                 if (c.failedThisBlock) {
-                    *s = static_cast<float>(dryOnly(wet, x));
+                    *s = static_cast<float>(a_type_encoder_effect::dryOnly(wet, x, f));
+                    levelMatch_.measureDryOnly(ch, x);
                 } else {
                     if (linkActive_) {
                         const ChannelState& other = channels_state_[static_cast<std::size_t>(1 - ch)];
@@ -210,14 +226,17 @@ public:
                     c.taps = t;
                     if (!c.engine.status().ok()) {
                         fail(ch);
-                        *s = static_cast<float>(dryOnly(wet, x));
+                        *s = static_cast<float>(a_type_encoder_effect::dryOnly(wet, x, f));
+                        levelMatch_.measureDryOnly(ch, x);
                     } else {
                         const double processed = (t.pin4 / k) * gOut;
-                        *s = static_cast<float>(wet == 1.0 ? processed : wet == 0.0 ? x : wet * processed + (1.0 - wet) * x);
+                        *s = static_cast<float>(a_type_encoder_effect::mixOutput(wet, processed, x, f));
+                        levelMatch_.measure(ch, x, processed);
                     }
                 }
                 meters_.output(ch, *s);
             }
+            levelMatch_.endSample(wet < 1.0 || wet_.ramping());
             if (linkActive_) {
                 for (int ch = 0; ch < chans; ++ch) {
                     ChannelState& c = channels_state_[static_cast<std::size_t>(ch)];
@@ -254,6 +273,8 @@ public:
     const a_type_encoder::EncoderTaps& lastTaps(int ch) const noexcept { return channels_state_[static_cast<std::size_t>(ch)].taps; }
     // The volts-per-unit factor k now (ramping or not).
     double voltsPerUnit() const noexcept { return k_.value(); }
+    // The gain applied to the NR-out side at the last processed sample, in dB (0 at unity).
+    double levelMatchDb() const noexcept { return 20.0 * std::log10(matchFactor_); }
 
 private:
     struct ChannelState {
@@ -264,10 +285,6 @@ private:
         std::array<double, 4> lastVc{};
         a_type_encoder::EncoderTaps taps{};
     };
-
-    // A failed channel's output (design §8, operator 2026-12-17): the wet part silenced, the dry
-    // part kept, so with bypass fully on the output is exactly the dry input.
-    static double dryOnly(double wet, double x) noexcept { return wet == 0.0 ? x : (1.0 - wet) * x; }
 
     static const a_type_encoder::LimiterTables& sharedLimiterTables() {
         static const a_type_encoder::LimiterTables t = [] {
@@ -294,6 +311,7 @@ private:
         amount_.set(config_.amount);
         for (std::size_t b = 0; b < 4; ++b) bandGains_[b].set(config_.bandGains[b]);
         wet_.set(config_.bypass ? 0.0 : 1.0);
+        match_.set(config_.levelMatch ? 1.0 : 0.0);
         for (int ch = 0; ch < channels_; ++ch) {
             Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
             (void)e.setAmount(config_.amount);
@@ -321,6 +339,7 @@ private:
             amount_.moveTo(config_.amount, transitionSamples_);
             for (std::size_t b = 0; b < 4; ++b) bandGains_[b].moveTo(config_.bandGains[b], transitionSamples_);
             wet_.moveTo(config_.bypass ? 0.0 : 1.0, transitionSamples_);
+            match_.moveTo(config_.levelMatch ? 1.0 : 0.0, transitionSamples_);
             for (int ch = 0; ch < channels_; ++ch)
                 (void)channels_state_[static_cast<std::size_t>(ch)].engine.setTimingFactor(config_.timing);
             setLink(config_.linked && channels_ == 2, transitionSamples_);
@@ -416,7 +435,12 @@ private:
             const Engine& e = channels_state_[static_cast<std::size_t>(ch)].engine;
             for (std::size_t b = 0; b < 4; ++b) meters_.bandFactor(b, e.bandsOn()[b], e.bandAttenuatorFactor(static_cast<int>(b) + 1));
         }
-        (void)meterRing_.push(meters_.frame(samples, channels_, status_));
+        (void)meterRing_.push(withLevelMatch(meters_.frame(samples, channels_, status_)));
+    }
+    a_type_encoder_effect::MeterFrame withLevelMatch(a_type_encoder_effect::MeterFrame f) const noexcept {
+        f.levelMatchDb = static_cast<float>(levelMatchDb());
+        f.levelMatchOn = config_.levelMatch;
+        return f;
     }
 
     // The linked row applies when two channels run with the Stereo link on (latched).
@@ -453,6 +477,9 @@ private:
     bool linkActive_ = false;
     std::array<ChannelState, 2> channels_state_{};
     a_type_encoder_effect::LinearRamp inputGain_{}, outputGain_{}, k_{}, amount_{}, wet_{}, linkMix_{};
+    a_type_encoder_effect::LinearRamp match_{};  // the Level match switch: 0 off, 1 on (never in the reference status)
+    a_type_encoder_effect::LevelMatch levelMatch_{};
+    double matchFactor_ = 1.0;  // f at the last processed sample
     std::array<a_type_encoder_effect::LinearRamp, 4> bandGains_{};
     Status status_{};
     a_type_encoder_effect::MeterAccumulator meters_{};

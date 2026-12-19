@@ -23,10 +23,10 @@
 //     descriptor's default, so no value set by a host or a caller can put a NaN out or leave the
 //     configuration disagreeing with what the engine runs;
 //   - Configuration: the band mask, the Input, Output and band gains as linear factors, Amount as
-//     a factor (percent/100), the timing factor, link, Reference (dBFS) and bypass, from one set of
-//     plain values (sanitized, then snapped);
+//     a factor (percent/100), the timing factor, link, Reference (dBFS), bypass and Level match,
+//     from one set of plain values (sanitized, then snapped);
 //   - referencePositions: every control with a reference position at it, the Stereo link aside
-//     (the effect judges it with the channel count, design §4.3);
+//     (the effect judges it with the channel count, design §4.3); Level match has none;
 //   - LinearRamp: a value moving linearly to its target over a fixed number of samples N (20 ms,
 //     design §6), restarting from where it is when the target changes: from v0, the j-th sample
 //     after the change is v0 + (j/N)·(target − v0), computed afresh each sample (no accumulated
@@ -153,6 +153,9 @@ struct Configuration {
     std::array<double, 4> bandGains{1.0, 1.0, 1.0, 1.0};
     double referenceDbfs = -18.0, inputDb = 0.0;
     bool linked = false, bypass = false;
+    // Level match (plan 2026-12-19-a-type-encoder-level-match): the NR-out side follows the
+    // encoded loudness.
+    bool levelMatch = true;
     // Every control with a reference position at it, the Stereo link aside (its reference, off,
     // matters only in stereo: the effect checks it with the channel count, design §4.3).
     bool referencePositions = true;
@@ -181,6 +184,7 @@ inline Configuration configurationFrom(const PlainValues& raw) noexcept {
     c.timing = v[kATypeTiming];
     c.linked = v[kATypeStereoLink] >= 0.5f;
     c.bypass = v[kATypeBypass] >= 0.5f;
+    c.levelMatch = v[kATypeLevelMatch] >= 0.5f;
     c.referencePositions = true;
     for (std::size_t p = 0; p < v.size(); ++p)
         if (hasReferencePosition(p) && p != kATypeStereoLink && v[p] != kATypeReferencePositions[p]) c.referencePositions = false;

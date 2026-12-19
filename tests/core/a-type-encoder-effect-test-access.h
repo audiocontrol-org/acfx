@@ -19,6 +19,13 @@ namespace acfx {
 struct ATypeEncoderEffectTestAccess {
     static void setCeilingBuild(ATypeEncoderEffect& e, const char* build) noexcept { e.ceilingBuild_ = build; }
     static void setCeilingLookup(ATypeEncoderEffect& e, ATypeEncoderEffect::CeilingLookup lookup) noexcept { e.ceilingLookup_ = lookup; }
+    // Level match (plan 2026-12-19-a-type-encoder-level-match, Task 3): the wet amount and the
+    // applied dry factor f at the last processed sample, and the tracker itself (mutable, so a
+    // test can seed a gap the forced-failure engine cannot measure).
+    static double wet(const ATypeEncoderEffect& e) noexcept { return e.wet_.value(); }
+    static double matchFactor(const ATypeEncoderEffect& e) noexcept { return e.matchFactor_; }
+    static const a_type_encoder_effect::LevelMatch& levelMatch(const ATypeEncoderEffect& e) noexcept { return e.levelMatch_; }
+    static a_type_encoder_effect::LevelMatch& levelMatch(ATypeEncoderEffect& e) noexcept { return e.levelMatch_; }
 };
 
 }  // namespace acfx

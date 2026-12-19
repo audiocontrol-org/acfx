@@ -17,6 +17,8 @@
 //   | Bypass | off / on, default and reference off |
 //   | Band 1–4 correction gain (advanced) | −12 to +6 dB, default 0, reference 0 |
 //   | Detector timing (advanced) | 0.25× to 4×, default 1×, reference 1×, log skew |
+//   | Level match | off / on, default on; no reference position (level match plan
+//   |   2026-12-19-a-type-encoder-level-match: it scales the NR-out side only) |
 //   Row i carries ParamId{i}, and ATypeEncoderParam is that dense index (static_asserts below).
 // Omits: the presets (a-type-encoder-presets.h); the mapping of each value onto the engine
 //   (a-type-encoder-configuration.h).
@@ -48,6 +50,7 @@ enum ATypeEncoderParam : std::uint8_t {
     kATypeBand3Gain,
     kATypeBand4Gain,
     kATypeTiming,
+    kATypeLevelMatch,
     kATypeParamCount
 };
 
@@ -82,14 +85,16 @@ inline constexpr std::array<ParameterDescriptor, kATypeParamCount> kATypeEncoder
      ParamKind::continuous, 0},
     {ParamId{kATypeTiming}, "Detector timing", ParamUnit::ratio, 0.25f, 4.0f, 1.0f, ParamSkew::logarithmic,
      ParamKind::continuous, 0},
+    {ParamId{kATypeLevelMatch}, "Level match", ParamUnit::none, 0.0f, 1.0f, 1.0f, ParamSkew::linear, ParamKind::discrete, 2,
+     kATypeOffOnLabels},
 }};
 
-// Each control's reference position (§4.1), in plain units; the band switches have none (per
-// preset), marked by hasReferencePosition.
+// Each control's reference position (§4.1), in plain units; the band switches (per preset) and
+// Level match (it never touches the encoded sound) have none, marked by hasReferencePosition.
 inline constexpr std::array<float, kATypeParamCount> kATypeReferencePositions{
-    {0.0f, 0.0f, -18.0f, 0.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f}};
+    {0.0f, 0.0f, -18.0f, 0.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f}};
 constexpr bool hasReferencePosition(std::size_t p) noexcept {
-    return p != kATypeBand1 && p != kATypeBand2 && p != kATypeBand3 && p != kATypeBand4;
+    return p != kATypeBand1 && p != kATypeBand2 && p != kATypeBand3 && p != kATypeBand4 && p != kATypeLevelMatch;
 }
 
 static_assert(

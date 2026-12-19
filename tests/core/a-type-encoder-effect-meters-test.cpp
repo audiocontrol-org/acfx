@@ -112,6 +112,7 @@ TEST_CASE("meters: one frame per block with the block's sample count") {
 TEST_CASE("meters: input and output levels") {
     ATypeEncoderEffect e;
     setPlain(e, acfx::kATypeBypass, 1.0f);  // before prepare: settled
+    setPlain(e, acfx::kATypeLevelMatch, 0.0f);  // the output is the input (Level match would scale it)
     e.prepare(acfx::ProcessContext{kRate, kWholeCycles, 1});
     std::vector<float> x = sineRms(-20.0, 1000.0, 2 * kWholeCycles);
     runBlocks(e, x, nullptr, kWholeCycles, [] {});
