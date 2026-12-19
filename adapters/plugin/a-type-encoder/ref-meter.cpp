@@ -22,9 +22,7 @@ void RefMeter::step(double cardDbfs, double referenceDbfs, double dtSeconds) {
 }
 
 double RefMeter::reading() const noexcept {
-    // The ballistics may undershoot the floor briefly (Task 5's note): clamp for drawing.
-    const double v = vu_.value();
-    return v < VuBallistics::kFloorDb ? VuBallistics::kFloorDb : v;
+    return vu_.value();  // the ballistics clamp it to their floor
 }
 
 void RefMeter::paint(juce::Graphics& g) { lookAndFeel_.paintRefMeter(g, {0.0f, 0.0f}, reading()); }

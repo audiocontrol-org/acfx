@@ -125,11 +125,16 @@ std::vector<double> stepResponse(double level, double dt, double seconds) {
 }
 }  // namespace
 
-TEST_CASE("vu: a step reaches 99% in 300 ms +- 10%") {
+// The ballistics run on linear amplitude (a VU needle follows voltage), so a step's 99 % point is
+// 99 % of the step's amplitude: from silence to `level` dB, 20·log10(0.99) dB below it.
+namespace {
+double amplitude(double db) { return std::pow(10.0, db / 20.0); }
+}  // namespace
+
+TEST_CASE("vu: a step reaches 99% (in amplitude) in 300 ms +- 10%") {
     const double dt = 0.0005;
-    const double start = VuBallistics().value();
     const double level = -20.0;
-    const double target = start + 0.99 * (level - start);
+    const double target = 20.0 * std::log10(0.99 * amplitude(level));
     const std::vector<double> r = stepResponse(level, dt, 1.0);
     double tReach = -1.0;
     for (std::size_t i = 0; i < r.size(); ++i)
@@ -145,12 +150,53 @@ TEST_CASE("vu: a step reaches 99% in 300 ms +- 10%") {
     }
 }
 
-TEST_CASE("vu: overshoot stays within 1.5%") {
+TEST_CASE("vu: overshoot stays within 1.5% (in amplitude)") {
     const double level = -20.0;
-    const double start = VuBallistics().value();
-    double peak = start;
+    double peak = VuBallistics().value();
     for (const double v : stepResponse(level, 0.0005, 2.0)) peak = std::max(peak, v);
-    CHECK(peak <= level + 0.015 * (level - start));
+    CHECK(amplitude(peak) <= 1.015 * amplitude(level));
+}
+
+TEST_CASE("vu: from silence a tone leaves -20 VU within about 25 ms and is at 99% at 300 ms") {
+    // A tone at the 0 VU mark after silence: a real VU leaves the -20 mark (10 % of the amplitude:
+    // (1 + u)·e^-u = 0.9 at u = 0.531, 24 ms) long before 300 ms; averaging in dB would hold the
+    // needle pinned for about 146 ms.
+    VuBallistics vu;
+    const double dt = 0.0005;
+    double t = 0.0;
+    while (vu.value() < -20.0 && t < 1.0) { vu.step(0.0, dt); t += dt; }
+    CHECK(t == doctest::Approx(0.024).epsilon(0.10));
+    CHECK(t < 0.040);
+    // At 300 ms: 99 % of the amplitude, in one tick or in many.
+    VuBallistics once;
+    CHECK(amplitude(once.step(0.0, 0.300)) == doctest::Approx(0.99).epsilon(1.0e-4));
+    VuBallistics ticks;
+    for (int i = 0; i < 9; ++i) ticks.step(0.0, 0.300 / 9.0);
+    CHECK(amplitude(ticks.value()) == doctest::Approx(0.99).epsilon(1.0e-4));
+}
+
+TEST_CASE("vu: when the tone stops the needle falls below -20 VU in about 176 ms") {
+    // From a steady 0 VU, silence: the amplitude falls as (1 + u)·e^-u, 10 % (the -20 mark) at
+    // u = 3.890, 176 ms; averaging in dB would drop off the scale in about 28 ms.
+    VuBallistics vu;
+    for (int i = 0; i < 100; ++i) vu.step(0.0, 0.05);  // settled at 0
+    REQUIRE(vu.value() == doctest::Approx(0.0).epsilon(1.0e-6));
+    const double dt = 0.0005;
+    double t = 0.0;
+    while (vu.value() > -20.0 && t < 1.0) { vu.step(-std::numeric_limits<double>::infinity(), dt); t += dt; }
+    CHECK(t == doctest::Approx(0.176).epsilon(0.05));
+    // And 1 % of the amplitude (-40 VU) at 300 ms after the stop.
+    VuBallistics fall;
+    for (int i = 0; i < 100; ++i) fall.step(0.0, 0.05);
+    CHECK(amplitude(fall.step(-std::numeric_limits<double>::infinity(), 0.300)) == doctest::Approx(0.01).epsilon(1.0e-3));
+}
+
+TEST_CASE("vu: a dB-to-dB step moves in amplitude") {
+    // -20 to 0 VU: at one tau the amplitude is 0.1 + 0.9·(1 - 2/e).
+    VuBallistics vu;
+    for (int i = 0; i < 100; ++i) vu.step(-20.0, 0.05);
+    const double a = amplitude(vu.step(0.0, VuBallistics::kTauSeconds));
+    CHECK(a == doctest::Approx(0.1 + 0.9 * (1.0 - 2.0 / std::exp(1.0))).epsilon(1.0e-6));
 }
 
 TEST_CASE("vu: -inf input falls to the floor, not NaN") {

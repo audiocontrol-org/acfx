@@ -59,16 +59,24 @@ MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames)
 }
 
 double VuBallistics::step(double levelDb, double dtSeconds) noexcept {
-    if (!(dtSeconds > 0.0)) return y_;
-    const double x = levelDb > kFloorDb ? levelDb : kFloorDb;  // also maps -inf and NaN to the floor
-    // Exact step of the critically damped system towards the held input x: with d = y - x,
+    if (!(dtSeconds > 0.0)) return value();
+    // The held input amplitude; -inf (silence) and NaN are 0, below the floor.
+    const double x = levelDb > kFloorDb ? std::pow(10.0, levelDb / 20.0) : 0.0;
+    // Exact step of the critically damped system towards the held input x: with d = a - x,
     // d(t) = (d0 + (v0 + d0/tau)·t)·e^(-t/tau), v(t) = (v0 - (v0 + d0/tau)·t/tau)·e^(-t/tau).
-    const double d0 = y_ - x;
+    const double d0 = a_ - x;
     const double k = v_ + d0 / kTauSeconds;
     const double e = std::exp(-dtSeconds / kTauSeconds);
-    y_ = x + (d0 + k * dtSeconds) * e;
+    a_ = x + (d0 + k * dtSeconds) * e;
     v_ = (v_ - k * dtSeconds / kTauSeconds) * e;
-    return y_;
+    return value();
+}
+
+double VuBallistics::value() const noexcept {
+    // Piecewise-held inputs can carry the amplitude briefly below the target (even below 0 after
+    // a fall): the reading is clamped to the floor.
+    constexpr double kFloorAmplitude = 1.0e-6;  // 10^(kFloorDb/20)
+    return a_ > kFloorAmplitude ? 20.0 * std::log10(a_) : kFloorDb;
 }
 
 double refMeterReading(double cardDbfs, double referenceDbfs) noexcept {

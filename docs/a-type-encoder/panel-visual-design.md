@@ -251,7 +251,9 @@ Geometry: bezel 60 × 60, radius 5, fill `bezel`, inner 1 px stroke white at 7 %
 - **Needle:** 1.5 px `legend`, `y 67–113`. Pinned to the scale ends outside −20..+3.
 - **Calibration pointer:** `legend` triangle under the 0 mark (the original unit's pointer arrow).
 - **Caption** on the right states what 0 means: "0 = −18 dBFS RMS", following the Reference setting.
-- Ballistics: the tested `VuBallistics` (300 ms to 99 %).
+- Ballistics: the tested `VuBallistics` (300 ms to 99 %), run on linear amplitude (voltage, as a
+  VU needle follows), not on dB: from silence a tone at 0 VU leaves the −20 mark in about 24 ms, and
+  when it stops the needle passes −20 after about 176 ms. (Final review fix, 2026-12-18.)
 
 ### 9.2 Input and output level meters
 

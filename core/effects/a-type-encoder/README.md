@@ -327,7 +327,8 @@ lists Apple's only), so AU validation and loading in a host are still unverified
   - Input, Output and Amount knobs, a preset selector (the host's program; it reads "modified" when any parameter
     the preset sets has moved off it), and an advanced drawer with the four correction gains, detector timing,
     Reference and Stereo link (not operable in mono);
-  - meters: a VU-style reference-level meter (0 at a sine at the Reference level, after Input), input and output
+  - meters: a VU-style reference-level meter (0 at a sine at the Reference level, after Input; VU ballistics,
+    300 ms to 99 %, on linear amplitude as a VU needle follows voltage), input and output
     level meters in dBFS (the louder channel in stereo), fed by the effect's meter feed (see Metering);
   - status: the reference lamp, the real-time warning ("unmeasured" is shown as such), a way to clear a solve
     failure, and a note when the sample rate is unsupported;

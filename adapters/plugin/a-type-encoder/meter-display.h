@@ -6,7 +6,7 @@
 //
 // Models: the frames the panel drains from the effect's meter ring each tick, combined into one
 //   reading (AES17 dBFS: a full-scale sine is 0 dBFS RMS, level = 10·log10(2·sumSquares/samples),
-//   peak = 20·log10(peak)); VU ballistics over a level in dB; the reference-level meter's reading.
+//   peak = 20·log10(peak)); VU ballistics (on amplitude) over a level in dB; the reference-level meter's reading.
 // Omits: drawing, the ring's draining and the timer (the editor's). No JUCE.
 
 #include "dsp/span.h"
@@ -36,13 +36,16 @@ struct MeterReading {
 // frames == 0 means nothing arrived (the reading's levels are -infinity, its status the idle one).
 MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames);
 
-// VU ballistics over a level in dB (dB in, dB out): the standard VU response, modelled as a
-// critically damped second-order system, y'' + (2/tau)·y' + y/tau^2 = x/tau^2, stepped exactly
-// (closed form, so the response does not depend on the tick length) with the input held over each
-// step. tau = 45.19 ms puts 99% of a step at 300 ms (1 - (1 + t/tau)·e^(-t/tau) = 0.99 at
-// t/tau = 6.638); a critically damped response never overshoots (the VU allows 1.5%).
-// The level is clamped below at kFloorDb (a -infinity level, silence, falls towards the floor).
-// The state starts at the floor.
+// VU ballistics over a level in dB (dB in, dB out). A VU needle follows voltage, so the response
+// runs on linear amplitude, a = 10^(dB/20), and the reading is 20·log10(a): the standard VU
+// response, modelled as a critically damped second-order system, a'' + (2/tau)·a' + a/tau^2 =
+// x/tau^2, stepped exactly (closed form, so the response does not depend on the tick length) with
+// the input amplitude held over each step. tau = 45.19 ms puts 99% of a step's amplitude at
+// 300 ms (1 - (1 + t/tau)·e^(-t/tau) = 0.99 at t/tau = 6.638); a critically damped response never
+// overshoots (the VU allows 1.5%). From silence a tone at 0 VU leaves the -20 mark in about
+// 24 ms; when it stops the needle passes -20 after about 176 ms.
+// Silence (a -infinity level) is amplitude 0; the reading is clamped below at kFloorDb. The state
+// starts at silence.
 class VuBallistics {
 public:
     static constexpr double kFloorDb = -120.0;
@@ -51,13 +54,13 @@ public:
     static constexpr double kNinetyNinePercentTau = 6.638352;
     static constexpr double kTauSeconds = kStepTimeSeconds / kNinetyNinePercentTau;
 
-    // Advances by dtSeconds (>= 0) with the input held at levelDb; returns the new reading.
+    // Advances by dtSeconds (>= 0) with the input held at levelDb; returns the new reading (dB).
     double step(double levelDb, double dtSeconds) noexcept;
-    double value() const noexcept { return y_; }
+    double value() const noexcept;  // the reading, dB, never below kFloorDb
 
 private:
-    double y_ = kFloorDb;
-    double v_ = 0.0;  // dy/dt, dB per second
+    double a_ = 0.0;  // amplitude (linear)
+    double v_ = 0.0;  // da/dt, per second
 };
 
 // The reference-level meter's reading in VU-style dB: the card level minus the Reference level, so
