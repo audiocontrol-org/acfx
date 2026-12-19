@@ -28,12 +28,15 @@ struct MeterReading {
     bool failed;
     int failedChannel;      // the failed channel (0-based), -1 when none
     bool channelMismatch;
+    float levelMatchDb;     // Level match's applied NR-out gain, dB (0 at unity), from the newest frame
+    bool levelMatchOn;      // Level match on, from the newest frame
     int frames;            // frames combined; 0: nothing arrived, every level is -infinity
 };
 
 // Combines every drained frame since the last tick: peaks by max, levels by sum of squares over
-// total samples (AES17 dBFS RMS), band activity by max, status from the newest (last) frame.
-// frames == 0 means nothing arrived (the reading's levels are -infinity, its status the idle one).
+// total samples (AES17 dBFS RMS), band activity by max, status and Level match's gain and state
+// from the newest (last) frame. frames == 0 means nothing arrived (the reading's levels are
+// -infinity, its status the idle one, Level match off at 0 dB).
 MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames);
 
 // VU ballistics over a level in dB (dB in, dB out). A VU needle follows voltage, so the response

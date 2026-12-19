@@ -114,6 +114,22 @@ TEST_CASE("combine: status comes from the newest frame") {
     CHECK(r.warning == ate::RealtimeWarning::within);
 }
 
+TEST_CASE("combine: Level match's gain and state come from the newest frame") {
+    std::array<ate::MeterFrame, 2> frames{frame(64, -20.0, 0.5f), frame(64, -20.0, 0.5f)};
+    frames[0].levelMatchDb = -5.0f;
+    frames[0].levelMatchOn = false;
+    frames[1].levelMatchDb = 3.14f;
+    frames[1].levelMatchOn = true;
+    const MeterReading r = combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size()));
+    CHECK(r.levelMatchDb == doctest::Approx(3.14f));
+    CHECK(r.levelMatchOn);
+    frames[1].levelMatchOn = false;
+    CHECK_FALSE(combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), frames.size())).levelMatchOn);
+    const MeterReading none = combineFrames(acfx::span<const ate::MeterFrame>(frames.data(), 0));
+    CHECK(none.levelMatchDb == 0.0f);
+    CHECK_FALSE(none.levelMatchOn);
+}
+
 namespace {
 // Steps the ballistics from its start to `level`, returning the readings every `dt` s for `seconds`.
 std::vector<double> stepResponse(double level, double dt, double seconds) {

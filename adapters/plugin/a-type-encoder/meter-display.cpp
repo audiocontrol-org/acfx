@@ -55,6 +55,8 @@ MeterReading combineFrames(span<const a_type_encoder_effect::MeterFrame> frames)
     r.failed = newest.failed;
     r.failedChannel = newest.failedChannel;
     r.channelMismatch = newest.channelMismatch;
+    r.levelMatchDb = newest.levelMatchDb;
+    r.levelMatchOn = newest.levelMatchOn;
     return r;
 }
 
