@@ -30,6 +30,8 @@ add_executable(acfx_a_type_encoder_tests
   core/a-type-encoder-detector-speedups-test.cpp
   # Task 10: the gain stage (attenuator law, limiter tables, make-up section).
   core/a-type-encoder-gain-stage-test.cpp
+  # Level match plan (2026-12-19-a-type-encoder-level-match), Task 2: the level-match tracker.
+  core/a-type-encoder-level-match-test.cpp
   # Task 11: the band compressor and its loop solve.
   core/a-type-encoder-band-compressor-test.cpp
   # Task 12: the summing networks and the whole encoder.

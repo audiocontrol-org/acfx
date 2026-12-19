@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The A-type level-match tracker: the loudness gap, its gate, clamp and motion.
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+
+#include "effects/a-type-encoder/a-type-encoder-level-match.h"
+
+namespace {
+using acfx::a_type_encoder_effect::LevelMatch;
+
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kRate = 48000.0;
+constexpr int kSecond = 48000;
+
+double dbToLinear(double db) { return std::pow(10.0, db / 20.0); }
+double sine(int n) { return 0.1 * std::sin(2.0 * kPi * 997.0 * n / kRate); }
+
+struct Feeder {
+    LevelMatch lm;
+    int n = 0;
+    int channels;
+    explicit Feeder(int ch = 1) : channels(ch) { lm.prepare(kRate, ch); }
+
+    // Every channel carries the same dry sine and a wet sine gapDb above it.
+    void run(int samples, double gapDb, bool dryAudible) {
+        const double k = dbToLinear(gapDb);
+        for (int i = 0; i < samples; ++i, ++n) {
+            for (int c = 0; c < channels; ++c) lm.measure(c, sine(n), sine(n) * k);
+            lm.endSample(dryAudible);
+        }
+    }
+    void runConstant(int samples, double dry, double wet, bool dryAudible) {
+        for (int i = 0; i < samples; ++i, ++n) {
+            for (int c = 0; c < channels; ++c) lm.measure(c, dry, wet);
+            lm.endSample(dryAudible);
+        }
+    }
+};
+}  // namespace
+
+TEST_CASE("level match: the target is the loudness gap") {
+    Feeder f;
+    f.run(4 * kSecond, 6.0, false);
+    CHECK(f.lm.targetDb() == doctest::Approx(6.0).epsilon(0.05 / 6.0));
+}
+
+TEST_CASE("level match: dry not audible follows within 100 ms") {
+    Feeder f;
+    int reached = -1;
+    for (int i = 0; i < 6 * kSecond && reached < 0; ++i) {
+        f.run(1, 6.0, false);
+        if (f.lm.targetDb() >= 5.95) reached = i;
+    }
+    REQUIRE(reached >= 0);
+    // The one-pole has tau = 50 ms: two taus after the first target, 1 - exp(-2) of the way.
+    f.run(4800, 6.0, false);
+    CHECK(f.lm.gainDb() == doctest::Approx(f.lm.targetDb() * (1.0 - std::exp(-2.0))).epsilon(0.02));
+    // And it is within 0.1 dB of the target after about four more taus.
+    f.run(kSecond / 4, 6.0, false);
+    CHECK(std::abs(f.lm.gainDb() - f.lm.targetDb()) < 0.1);
+    CHECK(f.lm.gainLinear() == doctest::Approx(dbToLinear(f.lm.gainDb())));
+}
+
+TEST_CASE("level match: dry audible moves at most 1 dB per second") {
+    Feeder f;
+    double previous = f.lm.gainDb();
+    const double step = 1.0 / kRate;
+    bool reachedTarget = false;
+    int sinceTarget = 0;
+    bool gReached = false;
+    for (int i = 0; i < 12 * kSecond; ++i) {
+        f.run(1, 6.0, true);
+        const double g = f.lm.gainDb();
+        REQUIRE(std::abs(g - previous) <= step * (1.0 + 1e-9));
+        previous = g;
+        if (!reachedTarget && f.lm.targetDb() >= 5.95) reachedTarget = true;
+        if (reachedTarget) {
+            ++sinceTarget;
+            if (!gReached && std::abs(g - f.lm.targetDb()) < 1e-9) {
+                gReached = true;
+                CHECK(sinceTarget <= static_cast<int>(6.1 * kRate));
+            }
+        }
+    }
+    CHECK(gReached);
+    CHECK(f.lm.gainDb() == doctest::Approx(f.lm.targetDb()));
+}
+
+TEST_CASE("level match: the gap is clamped to 12 dB") {
+    Feeder up;
+    up.run(4 * kSecond, 18.0, false);
+    CHECK(up.lm.targetDb() == doctest::Approx(12.0).epsilon(0.001));
+    Feeder down;
+    down.run(4 * kSecond, -18.0, false);
+    CHECK(down.lm.targetDb() == doctest::Approx(-12.0).epsilon(0.001));
+}
+
+TEST_CASE("level match: silence holds the target") {
+    Feeder f;
+    f.run(4 * kSecond, 6.0, false);
+    REQUIRE(std::abs(f.lm.targetDb() - 6.0) < 0.05);
+    f.runConstant(5 * kSecond, 0.0, 0.0, false);
+    CHECK(std::abs(f.lm.targetDb() - 6.0) < 0.05);
+    CHECK(std::abs(f.lm.gainDb() - 6.0) < 0.05);
+}
+
+TEST_CASE("level match: DC only holds the target") {
+    Feeder f;
+    f.run(4 * kSecond, 6.0, false);
+    REQUIRE(std::abs(f.lm.targetDb() - 6.0) < 0.05);
+    f.runConstant(4 * kSecond, 0.0, 0.0, false);  // flush the window; no step transient from the sine
+    // DC with a 6 dB gap the other way. K-weighting's high-pass removes it; the step's own
+    // transient stays under the gate at this size.
+    f.runConstant(8 * kSecond, 0.01, 0.005, false);
+    CHECK(std::abs(f.lm.targetDb() - 6.0) < 0.05);
+}
+
+TEST_CASE("level match: reset keeps g, prepare clears it") {
+    Feeder f;
+    f.run(4 * kSecond, 6.0, false);
+    const double g = f.lm.gainDb();
+    const double target = f.lm.targetDb();
+    REQUIRE(g > 5.0);
+    f.lm.reset();
+    CHECK(f.lm.gainDb() == g);
+    CHECK(f.lm.targetDb() == target);
+    f.lm.prepare(kRate, 1);
+    CHECK(f.lm.gainDb() == 0.0);
+    CHECK(f.lm.targetDb() == 0.0);
+    CHECK(f.lm.gainLinear() == 1.0);
+}
+
+TEST_CASE("level match: prepare rejects bad arguments") {
+    LevelMatch lm;
+    CHECK_THROWS_AS(lm.prepare(kRate, 0), std::invalid_argument);
+    CHECK_THROWS_AS(lm.prepare(kRate, 3), std::invalid_argument);
+    CHECK_THROWS_AS(lm.prepare(0.0, 1), std::invalid_argument);
+}
+
+TEST_CASE("level match: a failed channel's dry-only samples do not move the target toward the dry level") {
+    Feeder f(2);
+    f.run(4 * kSecond, 6.0, false);
+    REQUIRE(std::abs(f.lm.targetDb() - 6.0) < 0.05);
+    const double gap = f.lm.targetDb();
+    for (int i = 0; i < 4800; ++i, ++f.n) {
+        f.lm.measure(0, sine(f.n), sine(f.n) * dbToLinear(6.0));
+        f.lm.measureDryOnly(1, sine(f.n));
+        f.lm.endSample(false);
+    }
+    CHECK(std::abs(f.lm.targetDb() - gap) < 0.5);
+}
