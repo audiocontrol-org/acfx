@@ -25,6 +25,7 @@ add_executable(acfx_a_type_encoder_plugin_tests
   adapters/plugin/a-type-encoder-plugin-host-parameters-test.cpp
   adapters/plugin/a-type-encoder-plugin-state-test.cpp
   adapters/plugin/a-type-encoder-plugin-editor-test.cpp
+  adapters/plugin/a-type-encoder-panel-logic-test.cpp
   adapters/plugin/plugin-typed-text-test.cpp
 )
 target_include_directories(acfx_a_type_encoder_plugin_tests PRIVATE

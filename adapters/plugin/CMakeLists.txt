@@ -57,6 +57,7 @@ acfx_add_effect_plugin(
   VST3_CATEGORIES Fx Dynamics
   SOURCES ${_acfx_plugin_sources}
     ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/a-type-encoder-editor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/a-type-encoder/meter-display.cpp
 )
 # The measured flags and the build identity (design
 # docs/superpowers/specs/2026-12-17-a-type-encoder-core-effect-design.md §5): -O3
