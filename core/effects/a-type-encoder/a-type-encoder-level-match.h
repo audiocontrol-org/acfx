@@ -11,7 +11,8 @@
 //   clamp(L_wet - L_dry, -12, +12) dB; otherwise it holds. The gain g moves toward the target
 //   per sample: by at most 1 dB per second while the dry signal is audible, and by a one-pole of
 //   20 ms when it is not. Both land exactly on the target. A channel whose encoded signal is
-//   not measured (failed this block) adds nothing to either meter for that sample, so the two
+//   not measured (failed this block) adds zero to both sums for that sample (the dry channel is not
+//   pushed, so its weighting filter does not advance; the wet channel is pushed a zero), so the two
 //   sums stay comparable.
 // Omits: the switch's 20 ms ramp, the NR in/out decision and the meter feed (the effect's);
 //   channel weighting (all 1).
@@ -58,6 +59,7 @@ public:
     }
 
     // For a channel whose encoded signal is not measured this sample: neither meter hears it.
+    // The dry sample is accepted for call-site symmetry with measure() and is not used.
     void measureDryOnly(int channel, double /*dry*/) noexcept {
         wet_.push(channel, 0.0);
     }

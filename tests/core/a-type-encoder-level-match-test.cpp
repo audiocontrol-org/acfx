@@ -140,14 +140,26 @@ TEST_CASE("level match: prepare rejects bad arguments") {
 }
 
 TEST_CASE("level match: a failed channel's dry-only samples do not move the target toward the dry level") {
-    Feeder f(2);
-    f.run(4 * kSecond, 6.0, false);
-    REQUIRE(std::abs(f.lm.targetDb() - 6.0) < 0.05);
-    const double gap = f.lm.targetDb();
-    for (int i = 0; i < 4800; ++i, ++f.n) {
-        f.lm.measure(0, sine(f.n), sine(f.n) * dbToLinear(6.0));
-        f.lm.measureDryOnly(1, sine(f.n));
-        f.lm.endSample(false);
+    // Same dry level on both channels; the wet is 3 dB above its dry on channel 0 and 9 dB on channel 1.
+    // Both channels measured: the summed gap is 10*log10((10^0.3 + 10^0.9) / 2) = 6.96 dB.
+    // Channel 1 dry-only for longer than the 3 s window: only channel 0 counts, so the gap is 3 dB.
+    // A naive version (dry pushed, zero wet pushed) would read 10*log10(10^0.3 / 2) = -0.02 dB.
+    LevelMatch lm;
+    lm.prepare(kRate, 2);
+    const double k0 = dbToLinear(3.0);
+    const double k1 = dbToLinear(9.0);
+    int n = 0;
+    for (int i = 0; i < 4 * kSecond; ++i, ++n) {
+        lm.measure(0, sine(n), sine(n) * k0);
+        lm.measure(1, sine(n), sine(n) * k1);
+        lm.endSample(false);
     }
-    CHECK(std::abs(f.lm.targetDb() - gap) < 0.5);
+    CHECK(std::abs(lm.targetDb() - 6.96) < 0.1);
+    CHECK(lm.targetDb() - 3.0 > 1.0);  // the test has teeth: two channels differ from channel 0 alone
+    for (int i = 0; i < 4 * kSecond; ++i, ++n) {
+        lm.measure(0, sine(n), sine(n) * k0);
+        lm.measureDryOnly(1, sine(n));
+        lm.endSample(false);
+    }
+    CHECK(std::abs(lm.targetDb() - 3.0) < 0.1);
 }
